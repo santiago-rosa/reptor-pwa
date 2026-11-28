@@ -21,10 +21,10 @@ Progress: **7 / 17 stories completed** (41%)
 ### Epic 13 — Real Offline Sync & Queue
 - [x] **Story P13.1 — Active Workout Session Persistence & Resume Recovery**
 - [x] **Story P13.2 — Offline Read Cache & Offline-Safe Auth**
-- [ ] **Story P13.3 — Offline Workout Queue (Finish Offline)**
-- [ ] **Story P13.4 — Auto-Sync Engine & Idempotent Retries**
-- [ ] **Story P13.5 — Offline Status Indicator & Sync Feedback UI**
-- [ ] **Story P13.6 — PWA Offline App Shell & Route Verification**
+- [x] **Story P13.3 — Offline Workout Queue (Finish Offline)**
+- [x] **Story P13.4 — Auto-Sync Engine & Idempotent Retries**
+- [x] **Story P13.5 — Offline Status Indicator & Sync Feedback UI**
+- [x] **Story P13.6 — PWA Offline App Shell & Route Verification**
 
 ### Epic 14 — AI-Assisted JSON Workout Import
 - [x] **Story P14.1 — AI Exercise Catalog & JSON Schema Endpoint / Prompt**
