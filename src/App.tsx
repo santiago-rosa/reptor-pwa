@@ -10,8 +10,11 @@ import { WorkoutSessionPage } from './presentation/pages/WorkoutSessionPage'
 import { ExercisePickerPage } from './presentation/pages/ExercisePickerPage'
 import { LoginPage } from './presentation/pages/LoginPage'
 import { RequireAuth } from './presentation/components/RequireAuth'
+import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 
 export function App() {
+  useOfflineSync()
+
   return (
     <BrowserRouter>
       <Routes>

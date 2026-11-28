@@ -202,7 +202,7 @@ Progress: **7 / 17 stories completed** (41%)
 ---
 
 ### Story P13.4 — Auto-Sync Engine & Idempotent Retries
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Automatically sync queued workouts to Supabase when connectivity returns, without creating duplicates.
 
 #### Scope
@@ -211,8 +211,8 @@ Progress: **7 / 17 stories completed** (41%)
 - Refresh `workoutHistoryStore` after syncing.
 
 #### Acceptance Criteria
-- [ ] Pending workouts automatically upload to Supabase once connection is restored.
-- [ ] Retrying a failed sync never creates duplicate database rows.
+- [x] Pending workouts automatically upload to Supabase once connection is restored.
+- [x] Retrying a failed sync never creates duplicate database rows.
 
 ---
 

@@ -101,7 +101,11 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       }));
       const { error: exError } = await this.client.from('session_exercises').upsert(exerciseRows);
       if (exError) {
-        await this.client.from('workout_sessions').delete().eq('id', session.id);
+        try {
+          await this.client.from('workout_sessions').delete().eq('id', session.id);
+        } catch {
+          // Best-effort rollback; preserve original error
+        }
         throw new Error(`Failed to save session exercises: ${exError.message}`);
       }
 
@@ -120,8 +124,12 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       if (setRows.length > 0) {
         const { error: setError } = await this.client.from('session_sets').upsert(setRows);
         if (setError) {
-          await this.client.from('session_exercises').delete().eq('session_id', session.id);
-          await this.client.from('workout_sessions').delete().eq('id', session.id);
+          try {
+            await this.client.from('session_exercises').delete().eq('session_id', session.id);
+            await this.client.from('workout_sessions').delete().eq('id', session.id);
+          } catch {
+            // Best-effort rollback; preserve original error
+          }
           throw new Error(`Failed to save session sets: ${setError.message}`);
         }
       }

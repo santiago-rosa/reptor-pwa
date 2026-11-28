@@ -52,14 +52,90 @@ describe('offlineQueueStore', () => {
     expect(store.getState().pendingSessions).toEqual([])
   })
 
-  it('persists and rehydrates pending sessions from storage', async () => {
+  it('persists and rehydrates pending sessions from storage and sets _hasHydrated', async () => {
     store.getState().enqueue(sampleSession('s-1', 'Leg Day'))
     await new Promise((r) => setTimeout(r, 10))
 
     const rehydrated = createOfflineQueueStore(storage)
     await vi.waitFor(() => {
+      expect(rehydrated.getState()._hasHydrated).toBe(true)
       expect(rehydrated.getState().pendingSessions).toHaveLength(1)
     })
     expect(rehydrated.getState().pendingSessions[0]?.title).toBe('Leg Day')
+  })
+
+  it('syncPending flushes queued sessions sequentially, removes each, and refreshes history', async () => {
+    const callOrder: string[] = []
+    const saveSession = vi.fn(async (s: WorkoutSession) => {
+      callOrder.push(s.id)
+      return s
+    })
+    const onSynced = vi.fn()
+
+    const syncStore = createOfflineQueueStore(storage, saveSession, onSynced)
+    syncStore.getState().enqueue(sampleSession('s-1'))
+    syncStore.getState().enqueue(sampleSession('s-2'))
+
+    const syncedCount = await syncStore.getState().syncPending()
+
+    expect(syncedCount).toBe(2)
+    expect(callOrder).toEqual(['s-1', 's-2'])
+    expect(syncStore.getState().pendingSessions).toEqual([])
+    expect(syncStore.getState().isSyncing).toBe(false)
+    expect(syncStore.getState().syncError).toBeNull()
+    expect(onSynced).toHaveBeenCalledTimes(1)
+  })
+
+  it('syncPending removes confirmed items and keeps failed/remaining items for retry', async () => {
+    let failSecond = true
+    const saveSession = vi.fn(async (s: WorkoutSession) => {
+      if (s.id === 's-2' && failSecond) {
+        throw new Error('Network timeout')
+      }
+      return s
+    })
+    const onSynced = vi.fn()
+
+    const syncStore = createOfflineQueueStore(storage, saveSession, onSynced)
+    syncStore.getState().enqueue(sampleSession('s-1'))
+    syncStore.getState().enqueue(sampleSession('s-2'))
+    syncStore.getState().enqueue(sampleSession('s-3'))
+
+    const firstAttempt = await syncStore.getState().syncPending()
+    expect(firstAttempt).toBe(1)
+    expect(syncStore.getState().pendingSessions.map((s) => s.id)).toEqual(['s-2', 's-3'])
+    expect(syncStore.getState().syncError).toBe('Network timeout')
+    expect(syncStore.getState().isSyncing).toBe(false)
+    expect(onSynced).toHaveBeenCalledTimes(1)
+
+    // Retry once network recovers
+    failSecond = false
+    const secondAttempt = await syncStore.getState().syncPending()
+    expect(secondAttempt).toBe(2)
+    expect(syncStore.getState().pendingSessions).toEqual([])
+    expect(syncStore.getState().syncError).toBeNull()
+    expect(onSynced).toHaveBeenCalledTimes(2)
+    // s-1 was already removed, so it was only saved once
+    expect(saveSession).toHaveBeenCalledTimes(4) // s-1, s-2 (fail), s-2 (ok), s-3
+  })
+
+  it('syncPending skips when offline or already syncing', async () => {
+    const saveSession = vi.fn(async (s: WorkoutSession) => s)
+    const syncStore = createOfflineQueueStore(storage, saveSession, vi.fn())
+    syncStore.getState().enqueue(sampleSession('s-1'))
+
+    const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      const offlineCount = await syncStore.getState().syncPending()
+      expect(offlineCount).toBe(0)
+      expect(saveSession).not.toHaveBeenCalled()
+    } finally {
+      onLineSpy.mockRestore()
+    }
+
+    syncStore.setState({ isSyncing: true })
+    const concurrentCount = await syncStore.getState().syncPending()
+    expect(concurrentCount).toBe(0)
+    expect(saveSession).not.toHaveBeenCalled()
   })
 })

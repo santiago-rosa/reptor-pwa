@@ -206,4 +206,65 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(mockFrom).toHaveBeenCalledWith('workout_sessions')
     expect(mockDeleteChain.eq).toHaveBeenCalledWith('id', 'session-fail')
   })
+
+  it('uses idempotent upsert with stable IDs across retries', async () => {
+    const sessionToSave: WorkoutSession = {
+      id: 'session-retry',
+      title: 'Retry Push',
+      startedAt: '2026-01-01T12:00:00Z',
+      finishedAt: '2026-01-01T13:00:00Z',
+      exercises: [
+        {
+          id: 'se-retry',
+          sessionId: 'session-retry',
+          exerciseId: 'ex-1',
+          orderIndex: 0,
+          sets: [
+            {
+              id: 'set-retry',
+              sessionExerciseId: 'se-retry',
+              setNumber: 1,
+              weightKg: 80,
+              reps: 8,
+              isCompleted: true,
+            },
+          ],
+        },
+      ],
+    }
+
+    const mockUpsert = vi.fn().mockResolvedValue({ error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'session-retry',
+        title: 'Retry Push',
+        started_at: '2026-01-01T12:00:00Z',
+        finished_at: '2026-01-01T13:00:00Z',
+        session_exercises: [],
+      },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockSelect = vi.fn().mockReturnValue(mockChain)
+
+    const mockFrom = vi.fn((table: string) => {
+      if (table === 'workout_sessions') {
+        return { upsert: mockUpsert, select: mockSelect }
+      }
+      return { upsert: mockUpsert }
+    })
+
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom } as unknown as SupabaseClient)
+
+    await repo.save(sessionToSave)
+    await repo.save(sessionToSave)
+
+    expect(mockUpsert).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: 'session-retry' }))
+    expect(mockUpsert).toHaveBeenNthCalledWith(4, expect.objectContaining({ id: 'session-retry' }))
+    expect(mockUpsert).toHaveBeenNthCalledWith(2, [expect.objectContaining({ id: 'se-retry' })])
+    expect(mockUpsert).toHaveBeenNthCalledWith(5, [expect.objectContaining({ id: 'se-retry' })])
+    expect(mockUpsert).toHaveBeenNthCalledWith(3, [expect.objectContaining({ id: 'set-retry' })])
+    expect(mockUpsert).toHaveBeenNthCalledWith(6, [expect.objectContaining({ id: 'set-retry' })])
+  })
 })
