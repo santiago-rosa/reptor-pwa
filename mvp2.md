@@ -5,280 +5,376 @@ Progress: **0 / 14 stories completed** (0%)
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
 > - **MVP 1 (`mvp1.md`)**: Epics 13 (Offline Sync & Queue), 14 (AI JSON Import), and 15 (RPE, Rep Ranges, Previous Performance) are implemented. **Epic 9 (Progress Tracking UI — P9.1 & P9.2)**, Epic 11 (Custom Exercises), and Epic 12 (AI Progress Analysis) remain TODO.
-> - **MVP 2 Goal**: Add the **Trainer** experience on top of the existing Clean Architecture (`domain` → `infrastructure` → `presentation`) and Supabase backend, while reusing and completing the shared Progress Tracking UI from MVP 1.
+> - **MVP 2 Goal**: Add the **Trainer** experience on top of the existing Clean Architecture (`domain` → `infrastructure` → `presentation`) and Supabase backend, delivered progressively step by step.
+
+---
+
+## Key Requirements & Design Principles
+
+1. **Trainers are also regular users (no hard role lock)**:
+   - Every account is a normal Reptor user who can log their own workouts, AND can optionally enable **Trainer Mode** (`is_trainer = true`).
+   - A trainer can also be a **client of another trainer** (e.g., a coach who has their own coach).
+2. **Multiple trainers per client (N:M) with attribution badges**:
+   - A user can connect with **multiple active trainers** at the same time (e.g., a Strength Coach and a Mobility/Running Coach).
+   - On the client's `/routines` page, plans and routines created/assigned by a trainer display a clear **trainer badge** (e.g., `Coach Alex`, `Coach Maria`) so the user always knows who assigned each plan/routine.
+3. **Desktop + Mobile Responsive Trainer UI**:
+   - Currently `AppLayout` constrains content to `max-w-md` for mobile-first workout logging.
+   - Trainer routes (`/trainer/*`) will use a dedicated **`TrainerLayout`** with a **desktop sidebar + wide multi-column workspace** (`max-w-6xl` / `max-w-7xl`) on `md:`/`lg:` screens, while collapsing cleanly to mobile navigation on small screens.
+   - Athlete routes (`/routines`, `/history`, `/progress`, `/session`) retain their focused mobile-first layout.
+4. **Progressive Execution Order**:
+   - Build in 5 incremental phases (Epics 16 → 17 → 18 → 19 → 20) so every phase leaves the app working, tested, and deployable.
+
+---
+
+## DB Schema & Domain Entity Changes
+
+### Entity-Relationship Overview
+
+```mermaid
+erDiagram
+    PROFILES {
+        uuid id PK "auth.users.id"
+        text email
+        text full_name
+        boolean is_trainer "default false"
+        timestamptz created_at
+    }
+    TRAINER_CLIENTS {
+        uuid id PK
+        uuid trainer_id FK "-> profiles.id"
+        uuid client_id FK "-> profiles.id (nullable until accepted)"
+        text invite_email
+        text invite_code UK
+        text status "pending | active | archived"
+        timestamptz created_at
+    }
+    PLANS {
+        uuid id PK
+        uuid user_id FK "owner / client"
+        uuid created_by FK "author (self or trainer)"
+        text name
+    }
+    ROUTINES {
+        uuid id PK
+        uuid user_id FK "owner / client"
+        uuid plan_id FK "-> plans.id"
+        uuid created_by FK "author (self or trainer)"
+        text name
+        text notes "coaching notes"
+    }
+    ROUTINE_EXERCISES {
+        uuid id PK
+        uuid routine_id FK
+        uuid exercise_id FK
+        int sets
+        int reps_min
+        int reps_max
+        text notes "exercise cues"
+    }
+    WORKOUT_SESSIONS {
+        uuid id PK
+        uuid user_id FK "athlete who trained"
+        uuid routine_id FK
+        text routine_name
+        text trainer_feedback "post-session note"
+        timestamptz reviewed_at
+    }
+
+    PROFILES ||--o{ TRAINER_CLIENTS : "coaches (trainer_id)"
+    PROFILES ||--o{ TRAINER_CLIENTS : "trains under (client_id)"
+    PROFILES ||--o{ PLANS : "owns (user_id)"
+    PROFILES ||--o{ ROUTINES : "owns (user_id)"
+    PLANS ||--o{ ROUTINES : "contains"
+    ROUTINES ||--o{ ROUTINE_EXERCISES : "has"
+    PROFILES ||--o{ WORKOUT_SESSIONS : "logs (user_id)"
+```
+
+### Existing Codebase Files to Review & Update
+- **Domain Entities**:
+  - `src/domain/entities/Plan.ts` → add `createdBy?: string | null` and optional `createdByName?: string | null` (for trainer badge display).
+  - `src/domain/entities/Routine.ts` → add `createdBy?: string | null`, `createdByName?: string | null`, and `notes?: string | null` (Epic 20); `RoutineExercise` → add `notes?: string | null`.
+  - `src/domain/entities/WorkoutSession.ts` → add `trainerFeedback?: string | null` and `reviewedAt?: string | Date | null` (Epic 20).
+- **Supabase Row Types & Repositories** (updating Story P10.3's `auth.uid()`-only scoping):
+  - `PlanRow.ts`, `RoutineRow.ts`, `WorkoutSessionRow.ts` → mirror new columns.
+  - `SupabasePlanRepository`, `SupabaseRoutineRepository`, `SupabaseWorkoutSessionRepository` → allow passing an optional `targetUserId` (defaulting to current `auth.uid()`) so trainers can read/manage a linked client's plans, routines, and workout history, with Supabase RLS enforcing authorization.
 
 ---
 
 ## Checklist
 
-### Epic 16 — User Roles, Profiles & Trainer-Client Foundation
-- [ ] **Story P16.1 — Profiles, Roles & Trainer-Client Schema Migration + RLS**
-- [ ] **Story P16.2 — Profile & Trainer-Client Domain Layer + Auth Integration**
-- [ ] **Story P16.3 — Role-Aware Navigation Shell (Client vs Trainer Mode)**
+### Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
+- [ ] **Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS**
+- [ ] **Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration**
+- [ ] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
 
-### Epic 17 — Client Roster & Onboarding
+### Phase 2: Epic 17 — Client Roster & Onboarding
 - [ ] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
-- [ ] **Story P17.2 — Invite & Link Client Flow (Email / Invite Code)**
+- [ ] **Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)**
 - [ ] **Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)**
 
-### Epic 18 — Client Plan & Routine Management
-- [ ] **Story P18.1 — Create, Edit & Assign Plans/Routines for a Client**
+### Phase 3: Epic 18 — Client Plan & Routine Management
+- [ ] **Story P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
 - [ ] **Story P18.2 — Trainer Template Library & Clone-to-Client**
 - [ ] **Story P18.3 — AI JSON Routine Import for Clients**
 
-### Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
+### Phase 4: Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
 - [ ] **Story P19.1 — Shared Progress Page & Recharts Visualization (MVP 1 P9.1 & P9.2)**
 - [ ] **Story P19.2 — Client Workout History & Session Detail Inspection**
 - [ ] **Story P19.3 — Client Adherence & Activity Summary**
 
-### Epic 20 — Coaching Notes & Session Feedback
+### Phase 5: Epic 20 — Coaching Notes & Session Feedback
 - [ ] **Story P20.1 — Routine & Exercise Coaching Notes**
 - [ ] **Story P20.2 — Trainer Session Review & Feedback Notes**
 
 ---
 
-## Epic 16 — User Roles, Profiles & Trainer-Client Foundation
+## Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
 
-### Story P16.1 — Profiles, Roles & Trainer-Client Schema Migration + RLS
+### Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS
 **Status**: 🔲 TODO  
-**Goal**: Add user profiles with roles (`client` / `trainer`) and a `trainer_clients` relationship table in Supabase, with Row-Level Security (RLS) enabling trainers to manage plans/routines and view workout data for their active clients.
+**Goal**: Create `profiles` and `trainer_clients` (N:M) tables in Supabase, add `created_by` to `plans`/`routines`, and update RLS policies so trainers can manage plans/routines and read workout history for active clients—while trainers themselves remain regular users who can also have trainers.
 
 #### Scope
-- Create `profiles` table (`id` PK referencing `auth.users(id)`, `email`, `full_name`, `role` `'client' | 'trainer'`, `created_at`, `updated_at`) with an auto-create trigger on `auth.users` insert.
-- Create `trainer_clients` table (`id`, `trainer_id` → `profiles.id`, `client_id` → `profiles.id` nullable until accepted, `invite_email`, `invite_code`, `status` `'pending' | 'active' | 'archived'`, `created_at`, `updated_at`).
-- Extend `plans` and `routines` with `created_by` (uuid referencing `auth.users(id)`, nullable for backwards compatibility) so trainer-authored plans/routines assigned to a `user_id` (client) are distinguishable from self-created ones.
-- Update Supabase RLS policies:
-  - `plans`, `routines`, `routine_exercises`: accessible by owner (`user_id = auth.uid()`) **or** by an active trainer (`EXISTS (SELECT 1 FROM trainer_clients WHERE trainer_id = auth.uid() AND client_id = user_id AND status = 'active')`).
-  - `workout_sessions`, `session_exercises`, `session_sets`: readable by owner **or** by an active trainer of that `user_id` (write remains owner-only).
+- Create `profiles` table (`id` PK → `auth.users(id)`, `email`, `full_name`, `is_trainer` boolean default `false`, `created_at`, `updated_at`) with an auto-insert trigger on `auth.users` signup and backfill for existing users.
+- Create `trainer_clients` table (`id`, `trainer_id` → `profiles.id`, `client_id` → `profiles.id` nullable until accepted, `invite_email`, `invite_code` unique, `status` `'pending' | 'active' | 'archived'`, `created_at`, `updated_at`), with a constraint preventing `trainer_id = client_id` and allowing multiple trainers per `client_id`.
+- Add `created_by` (`uuid REFERENCES profiles(id)`) to `plans` and `routines` (backfilled to `user_id` for existing rows).
+- Update RLS policies:
+  - `plans`, `routines`, `routine_exercises`: read/write by `user_id = auth.uid()` **or** by an active trainer (`EXISTS (SELECT 1 FROM trainer_clients WHERE trainer_id = auth.uid() AND client_id = user_id AND status = 'active')`).
+  - `workout_sessions`, `session_exercises`, `session_sets`: read by owner (`user_id = auth.uid()`) **or** by an active trainer of that `user_id` (writes remain owner-only).
 
 #### Acceptance Criteria
-- [ ] Existing client accounts continue working seamlessly with default `'client'` role.
-- [ ] Trainers can only read/manage data of clients with `status = 'active'` in `trainer_clients`.
-- [ ] Unlinked users cannot access another user's plans, routines, or workout sessions.
+- [ ] Existing accounts work seamlessly without data loss (`is_trainer = false` by default).
+- [ ] A client can have multiple active trainers, and a trainer can also be a client of another trainer.
+- [ ] Unlinked users cannot read or modify another user's data.
 
 ---
 
-### Story P16.2 — Profile & Trainer-Client Domain Layer + Auth Integration
+### Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration
 **Status**: 🔲 TODO  
-**Goal**: Model user profiles and trainer-client links in the domain layer and load the user's profile/role on authentication.
+**Goal**: Review and update existing domain entities/repositories for trainer attribution (`createdBy`, `targetUserId`) and add `UserProfile` & `TrainerClient` domain models.
 
 #### Scope
-- Create domain entities:
-  - `src/domain/entities/UserProfile.ts` (`id`, `email`, `fullName`, `role: 'client' | 'trainer'`).
-  - `src/domain/entities/TrainerClient.ts` (`id`, `trainerId`, `clientId`, `clientEmail`, `clientName`, `status`, `inviteCode`, `createdAt`).
-- Create repository interfaces & Supabase implementations:
-  - `IProfileRepository` / `SupabaseProfileRepository` (`getCurrentProfile`, `updateRole`, `updateProfile`).
-  - `ITrainerClientRepository` / `SupabaseTrainerClientRepository` (`getClientsForTrainer`, `getPendingInvitesForClient`, `inviteClient`, `acceptInvite`, `archiveClient`).
-- Extend `authStore` (or add `profileStore`) to fetch and cache the authenticated user's `UserProfile` (offline-safe via `idbStorage`), and clear trainer state on sign-out.
+- Create new domain entities & repository interfaces:
+  - `src/domain/entities/UserProfile.ts` (`id`, `email`, `fullName`, `isTrainer`, `createdAt`).
+  - `src/domain/entities/TrainerClient.ts` (`id`, `trainerId`, `trainerName`, `trainerEmail`, `clientId`, `clientName`, `clientEmail`, `inviteEmail`, `inviteCode`, `status`, `createdAt`).
+  - `IProfileRepository` / `SupabaseProfileRepository` (`getCurrentProfile`, `updateProfile`, `enableTrainerMode`).
+  - `ITrainerClientRepository` / `SupabaseTrainerClientRepository` (`getClientsForTrainer`, `getTrainersForClient`, `getPendingInvitesForClient`, `inviteClient`, `acceptInvite`, `declineInvite`, `archiveLink`).
+- Update existing entities & repositories:
+  - Add `createdBy?: string | null` and `createdByName?: string | null` to `Plan` and `Routine` (and `PlanRow` / `RoutineRow`).
+  - Update `IPlanRepository`, `IRoutineRepository`, `IWorkoutSessionRepository` and their Supabase implementations to accept an optional `targetUserId` (defaulting to `auth.uid()`) instead of hardcoding `auth.uid()` everywhere.
+- Load and cache current `UserProfile` in `authStore` / `profileStore` (offline-safe via `idbStorage`).
 
 #### Acceptance Criteria
-- [ ] Domain entities and repository interfaces have zero external dependencies.
-- [ ] `authStore` / `profileStore` exposes current user role and profile reliably online and offline.
+- [ ] Domain layer remains pure TypeScript with zero external dependencies.
+- [ ] Existing athlete flows (`useRoutineStore`, `usePlanStore`, `useWorkoutSessionStore`, `useWorkoutHistoryStore`) continue passing all tests with default `auth.uid()` behavior.
 
 ---
 
-### Story P16.3 — Role-Aware Navigation Shell (Client vs Trainer Mode)
+### Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher
 **Status**: 🔲 TODO  
-**Goal**: Provide dedicated Trainer navigation while preserving the existing Client workout experience (and allowing trainers who also work out to switch modes).
+**Goal**: Build a responsive layout for Trainer Mode that shines on desktop screens while remaining usable on mobile, plus an easy toggle between **Athlete Mode** and **Trainer Mode**.
 
 #### Scope
-- Add trainer routes in `src/App.tsx`:
+- Create `src/presentation/layouts/TrainerLayout.tsx`:
+  - **Desktop (`md:` / `lg:`)**: Left sidebar navigation (`Clients`, `Templates`, `Switch to Athlete Mode`, user profile & sign out) + wide content area (`max-w-6xl` / `max-w-7xl` with responsive grids).
+  - **Mobile (`< md`)**: Compact top header + bottom navigation bar (`Clients`, `Templates`, `Athlete`).
+- Add trainer routes in `src/App.tsx` under `RequireAuth` + `TrainerLayout`:
+  - `/trainer` → redirects to `/trainer/clients`
   - `/trainer/clients` — Client Roster
   - `/trainer/clients/:clientId` — Client Detail Hub
   - `/trainer/templates` — Trainer Plan & Routine Templates
-- Update `BottomNav` / `AppLayout`:
-  - When in **Trainer Mode**, show trainer tabs: `Clients` (`/trainer/clients`), `Templates` (`/trainer/templates`), plus a quick mode switcher (`Switch to Athlete` / `Trainer Mode`) in the profile/header menu for users with `role === 'trainer'`.
-  - Users with `role === 'client'` can opt in to become a trainer from Settings/Profile if desired, or keep the standard `/routines`, `/history`, `/progress` navigation.
+- Add a **"Trainer Mode"** entry point in `BottomNav` / profile menu:
+  - If `profile.isTrainer` is `true`, shows `"Switch to Trainer Mode"`.
+  - If `profile.isTrainer` is `false`, shows `"Become a Trainer"` (one-click opt-in via `enableTrainerMode()`, keeping all existing athlete data intact).
 
 #### Acceptance Criteria
-- [ ] Trainers land on `/trainer/clients` (or can toggle between Trainer Mode and Athlete Mode).
-- [ ] Standard client navigation remains unchanged for non-trainer accounts.
+- [ ] On desktop viewports, `/trainer/*` renders a sidebar + wide workspace instead of the `max-w-md` mobile column.
+- [ ] On mobile viewports, `/trainer/*` adapts cleanly with touch-friendly navigation.
+- [ ] Any user can switch smoothly between Athlete Mode (`/routines`) and Trainer Mode (`/trainer/clients`).
 
 ---
 
-## Epic 17 — Client Roster & Onboarding
+## Phase 2: Epic 17 — Client Roster & Onboarding
 
 ### Story P17.1 — Trainer Client List Page (`/trainer/clients`)
 **Status**: 🔲 TODO  
-**Goal**: Give trainers a central dashboard listing all their active and pending clients with search and quick activity status.
+**Goal**: Give trainers a responsive dashboard listing all active, pending, and archived clients with search and quick activity status.
 
 #### Scope
-- Create `useTrainerClientsStore` (Zustand) to fetch, cache, and manage the trainer's client list.
-- Create `src/presentation/pages/trainer/ClientListPage.tsx`:
-  - Search bar filtering clients by name or email.
-  - Filter tabs/pills: `Active`, `Pending Invites`, `Archived`.
-  - Client card (`ClientCard.tsx`) displaying client name/email, active plan name (if any), last workout date, and weekly sessions count.
-  - Floating or header `+ Add Client` button.
-  - Helpful `EmptyState` when the trainer has no clients yet.
+- Create `useTrainerClientsStore` (Zustand) to manage the trainer's client roster and pending invites.
+- Create `src/presentation/pages/trainer/ClientListPage.tsx` and `ClientCard.tsx`:
+  - Search input filtering by client name or email.
+  - Status tabs: `Active`, `Pending Invites`, `Archived`.
+  - Responsive grid (`1 col` mobile, `2–3 cols` desktop) of client cards showing name/email, last workout date, weekly workout count, and active plans count.
+  - `+ Add Client` button and empty state.
 
 #### Acceptance Criteria
-- [ ] Trainer sees all active and pending clients with search and status filtering.
-- [ ] Tapping an active client navigates to `/trainer/clients/:clientId`.
+- [ ] Trainer can search and filter clients across `Active`, `Pending Invites`, and `Archived`.
+- [ ] Layout adapts cleanly from mobile single-column list to desktop multi-column grid.
 
 ---
 
-### Story P17.2 — Invite & Link Client Flow (Email / Invite Code)
+### Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)
 **Status**: 🔲 TODO  
-**Goal**: Allow trainers to invite existing or new clients and let clients accept the link cleanly.
+**Goal**: Allow trainers to invite clients by email or shareable link/code, and allow clients to accept multiple trainers.
 
 #### Scope
 - Create `InviteClientModal.tsx`:
-  - Trainer enters client's email (or generates a unique 6–8 character invite code / shareable link `/join/:code`).
+  - Trainer enters client email or generates a shareable invite link (`/join/:code`).
   - Creates a `pending` row in `trainer_clients`.
-- Client acceptance flow:
-  - If a signed-in client opens `/join/:code` or has a pending invite matching their email, show an in-app **"Trainer Invite"** banner/card with `Accept` and `Decline` actions.
-  - Accepting updates `trainer_clients.client_id` and `status = 'active'`.
+- Client acceptance UI:
+  - Add `/join/:code` route (works for both logged-in users and new users after login/signup).
+  - Show a **"Pending Trainer Invites"** banner/section on `/routines` (or Profile) when the user has pending invites matching their email, with `Accept` / `Decline` buttons.
+  - Also list currently connected trainers (with an option to disconnect if desired).
 
 #### Acceptance Criteria
-- [ ] Trainer can create an invite by email or shareable code/link.
-- [ ] Client can accept or decline the invite, immediately activating the trainer-client relationship.
+- [ ] A user can accept invites from multiple trainers without overwriting previous trainer links.
+- [ ] Accepting an invite immediately activates the relationship in `trainer_clients`.
 
 ---
 
 ### Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)
 **Status**: 🔲 TODO  
-**Goal**: Provide a single workspace for everything related to one client.
+**Goal**: Provide a unified workspace for managing a single client across desktop and mobile.
 
 #### Scope
-- Create `src/presentation/pages/trainer/ClientDetailPage.tsx` with header (client name, email, last workout badge, archive/unlink menu) and 4 tabs:
-  1. **Overview**: Recent activity summary, adherence stats, and quick actions (`+ Assign Routine`, `Create Plan`).
-  2. **Plans & Routines**: Client's plans and routines, with ability to create, edit, reorder/assign to plan, or delete.
-  3. **History**: Client's completed `WorkoutSession` list.
-  4. **Progress**: Client's exercise progress charts.
+- Create `src/presentation/pages/trainer/ClientDetailPage.tsx`:
+  - Header with client name, email, last workout badge, and `Archive / Unlink` action (with confirmation modal).
+  - Tabbed workspace (responsive layout—wider two-column cards/charts on desktop):
+    1. **Overview**: Activity stats, recent sessions, quick actions (`+ Create Plan`, `+ Create Routine`, `Assign Template`).
+    2. **Plans & Routines**: Client's plans and routines (highlighting those created by this trainer vs self-created/other trainers).
+    3. **History**: Client's completed `WorkoutSession` list.
+    4. **Progress**: Client's exercise progress charts.
 
 #### Acceptance Criteria
-- [ ] Trainer can navigate between Overview, Plans & Routines, History, and Progress without losing client context.
-- [ ] Trainer can archive/unlink a client with a confirmation modal.
+- [ ] Trainer can switch between Overview, Plans & Routines, History, and Progress for the selected client.
+- [ ] Archiving a client revokes trainer access while preserving the client's own data.
 
 ---
 
-## Epic 18 — Client Plan & Routine Management
+## Phase 3: Epic 18 — Client Plan & Routine Management
 
-### Story P18.1 — Create, Edit & Assign Plans/Routines for a Client
+### Story P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges
 **Status**: 🔲 TODO  
-**Goal**: Allow trainers to build workout plans (folders) and routines directly for a selected client, and show them in the client's `/routines` library.
+**Goal**: Allow trainers to build plans and routines for a specific client, and display each trainer's badge on the client's `/routines` page.
 
 #### Scope
-- Extend `CreatePlan`, `UpdatePlan`, `DeletePlan`, `CreateRoutine`, `UpdateRoutine`, `DeleteRoutine`, and `AssignRoutineToPlan` use cases (and corresponding Supabase repositories) to accept an optional `targetUserId` (defaulting to current user, or `clientId` when called by an active trainer).
-- Add trainer-scoped routine builder routes or query context (e.g., `/trainer/clients/:clientId/routines/new` and `/trainer/clients/:clientId/routines/:routineId/edit`) reusing `routineDraftStore`, `SelectedExerciseRow`, and `ExercisePickerPage`.
-- Update `RoutineLibraryPage` and `RoutineCard` on the client side to display a subtle `"Assigned by Trainer"` badge when `createdBy && createdBy !== userId`.
+- Update `CreatePlan`, `UpdatePlan`, `DeletePlan`, `CreateRoutine`, `UpdateRoutine`, `DeleteRoutine`, and `AssignRoutineToPlan` use cases to support `targetUserId` (client ID) and `createdBy` (trainer ID).
+- Add trainer-scoped routine builder routes (e.g., `/trainer/clients/:clientId/routines/new` and `/trainer/clients/:clientId/routines/:routineId/edit`) reusing `routineDraftStore`, `SelectedExerciseRow`, and `ExercisePickerPage`.
+- Update `RoutineLibraryPage`, `PlanFolderCard`, and `RoutineCard` on the client side:
+  - When `createdBy && createdBy !== userId`, display a distinct **trainer badge** (e.g., `"Coach Alex"`) resolved from `createdByName` / `profiles`.
+  - Multiple trainers' plans appear side-by-side cleanly, each tagged with its respective trainer's badge.
 
 #### Acceptance Criteria
-- [ ] Trainer can create/rename/delete Plans and create/edit/delete Routines for a specific client.
-- [ ] Assigned plans and routines appear in the client's `/routines` page on next sync/load.
-- [ ] Client can start and log a workout from a trainer-assigned routine normally.
+- [ ] Trainer can create/edit/delete Plans and Routines for any active client.
+- [ ] Client sees plans/routines from multiple trainers on `/routines`, each clearly labeled with the assigning trainer's badge.
+- [ ] Client can start and log workouts from any assigned routine normally.
 
 ---
 
 ### Story P18.2 — Trainer Template Library & Clone-to-Client
 **Status**: 🔲 TODO  
-**Goal**: Let trainers save reusable Plans and Routines in their own library and assign/copy them to any client in one action.
+**Goal**: Let trainers maintain reusable Plan and Routine templates and clone them to any client in one action.
 
 #### Scope
-- Create `src/presentation/pages/trainer/TrainerTemplatesPage.tsx` (`/trainer/templates`) where trainers manage their own template Plans & Routines (reusing `PlanFolderCard` and `RoutineCard`).
-- Add `ClonePlanToClient` / `CloneRoutineToClient` use cases that deep-copy a template Plan (and its Routines + `RoutineExercise` items) or a single Routine into a target client's account (`user_id = clientId`, `created_by = trainerId`).
-- Create `AssignToClientModal.tsx` allowing the trainer to pick one or more active clients to receive a copy of a template.
+- Create `src/presentation/pages/trainer/TrainerTemplatesPage.tsx` (`/trainer/templates`) using the trainer's own library (or flagged templates) with `PlanFolderCard` and `RoutineCard`.
+- Implement `ClonePlanToClient` and `CloneRoutineToClient` use cases that deep-copy a Plan (with its Routines + `RoutineExercise` items) or a single Routine to `userId = clientId`, `createdBy = trainerId`.
+- Create `AssignToClientModal.tsx` to pick one or more active clients to receive a copy.
 
 #### Acceptance Criteria
-- [ ] Trainer can create reusable routine/plan templates and copy them to any active client.
-- [ ] Editing a client's copy does not mutate the trainer's master template (and vice versa).
+- [ ] Trainer can clone a template Plan or Routine to one or multiple clients.
+- [ ] Editing a client's copy does not affect the trainer's template or other clients' copies.
 
 ---
 
 ### Story P18.3 — AI JSON Routine Import for Clients
 **Status**: 🔲 TODO  
-**Goal**: Let trainers use the existing AI JSON importer (`ImportRoutineModal` / `ParseWorkoutImportJson`) to import AI-generated routines directly into a client's plan.
+**Goal**: Allow trainers to use the existing AI JSON importer (`ImportRoutineModal` / `ParseWorkoutImportJson`) directly inside a client's Plans & Routines tab (or Templates).
 
 #### Scope
-- Wire `ImportRoutineModal` into `ClientDetailPage` (Plans & Routines tab) so imported routines are saved with `userId = clientId` and `createdBy = trainerId`.
+- Wire `ImportRoutineModal` into `ClientDetailPage` (Plans & Routines tab) so imported routines save with `userId = clientId` and `createdBy = trainerId`.
 
 #### Acceptance Criteria
-- [ ] Trainer can paste or upload a JSON routine on a client's page and save it directly to that client.
+- [ ] Trainer can paste or upload an AI-generated JSON routine and save it directly to a client's account.
 
 ---
 
-## Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
+## Phase 4: Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
 
 ### Story P19.1 — Shared Progress Page & Recharts Visualization (MVP 1 P9.1 & P9.2)
 **Status**: 🔲 TODO  
-**Goal**: Implement the Progress Tracking UI from MVP 1 as a reusable module so both clients (`/progress`) and trainers (`ClientDetailPage` → Progress tab) can visualize exercise progression over time.
+**Goal**: Implement the missing Progress Tracking UI from MVP 1 as a shared component used by both clients (`/progress`) and trainers (`ClientDetailPage` → Progress tab).
 
 #### Scope
 - Install `recharts` (`npm install recharts`).
-- Create `src/presentation/components/ProgressChart.tsx`:
-  - Computes per-session **Max Weight** and **Total Volume** (`sum(weight * reps)` for completed sets) for a selected exercise.
-  - Renders a responsive dark-mode `LineChart` with interactive tooltip.
-- Create `src/presentation/components/ExerciseProgressView.tsx`:
-  - Accepts `sessions: WorkoutSession[]` as props.
-  - Extracts unique exercises with logged data, provides search/filter pills, and a `Max Weight` vs `Total Volume` metric toggle.
-- Wire `ExerciseProgressView` into:
-  - `src/presentation/pages/ProgressPage.tsx` (using `workoutHistoryStore.sessions`) — **completes MVP 1 Stories P9.1 & P9.2**.
-  - `ClientDetailPage` → Progress tab (using the selected client's fetched sessions).
+- Create `src/presentation/components/ProgressChart.tsx` (responsive `LineChart` with dark-mode styling, tooltip, and `Max Weight` vs `Total Volume` toggle).
+- Create `src/presentation/components/ExerciseProgressView.tsx` accepting `sessions: WorkoutSession[]`, extracting unique logged exercises with search/filter pills.
+- Wire into:
+  - `src/presentation/pages/ProgressPage.tsx` (client's own sessions) — **completes MVP 1 Stories P9.1 & P9.2**.
+  - `ClientDetailPage` → Progress tab (selected client's sessions, benefiting from wider desktop chart layout).
 
 #### Acceptance Criteria
-- [ ] Clients can view their own exercise progress charts at `/progress`.
-- [ ] Trainers can view each client's exercise progress charts inside `/trainer/clients/:clientId`.
-- [ ] Switching exercises or toggling `Max Weight` / `Total Volume` updates the chart reactively.
+- [ ] Clients can track exercise Max Weight & Total Volume over time at `/progress`.
+- [ ] Trainers can inspect the same interactive charts for each client inside `/trainer/clients/:clientId`.
 
 ---
 
 ### Story P19.2 — Client Workout History & Session Detail Inspection
 **Status**: 🔲 TODO  
-**Goal**: Allow trainers to browse a client's completed workout sessions and inspect individual sets, weights, reps, and RPE.
+**Goal**: Let trainers browse a client's completed workout sessions and inspect every logged set, weight, reps, and RPE.
 
 #### Scope
-- Extend `IWorkoutSessionRepository` / `GetWorkoutHistory` / `GetWorkoutSession` to accept an optional `userId` parameter (used by trainer views to load a client's sessions).
-- Reuse `SessionSummaryCard` in `ClientDetailPage` → History tab.
-- Add `/trainer/clients/:clientId/history/:sessionId` (reusing `SessionDetailPage` presentation) so trainers can inspect every exercise and set (including RPE and skipped sets) without modifying the client's session.
+- Wire `GetWorkoutHistory` and `GetWorkoutSession` (with `targetUserId = clientId`) into `ClientDetailPage` → History tab.
+- Reuse `SessionSummaryCard` and add `/trainer/clients/:clientId/history/:sessionId` (reusing `SessionDetailPage` presentation in read-only/review mode).
 
 #### Acceptance Criteria
-- [ ] Trainer sees the client's completed workouts sorted newest-first.
+- [ ] Trainer sees the client's completed sessions sorted newest-first.
 - [ ] Trainer can open any session to inspect sets, weights, reps, RPE, duration, and total volume.
 
 ---
 
 ### Story P19.3 — Client Adherence & Activity Summary
 **Status**: 🔲 TODO  
-**Goal**: Surface high-level consistency metrics so trainers can quickly see who is training and who needs a check-in.
+**Goal**: Surface high-level consistency metrics so trainers can quickly spot active vs. inactive clients.
 
 #### Scope
-- Compute client activity summary from fetched `WorkoutSession[]`:
-  - Workouts completed in the last 7 days & last 30 days.
-  - Last workout date (e.g., `"2 days ago"`, `"Today"`, `"No workouts yet"`).
-  - Total volume this week.
-- Display summary badges on `ClientCard` (in `ClientListPage`) and a metrics header on `ClientDetailPage` → Overview tab.
+- Derive summary stats from `WorkoutSession[]`:
+  - Workouts completed in last 7 days & last 30 days.
+  - Last workout date (`"Today"`, `"2 days ago"`, `"No workouts yet"`).
+  - Weekly total volume.
+- Display on `ClientCard` (in `/trainer/clients`) and on `ClientDetailPage` → Overview tab.
 
 #### Acceptance Criteria
-- [ ] Trainer can immediately see each client's last workout date and weekly session count on the client list.
+- [ ] Trainer sees each client's last workout date and weekly session count at a glance.
 
 ---
 
-## Epic 20 — Coaching Notes & Session Feedback
+## Phase 5: Epic 20 — Coaching Notes & Session Feedback
 
 ### Story P20.1 — Routine & Exercise Coaching Notes
 **Status**: 🔲 TODO  
-**Goal**: Let trainers attach coaching cues to routines and individual exercises that clients see while training.
+**Goal**: Allow trainers to attach coaching cues to routines and individual exercises that clients see while training.
 
 #### Scope
-- Add `notes` (nullable text) to `routines` and `routine_exercises` tables and domain entities (`Routine.notes`, `RoutineExercise.notes`).
+- Add `notes` (nullable text) to `routines` and `routine_exercises` tables, domain entities (`Routine.notes`, `RoutineExercise.notes`), and row mappers.
 - Add optional notes input in `CreateRoutinePage` / `EditRoutinePage` and `SelectedExerciseRow`.
-- Display exercise coaching notes in `SessionExerciseCard` during an active workout on `/session`.
+- Display exercise coaching notes inside `SessionExerciseCard` during `/session`.
 
 #### Acceptance Criteria
 - [ ] Trainer can add/edit notes on a routine or specific exercise.
-- [ ] Client sees the coaching note inside the active workout card while logging sets.
+- [ ] Client sees those coaching cues while logging sets on `/session`.
 
 ---
 
 ### Story P20.2 — Trainer Session Review & Feedback Notes
 **Status**: 🔲 TODO  
-**Goal**: Allow trainers to leave feedback on a client's completed workout and mark it as reviewed.
+**Goal**: Allow trainers to leave post-session feedback on a client's completed workout and mark it as reviewed.
 
 #### Scope
-- Add `trainer_feedback` (nullable text) and `reviewed_at` (nullable timestamptz) to `workout_sessions` (with RLS allowing active trainer to update only those feedback columns, or via a dedicated `session_feedback` table).
-- Add feedback input & `"Mark as Reviewed"` action on the trainer's session detail view.
+- Add `trainer_feedback` (nullable text) and `reviewed_at` (nullable timestamptz) to `workout_sessions` (with RLS permitting an active trainer to update only feedback/review fields on their client's sessions).
+- Add feedback input & `"Mark as Reviewed"` action on `/trainer/clients/:clientId/history/:sessionId`.
 - Display trainer feedback card on the client's `SessionDetailPage` (`/history/:id`) and a `"Reviewed"` badge on `SessionSummaryCard`.
 
 #### Acceptance Criteria
-- [ ] Trainer can write feedback and mark a client's session as reviewed.
-- [ ] Client sees the trainer's feedback on that session in their workout history.
+- [ ] Trainer can leave feedback and mark a client's workout session as reviewed.
+- [ ] Client sees the `"Reviewed"` badge and trainer feedback in their workout history.
