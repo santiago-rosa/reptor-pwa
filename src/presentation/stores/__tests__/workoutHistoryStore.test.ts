@@ -1,9 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { StateStorage } from 'zustand/middleware'
 import { createWorkoutHistoryStore } from '../workoutHistoryStore'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+
+const createMemoryStorage = (): StateStorage => {
+  const map = new Map<string, string>()
+  return {
+    getItem: (name) => map.get(name) ?? null,
+    setItem: (name, value) => { map.set(name, value) },
+    removeItem: (name) => { map.delete(name) },
+  }
+}
 
 describe('workoutHistoryStore', () => {
   let mockRepo: IWorkoutSessionRepository
@@ -39,7 +49,7 @@ describe('workoutHistoryStore', () => {
     }
     getWorkoutHistory = new GetWorkoutHistory(mockRepo)
     getWorkoutSession = new GetWorkoutSession(mockRepo)
-    store = createWorkoutHistoryStore({ getWorkoutHistory, getWorkoutSession })
+    store = createWorkoutHistoryStore({ getWorkoutHistory, getWorkoutSession }, createMemoryStorage())
   })
 
   it('initializes with default empty state', () => {
@@ -85,5 +95,38 @@ describe('workoutHistoryStore', () => {
     expect(session).toBeNull()
     expect(store.getState().error).toBe('Failed to find')
     expect(store.getState().loading).toBe(false)
+  })
+
+  it('preserves cached sessions and selectedSession when offline', async () => {
+    const storage = createMemoryStorage()
+    const onlineStore = createWorkoutHistoryStore(
+      { getWorkoutHistory, getWorkoutSession },
+      storage
+    )
+    await onlineStore.getState().fetchSessions()
+
+    const failingRepo: IWorkoutSessionRepository = {
+      save: vi.fn(),
+      findAll: vi.fn().mockRejectedValue(new Error('Network error')),
+      findById: vi.fn().mockRejectedValue(new Error('Network error')),
+    }
+    const offlineStore = createWorkoutHistoryStore(
+      {
+        getWorkoutHistory: new GetWorkoutHistory(failingRepo),
+        getWorkoutSession: new GetWorkoutSession(failingRepo),
+      },
+      storage
+    )
+
+    expect(offlineStore.getState().sessions).toHaveLength(2)
+
+    await offlineStore.getState().fetchSessions(true)
+    expect(offlineStore.getState().sessions).toHaveLength(2)
+    expect(offlineStore.getState().error).toBeNull()
+
+    const cachedDetail = await offlineStore.getState().fetchSessionById('session-new')
+    expect(cachedDetail?.id).toBe('session-new')
+    expect(offlineStore.getState().selectedSession?.id).toBe('session-new')
+    expect(offlineStore.getState().error).toBeNull()
   })
 })

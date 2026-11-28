@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 1 User Stories & Progress
 
-Progress: **6 / 17 stories completed** (35%)
+Progress: **7 / 17 stories completed** (41%)
 
 ---
 
@@ -20,7 +20,7 @@ Progress: **6 / 17 stories completed** (35%)
 
 ### Epic 13 — Real Offline Sync & Queue
 - [x] **Story P13.1 — Active Workout Session Persistence & Resume Recovery**
-- [ ] **Story P13.2 — Offline Read Cache & Offline-Safe Auth**
+- [x] **Story P13.2 — Offline Read Cache & Offline-Safe Auth**
 - [ ] **Story P13.3 — Offline Workout Queue (Finish Offline)**
 - [ ] **Story P13.4 — Auto-Sync Engine & Idempotent Retries**
 - [ ] **Story P13.5 — Offline Status Indicator & Sync Feedback UI**
@@ -172,7 +172,7 @@ Progress: **6 / 17 stories completed** (35%)
 ---
 
 ### Story P13.2 — Offline Read Cache & Offline-Safe Auth
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Allow opening the app offline and viewing/starting existing routines, plans, exercises, and workout history from local cache.
 
 #### Scope
@@ -181,8 +181,8 @@ Progress: **6 / 17 stories completed** (35%)
 - Ensure `authStore` / `RequireAuth` preserves the cached user session when offline so the user is not redirected to `/login` on a network error.
 
 #### Acceptance Criteria
-- [ ] Opening the app offline displays previously loaded routines, plans, exercises, and workout history.
-- [ ] User can start an existing routine and log sets, weights, reps, and RPE while offline.
+- [x] Opening the app offline displays previously loaded routines, plans, exercises, and workout history.
+- [x] User can start an existing routine and log sets, weights, reps, and RPE while offline.
 
 ---
 

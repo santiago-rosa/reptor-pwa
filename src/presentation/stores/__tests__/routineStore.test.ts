@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import type { StateStorage } from 'zustand/middleware'
 import { createRoutineStore } from '../routineStore'
 import { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
 import { CreateRoutine } from '@/domain/usecases/CreateRoutine'
@@ -8,6 +9,15 @@ import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
 import type { IRoutineRepository } from '@/domain/repositories/IRoutineRepository'
 import type { Routine } from '@/domain/entities/Routine'
 
+const createMemoryStorage = (): StateStorage => {
+  const map = new Map<string, string>()
+  return {
+    getItem: (name) => map.get(name) ?? null,
+    setItem: (name, value) => { map.set(name, value) },
+    removeItem: (name) => { map.delete(name) },
+  }
+}
+
 describe('useRoutineStore', () => {
   const mockRoutine: Routine = {
     id: 'r-1',
@@ -16,15 +26,18 @@ describe('useRoutineStore', () => {
     exercises: [],
   }
 
-  const setupStore = (mockRepo: Partial<IRoutineRepository>) => {
+  const setupStore = (mockRepo: Partial<IRoutineRepository>, storage = createMemoryStorage()) => {
     const fullRepo = mockRepo as IRoutineRepository
-    return createRoutineStore({
-      getAllRoutines: new GetAllRoutines(fullRepo),
-      createRoutine: new CreateRoutine(fullRepo),
-      updateRoutine: new UpdateRoutine(fullRepo),
-      deleteRoutine: new DeleteRoutine(fullRepo),
-      assignRoutineToPlan: new AssignRoutineToPlan(fullRepo),
-    })
+    return createRoutineStore(
+      {
+        getAllRoutines: new GetAllRoutines(fullRepo),
+        createRoutine: new CreateRoutine(fullRepo),
+        updateRoutine: new UpdateRoutine(fullRepo),
+        deleteRoutine: new DeleteRoutine(fullRepo),
+        assignRoutineToPlan: new AssignRoutineToPlan(fullRepo),
+      },
+      storage
+    )
   }
 
   it('has initial state', () => {
@@ -93,5 +106,25 @@ describe('useRoutineStore', () => {
 
     await store.getState().removeFromPlan('r-1')
     expect(store.getState().routines[0]!.planId).toBeNull()
+  })
+
+  it('preserves cached routines when fetch fails offline and rehydrates from storage', async () => {
+    const storage = createMemoryStorage()
+    const onlineStore = setupStore(
+      { findAll: vi.fn().mockResolvedValue([mockRoutine]) },
+      storage
+    )
+    await onlineStore.getState().fetchRoutines()
+
+    // Reopen offline with failing repo
+    const offlineStore = setupStore(
+      { findAll: vi.fn().mockRejectedValue(new Error('Network error')) },
+      storage
+    )
+    expect(offlineStore.getState().routines).toEqual([mockRoutine])
+
+    await offlineStore.getState().fetchRoutines(true)
+    expect(offlineStore.getState().routines).toEqual([mockRoutine])
+    expect(offlineStore.getState().error).toBeNull()
   })
 })

@@ -1,8 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
+import type { StateStorage } from 'zustand/middleware'
 import { createExerciseStore } from '../exerciseStore'
 import { GetAllExercises } from '@/domain/usecases/GetAllExercises'
 import type { IExerciseRepository } from '@/domain/repositories/IExerciseRepository'
 import type { Exercise } from '@/domain/entities/Exercise'
+
+const createMemoryStorage = (): StateStorage => {
+  const map = new Map<string, string>()
+  return {
+    getItem: (name) => map.get(name) ?? null,
+    setItem: (name, value) => { map.set(name, value) },
+    removeItem: (name) => { map.delete(name) },
+  }
+}
 
 describe('useExerciseStore', () => {
   const mockExercises: Exercise[] = [
@@ -19,7 +29,7 @@ describe('useExerciseStore', () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn(),
     }
-    const store = createExerciseStore(new GetAllExercises(mockRepo))
+    const store = createExerciseStore(new GetAllExercises(mockRepo), createMemoryStorage())
     const state = store.getState()
 
     expect(state.exercises).toEqual([])
@@ -31,7 +41,7 @@ describe('useExerciseStore', () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn().mockResolvedValue(mockExercises),
     }
-    const store = createExerciseStore(new GetAllExercises(mockRepo))
+    const store = createExerciseStore(new GetAllExercises(mockRepo), createMemoryStorage())
 
     await store.getState().fetchExercises()
 
@@ -45,7 +55,7 @@ describe('useExerciseStore', () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn().mockRejectedValue(new Error('Network error')),
     }
-    const store = createExerciseStore(new GetAllExercises(mockRepo))
+    const store = createExerciseStore(new GetAllExercises(mockRepo), createMemoryStorage())
 
     await store.getState().fetchExercises()
 
@@ -59,7 +69,7 @@ describe('useExerciseStore', () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn().mockResolvedValue(mockExercises),
     }
-    const store = createExerciseStore(new GetAllExercises(mockRepo))
+    const store = createExerciseStore(new GetAllExercises(mockRepo), createMemoryStorage())
 
     await store.getState().fetchExercises()
     expect(mockRepo.findAll).toHaveBeenCalledTimes(1)

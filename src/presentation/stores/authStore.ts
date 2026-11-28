@@ -1,16 +1,18 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { supabase } from '../../infrastructure/supabase/client';
 import { useWorkoutSessionStore } from './workoutSessionStore';
 import { useWorkoutHistoryStore } from './workoutHistoryStore';
 import { useRoutineStore } from './routineStore';
 import { usePlanStore } from './planStore';
 import { useRoutineDraftStore } from './routineDraftStore';
+import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
   useWorkoutSessionStore.getState().discard();
-  useWorkoutHistoryStore.setState({ sessions: [], selectedSession: null, error: null });
-  useRoutineStore.setState({ routines: [], error: null });
-  usePlanStore.setState({ plans: [], error: null });
+  useWorkoutHistoryStore.setState({ sessions: [], selectedSession: null, error: null, hasFetched: false });
+  useRoutineStore.setState({ routines: [], error: null, hasFetched: false });
+  usePlanStore.setState({ plans: [], error: null, hasFetched: false });
   useRoutineDraftStore.getState().reset();
 };
 
@@ -18,6 +20,8 @@ export interface AuthState {
   user: any | null;
   loading: boolean;
   error: string | null;
+  _hasHydrated: boolean;
+  setHasHydrated: (hydrated: boolean) => void;
   signInWithGoogle: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
@@ -26,10 +30,17 @@ export interface AuthState {
   refreshSession: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  user: null,
-  loading: false,
-  error: null,
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      loading: false,
+      error: null,
+      _hasHydrated: false,
+
+      setHasHydrated: (hydrated: boolean) => {
+        set({ _hasHydrated: hydrated });
+      },
 
   signInWithGoogle: async () => {
     set({ loading: true, error: null });
@@ -86,27 +97,71 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   loadSession: async () => {
     set({ loading: true });
-    const { data, error } = await supabase.auth.getSession();
-    if (error) {
-      set({ error: error.message, loading: false });
-    } else {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        // Preserve cached user if offline / network error
+        if (get().user) {
+          set({ loading: false, error: null });
+        } else {
+          set({ error: error.message, loading: false });
+        }
+        return;
+      }
       const newUser = data.session?.user ?? null;
+      if (!newUser && typeof navigator !== 'undefined' && !navigator.onLine && get().user) {
+        set({ loading: false });
+        return;
+      }
       if (get().user && newUser?.id !== get().user?.id) {
         resetUserStores();
       }
-      set({ user: newUser, loading: false });
+      set({ user: newUser, loading: false, error: null });
+    } catch (err) {
+      if (get().user) {
+        set({ loading: false, error: null });
+      } else {
+        const message = err instanceof Error ? err.message : 'Failed to load session';
+        set({ error: message, loading: false });
+      }
     }
   },
 
   refreshSession: async () => {
-    const { data } = await supabase.auth.getSession();
-    const newUser = data.session?.user ?? null;
-    if (get().user && newUser?.id !== get().user?.id) {
-      resetUserStores();
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        if (get().user) {
+          set({ loading: false });
+        }
+        return;
+      }
+      const newUser = data.session?.user ?? null;
+      if (!newUser && typeof navigator !== 'undefined' && !navigator.onLine && get().user) {
+        set({ loading: false });
+        return;
+      }
+      if (get().user && newUser?.id !== get().user?.id) {
+        resetUserStores();
+      }
+      set({ user: newUser, loading: false });
+    } catch {
+      if (get().user) {
+        set({ loading: false });
+      }
     }
-    set({ user: newUser, loading: false });
   },
-}));
+    }),
+    {
+      name: 'auth-cache',
+      storage: createJSONStorage(() => idbStorage),
+      partialize: (state) => ({ user: state.user } as AuthState),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
+    }
+  )
+);
 
 // Listen to Supabase auth events to keep stores clean across auth state changes
 if (supabase?.auth?.onAuthStateChange) {

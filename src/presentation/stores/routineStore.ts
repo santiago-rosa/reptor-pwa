@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Routine } from '@/domain/entities/Routine'
 import type { CreateRoutineInput, UpdateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
@@ -8,11 +9,13 @@ import { DeleteRoutine } from '@/domain/usecases/DeleteRoutine'
 import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
 import { SupabaseRoutineRepository } from '@/infrastructure/supabase/repositories/SupabaseRoutineRepository'
 import { supabase } from '@/infrastructure/supabase/client'
+import { idbStorage } from './idbStorage'
 
 export interface RoutineState {
   routines: Routine[]
   loading: boolean
   error: string | null
+  hasFetched: boolean
   fetchRoutines: (force?: boolean) => Promise<void>
   createRoutine: (input: CreateRoutineInput) => Promise<Routine>
   updateRoutine: (input: UpdateRoutineInput) => Promise<Routine>
@@ -29,24 +32,34 @@ export interface RoutineStoreUseCases {
   assignRoutineToPlan: AssignRoutineToPlan
 }
 
-export const createRoutineStore = (usecases: RoutineStoreUseCases) =>
-  create<RoutineState>((set, get) => ({
-    routines: [],
-    loading: false,
-    error: null,
+export const createRoutineStore = (
+  usecases: RoutineStoreUseCases,
+  customStorage = idbStorage
+) =>
+  create<RoutineState>()(
+    persist(
+      (set, get) => ({
+        routines: [],
+        loading: false,
+        error: null,
+        hasFetched: false,
 
-    fetchRoutines: async (force = false) => {
-      if (!force && get().routines.length > 0) return
+        fetchRoutines: async (force = false) => {
+          if (!force && get().hasFetched && get().routines.length > 0) return
 
-      set({ loading: true, error: null })
-      try {
-        const routines = await usecases.getAllRoutines.execute()
-        set({ routines, loading: false, error: null })
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to fetch routines'
-        set({ error: message, loading: false })
-      }
-    },
+          set({ loading: true, error: null })
+          try {
+            const routines = await usecases.getAllRoutines.execute()
+            set({ routines, loading: false, error: null, hasFetched: true })
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to fetch routines'
+            // Keep cached routines intact when offline
+            set((state) => ({
+              error: state.routines.length > 0 ? null : message,
+              loading: false,
+            }))
+          }
+        },
 
     createRoutine: async (input: CreateRoutineInput) => {
       set({ loading: true, error: null })
@@ -129,7 +142,14 @@ export const createRoutineStore = (usecases: RoutineStoreUseCases) =>
         throw err
       }
     },
-  }))
+      }),
+      {
+        name: 'routines-cache',
+        storage: createJSONStorage(() => customStorage),
+        partialize: (state) => ({ routines: state.routines } as RoutineState),
+      }
+    )
+  )
 
 const repo = new SupabaseRoutineRepository(supabase)
 export const useRoutineStore = createRoutineStore({

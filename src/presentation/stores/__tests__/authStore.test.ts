@@ -108,4 +108,20 @@ describe('authStore user isolation & store reset', () => {
     expect(useAuthStore.getState().user?.id).toBe('user-2')
     expect(useRoutineStore.getState().routines).toEqual([])
   })
+
+  it('preserves cached user when loadSession fails due to offline network error', async () => {
+    const cachedUser = { id: 'user-1', email: 'user1@example.com' }
+    useAuthStore.setState({ user: cachedUser })
+
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'Failed to fetch' },
+    } as any)
+
+    await useAuthStore.getState().loadSession()
+
+    expect(useAuthStore.getState().user).toEqual(cachedUser)
+    expect(useAuthStore.getState().loading).toBe(false)
+    expect(useAuthStore.getState().error).toBeNull()
+  })
 })

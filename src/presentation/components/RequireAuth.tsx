@@ -3,17 +3,17 @@ import { useAuthStore } from '../stores/authStore';
 import { useEffect } from 'react';
 
 export const RequireAuth = () => {
-  const { user, loading, loadSession } = useAuthStore();
+  const { user, loading, _hasHydrated, loadSession } = useAuthStore();
 
-  // Load session on initial mount only
+  // Load session once storage has hydrated if no cached user exists
   useEffect(() => {
-    if (!user && !loading) {
+    if (_hasHydrated && !user && !loading) {
       loadSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [_hasHydrated]);
 
-  if (loading) return null; // optional spinner or placeholder
+  if (!_hasHydrated || loading) return null; // optional spinner or placeholder
   if (!user) return <Navigate to="/login" replace />;
   return <Outlet />;
 };

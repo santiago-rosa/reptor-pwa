@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import type { StateStorage } from 'zustand/middleware'
 import { createPlanStore } from '../planStore'
 import { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import { CreatePlan } from '@/domain/usecases/CreatePlan'
@@ -7,21 +8,37 @@ import { DeletePlan } from '@/domain/usecases/DeletePlan'
 import type { IPlanRepository } from '@/domain/repositories/IPlanRepository'
 import type { Plan } from '@/domain/entities/Plan'
 
+const createMemoryStorage = (): StateStorage => {
+  const map = new Map<string, string>()
+  return {
+    getItem: (name) => map.get(name) ?? null,
+    setItem: (name, value) => { map.set(name, value) },
+    removeItem: (name) => { map.delete(name) },
+  }
+}
+
 describe('usePlanStore', () => {
   const mockPlan: Plan = {
     id: 'p-1',
     name: 'PPL Routine Folder',
   }
 
-  const setupStore = (mockRepo: Partial<IPlanRepository>, onPlanDeleted?: () => void) => {
+  const setupStore = (
+    mockRepo: Partial<IPlanRepository>,
+    onPlanDeleted?: () => void,
+    storage = createMemoryStorage()
+  ) => {
     const fullRepo = mockRepo as IPlanRepository
-    return createPlanStore({
-      getAllPlans: new GetAllPlans(fullRepo),
-      createPlan: new CreatePlan(fullRepo),
-      updatePlan: new UpdatePlan(fullRepo),
-      deletePlan: new DeletePlan(fullRepo),
-      onPlanDeleted,
-    })
+    return createPlanStore(
+      {
+        getAllPlans: new GetAllPlans(fullRepo),
+        createPlan: new CreatePlan(fullRepo),
+        updatePlan: new UpdatePlan(fullRepo),
+        deletePlan: new DeletePlan(fullRepo),
+        onPlanDeleted,
+      },
+      storage
+    )
   }
 
   it('has initial state', () => {
@@ -79,5 +96,26 @@ describe('usePlanStore', () => {
 
     expect(store.getState().plans).toHaveLength(0)
     expect(onPlanDeleted).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves cached plans when fetch fails offline', async () => {
+    const storage = createMemoryStorage()
+    const onlineStore = setupStore(
+      { findAll: vi.fn().mockResolvedValue([mockPlan]) },
+      undefined,
+      storage
+    )
+    await onlineStore.getState().fetchPlans()
+
+    const offlineStore = setupStore(
+      { findAll: vi.fn().mockRejectedValue(new Error('Offline')) },
+      undefined,
+      storage
+    )
+    expect(offlineStore.getState().plans).toEqual([mockPlan])
+
+    await offlineStore.getState().fetchPlans(true)
+    expect(offlineStore.getState().plans).toEqual([mockPlan])
+    expect(offlineStore.getState().error).toBeNull()
   })
 })

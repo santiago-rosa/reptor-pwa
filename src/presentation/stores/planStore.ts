@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Plan } from '@/domain/entities/Plan'
 import { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import { CreatePlan } from '@/domain/usecases/CreatePlan'
@@ -7,11 +8,13 @@ import { DeletePlan } from '@/domain/usecases/DeletePlan'
 import { SupabasePlanRepository } from '@/infrastructure/supabase/repositories/SupabasePlanRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { useRoutineStore } from './routineStore'
+import { idbStorage } from './idbStorage'
 
 export interface PlanState {
   plans: Plan[]
   loading: boolean
   error: string | null
+  hasFetched: boolean
   fetchPlans: (force?: boolean) => Promise<void>
   createPlan: (name: string, userId?: string | null) => Promise<Plan>
   renamePlan: (id: string, name: string) => Promise<Plan>
@@ -26,24 +29,33 @@ export interface PlanStoreUseCases {
   onPlanDeleted?: () => void | Promise<void>
 }
 
-export const createPlanStore = (usecases: PlanStoreUseCases) =>
-  create<PlanState>((set, get) => ({
-    plans: [],
-    loading: false,
-    error: null,
+export const createPlanStore = (
+  usecases: PlanStoreUseCases,
+  customStorage = idbStorage
+) =>
+  create<PlanState>()(
+    persist(
+      (set, get) => ({
+        plans: [],
+        loading: false,
+        error: null,
+        hasFetched: false,
 
-    fetchPlans: async (force = false) => {
-      if (!force && get().plans.length > 0) return
+        fetchPlans: async (force = false) => {
+          if (!force && get().hasFetched && get().plans.length > 0) return
 
-      set({ loading: true, error: null })
-      try {
-        const plans = await usecases.getAllPlans.execute()
-        set({ plans, loading: false, error: null })
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to fetch plans'
-        set({ error: message, loading: false })
-      }
-    },
+          set({ loading: true, error: null })
+          try {
+            const plans = await usecases.getAllPlans.execute()
+            set({ plans, loading: false, error: null, hasFetched: true })
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to fetch plans'
+            set((state) => ({
+              error: state.plans.length > 0 ? null : message,
+              loading: false,
+            }))
+          }
+        },
 
     createPlan: async (name: string, userId?: string | null) => {
       set({ loading: true, error: null })
@@ -99,7 +111,14 @@ export const createPlanStore = (usecases: PlanStoreUseCases) =>
         throw err
       }
     },
-  }))
+      }),
+      {
+        name: 'plans-cache',
+        storage: createJSONStorage(() => customStorage),
+        partialize: (state) => ({ plans: state.plans } as PlanState),
+      }
+    )
+  )
 
 const repo = new SupabasePlanRepository(supabase)
 export const usePlanStore = createPlanStore({
