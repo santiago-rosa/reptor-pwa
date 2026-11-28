@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { WorkoutHistoryPage } from '../WorkoutHistoryPage'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -23,6 +24,7 @@ describe('WorkoutHistoryPage', () => {
       error: null,
       fetchSessions: vi.fn(),
     })
+    useOfflineQueueStore.setState({ pendingSessions: [] })
   })
 
   it('renders loading skeleton when loading and no sessions', () => {
@@ -146,5 +148,42 @@ describe('WorkoutHistoryPage', () => {
     fireEvent.click(pushCard)
 
     expect(mockNavigate).toHaveBeenCalledWith('/history/session-1')
+  })
+
+  it('merges queued offline sessions into history list immediately', () => {
+    useWorkoutHistoryStore.setState({
+      sessions: [
+        {
+          id: 'synced-1',
+          title: 'Synced Pull',
+          startedAt: '2026-11-20T10:00:00Z',
+          finishedAt: '2026-11-20T10:45:00Z',
+          exercises: [],
+        },
+      ],
+      loading: false,
+      error: null,
+    })
+    useOfflineQueueStore.setState({
+      pendingSessions: [
+        {
+          id: 'offline-1',
+          title: 'Offline Legs',
+          startedAt: '2026-11-28T10:00:00Z',
+          finishedAt: '2026-11-28T10:50:00Z',
+          exercises: [],
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <WorkoutHistoryPage />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('Offline Legs')).toBeInTheDocument()
+    expect(screen.getByText('Synced Pull')).toBeInTheDocument()
+    expect(screen.getByText('2 workouts')).toBeInTheDocument()
   })
 })

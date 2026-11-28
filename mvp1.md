@@ -187,7 +187,7 @@ Progress: **7 / 17 stories completed** (41%)
 ---
 
 ### Story P13.3 — Offline Workout Queue (Finish Offline)
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Allow finishing a workout while offline, saving it locally in a pending queue and showing it immediately in workout history.
 
 #### Scope
@@ -196,8 +196,8 @@ Progress: **7 / 17 stories completed** (41%)
 - Merge queued sessions into `WorkoutHistoryPage`, `SessionDetailPage`, and previous-performance hints immediately.
 
 #### Acceptance Criteria
-- [ ] Finishing a workout offline succeeds locally without losing data or getting stuck on `/session`.
-- [ ] Queued workouts appear immediately in History and contribute to Previous Performance hints.
+- [x] Finishing a workout offline succeeds locally without losing data or getting stuck on `/session`.
+- [x] Queued workouts appear immediately in History and contribute to Previous Performance hints.
 
 ---
 

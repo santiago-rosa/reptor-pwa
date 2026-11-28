@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { WorkoutSessionPage, formatTimer } from '../WorkoutSessionPage'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -63,6 +64,7 @@ describe('WorkoutSessionPage', () => {
       sessions: [],
       fetchSessions: vi.fn(),
     })
+    useOfflineQueueStore.setState({ pendingSessions: [] })
   })
 
   afterEach(() => {
@@ -476,5 +478,41 @@ describe('WorkoutSessionPage', () => {
 
     expect(screen.getByTestId('set-hint-1')).toHaveTextContent('Prev: 80kg × 6 @ RPE 7')
     expect(screen.queryByTestId('set-hint-2')).not.toBeInTheDocument()
+  })
+
+  it('uses queued offline sessions for previous set performance hints', () => {
+    useOfflineQueueStore.setState({
+      pendingSessions: [
+        {
+          id: 'offline-prev-session',
+          title: 'Offline Chest',
+          startedAt: '2026-11-27T10:00:00Z',
+          finishedAt: '2026-11-27T10:50:00Z',
+          exercises: [
+            {
+              id: 'se-offline-prev',
+              exerciseId: 'ex-1',
+              exerciseName: 'Bench Press',
+              orderIndex: 0,
+              sets: [
+                { setNumber: 1, weightKg: 85, reps: 5, rpe: 8, isCompleted: true },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    useWorkoutSessionStore.setState({ activeSession: baseSession })
+
+    render(
+      <MemoryRouter initialEntries={['/session']}>
+        <Routes>
+          <Route path="/session" element={<WorkoutSessionPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByTestId('set-hint-1')).toHaveTextContent('Prev: 85kg × 5 @ RPE 8')
   })
 })

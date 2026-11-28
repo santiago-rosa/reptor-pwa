@@ -7,6 +7,25 @@ import { FinishSession } from '@/domain/usecases/FinishSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { idbStorage } from './idbStorage'
+import { useOfflineQueueStore } from './offlineQueueStore'
+
+export function isNetworkError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return true
+  }
+  if (err instanceof TypeError) {
+    return true
+  }
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err && typeof (err as { message: unknown }).message === 'string'
+        ? (err as { message: string }).message
+        : ''
+  return /failed to fetch|network\s?error|network request failed|load failed|fetch failed|err_internet_disconnected|offline|timeout/i.test(
+    message
+  )
+}
 
 export interface SetUpdateData {
   weightKg?: number
@@ -39,7 +58,9 @@ export interface WorkoutSessionUseCases {
 
 export const createWorkoutSessionStore = (
   usecases: WorkoutSessionUseCases,
-  customStorage = idbStorage
+  customStorage = idbStorage,
+  enqueueOfflineSession: (session: WorkoutSession) => void = (session) =>
+    useOfflineQueueStore.getState().enqueue(session)
 ) =>
   create<WorkoutSessionState>()(
     persist(
@@ -193,11 +214,29 @@ export const createWorkoutSessionStore = (
           }
 
           set({ isSaving: true, error: null })
+
+          const queueLocally = () => {
+            const finishedSession: WorkoutSession = {
+              ...session,
+              finishedAt: session.finishedAt ?? new Date(),
+            }
+            enqueueOfflineSession(finishedSession)
+            set({ activeSession: null, isSaving: false, error: null })
+            return finishedSession
+          }
+
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            return queueLocally()
+          }
+
           try {
             const saved = await usecases.finishSession.execute(session)
             set({ activeSession: null, isSaving: false, error: null })
             return saved
           } catch (err) {
+            if (isNetworkError(err)) {
+              return queueLocally()
+            }
             const message = err instanceof Error ? err.message : 'Failed to finish session'
             set({ error: message, isSaving: false })
             throw err

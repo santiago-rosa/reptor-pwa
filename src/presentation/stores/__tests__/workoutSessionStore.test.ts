@@ -200,4 +200,83 @@ describe('useWorkoutSessionStore', () => {
     expect(restored?.exercises[0]?.sets[0]?.weightKg).toBe(100)
     expect(restored?.exercises[0]?.sets[0]?.reps).toBe(5)
   })
+
+  it('queues finished session locally when navigator.onLine is false', async () => {
+    const queued: unknown[] = []
+    const offlineCapableStore = createWorkoutSessionStore(
+      {
+        startSession: new StartSession(),
+        finishSession: new FinishSession(mockRepo),
+      },
+      mockStorage,
+      (s) => queued.push(s)
+    )
+
+    const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      offlineCapableStore.getState().startEmpty('Offline Push')
+      const saved = await offlineCapableStore.getState().finishSession()
+
+      expect(mockRepo.save).not.toHaveBeenCalled()
+      expect(saved.title).toBe('Offline Push')
+      expect(saved.finishedAt).toBeInstanceOf(Date)
+      expect(offlineCapableStore.getState().activeSession).toBeNull()
+      expect(offlineCapableStore.getState().isSaving).toBe(false)
+      expect(offlineCapableStore.getState().error).toBeNull()
+      expect(queued).toHaveLength(1)
+    } finally {
+      onLineSpy.mockRestore()
+    }
+  })
+
+  it('queues finished session locally when save fails with a network error', async () => {
+    const failingRepo: IWorkoutSessionRepository = {
+      save: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+      findById: vi.fn(),
+      findAll: vi.fn(),
+    }
+    const queued: unknown[] = []
+    const offlineCapableStore = createWorkoutSessionStore(
+      {
+        startSession: new StartSession(),
+        finishSession: new FinishSession(failingRepo),
+      },
+      mockStorage,
+      (s) => queued.push(s)
+    )
+
+    offlineCapableStore.getState().startEmpty('Lie-Fi Pull')
+    const saved = await offlineCapableStore.getState().finishSession()
+
+    expect(failingRepo.save).toHaveBeenCalledTimes(1)
+    expect(saved.title).toBe('Lie-Fi Pull')
+    expect(saved.finishedAt).toBeInstanceOf(Date)
+    expect(offlineCapableStore.getState().activeSession).toBeNull()
+    expect(offlineCapableStore.getState().error).toBeNull()
+    expect(queued).toHaveLength(1)
+  })
+
+  it('rethrows non-network errors and keeps activeSession', async () => {
+    const failingRepo: IWorkoutSessionRepository = {
+      save: vi.fn().mockRejectedValue(new Error('Permission denied')),
+      findById: vi.fn(),
+      findAll: vi.fn(),
+    }
+    const queued: unknown[] = []
+    const storeWithValidationError = createWorkoutSessionStore(
+      {
+        startSession: new StartSession(),
+        finishSession: new FinishSession(failingRepo),
+      },
+      mockStorage,
+      (s) => queued.push(s)
+    )
+
+    storeWithValidationError.getState().startEmpty('Blocked Workout')
+    await expect(storeWithValidationError.getState().finishSession()).rejects.toThrow('Permission denied')
+
+    expect(storeWithValidationError.getState().activeSession).not.toBeNull()
+    expect(storeWithValidationError.getState().error).toBe('Permission denied')
+    expect(queued).toHaveLength(0)
+  })
 })

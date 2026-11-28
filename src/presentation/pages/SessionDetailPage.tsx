@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import {
   formatSessionDate,
   calculateSessionDuration,
@@ -12,22 +13,27 @@ export function SessionDetailPage() {
   const navigate = useNavigate()
   const { selectedSession, loading, error, fetchSessionById, clearSelectedSession } =
     useWorkoutHistoryStore()
+  const pendingSession = useOfflineQueueStore((s) =>
+    id ? s.pendingSessions.find((p) => p.id === id) ?? null : null
+  )
+
+  const displaySession = pendingSession ?? selectedSession
 
   useEffect(() => {
-    if (id) {
+    if (id && !pendingSession) {
       fetchSessionById(id)
     }
     return () => {
       clearSelectedSession()
     }
-  }, [id, fetchSessionById, clearSelectedSession])
+  }, [id, pendingSession, fetchSessionById, clearSelectedSession])
 
   const handleBack = () => {
     navigate('/history')
   }
 
   // Loading skeleton
-  if (loading && !selectedSession) {
+  if (loading && !displaySession) {
     return (
       <div className="space-y-6 pb-12 animate-pulse">
         <div className="h-6 w-32 bg-gray-800 rounded-lg" />
@@ -49,7 +55,7 @@ export function SessionDetailPage() {
   }
 
   // Not found or error
-  if (!selectedSession) {
+  if (!displaySession) {
     return (
       <div className="space-y-6 pb-12 text-center py-12">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
@@ -72,9 +78,9 @@ export function SessionDetailPage() {
     )
   }
 
-  const formattedDate = formatSessionDate(selectedSession.startedAt)
-  const duration = calculateSessionDuration(selectedSession.startedAt, selectedSession.finishedAt)
-  const { totalSets, totalVolumeKg } = calculateSessionMetrics(selectedSession)
+  const formattedDate = formatSessionDate(displaySession.startedAt)
+  const duration = calculateSessionDuration(displaySession.startedAt, displaySession.finishedAt)
+  const { totalSets, totalVolumeKg } = calculateSessionMetrics(displaySession)
 
   return (
     <div className="space-y-6 pb-16">
@@ -98,7 +104,7 @@ export function SessionDetailPage() {
           {formattedDate}
         </span>
         <h1 className="text-2xl font-bold tracking-tight text-white">
-          {selectedSession.title || 'Workout Session'}
+          {displaySession.title || 'Workout Session'}
         </h1>
       </header>
 
@@ -121,15 +127,15 @@ export function SessionDetailPage() {
       {/* Exercises Breakdown */}
       <div className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Exercises ({selectedSession.exercises.length})
+          Exercises ({displaySession.exercises.length})
         </h2>
 
-        {selectedSession.exercises.length === 0 ? (
+        {displaySession.exercises.length === 0 ? (
           <div className="rounded-2xl border border-gray-800 bg-gray-900/40 p-6 text-center text-sm text-gray-500">
             No exercises recorded in this session.
           </div>
         ) : (
-          selectedSession.exercises.map((exercise, exIndex) => {
+          displaySession.exercises.map((exercise, exIndex) => {
             const exerciseVolume = exercise.sets.reduce((sum, s) => {
               return s.isCompleted ? sum + (s.weightKg ?? 0) * (s.reps ?? 0) : sum
             }, 0)

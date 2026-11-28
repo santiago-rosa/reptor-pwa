@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionDetailPage } from '../SessionDetailPage'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -68,6 +69,7 @@ describe('SessionDetailPage', () => {
       fetchSessionById: vi.fn(),
       clearSelectedSession: vi.fn(),
     })
+    useOfflineQueueStore.setState({ pendingSessions: [] })
   })
 
   it('renders loading skeleton when fetching', () => {
@@ -141,5 +143,29 @@ describe('SessionDetailPage', () => {
     const backBtn = screen.getByRole('button', { name: /back to history/i })
     fireEvent.click(backBtn)
     expect(mockNavigate).toHaveBeenCalledWith('/history')
+  })
+
+  it('renders queued offline session details without calling fetchSessionById', () => {
+    const fetchSessionById = vi.fn()
+    useWorkoutHistoryStore.setState({
+      selectedSession: null,
+      loading: false,
+      fetchSessionById,
+    })
+    useOfflineQueueStore.setState({
+      pendingSessions: [sampleSession],
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/history/session-123']}>
+        <Routes>
+          <Route path="/history/:id" element={<SessionDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('Leg Day Annihilation')).toBeInTheDocument()
+    expect(screen.getByText('Barbell Squat')).toBeInTheDocument()
+    expect(fetchSessionById).not.toHaveBeenCalled()
   })
 })

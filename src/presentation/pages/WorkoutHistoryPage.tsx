@@ -1,12 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../stores/offlineQueueStore'
+import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { SessionSummaryCard } from '../components/SessionSummaryCard'
 import { EmptyState } from '../components/EmptyState'
 
 export function WorkoutHistoryPage() {
   const navigate = useNavigate()
   const { sessions, loading, error, fetchSessions } = useWorkoutHistoryStore()
+  const pendingSessions = useOfflineQueueStore((s) => s.pendingSessions)
+
+  const mergedSessions = useMemo(
+    () => mergeSessionsWithQueue(sessions, pendingSessions),
+    [sessions, pendingSessions]
+  )
 
   useEffect(() => {
     fetchSessions(true)
@@ -20,9 +28,9 @@ export function WorkoutHistoryPage() {
           <h1 className="text-2xl font-bold tracking-tight text-white">Workout History</h1>
           <p className="text-sm text-gray-400">Past logged sessions</p>
         </div>
-        {sessions.length > 0 && (
+        {mergedSessions.length > 0 && (
           <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
-            {sessions.length} {sessions.length === 1 ? 'workout' : 'workouts'}
+            {mergedSessions.length} {mergedSessions.length === 1 ? 'workout' : 'workouts'}
           </span>
         )}
       </header>
@@ -42,7 +50,7 @@ export function WorkoutHistoryPage() {
       )}
 
       {/* Loading Skeleton */}
-      {loading && sessions.length === 0 && (
+      {loading && mergedSessions.length === 0 && (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
             <div
@@ -64,7 +72,7 @@ export function WorkoutHistoryPage() {
       )}
 
       {/* Empty State */}
-      {!loading && sessions.length === 0 && !error && (
+      {!loading && mergedSessions.length === 0 && !error && (
         <EmptyState
           title="No workouts logged yet"
           description="Complete a workout from your routines to see your session history here."
@@ -76,9 +84,9 @@ export function WorkoutHistoryPage() {
       )}
 
       {/* Sessions List */}
-      {!loading && sessions.length > 0 && (
+      {mergedSessions.length > 0 && (
         <div className="space-y-3">
-          {sessions.map((session) => (
+          {mergedSessions.map((session) => (
             <SessionSummaryCard
               key={session.id}
               session={session}

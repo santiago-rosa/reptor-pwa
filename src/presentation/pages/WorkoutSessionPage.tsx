@@ -2,9 +2,11 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
+import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { SessionExerciseCard } from '../components/SessionExerciseCard'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
+import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export function formatTimer(totalSeconds: number): string {
@@ -36,7 +38,13 @@ export function WorkoutSessionPage() {
   const sessionError = useWorkoutSessionStore((s) => s.error)
 
   const historySessions = useWorkoutHistoryStore((s) => s.sessions)
+  const pendingSessions = useOfflineQueueStore((s) => s.pendingSessions)
   const fetchHistorySessions = useWorkoutHistoryStore((s) => s.fetchSessions)
+
+  const allHistorySessions = useMemo(
+    () => mergeSessionsWithQueue(historySessions, pendingSessions),
+    [historySessions, pendingSessions]
+  )
 
   useEffect(() => {
     fetchHistorySessions()
@@ -82,10 +90,10 @@ export function WorkoutSessionPage() {
     const map = new Map<string, ReturnType<typeof getPreviousExerciseSets>>()
     if (!currentSession) return map
     for (const ex of currentSession.exercises) {
-      map.set(ex.exerciseId, getPreviousExerciseSets(historySessions, ex.exerciseId, currentSession.id))
+      map.set(ex.exerciseId, getPreviousExerciseSets(allHistorySessions, ex.exerciseId, currentSession.id))
     }
     return map
-  }, [currentSession, historySessions])
+  }, [currentSession, allHistorySessions])
 
   if (!currentSession) {
     return null

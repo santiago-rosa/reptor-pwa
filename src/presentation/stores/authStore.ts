@@ -6,6 +6,7 @@ import { useWorkoutHistoryStore } from './workoutHistoryStore';
 import { useRoutineStore } from './routineStore';
 import { usePlanStore } from './planStore';
 import { useRoutineDraftStore } from './routineDraftStore';
+import { useOfflineQueueStore } from './offlineQueueStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -14,6 +15,7 @@ export const resetUserStores = () => {
   useRoutineStore.setState({ routines: [], error: null, hasFetched: false });
   usePlanStore.setState({ plans: [], error: null, hasFetched: false });
   useRoutineDraftStore.getState().reset();
+  useOfflineQueueStore.getState().clear();
 };
 
 export interface AuthState {
