@@ -185,5 +185,6 @@ describe('WorkoutHistoryPage', () => {
     expect(screen.getByText('Offline Legs')).toBeInTheDocument()
     expect(screen.getByText('Synced Pull')).toBeInTheDocument()
     expect(screen.getByText('2 workouts')).toBeInTheDocument()
+    expect(screen.getAllByText('Pending sync')).toHaveLength(1)
   })
 })

@@ -166,6 +166,7 @@ describe('SessionDetailPage', () => {
 
     expect(screen.getByText('Leg Day Annihilation')).toBeInTheDocument()
     expect(screen.getByText('Barbell Squat')).toBeInTheDocument()
+    expect(screen.getByText('Pending sync')).toBeInTheDocument()
     expect(fetchSessionById).not.toHaveBeenCalled()
   })
 })

@@ -1,14 +1,90 @@
 import { Outlet, useNavigate } from 'react-router-dom'
 import { BottomNav } from '../components/BottomNav'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
+import { useOfflineQueueStore } from '../stores/offlineQueueStore'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
 
 export function AppLayout() {
   const navigate = useNavigate()
   const activeSession = useWorkoutSessionStore((s) => s.activeSession)
+  const isOnline = useOnlineStatus()
+  const pendingCount = useOfflineQueueStore((s) => s.pendingSessions.length)
+  const isSyncing = useOfflineQueueStore((s) => s.isSyncing)
+  const syncError = useOfflineQueueStore((s) => s.syncError)
+  const syncPending = useOfflineQueueStore((s) => s.syncPending)
+
+  const showStatusBanner = !isOnline || isSyncing || pendingCount > 0 || syncError != null
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-950 text-white pb-20">
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-6">
+        {showStatusBanner && (
+          <div
+            data-testid="offline-sync-banner"
+            className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs ${
+              isSyncing
+                ? 'border-blue-500/30 bg-blue-500/10 text-blue-200'
+                : syncError && isOnline
+                  ? 'border-red-500/30 bg-red-500/10 text-red-200'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+            }`}
+          >
+            <div className="min-w-0 flex items-center gap-2">
+              {isSyncing ? (
+                <div className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-blue-400 border-t-transparent animate-spin" />
+              ) : (
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    syncError && isOnline ? 'bg-red-400' : 'bg-amber-400'
+                  }`}
+                />
+              )}
+              <div className="min-w-0">
+                {isSyncing ? (
+                  <p className="font-semibold text-blue-200">
+                    Syncing {pendingCount} {pendingCount === 1 ? 'workout' : 'workouts'}...
+                  </p>
+                ) : !isOnline ? (
+                  <>
+                    <p className="font-semibold text-amber-200">
+                      Offline mode
+                      {pendingCount > 0 &&
+                        ` · ${pendingCount} ${pendingCount === 1 ? 'workout' : 'workouts'} pending sync`}
+                    </p>
+                    {pendingCount === 0 && (
+                      <p className="text-[11px] text-amber-300/80">
+                        Workouts will be queued locally until back online.
+                      </p>
+                    )}
+                  </>
+                ) : syncError ? (
+                  <>
+                    <p className="font-semibold text-red-200">
+                      Sync failed
+                      {pendingCount > 0 && ` (${pendingCount} pending)`}
+                    </p>
+                    <p className="truncate text-[11px] text-red-300/80">{syncError}</p>
+                  </>
+                ) : (
+                  <p className="font-semibold text-amber-200">
+                    {pendingCount} {pendingCount === 1 ? 'workout' : 'workouts'} pending sync
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {isOnline && !isSyncing && (syncError != null || pendingCount > 0) && (
+              <button
+                type="button"
+                onClick={() => void syncPending()}
+                className="shrink-0 rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+              >
+                Sync now
+              </button>
+            )}
+          </div>
+        )}
+
         {activeSession && (
           <div
             data-testid="resume-workout-banner"

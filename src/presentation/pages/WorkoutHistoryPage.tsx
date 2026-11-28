@@ -15,6 +15,7 @@ export function WorkoutHistoryPage() {
     () => mergeSessionsWithQueue(sessions, pendingSessions),
     [sessions, pendingSessions]
   )
+  const pendingIds = useMemo(() => new Set(pendingSessions.map((s) => s.id)), [pendingSessions])
 
   useEffect(() => {
     fetchSessions(true)
@@ -90,6 +91,7 @@ export function WorkoutHistoryPage() {
             <SessionSummaryCard
               key={session.id}
               session={session}
+              isPendingSync={pendingIds.has(session.id)}
               onClick={() => navigate(`/history/${session.id}`)}
             />
           ))}

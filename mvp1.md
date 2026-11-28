@@ -217,7 +217,7 @@ Progress: **7 / 17 stories completed** (41%)
 ---
 
 ### Story P13.5 — Offline Status Indicator & Sync Feedback UI
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Give clear visual feedback when the app is offline, when workouts are queued locally, and when syncing completes or fails.
 
 #### Scope
@@ -226,8 +226,8 @@ Progress: **7 / 17 stories completed** (41%)
 - Add a manual `"Sync now"` retry button if a sync failed.
 
 #### Acceptance Criteria
-- [ ] User can clearly see offline status and pending sync count.
-- [ ] Failed syncs surface a `"Sync now"` retry action.
+- [x] User can clearly see offline status and pending sync count.
+- [x] Failed syncs surface a `"Sync now"` retry action.
 
 ---
 

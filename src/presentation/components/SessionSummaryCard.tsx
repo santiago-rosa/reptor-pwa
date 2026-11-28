@@ -2,6 +2,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 interface SessionSummaryCardProps {
   session: WorkoutSession
+  isPendingSync?: boolean
   onClick?: () => void
 }
 
@@ -67,7 +68,7 @@ export function calculateSessionMetrics(session: WorkoutSession): {
   }
 }
 
-export function SessionSummaryCard({ session, onClick }: SessionSummaryCardProps) {
+export function SessionSummaryCard({ session, isPendingSync = false, onClick }: SessionSummaryCardProps) {
   const formattedDate = formatSessionDate(session.startedAt)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
@@ -100,7 +101,12 @@ export function SessionSummaryCard({ session, onClick }: SessionSummaryCardProps
           </h3>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
+        <div className="flex items-center gap-2 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
+          {isPendingSync && (
+            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+              Pending sync
+            </span>
+          )}
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
