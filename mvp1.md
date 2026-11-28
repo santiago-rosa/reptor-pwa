@@ -232,7 +232,7 @@ Progress: **7 / 17 stories completed** (41%)
 ---
 
 ### Story P13.6 — PWA Offline App Shell & Route Verification
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Ensure the installed PWA loads its app shell and any SPA route cleanly when launched offline.
 
 #### Scope
@@ -240,7 +240,7 @@ Progress: **7 / 17 stories completed** (41%)
 - Verify production build (`npm run build`) generates the service worker with expected assets.
 
 #### Acceptance Criteria
-- [ ] Production build precaches app shell assets and supports offline navigation fallback.
+- [x] Production build precaches app shell assets and supports offline navigation fallback.
 
 ---
 
