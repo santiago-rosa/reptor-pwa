@@ -36,17 +36,19 @@ Dependency rule: `domain` knows nothing about `infrastructure` or `presentation`
 
 **Stack**: Vite + React 19 + TypeScript (strict) + Tailwind v3 (dark theme, `#030712` base) + React Router v7 + Zustand v5 + Supabase (Postgres + Auth + Edge Functions) + `vite-plugin-pwa` (Workbox) + `idb-keyval` (IndexedDB persistence) + Vitest/RTL.
 
-**Note on the DB schema**: there is no migrations history in `supabase/migrations/` (empty) — schema changes so far have been applied directly against the Supabase project rather than tracked as files in this repo. Don't assume `supabase/migrations/` reflects current schema; verify against the live project (via the Supabase MCP tools) before making assumptions about columns.
+**Note on the DB schema**: there is no migrations history in `supabase/migrations/` (empty) — schema changes so far have been applied directly against the Supabase project (ref `chxafsotrojcurokygrl`) via the Supabase MCP tools rather than tracked as files in this repo. Don't assume `supabase/migrations/` reflects current schema; verify against the live project before making assumptions about columns or RLS policies.
 
 ## Current status
 
+**Security (`security.md`) — 5/5 done.** A live audit found a leftover dev policy (`mvp_allow_all`) granting unrestricted read/write/delete on every table to anyone holding the public anon key — no login required. Fixed: dropped the bypass policy, consolidated redundant/duplicate RLS policies, rewrote `auth.uid()` calls as `(select auth.uid())` for per-statement caching, locked `exercises` to read-only for authenticated users, added 7 missing FK indexes, and revoked public `EXECUTE` on the `rls_auto_enable()` helper. Verified via Supabase advisor re-scans and manual two-account testing. One item deliberately deferred: leaked-password protection (HaveIBeenPwned check) requires the Supabase Pro plan — not worth paying for pre-revenue.
+
 **MVP (`mvp.md`) — 35/35 (100%) — done.** Full athlete flow: routine/plan library (with folders), exercise picker, live session logging, finish/save-as-routine, workout history + session detail, Google/email auth with per-user data scoping via `user_id`.
 
-**MVP 1 (`mvp1.md`) — 7/17 done (41%):**
+**MVP 1 (`mvp1.md`) — 9/17 done (53%):**
+- ✅ Epic 9 — Progress Tracking UI: `ProgressPage.tsx` now has a real exercise filter (search + pills, only exercises with a completed set in a finished session) and a Recharts `LineChart` (`ProgressChart.tsx`) toggling between Max Weight and Total Volume. Data-shaping logic lives in `src/presentation/utils/exerciseProgress.ts`, deliberately store-decoupled (`sessions: WorkoutSession[]` in, not reading the store directly) so MVP 2's Epic 19 can reuse it for a trainer's client view without rework.
 - ✅ Epic 13 — Offline sync: active-session persistence/resume, offline read cache, offline finish-workout queue (`offlineQueueStore`), auto-sync on reconnect with idempotent retries, sync status UI, PWA offline app-shell/navigation fallback.
 - ✅ Epic 14 — AI-assisted JSON import: `ai-exercise-catalog` Supabase Edge Function (schema + exercise list for external AI prompts) and `ImportRoutineModal` + `ParseWorkoutImportJson` validator/importer.
 - ✅ Epic 15 — RPE input (`RpePickerModal`, `SessionSet.rpe`), single/range rep targets (`repsMin`/`repsMax`), previous-performance hints on `SessionSetRow` (`previousPerformance.ts`).
-- 🔲 **Epic 9 — Progress Tracking UI**: `ProgressPage.tsx` is currently just a placeholder div ("Progress tracking placeholder"). No exercise filter, no chart. Recharts not installed yet.
 - 🔲 **Epic 11 — Custom Exercises**: no user-created exercises; `exercises` table has no `user_id` column yet.
 - 🔲 **Epic 12 — AI Progress Analysis (Gemini)**: no edge function, no UI.
 
@@ -55,7 +57,8 @@ Dependency rule: `domain` knows nothing about `infrastructure` or `presentation`
 ### Verified against code (not just docs)
 - `App.tsx` routes: `/login`, `/routines`, `/routines/new`, `/routines/:id/edit`, `/history`, `/history/:id`, `/progress`, `/exercises/pick`, `/session`. No trainer or `/join/:code` routes exist.
 - `WorkoutSession`/`Routine`/`RoutineExercise` entities already have `rpe`, `repsMin`/`repsMax` — but no `createdBy`, `trainerFeedback`, or `reviewedAt` fields (confirms MVP 2 domain work hasn't started).
-- Full test suite passes: **43 files / 188 tests**, all green.
+- Full test suite passes: **46 files / 204 tests**, all green.
+- Production build now crosses the 500KB-chunk warning threshold (Recharts pulls in `d3`) — not addressed, lazy-loading the `/progress` route is the fix if it ever matters.
 
 ## Commands
 
@@ -68,4 +71,4 @@ npm run lint     # oxlint
 
 ## Suggested next step
 
-The natural next step is finishing MVP 1's Epic 9 (Progress Tracking UI) since MVP 2's Epic 19 explicitly depends on it (shared `ProgressChart` component reused by both `/progress` and the trainer's client detail view) — building it now avoids rework later. Otherwise, Epic 16 (profiles + N:M trainer-client schema) is the correct entry point into MVP 2 since every later trainer epic depends on it.
+Epic 9 is done, so the natural next step is either MVP 1's remaining epics (11 — Custom Exercises, 12 — AI Progress Analysis) or starting MVP 2 at Epic 16 (profiles + N:M trainer-client schema), since every later trainer epic depends on it.

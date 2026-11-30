@@ -1,14 +1,14 @@
 # Reptor PWA — MVP 1 User Stories & Progress
 
-Progress: **7 / 17 stories completed** (41%)
+Progress: **9 / 17 stories completed** (53%)
 
 ---
 
 ## Checklist
 
 ### Epic 9 — Progress Tracking UI
-- [ ] **Story P9.1 — Progress Page & Exercise Filter**
-- [ ] **Story P9.2 — Recharts Line Visualization**
+- [x] **Story P9.1 — Progress Page & Exercise Filter**
+- [x] **Story P9.2 — Recharts Line Visualization**
 
 ### Epic 11 — Custom Exercises
 - [ ] **Story P11.1 — Custom Exercise Domain & Schema Migration**
@@ -40,36 +40,35 @@ Progress: **7 / 17 stories completed** (41%)
 ## Epic 9 — Progress Tracking UI
 
 ### Story P9.1 — Progress Page & Exercise Filter
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Build `/progress` allowing user to select an exercise with logged historical data.
 
 #### File
 - `src/presentation/pages/ProgressPage.tsx`
-  - Extracts unique exercises from `workoutHistoryStore.sessions`.
+  - Extracts unique exercises from `workoutHistoryStore.sessions` (merged with `offlineQueueStore.pendingSessions` via `mergeSessionsWithQueue`, same pattern as `WorkoutHistoryPage`) via the new `getLoggedExercises` util in `src/presentation/utils/exerciseProgress.ts`.
   - Search filter.
   - Exercise selection pills/list.
+  - Built `exerciseProgress.ts`'s functions to take `sessions: WorkoutSession[]` as a plain argument (not reading the store directly) so MVP 2's Epic 19 (trainer's shared Progress tab) can reuse them against a client's sessions without rework.
 
 #### Acceptance Criteria
-- [ ] Only exercises with logged data are listed.
+- [x] Only exercises with logged data are listed (exercises require a finished session with at least one completed set).
 
 ---
 
 ### Story P9.2 — Recharts Line Visualization
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE  
 **Goal**: Render interactive chart showing Max Weight or Total Volume over time.
 
 #### Steps
-1. Install Recharts:
-   ```bash
-   npm install recharts
-   ```
-2. Create `src/presentation/components/ProgressChart.tsx`:
-   - Computes max weight and volume per session date for selected exercise.
-   - Renders responsive `LineChart` with tooltip.
-3. Add metric toggle (`Max Weight` vs `Total Volume`) in `ProgressPage`.
+1. Installed Recharts (`npm install recharts`). Note: adds `d3` internals — production bundle crossed the 500KB warning threshold for the first time; not addressed here, lazy-loading the `/progress` route would be the fix if it matters later.
+2. Created `src/presentation/components/ProgressChart.tsx`:
+   - Takes `data: ExerciseProgressPoint[]` + `metric` as props (reusable, not store-coupled).
+   - `getExerciseProgressData` (in `exerciseProgress.ts`) computes max weight and total volume (Σ weight × reps over completed sets) per finished session for the selected exercise.
+   - Renders a responsive `LineChart` with a dark-themed tooltip matching the app's palette.
+3. Added metric toggle (`Max Weight` vs `Total Volume`) in `ProgressPage`.
 
 #### Acceptance Criteria
-- [ ] Chart updates reactively when selecting an exercise or switching metric.
+- [x] Chart updates reactively when selecting an exercise or switching metric.
 
 ---
 
