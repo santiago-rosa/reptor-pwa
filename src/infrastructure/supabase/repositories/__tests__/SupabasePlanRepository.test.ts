@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { SupabasePlanRepository } from '../SupabasePlanRepository'
+import { SupabasePlanRepository, PLAN_SELECT } from '../SupabasePlanRepository'
 import type { PlanRow } from '../../types/PlanRow'
 
 describe('SupabasePlanRepository', () => {
@@ -43,5 +43,58 @@ describe('SupabasePlanRepository', () => {
     expect(mockInsert).toHaveBeenCalledWith({ name: 'PPL', user_id: 'u-1' })
     expect(result.id).toBe('p-2')
     expect(result.name).toBe('PPL')
+  })
+})
+
+describe('SupabasePlanRepository — trainer support', () => {
+  const setupFindAll = (rows: PlanRow[]) => {
+    const order = vi.fn().mockResolvedValue({ data: rows, error: null })
+    const eq = vi.fn().mockReturnValue({ order })
+    const select = vi.fn().mockReturnValue({ eq })
+    const from = vi.fn().mockReturnValue({ select })
+    const getUser = vi.fn()
+    const client = { from, auth: { getUser } } as unknown as SupabaseClient
+    return { repo: new SupabasePlanRepository(client), eq, select, getUser }
+  }
+
+  it('uses targetUserId instead of the authenticated user when provided', async () => {
+    const { repo, eq, getUser } = setupFindAll([])
+    await repo.findAll('client-1')
+    expect(eq).toHaveBeenCalledWith('user_id', 'client-1')
+    expect(getUser).not.toHaveBeenCalled()
+  })
+
+  it('selects the creator profile and maps createdBy / createdByName', async () => {
+    const { repo, select } = setupFindAll([
+      {
+        id: 'p-1',
+        name: 'Strength Block',
+        user_id: 'client-1',
+        created_by: 'trainer-1',
+        creator: { full_name: 'Coach Alex', email: 'alex@example.com' },
+      },
+    ])
+    const [plan] = await repo.findAll('client-1')
+    expect(select).toHaveBeenCalledWith(PLAN_SELECT)
+    expect(plan).toMatchObject({ userId: 'client-1', createdBy: 'trainer-1', createdByName: 'Coach Alex' })
+  })
+
+  it('scopes update and delete to targetUserId', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { id: 'p-1', name: 'X', user_id: 'client-1' }, error: null })
+    const updateEq2 = vi.fn().mockReturnValue({ select: () => ({ single }) })
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 })
+    const deleteEq2 = vi.fn().mockResolvedValue({ error: null })
+    const deleteEq1 = vi.fn().mockReturnValue({ eq: deleteEq2 })
+    const from = vi.fn().mockReturnValue({
+      update: () => ({ eq: updateEq1 }),
+      delete: () => ({ eq: deleteEq1 }),
+    })
+    const repo = new SupabasePlanRepository({ from } as unknown as SupabaseClient)
+
+    await repo.update({ id: 'p-1', name: 'X', targetUserId: 'client-1' })
+    expect(updateEq2).toHaveBeenCalledWith('user_id', 'client-1')
+
+    await repo.delete('p-1', 'client-1')
+    expect(deleteEq2).toHaveBeenCalledWith('user_id', 'client-1')
   })
 })

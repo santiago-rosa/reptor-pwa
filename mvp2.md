@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **1 / 14 stories completed** (7%)
+Progress: **2 / 14 stories completed** (14%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -104,7 +104,7 @@ erDiagram
 
 ### Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
 - [x] **Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS**
-- [ ] **Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration**
+- [x] **Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration**
 - [ ] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
 
 ### Phase 2: Epic 17 — Client Roster & Onboarding
@@ -157,7 +157,7 @@ erDiagram
 ---
 
 ### Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-01)  
 **Goal**: Review and update existing domain entities/repositories for trainer attribution (`createdBy`, `targetUserId`) and add `UserProfile` & `TrainerClient` domain models.
 
 #### Scope
@@ -172,8 +172,15 @@ erDiagram
 - Load and cache current `UserProfile` in `authStore` / `profileStore` (offline-safe via `idbStorage`).
 
 #### Acceptance Criteria
-- [ ] Domain layer remains pure TypeScript with zero external dependencies.
-- [ ] Existing athlete flows (`useRoutineStore`, `usePlanStore`, `useWorkoutSessionStore`, `useWorkoutHistoryStore`) continue passing all tests with default `auth.uid()` behavior.
+- [x] Domain layer remains pure TypeScript with zero external dependencies.
+- [x] Existing athlete flows (`useRoutineStore`, `usePlanStore`, `useWorkoutSessionStore`, `useWorkoutHistoryStore`) continue passing all tests with default `auth.uid()` behavior.
+
+#### Implementation notes
+- **Deviation — `ITrainerClientRepository` is read-only for now** (`getClientsForTrainer`, `getTrainersForClient`). `inviteClient` / `acceptInvite` / `declineInvite` / `archiveLink` / `getPendingInvitesForClient` move to **P17.2**: P16.1 deliberately has no write policies on `trainer_clients`, and pending email invites (no `client_id` yet) aren't visible to the invitee under RLS, so they need the P17.2 RPCs.
+- `targetUserId` is an optional trailing argument on repository reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`; creation already took `userId`. Use cases were **not** changed yet — they'll gain the parameter when a trainer screen needs it (P17.3 / P18).
+- `Plan` / `Routine` get `createdBy` + `createdByName` via a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`); the name falls back to the email. Selects are exported as `PLAN_SELECT` / `ROUTINE_SELECT`.
+- The duplicated `getUserId()` in the three repositories was extracted to `src/infrastructure/supabase/currentUser.ts` (`getCurrentUserId`), same behavior.
+- `profileStore` (persisted to IndexedDB as `profile-cache`) is loaded by `useProfileSync()` inside `RequireAuth`, not from `authStore`, which keeps auth tests network-free. It never shows a cached profile belonging to another account, keeps the cached one when offline, and is cleared by `resetUserStores()`. Exposes `fetchProfile`, `enableTrainerMode`, `updateFullName`.
 
 ---
 

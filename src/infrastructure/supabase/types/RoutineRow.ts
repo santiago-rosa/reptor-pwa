@@ -1,3 +1,5 @@
+import type { CreatorEmbed } from '../currentUser'
+
 export interface RoutineExerciseRow {
   id: string
   routine_id: string
@@ -14,6 +16,8 @@ export interface RoutineRow {
   name: string
   plan_id?: string | null
   user_id?: string | null
+  created_by?: string | null
+  creator?: CreatorEmbed | null
   created_at?: string | null
   updated_at?: string | null
 }

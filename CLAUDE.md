@@ -26,7 +26,7 @@ src/infrastructure/
 src/presentation/
   pages/        route-level screens
   components/   RoutineCard, SessionSetRow, modals, etc.
-  stores/       Zustand stores — the composition root (wires use cases to Supabase repos)
+  stores/       Zustand stores — the composition root (wires use cases to Supabase repos); profileStore caches the UserProfile
   layouts/      AppLayout (mobile shell, max-w-md, bottom nav)
   hooks/        useOnlineStatus, useOfflineSync
   utils/        sessionMerge, previousPerformance, formatReps
@@ -52,12 +52,12 @@ Dependency rule: `domain` knows nothing about `infrastructure` or `presentation`
 - 🔲 **Epic 11 — Custom Exercises**: no user-created exercises; `exercises` table has no `user_id` column yet.
 - 🔲 **Epic 12 — AI Progress Analysis (Gemini)**: no edge function, no UI.
 
-**MVP 2 (`mvp2.md`) — 1/14 (7%).** Full spec written (5 phases, Epics 16–20) for the trainer side. ✅ **P16.1 done (DB only)**: `profiles` (auto-created on signup, `is_trainer`), N:M `trainer_clients` (read-only to clients; writes come as RPCs in P17.2), `created_by` on `plans`/`routines` (server-forced), and trainer-aware RLS (active trainer can manage a client's plans/routines and read — not write — their sessions) via `private.is_active_trainer_of()`. No app code uses any of this yet — no domain entities, no `/trainer/*` routes (P16.2 / P16.3 next).
+**MVP 2 (`mvp2.md`) — 2/14 (14%).** Full spec written (5 phases, Epics 16–20) for the trainer side. ✅ **P16.1 done (DB only)**: `profiles` (auto-created on signup, `is_trainer`), N:M `trainer_clients` (read-only to clients; writes come as RPCs in P17.2), `created_by` on `plans`/`routines` (server-forced), and trainer-aware RLS (active trainer can manage a client's plans/routines and read — not write — their sessions) via `private.is_active_trainer_of()`. ✅ **P16.2 done**: `UserProfile` / `TrainerClient` entities, `SupabaseProfileRepository`, read-only `SupabaseTrainerClientRepository` (writes come with P17.2's RPCs), `createdBy`/`createdByName` on `Plan`/`Routine`, optional `targetUserId` on plan/routine/session repositories, and `profileStore` (IndexedDB-cached, loaded by `useProfileSync()` in `RequireAuth`). No UI uses the profile yet and there are no `/trainer/*` routes (P16.3 next).
 
 ### Verified against code (not just docs)
 - `App.tsx` routes: `/login`, `/routines`, `/routines/new`, `/routines/:id/edit`, `/history`, `/history/:id`, `/progress`, `/exercises/pick`, `/session`. No trainer or `/join/:code` routes exist.
-- `WorkoutSession`/`Routine`/`RoutineExercise` entities already have `rpe`, `repsMin`/`repsMax` — but no `createdBy`, `trainerFeedback`, or `reviewedAt` fields (confirms MVP 2 domain work hasn't started).
-- Full test suite passes: **46 files / 204 tests**, all green.
+- `Plan`/`Routine` have `createdBy`/`createdByName`; `WorkoutSession` has no `trainerFeedback`/`reviewedAt` yet (Epic 20).
+- Full test suite passes: **53 files / 244 tests**, all green.
 - Production build now crosses the 500KB-chunk warning threshold (Recharts pulls in `d3`) — not addressed, lazy-loading the `/progress` route is the fix if it ever matters.
 
 ## Commands
@@ -71,4 +71,4 @@ npm run lint     # oxlint
 
 ## Suggested next step
 
-Continue MVP 2 story by story: **P16.2** (UserProfile / TrainerClient domain layer, `createdBy` on Plan/Routine entities, optional `targetUserId` on repositories, profile store).
+Continue MVP 2 story by story: **P16.3** (responsive `TrainerLayout`, `/trainer/*` routes, Athlete/Trainer mode switcher + "Become a Trainer" via `profileStore.enableTrainerMode()`).

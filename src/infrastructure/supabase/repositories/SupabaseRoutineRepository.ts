@@ -2,6 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Routine } from '@/domain/entities/Routine'
 import type { IRoutineRepository, CreateRoutineInput, UpdateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import type { JoinedRoutineRow, RoutineRow } from '../types/RoutineRow'
+import { creatorDisplayName, getCurrentUserId } from '../currentUser'
+
+export const ROUTINE_SELECT =
+  '*, creator:profiles!routines_created_by_fkey(full_name, email), routine_exercises(*, exercises(name))'
 
 export class SupabaseRoutineRepository implements IRoutineRepository {
   private readonly client: SupabaseClient
@@ -10,34 +14,15 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     this.client = client
   }
 
-  private async getUserId(): Promise<string> {
-    if (this.client && (this.client as any).auth) {
-      if (typeof (this.client as any).auth.getUser === 'function') {
-        try {
-          const { data } = await (this.client as any).auth.getUser()
-          if (data?.user?.id) return data.user.id
-        } catch {
-          // fallback to getSession
-        }
-      }
-      if (typeof (this.client as any).auth.getSession === 'function') {
-        try {
-          const { data } = await (this.client as any).auth.getSession()
-          if (data?.session?.user?.id) return data.session.user.id
-        } catch {
-          // ignore
-        }
-      }
-      throw new Error('User not authenticated')
-    }
-    return 'test-user'
+  private getUserId(): Promise<string> {
+    return getCurrentUserId(this.client)
   }
 
-  async findAll(): Promise<Routine[]> {
-    const userId = await this.getUserId()
+  async findAll(targetUserId?: string): Promise<Routine[]> {
+    const userId = targetUserId ?? (await this.getUserId())
     const { data, error } = await this.client
       .from('routines')
-      .select('*, routine_exercises(*, exercises(name))')
+      .select(ROUTINE_SELECT)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
 
@@ -47,11 +32,11 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return ((data ?? []) as JoinedRoutineRow[]).map((row) => this.toDomain(row))
   }
 
-  async findById(id: string): Promise<Routine | null> {
-    const userId = await this.getUserId()
+  async findById(id: string, targetUserId?: string): Promise<Routine | null> {
+    const userId = targetUserId ?? (await this.getUserId())
     const { data, error } = await this.client
       .from('routines')
-      .select('*, routine_exercises(*, exercises(name))')
+      .select(ROUTINE_SELECT)
       .eq('id', id)
       .eq('user_id', userId)
       .maybeSingle()
@@ -94,7 +79,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       }
     }
 
-    const fullRoutine = await this.findById(createdRoutine.id)
+    const fullRoutine = await this.findById(createdRoutine.id, userId)
     if (!fullRoutine) {
       throw new Error('Failed to retrieve newly created routine')
     }
@@ -102,7 +87,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
   }
 
   async update(input: UpdateRoutineInput): Promise<Routine> {
-    const userId = await this.getUserId()
+    const userId = input.targetUserId ?? (await this.getUserId())
     const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     }
@@ -140,15 +125,15 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       }
     }
 
-    const updated = await this.findById(input.id)
+    const updated = await this.findById(input.id, userId)
     if (!updated) {
       throw new Error(`Routine with id ${input.id} not found after update`)
     }
     return updated
   }
 
-  async delete(id: string): Promise<void> {
-    const userId = await this.getUserId()
+  async delete(id: string, targetUserId?: string): Promise<void> {
+    const userId = targetUserId ?? (await this.getUserId())
     const { error } = await this.client
       .from('routines')
       .delete()
@@ -159,8 +144,8 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     }
   }
 
-  async assignToPlan(routineId: string, planId: string | null): Promise<void> {
-    const userId = await this.getUserId()
+  async assignToPlan(routineId: string, planId: string | null, targetUserId?: string): Promise<void> {
+    const userId = targetUserId ?? (await this.getUserId())
     const { error } = await this.client
       .from('routines')
       .update({ plan_id: planId, updated_at: new Date().toISOString() })
@@ -191,6 +176,8 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       name: row.name,
       planId: row.plan_id ?? null,
       userId: row.user_id ?? null,
+      createdBy: row.created_by ?? undefined,
+      createdByName: creatorDisplayName(row.creator),
       exercises,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,

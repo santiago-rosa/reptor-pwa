@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { SupabaseRoutineRepository } from '../SupabaseRoutineRepository'
+import { SupabaseRoutineRepository, ROUTINE_SELECT } from '../SupabaseRoutineRepository'
 import type { JoinedRoutineRow } from '../../types/RoutineRow'
 
 describe('SupabaseRoutineRepository', () => {
@@ -46,7 +46,7 @@ describe('SupabaseRoutineRepository', () => {
     const result = await repo.findAll()
 
     expect(mockFrom).toHaveBeenCalledWith('routines')
-    expect(mockSelect).toHaveBeenCalledWith('*, routine_exercises(*, exercises(name))')
+    expect(mockSelect).toHaveBeenCalledWith(ROUTINE_SELECT)
     expect(mockEq).toHaveBeenCalledWith('user_id', 'test-user')
     expect(result).toHaveLength(1)
     expect(result[0]!.exercises[0]!.exerciseName).toBe('Bench Press')
@@ -87,5 +87,51 @@ describe('SupabaseRoutineRepository', () => {
 
     // Verify rollback delete was called
     expect(mockFrom).toHaveBeenCalledWith('routines')
+  })
+})
+
+describe('SupabaseRoutineRepository — trainer support', () => {
+  it('uses targetUserId and maps creator attribution', async () => {
+    const order = vi.fn().mockResolvedValue({
+      data: [
+        {
+          id: 'r-1',
+          name: 'Leg Day',
+          user_id: 'client-1',
+          created_by: 'trainer-1',
+          creator: { full_name: null, email: 'coach@example.com' },
+          routine_exercises: [],
+        },
+      ],
+      error: null,
+    })
+    const eq = vi.fn().mockReturnValue({ order })
+    const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
+    const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
+
+    const [routine] = await repo.findAll('client-1')
+
+    expect(eq).toHaveBeenCalledWith('user_id', 'client-1')
+    expect(routine).toMatchObject({ userId: 'client-1', createdBy: 'trainer-1', createdByName: 'coach@example.com' })
+  })
+
+  it('reloads a routine saved for a client under that client, not the trainer', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: { id: 'r-new', name: 'For client', user_id: 'client-1', routine_exercises: [] },
+      error: null,
+    })
+    const findEq2 = vi.fn().mockReturnValue({ maybeSingle })
+    const findEq1 = vi.fn().mockReturnValue({ eq: findEq2 })
+    const insertSingle = vi.fn().mockResolvedValue({ data: { id: 'r-new', name: 'For client', user_id: 'client-1' }, error: null })
+    const from = vi.fn().mockReturnValue({
+      insert: () => ({ select: () => ({ single: insertSingle }) }),
+      select: () => ({ eq: findEq1 }),
+    })
+    const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
+
+    const saved = await repo.save({ name: 'For client', userId: 'client-1', exercises: [] })
+
+    expect(findEq2).toHaveBeenCalledWith('user_id', 'client-1')
+    expect(saved.id).toBe('r-new')
   })
 })

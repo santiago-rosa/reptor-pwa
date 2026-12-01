@@ -268,3 +268,18 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(mockUpsert).toHaveBeenNthCalledWith(6, [expect.objectContaining({ id: 'set-retry' })])
   })
 })
+
+describe('SupabaseWorkoutSessionRepository — trainer support', () => {
+  it('reads a client history when targetUserId is provided', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null })
+    const eq = vi.fn().mockReturnValue({ order })
+    const getUser = vi.fn()
+    const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
+    const repo = new SupabaseWorkoutSessionRepository({ from, auth: { getUser } } as unknown as SupabaseClient)
+
+    await repo.findAll('client-1')
+
+    expect(eq).toHaveBeenCalledWith('user_id', 'client-1')
+    expect(getUser).not.toHaveBeenCalled()
+  })
+})

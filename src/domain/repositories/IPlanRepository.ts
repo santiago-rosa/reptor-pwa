@@ -2,18 +2,25 @@ import type { Plan } from '../entities/Plan'
 
 export interface CreatePlanInput {
   name: string
+  /** Owner of the new plan; defaults to the authenticated user */
   userId?: string | null
 }
 
 export interface UpdatePlanInput {
   id: string
   name: string
+  /** Owner of the plan being updated; defaults to the authenticated user */
+  targetUserId?: string
 }
 
+/**
+ * `targetUserId` lets a trainer act on a linked client's data. When omitted,
+ * the authenticated user is assumed. Authorization is enforced by the database.
+ */
 export interface IPlanRepository {
-  findAll(): Promise<Plan[]>
-  findById?(id: string): Promise<Plan | null>
+  findAll(targetUserId?: string): Promise<Plan[]>
+  findById?(id: string, targetUserId?: string): Promise<Plan | null>
   save(input: CreatePlanInput): Promise<Plan>
   update(input: UpdatePlanInput): Promise<Plan>
-  delete(id: string): Promise<void>
+  delete(id: string, targetUserId?: string): Promise<void>
 }

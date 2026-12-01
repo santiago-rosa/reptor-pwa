@@ -4,6 +4,7 @@ import { useWorkoutHistoryStore } from '../workoutHistoryStore'
 import { useRoutineStore } from '../routineStore'
 import { usePlanStore } from '../planStore'
 import { useWorkoutSessionStore } from '../workoutSessionStore'
+import { useProfileStore } from '../profileStore'
 import { supabase } from '@/infrastructure/supabase/client'
 
 describe('authStore user isolation & store reset', () => {
@@ -59,6 +60,16 @@ describe('authStore user isolation & store reset', () => {
     expect(useRoutineStore.getState().routines).toEqual([])
     expect(usePlanStore.getState().plans).toEqual([])
     expect(useWorkoutSessionStore.getState().activeSession).toBeNull()
+  })
+
+  it('resetUserStores clears the cached profile', () => {
+    useProfileStore.setState({
+      profile: { id: 'user-1', email: 'user1@example.com', fullName: null, isTrainer: true },
+      hasFetched: true,
+    })
+    resetUserStores()
+    expect(useProfileStore.getState().profile).toBeNull()
+    expect(useProfileStore.getState().hasFetched).toBe(false)
   })
 
   it('resets user stores on signOut', async () => {

@@ -7,6 +7,7 @@ import { useRoutineStore } from './routineStore';
 import { usePlanStore } from './planStore';
 import { useRoutineDraftStore } from './routineDraftStore';
 import { useOfflineQueueStore } from './offlineQueueStore';
+import { useProfileStore } from './profileStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -16,6 +17,7 @@ export const resetUserStores = () => {
   usePlanStore.setState({ plans: [], error: null, hasFetched: false });
   useRoutineDraftStore.getState().reset();
   useOfflineQueueStore.getState().clear();
+  useProfileStore.getState().reset();
 };
 
 export interface AuthState {

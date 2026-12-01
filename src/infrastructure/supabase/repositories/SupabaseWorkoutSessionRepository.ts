@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WorkoutSession, SessionExercise, SessionSet } from '@/domain/entities/WorkoutSession';
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository';
 import type { JoinedWorkoutSessionRow } from '../types/WorkoutSessionRow';
+import { getCurrentUserId } from '../currentUser';
 
 export class SupabaseWorkoutSessionRepository implements IWorkoutSessionRepository {
   private readonly client: SupabaseClient;
@@ -10,33 +11,12 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     this.client = client;
   }
 
-  // Helper to get current user id, throws if not authenticated
-  private async getUserId(): Promise<string> {
-    if (this.client && (this.client as any).auth) {
-      if (typeof (this.client as any).auth.getUser === 'function') {
-        try {
-          const { data } = await (this.client as any).auth.getUser();
-          if (data?.user?.id) return data.user.id;
-        } catch {
-          // Fallback to getSession
-        }
-      }
-      if (typeof (this.client as any).auth.getSession === 'function') {
-        try {
-          const { data } = await (this.client as any).auth.getSession();
-          if (data?.session?.user?.id) return data.session.user.id;
-        } catch {
-          // ignore
-        }
-      }
-      throw new Error('User not authenticated');
-    }
-    // Fallback for unit tests or environments without auth.
-    return 'test-user';
+  private getUserId(): Promise<string> {
+    return getCurrentUserId(this.client);
   }
 
-  async findAll(): Promise<WorkoutSession[]> {
-    const userId = await this.getUserId();
+  async findAll(targetUserId?: string): Promise<WorkoutSession[]> {
+    const userId = targetUserId ?? (await this.getUserId());
     const { data, error } = await this.client
       .from('workout_sessions')
       .select('*, session_exercises(*, exercises(name), session_sets(*))')
@@ -50,8 +30,8 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     return ((data ?? []) as JoinedWorkoutSessionRow[]).map((row) => this.toDomain(row));
   }
 
-  async findById(id: string): Promise<WorkoutSession | null> {
-    const userId = await this.getUserId();
+  async findById(id: string, targetUserId?: string): Promise<WorkoutSession | null> {
+    const userId = targetUserId ?? (await this.getUserId());
     const { data, error } = await this.client
       .from('workout_sessions')
       .select('*, session_exercises(*, exercises(name), session_sets(*))')

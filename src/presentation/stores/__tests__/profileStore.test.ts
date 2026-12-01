@@ -1,0 +1,127 @@
+import { describe, it, expect, vi } from 'vitest'
+import type { StateStorage } from 'zustand/middleware'
+import { createProfileStore } from '../profileStore'
+import { GetCurrentProfile } from '@/domain/usecases/GetCurrentProfile'
+import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
+import { UpdateProfile } from '@/domain/usecases/UpdateProfile'
+import type { IProfileRepository } from '@/domain/repositories/IProfileRepository'
+import type { UserProfile } from '@/domain/entities/UserProfile'
+
+const createMemoryStorage = (): StateStorage => {
+  const map = new Map<string, string>()
+  return {
+    getItem: (name) => map.get(name) ?? null,
+    setItem: (name, value) => { map.set(name, value) },
+    removeItem: (name) => { map.delete(name) },
+  }
+}
+
+const profile: UserProfile = { id: 'u-1', email: 'me@example.com', fullName: 'Me', isTrainer: false }
+
+const setupStore = (repo: Partial<IProfileRepository>) => {
+  const full = {
+    getCurrentProfile: vi.fn().mockResolvedValue(profile),
+    updateProfile: vi.fn(),
+    enableTrainerMode: vi.fn(),
+    ...repo,
+  } as IProfileRepository
+  const store = createProfileStore(
+    {
+      getCurrentProfile: new GetCurrentProfile(full),
+      enableTrainerMode: new EnableTrainerMode(full),
+      updateProfile: new UpdateProfile(full),
+    },
+    createMemoryStorage()
+  )
+  return { store, repo: full }
+}
+
+describe('useProfileStore', () => {
+  it('fetches and caches the profile', async () => {
+    const { store, repo } = setupStore({})
+    await store.getState().fetchProfile('u-1')
+    expect(store.getState().profile).toEqual(profile)
+    expect(store.getState().hasFetched).toBe(true)
+
+    await store.getState().fetchProfile('u-1')
+    expect(repo.getCurrentProfile).toHaveBeenCalledTimes(1)
+
+    await store.getState().fetchProfile('u-1', true)
+    expect(repo.getCurrentProfile).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops a cached profile that belongs to another user before fetching', async () => {
+    let resolve!: (p: UserProfile) => void
+    const { store } = setupStore({
+      getCurrentProfile: vi.fn().mockReturnValue(new Promise<UserProfile>((r) => { resolve = r })),
+    })
+    store.setState({ profile: { ...profile, id: 'someone-else' }, hasFetched: true })
+
+    const pending = store.getState().fetchProfile('u-1')
+    expect(store.getState().profile).toBeNull()
+
+    resolve(profile)
+    await pending
+    expect(store.getState().profile?.id).toBe('u-1')
+  })
+
+  it('ignores a result for a different user (auth changed mid-flight)', async () => {
+    const { store } = setupStore({
+      getCurrentProfile: vi.fn().mockResolvedValue({ ...profile, id: 'u-2' }),
+    })
+    await store.getState().fetchProfile('u-1')
+    expect(store.getState().profile).toBeNull()
+    expect(store.getState().loading).toBe(false)
+  })
+
+  it('keeps the cached profile without an error when offline', async () => {
+    const { store } = setupStore({
+      getCurrentProfile: vi.fn().mockRejectedValue(new Error('Failed to fetch')),
+    })
+    store.setState({ profile })
+    await store.getState().fetchProfile('u-1')
+    expect(store.getState().profile).toEqual(profile)
+    expect(store.getState().error).toBeNull()
+  })
+
+  it('surfaces an error when there is no cached profile', async () => {
+    const { store } = setupStore({
+      getCurrentProfile: vi.fn().mockRejectedValue(new Error('Failed to fetch')),
+    })
+    await store.getState().fetchProfile('u-1')
+    expect(store.getState().error).toBe('Failed to fetch')
+  })
+
+  it('enableTrainerMode updates the profile', async () => {
+    const { store } = setupStore({
+      enableTrainerMode: vi.fn().mockResolvedValue({ ...profile, isTrainer: true }),
+    })
+    await store.getState().enableTrainerMode()
+    expect(store.getState().profile?.isTrainer).toBe(true)
+  })
+
+  it('enableTrainerMode rethrows and records the error', async () => {
+    const { store } = setupStore({
+      enableTrainerMode: vi.fn().mockRejectedValue(new Error('denied')),
+    })
+    await expect(store.getState().enableTrainerMode()).rejects.toThrow('denied')
+    expect(store.getState().error).toBe('denied')
+  })
+
+  it('updateFullName validates via the use case', async () => {
+    const { store, repo } = setupStore({
+      updateProfile: vi.fn().mockResolvedValue({ ...profile, fullName: 'Coach' }),
+    })
+    await expect(store.getState().updateFullName('  ')).rejects.toThrow('Name cannot be empty')
+    await store.getState().updateFullName('Coach')
+    expect(repo.updateProfile).toHaveBeenCalledWith({ fullName: 'Coach' })
+    expect(store.getState().profile?.fullName).toBe('Coach')
+  })
+
+  it('reset clears everything', async () => {
+    const { store } = setupStore({})
+    await store.getState().fetchProfile('u-1')
+    store.getState().reset()
+    expect(store.getState()).toMatchObject({ profile: null, hasFetched: false, error: null, loading: false })
+  })
+})
