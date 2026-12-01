@@ -138,9 +138,9 @@ erDiagram
 - Create `profiles` table (`id` PK → `auth.users(id)`, `email`, `full_name`, `is_trainer` boolean default `false`, `created_at`, `updated_at`) with an auto-insert trigger on `auth.users` signup and backfill for existing users.
 - Create `trainer_clients` table (`id`, `trainer_id` → `profiles.id`, `client_id` → `profiles.id` nullable until accepted, `invite_email`, `invite_code` unique, `status` `'pending' | 'active' | 'archived'`, `created_at`, `updated_at`), with a constraint preventing `trainer_id = client_id` and allowing multiple trainers per `client_id`.
 - Add `created_by` (`uuid REFERENCES profiles(id)`) to `plans` and `routines` (backfilled to `user_id` for existing rows).
-- Update RLS policies:
-  - `plans`, `routines`, `routine_exercises`: read/write by `user_id = auth.uid()` **or** by an active trainer (`EXISTS (SELECT 1 FROM trainer_clients WHERE trainer_id = auth.uid() AND client_id = user_id AND status = 'active')`).
-  - `workout_sessions`, `session_exercises`, `session_sets`: read by owner (`user_id = auth.uid()`) **or** by an active trainer of that `user_id` (writes remain owner-only).
+- Update RLS policies — **note**: as of the security epic (`security.md`), every table already has exactly **one** consolidated policy (e.g. `plans` → `Users own their plans`, `routines` → `Users own their routines`, etc.), each using `(select auth.uid())` not bare `auth.uid()`. Don't recreate the old multi-policy pattern — `DROP` and replace each table's single existing policy with the trainer-aware version below, keeping the `(select auth.uid())` form for perf:
+  - `plans`, `routines`, `routine_exercises`: read/write by `user_id = (select auth.uid())` **or** by an active trainer (`EXISTS (SELECT 1 FROM trainer_clients WHERE trainer_id = (select auth.uid()) AND client_id = user_id AND status = 'active')`).
+  - `workout_sessions`, `session_exercises`, `session_sets`: read by owner (`user_id = (select auth.uid())`) **or** by an active trainer of that `user_id` (writes remain owner-only — this likely means splitting the current single `FOR ALL` policy into a separate read policy and a stricter owner-only write policy).
 
 #### Acceptance Criteria
 - [ ] Existing accounts work seamlessly without data loss (`is_trainer = false` by default).
@@ -183,7 +183,7 @@ erDiagram
   - `/trainer/clients` — Client Roster
   - `/trainer/clients/:clientId` — Client Detail Hub
   - `/trainer/templates` — Trainer Plan & Routine Templates
-- Add a **"Trainer Mode"** entry point in `BottomNav` / profile menu:
+- Add a **"Trainer Mode"** entry point. **Note**: `BottomNav.tsx` currently has no profile menu to extend — it's just inline `{user.email}` text plus a bare sign-out button alongside the 3 nav icons (`Routines`, `History`, `Progress`). This story needs to actually build that UI surface, not just add an item to an existing one. Reasonable options: (a) turn the inline email/sign-out block into a tappable profile menu that also holds "Become a Trainer"/"Switch to Trainer Mode", or (b) add it as a distinct 4th nav icon. Pick one when implementing.
   - If `profile.isTrainer` is `true`, shows `"Switch to Trainer Mode"`.
   - If `profile.isTrainer` is `false`, shows `"Become a Trainer"` (one-click opt-in via `enableTrainerMode()`, keeping all existing athlete data intact).
 
@@ -302,19 +302,18 @@ erDiagram
 ## Phase 4: Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
 
 ### Story P19.1 — Shared Progress Page & Recharts Visualization (MVP 1 P9.1 & P9.2)
-**Status**: 🔲 TODO  
-**Goal**: Implement the missing Progress Tracking UI from MVP 1 as a shared component used by both clients (`/progress`) and trainers (`ClientDetailPage` → Progress tab).
+**Status**: 🔲 TODO (**partially done already** — MVP 1 Epic 9 shipped before this epic started; see note below)
+**Goal**: Reuse the client's Progress Tracking UI (built in MVP 1 Epic 9) inside the trainer's `ClientDetailPage` → Progress tab.
+
+**Note — this story's original scope is stale, don't follow it literally.** Epic 9 is already done: `recharts` is installed, `src/presentation/components/ProgressChart.tsx` already exists (takes `data: ExerciseProgressPoint[]` + `metric` as props — reusable as-is, don't recreate it), and the data-shaping logic (`getLoggedExercises`, `getExerciseProgressData`) already lives in `src/presentation/utils/exerciseProgress.ts`, taking `sessions: WorkoutSession[]` as a plain argument rather than reading a store — also reusable as-is. What does **not** exist yet: a standalone `ExerciseProgressView.tsx`. The exercise-search-and-pills UI currently lives inline inside `src/presentation/pages/ProgressPage.tsx`, coupled to `workoutHistoryStore`/`offlineQueueStore` directly. The real remaining work for this story is extracting that inline UI into a reusable component that takes `sessions: WorkoutSession[]` as a prop (mirroring how the util functions already work), so `ProgressPage` can pass its own merged sessions and `ClientDetailPage` can pass a selected client's sessions.
 
 #### Scope
-- Install `recharts` (`npm install recharts`).
-- Create `src/presentation/components/ProgressChart.tsx` (responsive `LineChart` with dark-mode styling, tooltip, and `Max Weight` vs `Total Volume` toggle).
-- Create `src/presentation/components/ExerciseProgressView.tsx` accepting `sessions: WorkoutSession[]`, extracting unique logged exercises with search/filter pills.
-- Wire into:
-  - `src/presentation/pages/ProgressPage.tsx` (client's own sessions) — **completes MVP 1 Stories P9.1 & P9.2**.
-  - `ClientDetailPage` → Progress tab (selected client's sessions, benefiting from wider desktop chart layout).
+- Extract the exercise-search/pills/metric-toggle/chart UI currently inline in `ProgressPage.tsx` into `src/presentation/components/ExerciseProgressView.tsx`, accepting `sessions: WorkoutSession[]`.
+- Update `ProgressPage.tsx` to merge its sessions (existing `mergeSessionsWithQueue` logic) and pass them into `ExerciseProgressView` — no behavior change for the athlete-facing `/progress` route.
+- Wire `ExerciseProgressView` into `ClientDetailPage` → Progress tab, passing the selected client's sessions (via `targetUserId`-aware fetches from Epic 16/19.2), benefiting from the wider desktop layout for free since it's just a component drop-in.
 
 #### Acceptance Criteria
-- [ ] Clients can track exercise Max Weight & Total Volume over time at `/progress`.
+- [x] Clients can track exercise Max Weight & Total Volume over time at `/progress` — done in MVP 1 Epic 9.
 - [ ] Trainers can inspect the same interactive charts for each client inside `/trainer/clients/:clientId`.
 
 ---

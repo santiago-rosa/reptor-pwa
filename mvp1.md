@@ -1,6 +1,8 @@
 # Reptor PWA — MVP 1 User Stories & Progress
 
-Progress: **9 / 17 stories completed** (53%)
+Progress: **9 / 13 stories completed** (69%)
+
+> Epics 11 (Custom Exercises) and 12 (AI Progress Analysis / Gemini) were cancelled — not needed right now. See bottom of file for the original spec, kept for reference in case they're picked back up later.
 
 ---
 
@@ -9,14 +11,6 @@ Progress: **9 / 17 stories completed** (53%)
 ### Epic 9 — Progress Tracking UI
 - [x] **Story P9.1 — Progress Page & Exercise Filter**
 - [x] **Story P9.2 — Recharts Line Visualization**
-
-### Epic 11 — Custom Exercises
-- [ ] **Story P11.1 — Custom Exercise Domain & Schema Migration**
-- [ ] **Story P11.2 — Custom Exercise Form & Management UI**
-
-### Epic 12 — AI Progress Analysis (Gemini)
-- [ ] **Story P12.1 — Supabase Edge Function for Gemini API**
-- [ ] **Story P12.2 — AI Analysis UI on Progress Page**
 
 ### Epic 13 — Real Offline Sync & Queue
 - [x] **Story P13.1 — Active Workout Session Persistence & Resume Recovery**
@@ -69,88 +63,6 @@ Progress: **9 / 17 stories completed** (53%)
 
 #### Acceptance Criteria
 - [x] Chart updates reactively when selecting an exercise or switching metric.
-
----
-
-## Epic 11 — Custom Exercises
-
-### Story P11.1 — Custom Exercise Domain & Schema Migration
-**Status**: 🔲 TODO  
-**Goal**: Database column and domain methods for user-created exercises.
-
-#### Steps
-1. Run SQL migration in Supabase SQL editor:
-   ```sql
-   ALTER TABLE exercises ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE;
-   ```
-2. Extend `IExerciseRepository` with `createCustom`, `updateCustom`, `deleteCustom`.
-3. Implement in `SupabaseExerciseRepository`.
-
-#### Acceptance Criteria
-- [ ] User custom exercises supported in domain layer.
-
----
-
-### Story P11.2 — Custom Exercise Form & Management UI
-**Status**: 🔲 TODO  
-**Goal**: Dedicated interface for managing custom exercises.
-
-#### Files
-- `src/presentation/components/CustomExerciseModal.tsx`
-- `src/presentation/pages/CustomExercisesPage.tsx`
-
-#### Acceptance Criteria
-- [ ] User can create, edit, and delete their own custom exercises.
-- [ ] Custom exercises appear in the exercise picker.
-
----
-
-## Epic 12 — AI Progress Analysis (Gemini)
-
-### Story P12.1 — Supabase Edge Function for Gemini API
-**Status**: 🔲 TODO  
-**Goal**: Serverless function that securely calls Google Gemini API without exposing API key to the client.
-
-#### Steps
-1. Create Supabase Edge Function `analyze-progress`:
-   ```typescript
-   // supabase/functions/analyze-progress/index.ts
-   import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-   import { GoogleGenerativeAI } from 'https://esm.sh/@google/generative-ai'
-
-   serve(async (req) => {
-     const { sessions } = await req.json()
-     const apiKey = Deno.env.get('GEMINI_API_KEY')!
-     const genAI = new GoogleGenerativeAI(apiKey)
-     const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
-
-     const prompt = `Analyze this workout history and identify: 1) plateaus, 2) muscle imbalances, 3) suggestions:\n${JSON.stringify(sessions)}`
-     const result = await model.generateContent(prompt)
-
-     return new Response(JSON.stringify({ analysis: result.response.text() }), {
-       headers: { 'Content-Type': 'application/json' },
-     })
-   })
-   ```
-2. Set secret: `supabase secrets set GEMINI_API_KEY=...`
-
-#### Acceptance Criteria
-- [ ] Function securely generates AI analysis from session history.
-
----
-
-### Story P12.2 — AI Analysis UI on Progress Page
-**Status**: 🔲 TODO  
-**Goal**: "✨ Analyze My Progress" button and markdown result viewer on Progress page.
-
-#### Changes
-- Add "Analyze My Progress" button to `ProgressPage`.
-- Calls `supabase.functions.invoke('analyze-progress', { body: { sessions } })`.
-- Displays formatted analysis card.
-
-#### Acceptance Criteria
-- [ ] Displays loading state during generation.
-- [ ] Displays actionable personal trainer feedback.
 
 ---
 
@@ -316,3 +228,23 @@ Progress: **9 / 17 stories completed** (53%)
 #### Acceptance Criteria
 - [ ] Each set displays the matching set number's previous weight, reps, and RPE (when available) in muted text.
 - [ ] Extra sets beyond the previous session's set count show no previous performance hint.
+
+---
+
+## Cancelled — not needed right now
+
+The two epics below were dropped from active scope. Kept here for reference only, in case they get picked back up later — don't execute from this section without re-validating against current code first (see the caveats noted).
+
+### Epic 11 — Custom Exercises (cancelled)
+
+**P11.1 — Custom Exercise Domain & Schema Migration**: add `exercises.user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE`; extend `IExerciseRepository` with `createCustom`/`updateCustom`/`deleteCustom`; implement in `SupabaseExerciseRepository`.
+**P11.2 — Custom Exercise Form & Management UI**: `CustomExerciseModal.tsx` + `CustomExercisesPage.tsx`; user can create/edit/delete their own exercises, which then appear in the exercise picker.
+
+*Caveat if revisited*: after the security epic (`security.md`), `exercises` has exactly one RLS policy — `SELECT`-only, `true`, for `authenticated`. There is no write policy at all. This epic would need to also add INSERT/UPDATE/DELETE policies scoped to `user_id = (select auth.uid())`, and decide whether custom exercises are private to their creator (requires updating the SELECT policy too) or shared with everyone.
+
+### Epic 12 — AI Progress Analysis / Gemini (cancelled)
+
+**P12.1 — Supabase Edge Function for Gemini API**: new `analyze-progress` edge function calling Google Gemini with a `GEMINI_API_KEY` secret, given workout session history, returning a plateau/imbalance/suggestions analysis.
+**P12.2 — AI Analysis UI on Progress Page**: "✨ Analyze My Progress" button + result viewer on `ProgressPage`.
+
+*Caveat if revisited*: the original example snippet used `serve()` from a deno.land import and no CORS/OPTIONS handling — inconsistent with the one real precedent in this repo (`ai-exercise-catalog/index.ts`, which uses `Deno.serve()` + `npm:` imports and explicit CORS handling). Also verify the Gemini model name against current docs before using it, and confirm how `GEMINI_API_KEY` gets set given this project doesn't have a linked Supabase CLI (`supabase/config.toml` doesn't exist) — everything so far has gone through the Supabase MCP tools instead.
