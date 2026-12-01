@@ -69,3 +69,72 @@ describe('SupabaseTrainerClientRepository', () => {
     await expect(repo.getTrainersForClient()).rejects.toThrow('Failed to fetch trainers: boom')
   })
 })
+
+describe('SupabaseTrainerClientRepository — RPCs', () => {
+  const rpcRepo = (result: { data: unknown; error: { message: string } | null }) => {
+    const rpc = vi.fn().mockResolvedValue(result)
+    return { repo: new SupabaseTrainerClientRepository({ rpc } as unknown as SupabaseClient), rpc }
+  }
+
+  it('inviteClient calls create_trainer_invite', async () => {
+    const { repo, rpc } = rpcRepo({ data: { ...row, client_id: null, status: 'pending' }, error: null })
+    const link = await repo.inviteClient('a@b.co')
+    expect(rpc).toHaveBeenCalledWith('create_trainer_invite', { p_email: 'a@b.co' })
+    expect(link.status).toBe('pending')
+  })
+
+  it('inviteClient surfaces the server message', async () => {
+    const { repo } = rpcRepo({ data: null, error: { message: 'This athlete is already your client' } })
+    await expect(repo.inviteClient('a@b.co')).rejects.toThrow('This athlete is already your client')
+  })
+
+  it('maps pending invites', async () => {
+    const { repo, rpc } = rpcRepo({
+      data: [{ id: 'i-1', trainer_id: 't-1', trainer_name: 'Coach', trainer_email: 'c@x.co', created_at: '2026-01-01' }],
+      error: null,
+    })
+    const invites = await repo.getPendingInvitesForClient()
+    expect(rpc).toHaveBeenCalledWith('get_my_pending_trainer_invites')
+    expect(invites).toEqual([
+      { id: 'i-1', trainerId: 't-1', trainerName: 'Coach', trainerEmail: 'c@x.co', createdAt: '2026-01-01' },
+    ])
+  })
+
+  it('maps an invite lookup and returns null when not found', async () => {
+    const found = rpcRepo({
+      data: [{
+        id: 'i-1', trainer_id: 't-1', trainer_name: 'Coach', trainer_email: 'c@x.co', status: 'pending',
+        requires_email: true, email_matches: false, is_own_invite: false,
+      }],
+      error: null,
+    })
+    const lookup = await found.repo.getInviteByCode('ABC123')
+    expect(found.rpc).toHaveBeenCalledWith('get_trainer_invite_by_code', { p_code: 'ABC123' })
+    expect(lookup).toMatchObject({ requiresEmail: true, emailMatches: false, isOwnInvite: false, status: 'pending' })
+
+    const missing = rpcRepo({ data: [], error: null })
+    await expect(missing.repo.getInviteByCode('ABC123')).resolves.toBeNull()
+  })
+
+  it('acceptInvite passes either the code or the id', async () => {
+    const { repo, rpc } = rpcRepo({ data: row, error: null })
+    await repo.acceptInvite({ code: 'ABC123' })
+    expect(rpc).toHaveBeenLastCalledWith('accept_trainer_invite', { p_code: 'ABC123' })
+    await repo.acceptInvite({ inviteId: 'i-1' })
+    expect(rpc).toHaveBeenLastCalledWith('accept_trainer_invite', { p_invite_id: 'i-1' })
+  })
+
+  it('declineInvite and archiveLink call their RPCs', async () => {
+    const { repo, rpc } = rpcRepo({ data: { ...row, status: 'archived' }, error: null })
+    await repo.declineInvite('i-1')
+    expect(rpc).toHaveBeenCalledWith('decline_trainer_invite', { p_invite_id: 'i-1' })
+    const archived = await repo.archiveLink('tc-1')
+    expect(rpc).toHaveBeenCalledWith('archive_trainer_link', { p_link_id: 'tc-1' })
+    expect(archived.status).toBe('archived')
+  })
+
+  it('declineInvite throws on error', async () => {
+    const { repo } = rpcRepo({ data: null, error: { message: 'Invite not found or no longer valid' } })
+    await expect(repo.declineInvite('i-1')).rejects.toThrow('Invite not found or no longer valid')
+  })
+})

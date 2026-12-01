@@ -14,6 +14,7 @@ import { EmptyState } from '../components/EmptyState'
 import type { Routine } from '@/domain/entities/Routine'
 import type { Plan } from '@/domain/entities/Plan'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
+import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
 
 export function RoutineLibraryPage() {
   const navigate = useNavigate()
@@ -98,6 +99,7 @@ export function RoutineLibraryPage() {
 
   return (
     <div className="space-y-6">
+      <PendingTrainerInvites />
       {/* Header */}
       <header className="flex items-center justify-between">
         <div>

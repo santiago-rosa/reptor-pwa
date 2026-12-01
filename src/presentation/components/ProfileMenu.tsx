@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
+import { MyTrainersSection } from './MyTrainersSection'
 
 interface ProfileMenuProps {
   isOpen: boolean
@@ -111,6 +112,8 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
             )}
           </div>
         )}
+
+        <MyTrainersSection />
 
         <button
           type="button"

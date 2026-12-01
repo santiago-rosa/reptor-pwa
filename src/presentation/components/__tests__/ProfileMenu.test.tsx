@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { BottomNav } from '../BottomNav'
 import { useAuthStore } from '../../stores/authStore'
 import { useProfileStore } from '../../stores/profileStore'
+import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
 import type { UserProfile } from '@/domain/entities/UserProfile'
 
 const mockNavigate = vi.fn()
@@ -26,6 +27,11 @@ describe('BottomNav profile menu', () => {
     vi.clearAllMocks()
     useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
     useProfileStore.setState({ profile: athlete, hasFetched: true, error: null })
+    useTrainerConnectionsStore.setState({
+      trainers: [],
+      pendingInvites: [],
+      fetchConnections: vi.fn().mockResolvedValue(undefined),
+    })
   })
 
   it('hides the Profile tab when signed out', () => {

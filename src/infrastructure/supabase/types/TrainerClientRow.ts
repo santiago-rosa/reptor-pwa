@@ -15,3 +15,22 @@ export interface TrainerClientRow {
   trainer?: LinkedProfileEmbed | null
   client?: LinkedProfileEmbed | null
 }
+
+export interface PendingInviteRow {
+  id: string
+  trainer_id: string
+  trainer_name: string | null
+  trainer_email: string | null
+  created_at?: string | null
+}
+
+export interface InviteLookupRow {
+  id: string
+  trainer_id: string
+  trainer_name: string | null
+  trainer_email: string | null
+  status: 'pending' | 'active' | 'archived'
+  requires_email: boolean
+  email_matches: boolean
+  is_own_invite: boolean
+}

@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **3 / 14 stories completed** (21%)
+Progress: **4 / 14 stories completed** (29%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -109,7 +109,7 @@ erDiagram
 
 ### Phase 2: Epic 17 — Client Roster & Onboarding
 - [ ] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
-- [ ] **Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)**
+- [x] **Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)**
 - [ ] **Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)**
 
 ### Phase 3: Epic 18 — Client Plan & Routine Management
@@ -236,7 +236,7 @@ erDiagram
 ---
 
 ### Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-01) — migration `supabase/migrations/20261201200746_p17_2_trainer_invite_rpcs.sql`  
 **Goal**: Allow trainers to invite clients by email or shareable link/code, and allow clients to accept multiple trainers.
 
 #### Scope
@@ -249,8 +249,18 @@ erDiagram
   - Also list currently connected trainers (with an option to disconnect if desired).
 
 #### Acceptance Criteria
-- [ ] A user can accept invites from multiple trainers without overwriting previous trainer links.
-- [ ] Accepting an invite immediately activates the relationship in `trainer_clients`.
+- [x] A user can accept invites from multiple trainers without overwriting previous trainer links.
+- [x] Accepting an invite immediately activates the relationship in `trainer_clients`.
+
+#### Implementation notes
+- **DB (all writes via SECURITY DEFINER RPCs, `search_path=''`, `authenticated` only)**: `create_trainer_invite(p_email?)` (trainers only; normalizes email, idempotent per pending email, blocks self-invites and re-inviting an active client, max 100 pending), `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite(p_invite_id? | p_code?)`, `decline_trainer_invite`, `archive_trainer_link` (either side; revokes access immediately).
+- **Email invites** can only be accepted by the account whose **confirmed** email matches (`private.confirmed_email_of`); they show in the app banner and via link. **Link invites** (no email) are single-use and can only be accepted with the code. Accepting from a trainer you were previously linked with reactivates the old link instead of creating a duplicate.
+- The Supabase advisor flags these 6 functions with lint 0029 ("authenticated can execute SECURITY DEFINER"). Intentional: they're the app's API and authorize internally.
+- **No email is sent** — the trainer copies the `/join/:code` link from `InviteClientModal` (Add Client on `/trainer/clients`). Transactional email is a possible follow-up.
+- `/join/:code` (`JoinTrainerPage`) works when signed out: `RequireAuth` remembers the path (`utils/postLoginRedirect.ts`, localStorage, 24h, `/join/*` only) and returns there after email or Google login.
+- Client UI: `PendingTrainerInvites` banner at the top of `/routines`; `MyTrainersSection` (with confirm-to-disconnect) in the Profile menu; both explain what access a trainer gets (`TrainerAccessNote`).
+- Stores: `trainerConnectionsStore` (athlete side) and `trainerClientsStore` (trainer side, extended by P17.1); both online-only and cleared by `resetUserStores()`.
+- Verified with a self-rolling-back SQL simulation (non-trainer, trainer, second trainer, client, unconfirmed user, unrelated user, anon).
 
 ---
 

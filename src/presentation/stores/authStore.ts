@@ -8,6 +8,8 @@ import { usePlanStore } from './planStore';
 import { useRoutineDraftStore } from './routineDraftStore';
 import { useOfflineQueueStore } from './offlineQueueStore';
 import { useProfileStore } from './profileStore';
+import { useTrainerConnectionsStore } from './trainerConnectionsStore';
+import { useTrainerClientsStore } from './trainerClientsStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -18,6 +20,8 @@ export const resetUserStores = () => {
   useRoutineDraftStore.getState().reset();
   useOfflineQueueStore.getState().clear();
   useProfileStore.getState().reset();
+  useTrainerConnectionsStore.getState().reset();
+  useTrainerClientsStore.getState().reset();
 };
 
 export interface AuthState {

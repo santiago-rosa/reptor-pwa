@@ -9,6 +9,7 @@ import { ProgressPage } from './presentation/pages/ProgressPage'
 import { WorkoutSessionPage } from './presentation/pages/WorkoutSessionPage'
 import { ExercisePickerPage } from './presentation/pages/ExercisePickerPage'
 import { LoginPage } from './presentation/pages/LoginPage'
+import { JoinTrainerPage } from './presentation/pages/JoinTrainerPage'
 import { RequireAuth } from './presentation/components/RequireAuth'
 import { RequireTrainer } from './presentation/components/RequireTrainer'
 import { TrainerLayout } from './presentation/layouts/TrainerLayout'
@@ -35,6 +36,7 @@ export function App() {
             <Route path="/history" element={<WorkoutHistoryPage />} />
             <Route path="/history/:id" element={<SessionDetailPage />} />
             <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/join/:code" element={<JoinTrainerPage />} />
           </Route>
           {/* Trainer Mode */}
           <Route element={<RequireTrainer />}>
