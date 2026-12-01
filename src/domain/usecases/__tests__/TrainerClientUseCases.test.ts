@@ -7,6 +7,7 @@ import { AcceptTrainerInvite } from '../AcceptTrainerInvite'
 import { DeclineTrainerInvite } from '../DeclineTrainerInvite'
 import { ArchiveTrainerLink } from '../ArchiveTrainerLink'
 import { GetPendingTrainerInvites } from '../GetPendingTrainerInvites'
+import { GetClientStats } from '../GetClientStats'
 import type { ITrainerClientRepository } from '../../repositories/ITrainerClientRepository'
 import type { TrainerClient } from '../../entities/TrainerClient'
 
@@ -26,6 +27,7 @@ const link: TrainerClient = {
 const mockRepo = (overrides: Partial<ITrainerClientRepository> = {}): ITrainerClientRepository => ({
   getClientsForTrainer: vi.fn().mockResolvedValue([link]),
   getTrainersForClient: vi.fn().mockResolvedValue([link]),
+  getClientStats: vi.fn().mockResolvedValue([]),
   inviteClient: vi.fn().mockResolvedValue({ ...link, status: 'pending', clientId: null }),
   getPendingInvitesForClient: vi.fn().mockResolvedValue([]),
   getInviteByCode: vi.fn().mockResolvedValue(null),
@@ -46,6 +48,12 @@ describe('trainer-client read use cases', () => {
     const repo = mockRepo()
     await expect(new GetMyTrainers(repo).execute()).resolves.toEqual([link])
     expect(repo.getClientsForTrainer).not.toHaveBeenCalled()
+  })
+
+  it('GetClientStats delegates to the repository', async () => {
+    const repo = mockRepo()
+    await new GetClientStats(repo).execute()
+    expect(repo.getClientStats).toHaveBeenCalledTimes(1)
   })
 
   it('GetPendingTrainerInvites delegates to the repository', async () => {

@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { TrainerInvite, TrainerInviteLookup } from '@/domain/entities/TrainerInvite'
 import type { AcceptInviteInput, ITrainerClientRepository } from '@/domain/repositories/ITrainerClientRepository'
-import type { InviteLookupRow, PendingInviteRow, TrainerClientRow } from '../types/TrainerClientRow'
+import type { ClientActivityStats } from '@/domain/entities/ClientActivityStats'
+import type { ClientStatsRow, InviteLookupRow, PendingInviteRow, TrainerClientRow } from '../types/TrainerClientRow'
 import { getCurrentUserId } from '../currentUser'
 
 export const TRAINER_CLIENT_SELECT =
@@ -21,6 +22,19 @@ export class SupabaseTrainerClientRepository implements ITrainerClientRepository
 
   async getTrainersForClient(): Promise<TrainerClient[]> {
     return this.findBy('client_id', 'trainers')
+  }
+
+  async getClientStats(): Promise<ClientActivityStats[]> {
+    const { data, error } = await this.client.rpc('get_trainer_client_stats')
+    if (error) {
+      throw new Error(`Failed to fetch client stats: ${error.message}`)
+    }
+    return ((data ?? []) as ClientStatsRow[]).map((row) => ({
+      clientId: row.client_id,
+      lastWorkoutAt: row.last_workout_at ?? null,
+      workoutsLast7Days: row.workouts_last_7_days ?? 0,
+      plansCount: row.plans_count ?? 0,
+    }))
   }
 
   async inviteClient(email: string | null): Promise<TrainerClient> {

@@ -9,6 +9,7 @@ import { AcceptTrainerInvite } from '@/domain/usecases/AcceptTrainerInvite'
 import { DeclineTrainerInvite } from '@/domain/usecases/DeclineTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { InviteClient } from '@/domain/usecases/InviteClient'
+import { GetClientStats } from '@/domain/usecases/GetClientStats'
 import type { ITrainerClientRepository } from '@/domain/repositories/ITrainerClientRepository'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
@@ -30,6 +31,7 @@ const mockRepo = (overrides: Partial<ITrainerClientRepository> = {}) =>
   ({
     getClientsForTrainer: vi.fn().mockResolvedValue([]),
     getTrainersForClient: vi.fn().mockResolvedValue([link(), link({ id: 'tc-old', status: 'archived' })]),
+    getClientStats: vi.fn().mockResolvedValue([]),
     inviteClient: vi.fn(),
     getPendingInvitesForClient: vi.fn().mockResolvedValue([{ id: 'inv-1', trainerId: 't-2', trainerName: 'B', trainerEmail: null }]),
     getInviteByCode: vi.fn().mockResolvedValue(null),
@@ -107,7 +109,12 @@ describe('trainerConnectionsStore', () => {
 
 describe('trainerClientsStore', () => {
   const clientsStore = (repo: ITrainerClientRepository) =>
-    createTrainerClientsStore({ getMyClients: new GetMyClients(repo), inviteClient: new InviteClient(repo) })
+    createTrainerClientsStore({
+      getMyClients: new GetMyClients(repo),
+      getClientStats: new GetClientStats(repo),
+      inviteClient: new InviteClient(repo),
+      archiveLink: new ArchiveTrainerLink(repo),
+    })
 
   it('fetches once unless forced', async () => {
     const repo = mockRepo({ getClientsForTrainer: vi.fn().mockResolvedValue([link()]) })
@@ -117,6 +124,38 @@ describe('trainerClientsStore', () => {
     expect(repo.getClientsForTrainer).toHaveBeenCalledTimes(1)
     await store.getState().fetchClients(true)
     expect(repo.getClientsForTrainer).toHaveBeenCalledTimes(2)
+  })
+
+  it('loads stats keyed by client and survives a stats failure', async () => {
+    const stats = { clientId: 'me', lastWorkoutAt: '2026-11-30', workoutsLast7Days: 3, plansCount: 2 }
+    const ok = clientsStore(mockRepo({
+      getClientsForTrainer: vi.fn().mockResolvedValue([link()]),
+      getClientStats: vi.fn().mockResolvedValue([stats]),
+    }))
+    await ok.getState().fetchClients()
+    expect(ok.getState().stats.me).toEqual(stats)
+
+    const failing = clientsStore(mockRepo({
+      getClientsForTrainer: vi.fn().mockResolvedValue([link()]),
+      getClientStats: vi.fn().mockRejectedValue(new Error('boom')),
+    }))
+    await failing.getState().fetchClients()
+    expect(failing.getState().clients).toHaveLength(1)
+    expect(failing.getState().stats).toEqual({})
+    expect(failing.getState().error).toBeNull()
+  })
+
+  it('archiveLink marks the entry archived', async () => {
+    const pending = link({ id: 'inv-9', status: 'pending', clientId: null })
+    const repo = mockRepo({
+      getClientsForTrainer: vi.fn().mockResolvedValue([pending]),
+      archiveLink: vi.fn().mockResolvedValue({ ...pending, status: 'archived' }),
+    })
+    const store = clientsStore(repo)
+    await store.getState().fetchClients()
+    await store.getState().archiveLink('inv-9')
+    expect(repo.archiveLink).toHaveBeenCalledWith('inv-9')
+    expect(store.getState().clients[0]!.status).toBe('archived')
   })
 
   it('adds a new invite at the top without duplicating a reused one', async () => {

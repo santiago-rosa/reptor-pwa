@@ -138,3 +138,17 @@ describe('SupabaseTrainerClientRepository — RPCs', () => {
     await expect(repo.declineInvite('i-1')).rejects.toThrow('Invite not found or no longer valid')
   })
 })
+
+describe('SupabaseTrainerClientRepository — client stats', () => {
+  it('maps get_trainer_client_stats rows', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ client_id: 'c-1', last_workout_at: null, workouts_last_7_days: 2, plans_count: 1 }],
+      error: null,
+    })
+    const repo = new SupabaseTrainerClientRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.getClientStats()).resolves.toEqual([
+      { clientId: 'c-1', lastWorkoutAt: null, workoutsLast7Days: 2, plansCount: 1 },
+    ])
+    expect(rpc).toHaveBeenCalledWith('get_trainer_client_stats')
+  })
+})

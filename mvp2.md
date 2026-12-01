@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **4 / 14 stories completed** (29%)
+Progress: **5 / 14 stories completed** (36%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -108,7 +108,7 @@ erDiagram
 - [x] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
 
 ### Phase 2: Epic 17 — Client Roster & Onboarding
-- [ ] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
+- [x] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
 - [x] **Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)**
 - [ ] **Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)**
 
@@ -218,7 +218,7 @@ erDiagram
 ## Phase 2: Epic 17 — Client Roster & Onboarding
 
 ### Story P17.1 — Trainer Client List Page (`/trainer/clients`)
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-01) — migration `supabase/migrations/20261201202237_p17_1_trainer_client_stats.sql`  
 **Goal**: Give trainers a responsive dashboard listing all active, pending, and archived clients with search and quick activity status.
 
 #### Scope
@@ -230,8 +230,15 @@ erDiagram
   - `+ Add Client` button and empty state.
 
 #### Acceptance Criteria
-- [ ] Trainer can search and filter clients across `Active`, `Pending Invites`, and `Archived`.
-- [ ] Layout adapts cleanly from mobile single-column list to desktop multi-column grid.
+- [x] Trainer can search and filter clients across `Active`, `Pending Invites`, and `Archived`.
+- [x] Layout adapts cleanly from mobile single-column list to desktop multi-column grid.
+
+#### Implementation notes
+- Built in the existing `TrainerClientsPage.tsx` (not a new `ClientListPage.tsx`) + `components/ClientCard.tsx`; filtering/search/date formatting in `utils/clientRoster.ts`.
+- Stats come from one RPC, `get_trainer_client_stats()` — **SECURITY INVOKER**, so RLS decides what's visible (active clients only). "Weekly workouts" = finished sessions in the **last 7 days**; "plans" = all plans the client owns (plans have no active flag). A stats failure never blocks the roster.
+- Pending cards: Copy link + Cancel (confirm) → `archive_trainer_link`. Archived cards distinguish "No longer connected" from "Invite closed" (declined/cancelled).
+- Active cards link to `/trainer/clients/:clientId` (still a placeholder until P17.3). Unlinking a client lives in P17.3's detail hub.
+- The roster re-fetches on every visit so newly accepted invites appear.
 
 ---
 

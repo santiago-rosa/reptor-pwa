@@ -1,4 +1,5 @@
 import type { TrainerClient } from '../entities/TrainerClient'
+import type { ClientActivityStats } from '../entities/ClientActivityStats'
 import type { TrainerInvite, TrainerInviteLookup } from '../entities/TrainerInvite'
 
 export type AcceptInviteInput = { inviteId: string } | { code: string }
@@ -12,6 +13,8 @@ export interface ITrainerClientRepository {
   getClientsForTrainer(): Promise<TrainerClient[]>
   /** Links where the authenticated user is the client (all statuses) */
   getTrainersForClient(): Promise<TrainerClient[]>
+  /** Trainer: activity summary for each active client */
+  getClientStats(): Promise<ClientActivityStats[]>
   /** Trainer: create an invite for an email, or a shareable link when email is null */
   inviteClient(email: string | null): Promise<TrainerClient>
   /** Client: pending invites sent to the user's confirmed email */

@@ -34,3 +34,10 @@ export interface InviteLookupRow {
   email_matches: boolean
   is_own_invite: boolean
 }
+
+export interface ClientStatsRow {
+  client_id: string
+  last_workout_at: string | null
+  workouts_last_7_days: number
+  plans_count: number
+}
