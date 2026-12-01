@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 1 User Stories & Progress
 
-Progress: **9 / 13 stories completed** (69%)
+Progress: **13 / 13 stories completed** (100%)
 
 > Epics 11 (Custom Exercises) and 12 (AI Progress Analysis / Gemini) were cancelled — not needed right now. See bottom of file for the original spec, kept for reference in case they're picked back up later.
 
@@ -198,8 +198,8 @@ Progress: **9 / 13 stories completed** (69%)
 - Interactive RPE picker/popover with plain-language descriptions (e.g., `10 = Max effort / 0 RIR`, `8 = 2 reps left in tank`, `7 = Moderate-hard / 3 RIR`).
 
 #### Acceptance Criteria
-- [ ] Users can log RPE per set and see plain-language effort descriptions in the picker.
-- [ ] Logged RPE persists to Supabase and displays in workout history / session detail.
+- [x] Users can log RPE per set and see plain-language effort descriptions in the picker.
+- [x] Logged RPE persists to Supabase and displays in workout history / session detail.
 
 ---
 
@@ -211,8 +211,8 @@ Progress: **9 / 13 stories completed** (69%)
 - Update routine builder/editor UI (`SelectedExerciseRow`) to smoothly toggle or enter either a single rep count or a `min–max` range.
 
 #### Acceptance Criteria
-- [ ] Users can specify either a single rep target or a min–max range without friction.
-- [ ] Single targets display cleanly (e.g., `8 reps`, not `8-8 reps`).
+- [x] Users can specify either a single rep target or a min–max range without friction.
+- [x] Single targets display cleanly (e.g., `8 reps`, not `8-8 reps`).
 
 ---
 
@@ -226,8 +226,8 @@ Progress: **9 / 13 stories completed** (69%)
 - If the current workout has more sets than the previous session (e.g., a 4th set with no previous 4th set), leave that set's hint empty.
 
 #### Acceptance Criteria
-- [ ] Each set displays the matching set number's previous weight, reps, and RPE (when available) in muted text.
-- [ ] Extra sets beyond the previous session's set count show no previous performance hint.
+- [x] Each set displays the matching set number's previous weight, reps, and RPE (when available) in muted text.
+- [x] Extra sets beyond the previous session's set count show no previous performance hint.
 
 ---
 
