@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { TrainerLayout } from '../TrainerLayout'
+import { useAuthStore } from '../../stores/authStore'
+import { useProfileStore } from '../../stores/profileStore'
+
+const mockNavigate = vi.fn()
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom')
+  return { ...actual, useNavigate: () => mockNavigate }
+})
+
+const renderLayout = () =>
+  render(
+    <MemoryRouter initialEntries={['/trainer/clients']}>
+      <Routes>
+        <Route element={<TrainerLayout />}>
+          <Route path="/trainer/clients" element={<div>Clients Content</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  )
+
+describe('TrainerLayout', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useAuthStore.setState({ user: { id: 'u-1', email: 'coach@example.com' }, loading: false })
+    useProfileStore.setState({
+      profile: { id: 'u-1', email: 'coach@example.com', fullName: 'Coach Alex', isTrainer: true },
+    })
+  })
+
+  it('renders the page inside a wide workspace, not the max-w-md mobile column', () => {
+    renderLayout()
+    const main = screen.getByRole('main')
+    expect(main).toHaveTextContent('Clients Content')
+    expect(main.className).toContain('max-w-6xl')
+    expect(main.className).not.toContain('max-w-md')
+  })
+
+  it('has a desktop sidebar with trainer nav, athlete switch and the user', () => {
+    renderLayout()
+    const sidebar = screen.getByTestId('trainer-sidebar')
+    expect(sidebar.className).toContain('md:flex')
+    expect(within(sidebar).getByRole('link', { name: /clients/i })).toHaveAttribute('href', '/trainer/clients')
+    expect(within(sidebar).getByRole('link', { name: /templates/i })).toHaveAttribute('href', '/trainer/templates')
+    expect(within(sidebar).getByRole('link', { name: /switch to athlete mode/i })).toHaveAttribute('href', '/routines')
+    expect(sidebar).toHaveTextContent('Coach Alex')
+  })
+
+  it('has a mobile bottom nav with Clients, Templates and Athlete', () => {
+    renderLayout()
+    const mobileNav = screen.getByRole('navigation', { name: /trainer mobile navigation/i })
+    expect(mobileNav.className).toContain('md:hidden')
+    const links = within(mobileNav).getAllByRole('link').map((l) => l.getAttribute('href'))
+    expect(links).toEqual(['/trainer/clients', '/trainer/templates', '/routines'])
+  })
+
+  it('signs out from the sidebar', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined)
+    useAuthStore.setState({ signOut })
+    renderLayout()
+    fireEvent.click(within(screen.getByTestId('trainer-sidebar')).getByRole('button', { name: /sign out/i }))
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+  })
+})

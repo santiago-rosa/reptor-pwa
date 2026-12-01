@@ -1,5 +1,12 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { ProfileMenu } from './ProfileMenu';
+
+const itemClass = (isActive: boolean) =>
+  `flex flex-col items-center justify-center flex-1 py-1 text-xs transition-colors ${
+    isActive ? 'text-blue-500 font-medium' : 'text-gray-400 hover:text-gray-300'
+  }`;
 
 export function BottomNav() {
   const navItems = [
@@ -32,44 +39,33 @@ export function BottomNav() {
     },
   ];
 
-  const { user, signOut, loading } = useAuthStore();
-  const navigate = useNavigate();
-
-  const handleSignOut = async () => {
-    await signOut();
-    // After signing out, navigate to the login page
-    navigate('/', { replace: true });
-  };
+  const user = useAuthStore((s) => s.user);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center z-50">
-      {navItems.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center flex-1 py-1 text-xs transition-colors ${
-              isActive ? 'text-blue-500 font-medium' : 'text-gray-400 hover:text-gray-300'
-            }`
-          }
-        >
-          {item.icon}
-          <span>{item.label}</span>
-        </NavLink>
-      ))}
-      {/* Profile section – shows email when logged in and sign‑out button */}
-      {user && (
-        <div className="flex flex-col items-center justify-center px-2 text-xs text-gray-400">
-          <span className="mb-1">{user.email}</span>
+    <>
+      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center z-50">
+        {navItems.map((item) => (
+          <NavLink key={item.to} to={item.to} className={({ isActive }) => itemClass(isActive)}>
+            {item.icon}
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+        {user && (
           <button
-            onClick={handleSignOut}
-            disabled={loading}
-            className="bg-red-600 hover:bg-red-700 text-white py-0.5 px-2 rounded"
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-haspopup="dialog"
+            className={itemClass(menuOpen)}
           >
-            Sign out
+            <svg className="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span>Profile</span>
           </button>
-        </div>
-      )}
-    </nav>
+        )}
+      </nav>
+      <ProfileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
   );
 }

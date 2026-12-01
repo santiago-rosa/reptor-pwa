@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **2 / 14 stories completed** (14%)
+Progress: **3 / 14 stories completed** (21%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -105,7 +105,7 @@ erDiagram
 ### Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
 - [x] **Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS**
 - [x] **Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration**
-- [ ] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
+- [x] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
 
 ### Phase 2: Epic 17 — Client Roster & Onboarding
 - [ ] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
@@ -185,7 +185,7 @@ erDiagram
 ---
 
 ### Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-01)  
 **Goal**: Build a responsive layout for Trainer Mode that shines on desktop screens while remaining usable on mobile, plus an easy toggle between **Athlete Mode** and **Trainer Mode**.
 
 #### Scope
@@ -202,9 +202,16 @@ erDiagram
   - If `profile.isTrainer` is `false`, shows `"Become a Trainer"` (one-click opt-in via `enableTrainerMode()`, keeping all existing athlete data intact).
 
 #### Acceptance Criteria
-- [ ] On desktop viewports, `/trainer/*` renders a sidebar + wide workspace instead of the `max-w-md` mobile column.
-- [ ] On mobile viewports, `/trainer/*` adapts cleanly with touch-friendly navigation.
-- [ ] Any user can switch smoothly between Athlete Mode (`/routines`) and Trainer Mode (`/trainer/clients`).
+- [x] On desktop viewports, `/trainer/*` renders a sidebar + wide workspace instead of the `max-w-md` mobile column.
+- [x] On mobile viewports, `/trainer/*` adapts cleanly with touch-friendly navigation.
+- [x] Any user can switch smoothly between Athlete Mode (`/routines`) and Trainer Mode (`/trainer/clients`).
+
+#### Implementation notes
+- **Entry point — option (a)+(b) hybrid**: the inline email + sign-out in `BottomNav` was replaced by a 4th **Profile** tab that opens `ProfileMenu` (bottom sheet): name/email, `Become a Trainer` (calls `profileStore.enableTrainerMode()`, then lands on `/trainer/clients`) or `Switch to Trainer Mode`, and Sign out.
+- `RequireTrainer` gates `/trainer/*` (UI only — RLS is the real authorization): trainers pass (including from the offline cache), non-trainers are redirected to `/routines`, a spinner shows while the profile loads for the first time.
+- `TrainerLayout`: desktop (`md:`) fixed 240px sidebar (Clients, Templates, Switch to Athlete Mode, user, Sign out) + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete).
+- `/trainer/clients`, `/trainer/clients/:clientId`, `/trainer/templates` are placeholder pages (empty states) to be filled by P17.1, P17.3 and P18.2. Unknown `/trainer/*` paths redirect to `/trainer/clients`.
+- Offline-sync / resume-workout banners are only in `AppLayout` (athlete); not shown in Trainer Mode.
 
 ---
 
