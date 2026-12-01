@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **0 / 14 stories completed** (0%)
+Progress: **1 / 14 stories completed** (7%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -103,7 +103,7 @@ erDiagram
 ## Checklist
 
 ### Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
-- [ ] **Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS**
+- [x] **Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS**
 - [ ] **Story P16.2 — Entity Updates, Profile/TrainerClient Domain Layer & Auth Integration**
 - [ ] **Story P16.3 — Responsive `TrainerLayout` (Desktop + Mobile) & Mode Switcher**
 
@@ -131,7 +131,7 @@ erDiagram
 ## Phase 1: Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
 
 ### Story P16.1 — Profiles, N:M Trainer-Client Schema Migration & RLS
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-01) — migrations `supabase/migrations/20261201*_p16_1_*.sql`, rollback `supabase/rollbacks/p16_1_rollback.sql`  
 **Goal**: Create `profiles` and `trainer_clients` (N:M) tables in Supabase, add `created_by` to `plans`/`routines`, and update RLS policies so trainers can manage plans/routines and read workout history for active clients—while trainers themselves remain regular users who can also have trainers.
 
 #### Scope
@@ -143,9 +143,16 @@ erDiagram
   - `workout_sessions`, `session_exercises`, `session_sets`: read by owner (`user_id = (select auth.uid())`) **or** by an active trainer of that `user_id` (writes remain owner-only — this likely means splitting the current single `FOR ALL` policy into a separate read policy and a stricter owner-only write policy).
 
 #### Acceptance Criteria
-- [ ] Existing accounts work seamlessly without data loss (`is_trainer = false` by default).
-- [ ] A client can have multiple active trainers, and a trainer can also be a client of another trainer.
-- [ ] Unlinked users cannot read or modify another user's data.
+- [x] Existing accounts work seamlessly without data loss (`is_trainer = false` by default).
+- [x] A client can have multiple active trainers, and a trainer can also be a client of another trainer.
+- [x] Unlinked users cannot read or modify another user's data.
+
+#### Implementation notes
+- Helper/trigger functions live in a non-exposed `private` schema: `is_active_trainer_of(client)` and `is_linked_with(other)` (SECURITY DEFINER, `search_path=''`) are what the RLS policies call.
+- `trainer_clients` is **read-only** to clients (SELECT for either participant). Invite / accept / decline / archive must be implemented in P17.2 as SECURITY DEFINER RPCs — there are deliberately no INSERT/UPDATE/DELETE policies.
+- `profiles`: users can only `UPDATE (full_name, is_trainer)` (column grants); `email` is synced from `auth.users` by trigger. Linked users (any link status) can read each other's profile for badges.
+- `created_by` is forced to `auth.uid()` on insert and immutable on update (trigger `enforce_attribution`); `plans.user_id` / `routines.user_id` are immutable after insert.
+- Verified with a self-rolling-back RLS simulation (trainer, trainer-who-is-a-client, client with 2 trainers, pending, archived, unlinked, anon) and clean advisor scans.
 
 ---
 

@@ -36,7 +36,7 @@ Dependency rule: `domain` knows nothing about `infrastructure` or `presentation`
 
 **Stack**: Vite + React 19 + TypeScript (strict) + Tailwind v3 (dark theme, `#030712` base) + React Router v7 + Zustand v5 + Supabase (Postgres + Auth + Edge Functions) + `vite-plugin-pwa` (Workbox) + `idb-keyval` (IndexedDB persistence) + Vitest/RTL.
 
-**Note on the DB schema**: there is no migrations history in `supabase/migrations/` (empty) — schema changes so far have been applied directly against the Supabase project (ref `chxafsotrojcurokygrl`) via the Supabase MCP tools rather than tracked as files in this repo. Don't assume `supabase/migrations/` reflects current schema; verify against the live project before making assumptions about columns or RLS policies.
+**Note on the DB schema**: migrations before MVP 2 were applied directly against the Supabase project (ref `chxafsotrojcurokygrl`) via the Supabase MCP tools and are **not** in the repo. Starting with P16.1, every migration is applied via MCP `apply_migration` **and** mirrored to `supabase/migrations/<version>_<name>.sql` (version = the one recorded in the live DB); rollback scripts live in `supabase/rollbacks/`. `supabase/migrations/` is therefore not a complete schema history — verify against the live project before assuming columns or RLS policies.
 
 ## Current status
 
@@ -52,7 +52,7 @@ Dependency rule: `domain` knows nothing about `infrastructure` or `presentation`
 - 🔲 **Epic 11 — Custom Exercises**: no user-created exercises; `exercises` table has no `user_id` column yet.
 - 🔲 **Epic 12 — AI Progress Analysis (Gemini)**: no edge function, no UI.
 
-**MVP 2 (`mvp2.md`) — 0/14 (0%) — not started.** Full spec written (5 phases, Epics 16–20) for the trainer side: `profiles` + `trainer_clients` (N:M) tables, `TrainerLayout` (responsive desktop sidebar / mobile nav), client roster + invite flow, trainer-managed plans/routines with trainer badges, template library + clone-to-client, shared progress/history views for trainers, coaching notes + session review feedback. None of this exists in code yet — no `profiles` table, no `is_trainer`, no `/trainer/*` routes.
+**MVP 2 (`mvp2.md`) — 1/14 (7%).** Full spec written (5 phases, Epics 16–20) for the trainer side. ✅ **P16.1 done (DB only)**: `profiles` (auto-created on signup, `is_trainer`), N:M `trainer_clients` (read-only to clients; writes come as RPCs in P17.2), `created_by` on `plans`/`routines` (server-forced), and trainer-aware RLS (active trainer can manage a client's plans/routines and read — not write — their sessions) via `private.is_active_trainer_of()`. No app code uses any of this yet — no domain entities, no `/trainer/*` routes (P16.2 / P16.3 next).
 
 ### Verified against code (not just docs)
 - `App.tsx` routes: `/login`, `/routines`, `/routines/new`, `/routines/:id/edit`, `/history`, `/history/:id`, `/progress`, `/exercises/pick`, `/session`. No trainer or `/join/:code` routes exist.
@@ -71,4 +71,4 @@ npm run lint     # oxlint
 
 ## Suggested next step
 
-Epic 9 is done, so the natural next step is either MVP 1's remaining epics (11 — Custom Exercises, 12 — AI Progress Analysis) or starting MVP 2 at Epic 16 (profiles + N:M trainer-client schema), since every later trainer epic depends on it.
+Continue MVP 2 story by story: **P16.2** (UserProfile / TrainerClient domain layer, `createdBy` on Plan/Routine entities, optional `targetUserId` on repositories, profile store).
