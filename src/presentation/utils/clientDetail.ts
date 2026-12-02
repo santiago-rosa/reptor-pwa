@@ -1,0 +1,57 @@
+import type { Plan } from '@/domain/entities/Plan'
+import type { Routine } from '@/domain/entities/Routine'
+import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+
+export type ClientDetailTab = 'overview' | 'plans' | 'history' | 'progress'
+
+export const CLIENT_DETAIL_TABS: { id: ClientDetailTab; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'plans', label: 'Plans & Routines' },
+  { id: 'history', label: 'History' },
+  { id: 'progress', label: 'Progress' },
+]
+
+export const isClientDetailTab = (value: string | null): value is ClientDetailTab =>
+  CLIENT_DETAIL_TABS.some((t) => t.id === value)
+
+export type AuthorKind = 'you' | 'client' | 'trainer' | 'unknown'
+
+/** Who wrote a plan/routine, from the viewing trainer's point of view. */
+export function authorOf(
+  item: Pick<Plan, 'createdBy' | 'createdByName' | 'userId'>,
+  trainerId: string | null | undefined
+): { kind: AuthorKind; label: string } {
+  if (!item.createdBy) return { kind: 'unknown', label: 'Unknown author' }
+  if (trainerId && item.createdBy === trainerId) return { kind: 'you', label: 'By you' }
+  if (item.createdBy === item.userId) return { kind: 'client', label: 'Self-created' }
+  return { kind: 'trainer', label: item.createdByName ? `By ${item.createdByName}` : 'Another trainer' }
+}
+
+export interface PlanGroup {
+  plan: Plan
+  routines: Routine[]
+}
+
+/** Plans (with their routines) by name, plus routines that belong to no (visible) plan. */
+export function groupByPlan(plans: Plan[], routines: Routine[]): { groups: PlanGroup[]; loose: Routine[] } {
+  const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
+  const planIds = new Set(plans.map((p) => p.id))
+  const groups = [...plans].sort(byName).map((plan) => ({
+    plan,
+    routines: routines.filter((r) => r.planId === plan.id).sort(byName),
+  }))
+  const loose = routines.filter((r) => !r.planId || !planIds.has(r.planId)).sort(byName)
+  return { groups, loose }
+}
+
+/** Completed sessions, newest first. */
+export const finishedSessions = (sessions: WorkoutSession[]) =>
+  sessions
+    .filter((s) => s.finishedAt)
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+
+/** Completed sessions started within the last `days` days. */
+export function countWorkoutsSince(sessions: WorkoutSession[], days: number, now = new Date()): number {
+  const since = now.getTime() - days * 86_400_000
+  return sessions.filter((s) => s.finishedAt && new Date(s.startedAt).getTime() >= since).length
+}

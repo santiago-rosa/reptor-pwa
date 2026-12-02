@@ -1,13 +1,370 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { Routine } from '@/domain/entities/Routine'
 import { EmptyState } from '../../components/EmptyState'
+import { SessionSummaryCard } from '../../components/SessionSummaryCard'
+import { ExerciseProgressView } from '../../components/ExerciseProgressView'
+import { useAuthStore } from '../../stores/authStore'
+import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
+import { useClientDetailStore } from '../../stores/clientDetailStore'
+import { clientDisplayName, formatLastWorkout } from '../../utils/clientRoster'
+import {
+  CLIENT_DETAIL_TABS,
+  authorOf,
+  countWorkoutsSince,
+  finishedSessions,
+  groupByPlan,
+  isClientDetailTab,
+  type AuthorKind,
+  type ClientDetailTab,
+} from '../../utils/clientDetail'
+
+const BADGE_STYLES: Record<AuthorKind, string> = {
+  you: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+  client: 'bg-gray-800 text-gray-300 border-gray-700',
+  trainer: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+  unknown: 'bg-gray-800 text-gray-500 border-gray-700',
+}
+
+function AuthorBadge({ kind, label }: { kind: AuthorKind; label: string }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BADGE_STYLES[kind]}`}>
+      {label}
+    </span>
+  )
+}
+
+function Spinner({ label }: { label: string }) {
+  return (
+    <div className="flex justify-center py-12" aria-label={label}>
+      <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+    </div>
+  )
+}
+
+function StatTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+      <dt className="text-[11px] uppercase tracking-wider text-gray-500">{label}</dt>
+      <dd className="mt-1 text-lg font-bold text-white">{value}</dd>
+    </div>
+  )
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const NONE: never[] = []
 
 export function TrainerClientDetailPage() {
+  const { clientId = '' } = useParams()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const tab: ClientDetailTab = isClientDetailTab(tabParam) ? tabParam : 'overview'
+
+  const trainerId = useAuthStore((s) => s.user?.id)
+  const clients = useTrainerClientsStore((s) => s.clients)
+  const rosterFetched = useTrainerClientsStore((s) => s.hasFetched)
+  const rosterError = useTrainerClientsStore((s) => s.error)
+  const stats = useTrainerClientsStore((s) => s.stats[clientId])
+  const archiveLink = useTrainerClientsStore((s) => s.archiveLink)
+
+  const detailClientId = useClientDetailStore((s) => s.clientId)
+  const plans = useClientDetailStore((s) => s.plans)
+  const routines = useClientDetailStore((s) => s.routines)
+  const sessions = useClientDetailStore((s) => s.sessions)
+  const loading = useClientDetailStore((s) => s.loading)
+  const error = useClientDetailStore((s) => s.error)
+
+  const [confirmingUnlink, setConfirmingUnlink] = useState(false)
+  const [unlinking, setUnlinking] = useState(false)
+  const [unlinkError, setUnlinkError] = useState<string | null>(null)
+
+  const link = clients.find((c) => c.clientId === clientId && c.status === 'active')
+
+  // Refresh the roster so the link status is current (e.g. the client just disconnected)
+  useEffect(() => {
+    void useTrainerClientsStore.getState().fetchClients(true)
+  }, [])
+
+  const linkId = link?.id
+  useEffect(() => {
+    if (linkId) void useClientDetailStore.getState().loadClient(clientId)
+  }, [linkId, clientId])
+
+  // Only show data that belongs to this client
+  const isCurrent = detailClientId === clientId
+  const clientPlans = isCurrent ? plans : NONE
+  const clientRoutines = isCurrent ? routines : NONE
+  const done = useMemo(() => (isCurrent ? finishedSessions(sessions) : NONE), [isCurrent, sessions])
+  const { groups, loose } = useMemo(() => groupByPlan(clientPlans, clientRoutines), [clientPlans, clientRoutines])
+
+  const selectTab = (next: ClientDetailTab) =>
+    setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true })
+
+  const unlink = async () => {
+    if (!link) return
+    setUnlinking(true)
+    setUnlinkError(null)
+    try {
+      await archiveLink(link.id)
+      useClientDetailStore.getState().reset()
+      navigate('/trainer/clients', { replace: true })
+    } catch (err) {
+      setUnlinkError(err instanceof Error ? err.message : 'Could not unlink client')
+      setUnlinking(false)
+    }
+  }
+
+  const backLink = (
+    <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
+      ← Back to clients
+    </Link>
+  )
+
+  if (!link) {
+    return (
+      <div className="space-y-6">
+        {backLink}
+        {!rosterFetched && !rosterError ? (
+          <Spinner label="Loading client" />
+        ) : rosterError && !rosterFetched ? (
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            {rosterError}
+          </div>
+        ) : (
+          <EmptyState
+            title="Client not available"
+            description="This athlete isn't one of your active clients. They may have disconnected, or the invite hasn't been accepted yet."
+          />
+        )}
+      </div>
+    )
+  }
+
+  const name = clientDisplayName(link)
+  const lastWorkoutAt = isCurrent && done[0] ? done[0].startedAt : stats?.lastWorkoutAt
+  const hasData = done.length > 0 || clientPlans.length > 0 || clientRoutines.length > 0
+  // Not loaded yet for this client, or loading with nothing to show
+  const showSpinner = (!isCurrent && !error) || (loading && !hasData)
+
+  const renderRoutine = (routine: Routine, parentAuthor?: string | null) => {
+    const author = authorOf(routine, trainerId)
+    return (
+      <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-white">{routine.name}</p>
+          <p className="text-xs text-gray-500">{plural(routine.exercises.length, 'exercise')}</p>
+        </div>
+        {/* Inside a plan, only badge routines whose author differs from the plan's */}
+        {routine.createdBy !== parentAuthor && <AuthorBadge {...author} />}
+      </li>
+    )
+  }
+
   return (
     <div className="space-y-6">
-      <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
-        ← Back to clients
-      </Link>
-      <EmptyState title="Client not available" description="This client's details will appear here." />
+      {backLink}
+
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-600/20 text-xl font-bold text-blue-300">
+            {name.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-bold tracking-tight text-white">{name}</h1>
+            {link.clientName && link.clientEmail && <p className="truncate text-sm text-gray-400">{link.clientEmail}</p>}
+            <span className="mt-1 inline-flex rounded-full border border-gray-700 bg-gray-900 px-2.5 py-0.5 text-xs text-gray-300">
+              Last workout: {formatLastWorkout(lastWorkoutAt)}
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setConfirmingUnlink(true)}
+          className="self-start rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
+        >
+          Unlink client
+        </button>
+      </header>
+
+      <div role="tablist" aria-label="Client sections" className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
+        {CLIENT_DETAIL_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => selectTab(t.id)}
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              tab === t.id ? 'bg-gray-800 font-semibold text-white' : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void useClientDetailStore.getState().loadClient(clientId)}
+            className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/30"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {showSpinner ? (
+        <Spinner label="Loading client data" />
+      ) : (
+        <div role="tabpanel" aria-label={CLIENT_DETAIL_TABS.find((t) => t.id === tab)!.label}>
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <StatTile label="Last 7 days" value={plural(countWorkoutsSince(done, 7), 'workout')} />
+                <StatTile label="Last 30 days" value={plural(countWorkoutsSince(done, 30), 'workout')} />
+                <StatTile label="Plans" value={String(clientPlans.length)} />
+                <StatTile label="Routines" value={String(clientRoutines.length)} />
+              </dl>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <section className="space-y-3 lg:col-span-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Recent sessions</h2>
+                    {done.length > 3 && (
+                      <button type="button" onClick={() => selectTab('history')} className="text-xs text-blue-400 hover:text-blue-300">
+                        View all
+                      </button>
+                    )}
+                  </div>
+                  {done.length === 0 ? (
+                    <EmptyState title="No workouts yet" description={`${name} hasn't finished a workout yet.`} />
+                  ) : (
+                    <div className="space-y-3">
+                      {done.slice(0, 3).map((s) => (
+                        <SessionSummaryCard key={s.id} session={s} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+                <section className="space-y-3">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Quick actions</h2>
+                  <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                    {['+ Create Plan', '+ Create Routine', 'Assign Template'].map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled
+                        title="Coming soon"
+                        className="w-full cursor-not-allowed rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-gray-500"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <p className="pt-1 text-xs text-gray-500">Creating and assigning plans for clients is coming soon.</p>
+                  </div>
+                </section>
+              </div>
+            </div>
+          )}
+
+          {tab === 'plans' &&
+            (groups.length === 0 && loose.length === 0 ? (
+              <EmptyState title="No plans or routines" description={`${name} doesn't have any plans or routines yet.`} />
+            ) : (
+              <div className="space-y-6">
+                {groups.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {groups.map(({ plan, routines: planRoutines }) => (
+                      <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+                          <AuthorBadge {...authorOf(plan, trainerId)} />
+                        </div>
+                        {planRoutines.length === 0 ? (
+                          <p className="text-xs text-gray-500">No routines in this plan.</p>
+                        ) : (
+                          <ul className="space-y-2">{planRoutines.map((r) => renderRoutine(r, plan.createdBy))}</ul>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                )}
+                {loose.length > 0 && (
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Routines not in a plan</h2>
+                    <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map((r) => renderRoutine(r))}</ul>
+                  </section>
+                )}
+              </div>
+            ))}
+
+          {tab === 'history' &&
+            (done.length === 0 ? (
+              <EmptyState title="No workouts yet" description={`${name}'s finished workouts will appear here.`} />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {done.map((s) => (
+                  <SessionSummaryCard key={s.id} session={s} />
+                ))}
+              </div>
+            ))}
+
+          {tab === 'progress' && (
+            <ExerciseProgressView
+              key={clientId}
+              sessions={done}
+              selectPrompt={`Select an exercise above to see ${name}'s progress.`}
+              emptyState={
+                <EmptyState title="No progress data yet" description={`Charts appear once ${name} finishes a workout with completed sets.`} />
+              }
+            />
+          )}
+        </div>
+      )}
+
+      {confirmingUnlink && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => !unlinking && setConfirmingUnlink(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="unlink-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+          >
+            <h2 id="unlink-title" className="text-lg font-semibold text-white">Unlink {name}?</h2>
+            <p className="text-sm text-gray-400">
+              You'll immediately lose access to their plans, routines and workout history. Their data stays with them,
+              including anything you created for them. To work together again, send a new invite.
+            </p>
+            {unlinkError && (
+              <p role="alert" className="text-sm text-red-400">
+                {unlinkError}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={unlinking}
+                onClick={() => void unlink()}
+                className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+              >
+                {unlinking ? 'Unlinking…' : 'Unlink'}
+              </button>
+              <button
+                type="button"
+                disabled={unlinking}
+                onClick={() => setConfirmingUnlink(false)}
+                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+              >
+                Keep
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 # Reptor PWA — MVP 2: Trainer Side
 
-Progress: **5 / 14 stories completed** (36%)
+Progress: **6 / 14 stories completed** (43%)
 
 > **Context & Prerequisites**:
 > - **MVP (`mvp.md`)**: 35 / 35 stories completed (100%) — athlete/client workout library, active session logging, history, and Supabase auth.
@@ -110,7 +110,7 @@ erDiagram
 ### Phase 2: Epic 17 — Client Roster & Onboarding
 - [x] **Story P17.1 — Trainer Client List Page (`/trainer/clients`)**
 - [x] **Story P17.2 — Multi-Trainer Invite & Accept Flow (Email / Invite Code)**
-- [ ] **Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)**
+- [x] **Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)**
 
 ### Phase 3: Epic 18 — Client Plan & Routine Management
 - [ ] **Story P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
@@ -272,7 +272,7 @@ erDiagram
 ---
 
 ### Story P17.3 — Client Detail Hub (`/trainer/clients/:clientId`)
-**Status**: 🔲 TODO  
+**Status**: ✅ DONE (2026-12-02) — no DB changes  
 **Goal**: Provide a unified workspace for managing a single client across desktop and mobile.
 
 #### Scope
@@ -285,8 +285,18 @@ erDiagram
     4. **Progress**: Client's exercise progress charts.
 
 #### Acceptance Criteria
-- [ ] Trainer can switch between Overview, Plans & Routines, History, and Progress for the selected client.
-- [ ] Archiving a client revokes trainer access while preserving the client's own data.
+- [x] Trainer can switch between Overview, Plans & Routines, History, and Progress for the selected client.
+- [x] Archiving a client revokes trainer access while preserving the client's own data.
+
+#### Implementation notes
+- The page kept its existing name, `pages/trainer/TrainerClientDetailPage.tsx`. The active tab lives in the URL (`?tab=plans|history|progress`) so it survives reloads and back navigation.
+- `GetAllPlans` / `GetAllRoutines` / `GetWorkoutHistory` take an optional `targetUserId`. `clientDetailStore` loads one client's plans, routines and sessions. It is never persisted, clears itself when switching clients (stale responses are ignored), and is reset on sign-out and on unlink.
+- The page only renders for an **active** link from `trainerClientsStore` (the roster is refreshed on visit). Otherwise it shows "Client not available" and loads nothing.
+- Unlink uses the P17.2 `archive_trainer_link` RPC behind a confirmation dialog. RLS stops access immediately, and the client keeps all their data, including what the trainer created.
+- **Overview**: 7/30-day workout counts, plan and routine counts, the 3 most recent sessions. The quick actions (`+ Create Plan`, `+ Create Routine`, `Assign Template`) are shown **disabled ("coming soon")** until P18.1 / P18.2.
+- **Plans & Routines**: read-only, grouped by plan, with author badges (`By you` / `Self-created` / `By <name>`; routines are badged only when their author differs from the plan's). A plan written by *another* trainer shows "Another trainer": profile RLS doesn't let trainers of the same client see each other's profile.
+- **History**: finished sessions only, newest first. The cards are static until P19.2 adds session detail (`SessionSummaryCard` is non-interactive without `onClick`).
+- **Progress**: P19.1's main task is done early. `components/ExerciseProgressView.tsx` was extracted from `ProgressPage` (takes `sessions`), and `/progress` behaves the same.
 
 ---
 
@@ -340,7 +350,7 @@ erDiagram
 ## Phase 4: Epic 19 — Client Progress & Workout Monitoring (Completes MVP 1 Epic 9)
 
 ### Story P19.1 — Shared Progress Page & Recharts Visualization (MVP 1 P9.1 & P9.2)
-**Status**: 🔲 TODO (**partially done already** — MVP 1 Epic 9 shipped before this epic started; see note below)
+**Status**: 🟡 MOSTLY DONE — `ExerciseProgressView` was extracted and wired into the client Progress tab in P17.3; only verify / polish remains (see note below)
 **Goal**: Reuse the client's Progress Tracking UI (built in MVP 1 Epic 9) inside the trainer's `ClientDetailPage` → Progress tab.
 
 **Note — this story's original scope is stale, don't follow it literally.** Epic 9 is already done: `recharts` is installed, `src/presentation/components/ProgressChart.tsx` already exists (takes `data: ExerciseProgressPoint[]` + `metric` as props — reusable as-is, don't recreate it), and the data-shaping logic (`getLoggedExercises`, `getExerciseProgressData`) already lives in `src/presentation/utils/exerciseProgress.ts`, taking `sessions: WorkoutSession[]` as a plain argument rather than reading a store — also reusable as-is. What does **not** exist yet: a standalone `ExerciseProgressView.tsx`. The exercise-search-and-pills UI currently lives inline inside `src/presentation/pages/ProgressPage.tsx`, coupled to `workoutHistoryStore`/`offlineQueueStore` directly. The real remaining work for this story is extracting that inline UI into a reusable component that takes `sessions: WorkoutSession[]` as a prop (mirroring how the util functions already work), so `ProgressPage` can pass its own merged sessions and `ClientDetailPage` can pass a selected client's sessions.

@@ -1,3 +1,4 @@
+import type React from 'react'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 interface SessionSummaryCardProps {
@@ -72,6 +73,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
   const formattedDate = formatSessionDate(session.startedAt)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
+  const interactive = Boolean(onClick)
 
   const exerciseNames = session.exercises
     .map((e) => e.exerciseName)
@@ -79,16 +81,22 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
 
   return (
     <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick?.()
-        }
-      }}
-      className="group relative flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4 transition-all hover:border-gray-700 hover:bg-gray-900 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+      {...(onClick && {
+        onClick,
+        role: 'button',
+        tabIndex: 0,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onClick()
+          }
+        },
+      })}
+      className={`group relative flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4 transition-all ${
+        interactive
+          ? 'hover:border-gray-700 hover:bg-gray-900 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-500/50'
+          : ''
+      }`}
     >
       {/* Top Header: Title & Date */}
       <div className="flex items-start justify-between gap-3">
@@ -96,7 +104,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
           <span className="text-[11px] font-medium tracking-wide uppercase text-gray-500">
             {formattedDate}
           </span>
-          <h3 className="text-base font-bold text-white truncate group-hover:text-blue-400 transition-colors">
+          <h3 className={`text-base font-bold text-white truncate transition-colors ${interactive ? 'group-hover:text-blue-400' : ''}`}>
             {session.title || 'Workout Session'}
           </h3>
         </div>
@@ -107,9 +115,11 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
               Pending sync
             </span>
           )}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+          {interactive && (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          )}
         </div>
       </div>
 

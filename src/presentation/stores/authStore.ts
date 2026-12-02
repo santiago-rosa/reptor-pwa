@@ -10,6 +10,7 @@ import { useOfflineQueueStore } from './offlineQueueStore';
 import { useProfileStore } from './profileStore';
 import { useTrainerConnectionsStore } from './trainerConnectionsStore';
 import { useTrainerClientsStore } from './trainerClientsStore';
+import { useClientDetailStore } from './clientDetailStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -22,6 +23,7 @@ export const resetUserStores = () => {
   useProfileStore.getState().reset();
   useTrainerConnectionsStore.getState().reset();
   useTrainerClientsStore.getState().reset();
+  useClientDetailStore.getState().reset();
 };
 
 export interface AuthState {

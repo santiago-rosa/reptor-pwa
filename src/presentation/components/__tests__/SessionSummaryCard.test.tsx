@@ -111,3 +111,15 @@ describe('SessionSummaryCard Component', () => {
     expect(handleClick).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('SessionSummaryCard without onClick', () => {
+  it('renders as a static, non-interactive card', () => {
+    render(
+      <SessionSummaryCard
+        session={{ id: 'x', title: 'Static', startedAt: '2026-11-20T08:00:00Z', finishedAt: '2026-11-20T08:30:00Z', exercises: [] }}
+      />
+    )
+    expect(screen.getByText('Static')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})

@@ -8,7 +8,8 @@ export class GetAllRoutines {
     this.routineRepository = routineRepository
   }
 
-  async execute(): Promise<Routine[]> {
-    return this.routineRepository.findAll()
+  /** `targetUserId`: a trainer reading a linked client's data (defaults to the signed-in user) */
+  async execute(targetUserId?: string): Promise<Routine[]> {
+    return targetUserId ? this.routineRepository.findAll(targetUserId) : this.routineRepository.findAll()
   }
 }

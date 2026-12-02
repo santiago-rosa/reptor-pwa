@@ -8,7 +8,8 @@ export class GetWorkoutHistory {
     this.workoutSessionRepository = workoutSessionRepository
   }
 
-  async execute(): Promise<WorkoutSession[]> {
-    return this.workoutSessionRepository.findAll()
+  /** `targetUserId`: a trainer reading a linked client's data (defaults to the signed-in user) */
+  async execute(targetUserId?: string): Promise<WorkoutSession[]> {
+    return targetUserId ? this.workoutSessionRepository.findAll(targetUserId) : this.workoutSessionRepository.findAll()
   }
 }
