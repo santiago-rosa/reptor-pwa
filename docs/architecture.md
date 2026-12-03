@@ -153,8 +153,8 @@ erDiagram
 
 ## Security & RLS model
 - One consolidated policy per table per access pattern, always using `(select auth.uid())` (cached per statement). No dev bypass policies. The old `mvp_allow_all` policy was removed: see [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md).
-- `plans`, `routines`, `routine_exercises`: read/write by the owner **or** an active trainer of the owner.
-- `workout_sessions`, `session_exercises`, `session_sets`: read by the owner or an active trainer; **writes are owner-only**.
+- `plans`, `routines`, `routine_exercises`: read/write by the owner **or** an active trainer of the owner. *(P18.4 changes this to author-based rules: see ADR 14.)*
+- `workout_sessions`, `session_exercises`, `session_sets`: read by the owner or an active trainer; **writes are owner-only**. *(P18.4 adds read access for an archived trainer up to the unlink date: see ADR 15.)*
 - Helpers live in a non-exposed `private` schema (SECURITY DEFINER, `search_path=''`): `is_active_trainer_of(client)`, `is_linked_with(other)`, `confirmed_email_of(...)`.
 - Linked users (any link status) can read each other's profile for badges. Two trainers of the same client **cannot** see each other's profile.
 - `RequireTrainer` is UI-only. RLS is the real authorization.
@@ -201,3 +201,5 @@ erDiagram
 | 11 | Trainer UI on a separate wide layout | Athlete logging stays mobile-first; trainers get a desktop workspace |
 | 12 | Routine/plan same-owner trigger (`routines_enforce_plan_owner`) | The `plan_id` FK check bypasses RLS, so without it a trainer of several clients could file one client's routine into another user's plan |
 | 13 | Athlete badge reads "Coach <name>" when `createdBy !== userId` | Store-free (`trainerBadgeLabel`); a routine inside a same-author plan isn't re-badged. Trainers reuse `/exercises/pick` (mobile full-screen) rather than a desktop picker |
+| 14 | Coach owns what they wrote; client owns what they did (P18.4, agreed 2026-12-03) | Coach plans are read-only for the client, hidden after unlink, back on re-link. Only the author edits or deletes, and the author can delete after unlink. Coaches are read-only on client-made and co-coach items. No duplicating a coach routine, but saving a past workout as a routine is allowed |
+| 15 | Coach keeps the client's history after unlink, like a medical history (P18.4) | `trainer_clients.ended_at`: an archived coach reads sessions up to the unlink date. Re-linking clears it, so the full history (including the gap) is visible again. Client-side "remove my history" is a follow-up |
