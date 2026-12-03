@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { RoutineCard } from './RoutineCard'
+import { TrainerBadge } from './TrainerBadge'
 
 interface PlanFolderCardProps {
   plan: Plan
@@ -39,9 +40,12 @@ export function PlanFolderCard({
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-white truncate">{plan.name}</h3>
-            <p className="text-xs text-gray-400">
-              {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-gray-400">
+                {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
+              </p>
+              <TrainerBadge item={plan} />
+            </div>
           </div>
         </button>
 
@@ -123,6 +127,7 @@ export function PlanFolderCard({
                 routine={routine}
                 onStart={onStartRoutine}
                 onMenuClick={onMenuClick}
+                hideBadge={!!plan.createdBy && routine.createdBy === plan.createdBy}
               />
             ))
           )}

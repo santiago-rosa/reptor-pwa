@@ -301,4 +301,40 @@ describe('RoutineLibraryPage', () => {
       expect(mockAssignToPlan).toHaveBeenCalledWith('r-1', 'p-1')
     })
   })
+
+  it("badges each trainer's plans and routines and starts an assigned routine normally", () => {
+    const me = 'athlete-1'
+    usePlanStore.setState({
+      plans: [
+        { id: 'p-a', name: 'Strength Block', userId: me, createdBy: 't-alex', createdByName: 'Alex' },
+        { id: 'p-b', name: 'Mobility Plan', userId: me, createdBy: 't-sam', createdByName: 'Sam' },
+        { id: 'p-me', name: 'My Split', userId: me, createdBy: me },
+      ],
+    })
+    useRoutineStore.setState({
+      routines: [
+        { id: 'r-a', name: 'Upper A', planId: 'p-a', userId: me, createdBy: 't-alex', createdByName: 'Alex', exercises: [] },
+        { id: 'r-b', name: 'Hips', planId: 'p-b', userId: me, createdBy: 't-sam', createdByName: 'Sam', exercises: [] },
+        { id: 'r-me', name: 'My Push', planId: 'p-me', userId: me, createdBy: me, exercises: [] },
+        { id: 'r-loose', name: 'Finisher', planId: null, userId: me, createdBy: 't-sam', createdByName: 'Sam', exercises: [] },
+        { id: 'r-mix', name: 'Alex extra', planId: 'p-me', userId: me, createdBy: 't-alex', createdByName: 'Alex', exercises: [] },
+      ],
+    })
+    render(
+      <BrowserRouter>
+        <RoutineLibraryPage />
+      </BrowserRouter>
+    )
+
+    const badges = screen.getAllByTestId('trainer-badge').map((b) => b.textContent)
+    // Plan badges for Alex and Sam, a loose Sam routine, and Alex's routine inside the athlete's own plan.
+    // Routines by the same author as their plan aren't re-badged; self-made items get none.
+    expect(badges.sort()).toEqual(['Coach Alex', 'Coach Alex', 'Coach Sam', 'Coach Sam'])
+
+    const startButtons = screen.getAllByRole('button', { name: /start$/i }).filter((b) => b.textContent?.trim() === 'Start')
+    fireEvent.click(startButtons[0]!)
+    expect(useWorkoutSessionStore.getState().activeSession).not.toBeNull()
+    expect(mockNavigate).toHaveBeenCalledWith('/session')
+  })
 })
+

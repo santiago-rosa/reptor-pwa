@@ -24,6 +24,7 @@ const renderPage = (path = '/trainer/clients/c-1') =>
       <Routes>
         <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
         <Route path="/trainer/clients" element={<p>Roster page</p>} />
+        <Route path="/trainer/clients/:clientId/routines/new" element={<p>New routine page</p>} />
       </Routes>
     </MemoryRouter>
   )
@@ -70,7 +71,9 @@ describe('TrainerClientDetailPage', () => {
     expect(screen.getByText('Last workout: Today')).toBeInTheDocument()
     expect(screen.getAllByText('1 workout')).toHaveLength(2) // 7 and 30 days
     expect(screen.queryByText('In progress')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ Create Plan' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '+ Create Plan' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '+ Create Routine' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Assign Template' })).toBeDisabled() // P18.2
   })
 
   it('switches between the four tabs', () => {
@@ -140,5 +143,94 @@ describe('TrainerClientDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unlink client' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unlink' }))
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Link not found')
+  })
+
+  describe('managing plans & routines', () => {
+    const writes = () => ({
+      createPlan: vi.fn().mockResolvedValue({ id: 'p-3', name: 'Hypertrophy', userId: 'c-1', createdBy: 't' }),
+      renamePlan: vi.fn().mockResolvedValue({ id: 'p-1', name: 'Renamed', userId: 'c-1', createdBy: 't' }),
+      deletePlan: vi.fn().mockResolvedValue(undefined),
+      deleteRoutine: vi.fn().mockResolvedValue(undefined),
+    })
+
+    it('creates a plan from the Overview quick action and switches to the plans tab', async () => {
+      const w = writes()
+      useClientDetailStore.setState(w)
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: '+ Create Plan' }))
+      fireEvent.change(screen.getByLabelText(/folder name/i), { target: { value: 'Hypertrophy' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+      await waitFor(() => expect(w.createPlan).toHaveBeenCalledWith('Hypertrophy'))
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Plans & Routines' })).toHaveAttribute('aria-selected', 'true'))
+    })
+
+    it('opens the routine builder for this client from the quick action', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: '+ Create Routine' }))
+      expect(screen.getByText('New routine page')).toBeInTheDocument()
+    })
+
+    it('links each routine to its client-scoped editor and each plan to "add routine"', () => {
+      renderPage('/trainer/clients/c-1?tab=plans')
+      expect(screen.getByRole('link', { name: 'Edit Upper A' })).toHaveAttribute('href', '/trainer/clients/c-1/routines/r-1/edit')
+      expect(screen.getByRole('link', { name: 'Add routine to Strength Block' })).toHaveAttribute(
+        'href',
+        '/trainer/clients/c-1/routines/new?planId=p-1'
+      )
+    })
+
+    it('renames a plan', async () => {
+      const w = writes()
+      useClientDetailStore.setState(w)
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Rename Strength Block' }))
+      const input = screen.getByLabelText(/folder name/i)
+      expect(input).toHaveValue('Strength Block')
+      fireEvent.change(input, { target: { value: 'Renamed' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(w.renamePlan).toHaveBeenCalledWith('p-1', 'Renamed'))
+    })
+
+    it('deletes a routine only after confirmation', async () => {
+      const w = writes()
+      useClientDetailStore.setState(w)
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Upper A' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByText(/past workouts stay/)).toBeInTheDocument()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Keep' }))
+      expect(w.deleteRoutine).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Upper A' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(w.deleteRoutine).toHaveBeenCalledWith('r-1'))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('deletes a plan, explaining its routines are kept', async () => {
+      const w = writes()
+      useClientDetailStore.setState(w)
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Strength Block' }))
+      expect(within(screen.getByRole('dialog')).getByText(/routines stay/)).toBeInTheDocument()
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(w.deletePlan).toHaveBeenCalledWith('p-1'))
+    })
+
+    it('keeps the delete dialog open with the error when the delete fails', async () => {
+      useClientDetailStore.setState({ ...writes(), deleteRoutine: vi.fn().mockRejectedValue(new Error('permission denied')) })
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Mobility' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+      expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('permission denied')
+    })
+
+    it('offers create actions even when the client has nothing yet', () => {
+      useClientDetailStore.setState({ plans: [], routines: [] })
+      renderPage('/trainer/clients/c-1?tab=plans')
+      expect(screen.getByText('No plans or routines')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '+ New plan' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '+ New routine' })).toBeInTheDocument()
+    })
   })
 })

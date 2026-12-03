@@ -1,13 +1,16 @@
 import type { Routine } from '@/domain/entities/Routine'
 import { formatReps } from '@/presentation/utils/formatReps'
+import { TrainerBadge } from './TrainerBadge'
 
 interface RoutineCardProps {
   routine: Routine
   onStart?: (routine: Routine) => void
   onMenuClick?: (routine: Routine) => void
+  /** Inside a plan by the same author, the plan's badge already says who assigned it */
+  hideBadge?: boolean
 }
 
-export function RoutineCard({ routine, onStart, onMenuClick }: RoutineCardProps) {
+export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }: RoutineCardProps) {
   const exercisesCount = routine.exercises.length
   const totalSets = routine.exercises.reduce((sum, ex) => sum + (ex.sets || 0), 0)
 
@@ -54,7 +57,8 @@ export function RoutineCard({ routine, onStart, onMenuClick }: RoutineCardProps)
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-end">
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">{!hideBadge && <TrainerBadge item={routine} />}</div>
         <button
           type="button"
           onClick={() => onStart?.(routine)}

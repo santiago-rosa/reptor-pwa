@@ -7,10 +7,11 @@ export class DeleteRoutine {
     this.routineRepository = routineRepository
   }
 
-  async execute(id: string): Promise<void> {
+  /** `targetUserId`: a trainer deleting a linked client's routine (defaults to the signed-in user) */
+  async execute(id: string, targetUserId?: string): Promise<void> {
     if (!id) {
       throw new Error('Routine ID is required')
     }
-    return this.routineRepository.delete(id)
+    return targetUserId ? this.routineRepository.delete(id, targetUserId) : this.routineRepository.delete(id)
   }
 }

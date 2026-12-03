@@ -123,3 +123,36 @@ describe('useRoutineDraftStore', () => {
     expect(state.exercises).toEqual([])
   })
 })
+
+describe('routineDraftStore scope', () => {
+  beforeEach(() => {
+    useRoutineDraftStore.getState().reset()
+  })
+
+  it('keeps an in-progress new draft for the same scope (returning from the picker)', () => {
+    const s = useRoutineDraftStore.getState()
+    s.startNewDraft('client-1')
+    useRoutineDraftStore.getState().setName('Push')
+    useRoutineDraftStore.getState().startNewDraft('client-1')
+    expect(useRoutineDraftStore.getState().name).toBe('Push')
+  })
+
+  it("starts clean when switching between the athlete's and a client's draft", () => {
+    useRoutineDraftStore.getState().setName('My own routine')
+    useRoutineDraftStore.getState().startNewDraft('client-1', { planId: 'p-1' })
+    let st = useRoutineDraftStore.getState()
+    expect(st).toMatchObject({ name: '', scope: 'client-1', planId: 'p-1', routineId: null })
+
+    useRoutineDraftStore.getState().setName('For client')
+    useRoutineDraftStore.getState().startNewDraft(null)
+    st = useRoutineDraftStore.getState()
+    expect(st).toMatchObject({ name: '', scope: null })
+  })
+
+  it('discards a half-finished edit when starting a new routine', () => {
+    useRoutineDraftStore.getState().loadFromRoutine({ id: 'r-1', name: 'Old', exercises: [] }, 'client-1')
+    expect(useRoutineDraftStore.getState().scope).toBe('client-1')
+    useRoutineDraftStore.getState().startNewDraft('client-1')
+    expect(useRoutineDraftStore.getState()).toMatchObject({ routineId: null, name: '' })
+  })
+})

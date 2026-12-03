@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
 import { useRoutineStore } from '../stores/routineStore'
@@ -19,6 +19,12 @@ export function CreateRoutinePage() {
   const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
   const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const resetDraft = useRoutineDraftStore((s) => s.reset)
+  const startNewDraft = useRoutineDraftStore((s) => s.startNewDraft)
+
+  // Never carry over a client's draft or a half-finished edit into a new routine
+  useEffect(() => {
+    startNewDraft(null)
+  }, [startNewDraft])
 
   const createRoutine = useRoutineStore((s) => s.createRoutine)
   const plans = usePlanStore((s) => s.plans)

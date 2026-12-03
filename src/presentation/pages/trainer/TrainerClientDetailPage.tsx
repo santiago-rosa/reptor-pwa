@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { EmptyState } from '../../components/EmptyState'
+import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { useAuthStore } from '../../stores/authStore'
@@ -11,6 +13,8 @@ import { clientDisplayName, formatLastWorkout } from '../../utils/clientRoster'
 import {
   CLIENT_DETAIL_TABS,
   authorOf,
+  clientEditRoutinePath,
+  clientNewRoutinePath,
   countWorkoutsSince,
   finishedSessions,
   groupByPlan,
@@ -54,6 +58,11 @@ function StatTile({ label, value }: { label: string; value: string }) {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const NONE: never[] = []
 
+type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
+
+const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-gray-400 hover:bg-white/5 hover:text-white'
+const dangerButton = 'rounded-lg px-2 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300'
+
 export function TrainerClientDetailPage() {
   const { clientId = '' } = useParams()
   const navigate = useNavigate()
@@ -78,6 +87,11 @@ export function TrainerClientDetailPage() {
   const [confirmingUnlink, setConfirmingUnlink] = useState(false)
   const [unlinking, setUnlinking] = useState(false)
   const [unlinkError, setUnlinkError] = useState<string | null>(null)
+  // Plan modal: undefined = closed, null = create, Plan = rename
+  const [planModal, setPlanModal] = useState<Plan | null | undefined>(undefined)
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const link = clients.find((c) => c.clientId === clientId && c.status === 'active')
 
@@ -113,6 +127,37 @@ export function TrainerClientDetailPage() {
       setUnlinkError(err instanceof Error ? err.message : 'Could not unlink client')
       setUnlinking(false)
     }
+  }
+
+  const submitPlan = async (planName: string) => {
+    const store = useClientDetailStore.getState()
+    if (planModal) {
+      await store.renamePlan(planModal.id, planName)
+    } else {
+      await store.createPlan(planName)
+      selectTab('plans')
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      const store = useClientDetailStore.getState()
+      if (pendingDelete.kind === 'plan') await store.deletePlan(pendingDelete.item.id)
+      else await store.deleteRoutine(pendingDelete.item.id)
+      setPendingDelete(null)
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const askDelete = (next: PendingDelete) => {
+    setDeleteError(null)
+    setPendingDelete(next)
   }
 
   const backLink = (
@@ -155,8 +200,16 @@ export function TrainerClientDetailPage() {
           <p className="truncate text-sm font-medium text-white">{routine.name}</p>
           <p className="text-xs text-gray-500">{plural(routine.exercises.length, 'exercise')}</p>
         </div>
-        {/* Inside a plan, only badge routines whose author differs from the plan's */}
-        {routine.createdBy !== parentAuthor && <AuthorBadge {...author} />}
+        <div className="flex shrink-0 items-center gap-1">
+          {/* Inside a plan, only badge routines whose author differs from the plan's */}
+          {routine.createdBy !== parentAuthor && <AuthorBadge {...author} />}
+          <Link to={clientEditRoutinePath(clientId, routine.id)} aria-label={`Edit ${routine.name}`} className={linkButton}>
+            Edit
+          </Link>
+          <button type="button" aria-label={`Delete ${routine.name}`} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
+            Delete
+          </button>
+        </div>
       </li>
     )
   }
@@ -252,54 +305,95 @@ export function TrainerClientDetailPage() {
                 <section className="space-y-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Quick actions</h2>
                   <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
-                    {['+ Create Plan', '+ Create Routine', 'Assign Template'].map((label) => (
-                      <button
-                        key={label}
-                        type="button"
-                        disabled
-                        title="Coming soon"
-                        className="w-full cursor-not-allowed rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-gray-500"
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <p className="pt-1 text-xs text-gray-500">Creating and assigning plans for clients is coming soon.</p>
+                    <button
+                      type="button"
+                      onClick={() => setPlanModal(null)}
+                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                    >
+                      + Create Plan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(clientNewRoutinePath(clientId))}
+                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                    >
+                      + Create Routine
+                    </button>
+                    <button
+                      type="button"
+                      disabled
+                      title="Coming soon"
+                      className="w-full cursor-not-allowed rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-gray-500"
+                    >
+                      Assign Template
+                    </button>
+                    <p className="pt-1 text-xs text-gray-500">Templates are coming soon.</p>
                   </div>
                 </section>
               </div>
             </div>
           )}
 
-          {tab === 'plans' &&
-            (groups.length === 0 && loose.length === 0 ? (
-              <EmptyState title="No plans or routines" description={`${name} doesn't have any plans or routines yet.`} />
-            ) : (
-              <div className="space-y-6">
-                {groups.length > 0 && (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {groups.map(({ plan, routines: planRoutines }) => (
-                      <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
-                          <AuthorBadge {...authorOf(plan, trainerId)} />
-                        </div>
-                        {planRoutines.length === 0 ? (
-                          <p className="text-xs text-gray-500">No routines in this plan.</p>
-                        ) : (
-                          <ul className="space-y-2">{planRoutines.map((r) => renderRoutine(r, plan.createdBy))}</ul>
-                        )}
-                      </section>
-                    ))}
-                  </div>
-                )}
-                {loose.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Routines not in a plan</h2>
-                    <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map((r) => renderRoutine(r))}</ul>
-                  </section>
-                )}
+          {tab === 'plans' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPlanModal(null)}
+                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                >
+                  + New plan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(clientNewRoutinePath(clientId))}
+                  className="rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-500"
+                >
+                  + New routine
+                </button>
               </div>
-            ))}
+              {groups.length === 0 && loose.length === 0 ? (
+                <EmptyState title="No plans or routines" description={`${name} doesn't have any plans or routines yet.`} />
+              ) : (
+                <div className="space-y-6">
+                  {groups.length > 0 && (
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                      {groups.map(({ plan, routines: planRoutines }) => (
+                        <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+                            <AuthorBadge {...authorOf(plan, trainerId)} />
+                          </div>
+                          <div className="-ml-2 flex flex-wrap gap-1">
+                            <Link to={clientNewRoutinePath(clientId, plan.id)} aria-label={`Add routine to ${plan.name}`} className={linkButton}>
+                              + Routine
+                            </Link>
+                            <button type="button" aria-label={`Rename ${plan.name}`} onClick={() => setPlanModal(plan)} className={linkButton}>
+                              Rename
+                            </button>
+                            <button type="button" aria-label={`Delete ${plan.name}`} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
+                              Delete
+                            </button>
+                          </div>
+                          {planRoutines.length === 0 ? (
+                            <p className="text-xs text-gray-500">No routines in this plan.</p>
+                          ) : (
+                            <ul className="space-y-2">{planRoutines.map((r) => renderRoutine(r, plan.createdBy))}</ul>
+                          )}
+                        </section>
+                      ))}
+                    </div>
+                  )}
+                  {loose.length > 0 && (
+                    <section className="space-y-3">
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Routines not in a plan</h2>
+                      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map((r) => renderRoutine(r))}</ul>
+                    </section>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {tab === 'history' &&
             (done.length === 0 ? (
@@ -322,6 +416,57 @@ export function TrainerClientDetailPage() {
               }
             />
           )}
+        </div>
+      )}
+
+      <CreatePlanModal
+        isOpen={planModal !== undefined}
+        planToEdit={planModal ?? null}
+        onClose={() => setPlanModal(undefined)}
+        onSubmit={submitPlan}
+      />
+
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => !deleting && setPendingDelete(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+          >
+            <h2 id="delete-title" className="text-lg font-semibold text-white">
+              Delete {pendingDelete.kind} &quot;{pendingDelete.item.name}&quot;?
+            </h2>
+            <p className="text-sm text-gray-400">
+              {pendingDelete.kind === 'plan'
+                ? `It's removed from ${name}'s account. Its routines stay, as individual routines.`
+                : `It's removed from ${name}'s account. Their past workouts stay in their history.`}
+            </p>
+            {deleteError && (
+              <p role="alert" className="text-sm text-red-400">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void confirmDelete()}
+                className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+              >
+                {deleting ? 'Deleting…' : 'Delete'}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setPendingDelete(null)}
+                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+              >
+                Keep
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

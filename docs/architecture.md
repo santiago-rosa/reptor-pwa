@@ -56,7 +56,9 @@ supabase/
 
 **Dependency rule:** `domain` knows nothing about `infrastructure` or `presentation`. Wiring happens only in stores (e.g. `useExerciseStore` constructs `GetAllExercises` with `SupabaseExerciseRepository`).
 
-**Trainer-aware repositories:** plan/routine/session repositories take an optional trailing `targetUserId` (default: current user) on reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`. RLS decides whether the caller may act on that user. Use cases gain the parameter only when a trainer screen needs it (`GetAllPlans`, `GetAllRoutines`, `GetWorkoutHistory` have it so far).
+**Trainer-aware repositories:** plan/routine/session repositories take an optional trailing `targetUserId` (default: current user) on reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`. RLS decides whether the caller may act on that user. Use cases gain the parameter only when a trainer screen needs it (reads: `GetAllPlans`, `GetAllRoutines`, `GetWorkoutHistory`; writes: `DeletePlan`, `DeleteRoutine`, `AssignRoutineToPlan`, with create/update carrying it in their inputs). Trainer writes go through `clientDetailStore`, which always targets the loaded client.
+
+**Routine draft scope:** `routineDraftStore.scope` is `null` for the athlete's own builder or a client id for the trainer builder. `startNewDraft(scope)` keeps an in-progress new draft for the same scope (e.g. returning from `/exercises/pick`) and otherwise starts clean.
 
 **Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path.
 
@@ -69,7 +71,7 @@ supabase/
 | `/progress` | `AppLayout` | `ExerciseProgressView` + Recharts |
 | `/join/:code` | `AppLayout` | accept a trainer invite; survives login |
 | `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
-| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/templates`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
+| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/templates`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
 
 - `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → `ProfileMenu`), resume-workout and offline/sync banners.
 - `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete). No offline banners.
@@ -145,6 +147,7 @@ erDiagram
 
 - `profiles` is created by a trigger on signup. Users may only update `full_name` and `is_trainer` (column grants). `email` is synced from `auth.users`.
 - `created_by` is forced to `auth.uid()` on insert and is immutable (trigger `enforce_attribution`). `user_id` on plans/routines is immutable after insert.
+- A routine's `plan_id` must reference a plan with the same `user_id` (trigger `routines_enforce_plan_owner`, P18.1).
 - `Plan`/`Routine` entities get `createdBy` + `createdByName` from a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`), exported as `PLAN_SELECT` / `ROUTINE_SELECT`. The name falls back to the email.
 - `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER).
 
@@ -196,3 +199,5 @@ erDiagram
 | 9 | Progress data-shaping is store-decoupled | Lets trainer views reuse it (`ExerciseProgressView` takes `sessions`) |
 | 10 | 500KB chunk warning accepted | Lazy-load `/progress` if bundle size ever matters |
 | 11 | Trainer UI on a separate wide layout | Athlete logging stays mobile-first; trainers get a desktop workspace |
+| 12 | Routine/plan same-owner trigger (`routines_enforce_plan_owner`) | The `plan_id` FK check bypasses RLS, so without it a trainer of several clients could file one client's routine into another user's plan |
+| 13 | Athlete badge reads "Coach <name>" when `createdBy !== userId` | Store-free (`trainerBadgeLabel`); a routine inside a same-author plan isn't re-badged. Trainers reuse `/exercises/pick` (mobile full-screen) rather than a desktop picker |

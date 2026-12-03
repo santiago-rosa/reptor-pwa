@@ -7,10 +7,13 @@ export class AssignRoutineToPlan {
     this.routineRepository = routineRepository
   }
 
-  async execute(routineId: string, planId: string | null): Promise<void> {
+  /** `targetUserId`: a trainer filing a linked client's routine (defaults to the signed-in user) */
+  async execute(routineId: string, planId: string | null, targetUserId?: string): Promise<void> {
     if (!routineId) {
       throw new Error('Routine ID is required')
     }
-    return this.routineRepository.assignToPlan(routineId, planId)
+    return targetUserId
+      ? this.routineRepository.assignToPlan(routineId, planId, targetUserId)
+      : this.routineRepository.assignToPlan(routineId, planId)
   }
 }

@@ -1,6 +1,6 @@
 # Epic 18 — Client Plan & Routine Management
 
-MVP 2, Phase 3 · Status: **Not Started — next up: P18.1** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 3 · Status: **In Progress (1/3) — next up: P18.2** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers build, template and import plans and routines directly into a client's account, and the client sees who assigned each one through a trainer badge on `/routines`.
@@ -12,14 +12,14 @@ Trainers build, template and import plans and routines directly into a client's 
 - The Overview quick actions in `TrainerClientDetailPage` (currently disabled "Coming soon") are enabled.
 
 ## Stories
-- [ ] **P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
+- [x] **P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
 - [ ] **P18.2 — Trainer Template Library & Clone-to-Client**
 - [ ] **P18.3 — AI JSON Routine Import for Clients**
 
 ---
 
 ### P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-03)
 **Goal**: Trainers build plans and routines for a specific client, and the client's `/routines` page shows each trainer's badge.
 
 #### Scope
@@ -29,9 +29,17 @@ Trainers build, template and import plans and routines directly into a client's 
 - Client side (`RoutineLibraryPage`, `PlanFolderCard`, `RoutineCard`): when `createdBy && createdBy !== userId`, show a trainer badge (e.g. `"Coach Alex"`) from `createdByName`. Several trainers' plans sit side by side, each with its own badge.
 
 #### Acceptance Criteria
-- [ ] Trainer can create/edit/delete Plans and Routines for any active client.
-- [ ] Client sees plans/routines from multiple trainers on `/routines`, each clearly labeled with the assigning trainer's badge.
-- [ ] Client can start and log workouts from any assigned routine normally.
+- [x] Trainer can create/edit/delete Plans and Routines for any active client.
+- [x] Client sees plans/routines from multiple trainers on `/routines`, each clearly labeled with the assigning trainer's badge.
+- [x] Client can start and log workouts from any assigned routine normally.
+
+#### Implementation notes
+- **Use cases:** `DeletePlan`, `DeleteRoutine`, `AssignRoutineToPlan` take a trailing optional `targetUserId`. Create/Update already carried `userId` / `targetUserId` in their inputs. Nothing sends `created_by`.
+- **Store:** `clientDetailStore` gained `createPlan`, `renamePlan`, `deletePlan`, `createRoutine`, `updateRoutine`, `deleteRoutine`, `assignRoutineToPlan`. Each one targets the loaded `clientId`, throws without one, and drops its result if the trainer switched clients mid-request. `deletePlan` mirrors `ON DELETE SET NULL` locally.
+- **Builder:** `pages/trainer/TrainerRoutineBuilderPage.tsx` at `/trainer/clients/:clientId/routines/new[?planId=]` and `.../routines/:routineId/edit`. It reuses `routineDraftStore`, `SelectedExerciseRow` and `/exercises/pick`. The draft now has a `scope` (`null` = own, client id = trainer) plus `startNewDraft(scope)`, so drafts never leak between the athlete builder and a client's builder (this also stops a half-finished athlete edit from carrying into "New Routine"). Only the client's own plans are offered or saved.
+- **Client detail:** the Overview `+ Create Plan` / `+ Create Routine` quick actions are enabled (`Assign Template` stays disabled for P18.2). The Plans & Routines tab adds `+ New plan` / `+ New routine`, per-plan `+ Routine` / Rename / Delete, per-routine Edit / Delete, and confirm dialogs. Moving a routine between plans happens in the builder's plan select.
+- **Badges:** `TrainerBadge` + `trainerBadgeLabel()` (store-free: `createdBy !== userId`) show "Coach <name>" on `PlanFolderCard` and `RoutineCard`. A routine inside a plan by the same author isn't re-badged.
+- **DB:** migration `20261203163549_p18_1_routine_plan_same_owner` adds the trigger `routines_enforce_plan_owner`, so a routine's `plan_id` must belong to the same `user_id` (the FK check bypasses RLS). Proved with a rolled-back `DO` block (15 checks: trainer CRUD on an active client, `created_by` stamped, blocked on unlinked/archived users, cross-owner plan blocked). Advisors: nothing new. Rollback: `supabase/rollbacks/p18_1_rollback.sql`.
 
 ---
 

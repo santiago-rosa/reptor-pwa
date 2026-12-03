@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createClientDetailStore } from '../clientDetailStore'
+import { createClientDetailStore, type ClientDetailUseCases } from '../clientDetailStore'
 import type { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import type { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
 import type { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
@@ -15,12 +15,22 @@ const make = (overrides: { plans?: ReturnType<typeof vi.fn>; routines?: ReturnTy
         { id: 'b', title: 'B', startedAt: '2026-12-01T10:00:00Z', exercises: [] },
       ]),
   }
+  const writes = {
+    createPlan: { execute: vi.fn().mockResolvedValue({ id: 'p-new', name: 'New Plan', userId: 'c-1', createdBy: 't' }) },
+    updatePlan: { execute: vi.fn().mockResolvedValue({ id: 'p', name: 'Renamed', userId: 'c-1' }) },
+    deletePlan: { execute: vi.fn().mockResolvedValue(undefined) },
+    createRoutine: { execute: vi.fn().mockResolvedValue({ id: 'r-new', name: 'Push', userId: 'c-1', exercises: [] }) },
+    updateRoutine: { execute: vi.fn().mockResolvedValue({ id: 'r-1', name: 'Pull', userId: 'c-1', planId: 'p', exercises: [] }) },
+    deleteRoutine: { execute: vi.fn().mockResolvedValue(undefined) },
+    assignRoutineToPlan: { execute: vi.fn().mockResolvedValue(undefined) },
+  }
   const store = createClientDetailStore({
     getAllPlans: getAllPlans as unknown as GetAllPlans,
     getAllRoutines: getAllRoutines as unknown as GetAllRoutines,
     getWorkoutHistory: getWorkoutHistory as unknown as GetWorkoutHistory,
+    ...(writes as unknown as Omit<ClientDetailUseCases, 'getAllPlans' | 'getAllRoutines' | 'getWorkoutHistory'>),
   })
-  return { store, getAllPlans, getAllRoutines, getWorkoutHistory }
+  return { store, getAllPlans, getAllRoutines, getWorkoutHistory, writes }
 }
 
 describe('clientDetailStore', () => {
@@ -71,5 +81,87 @@ describe('clientDetailStore', () => {
     expect(store.getState().loading).toBe(false)
     store.getState().reset()
     expect(store.getState()).toMatchObject({ clientId: null, plans: [], sessions: [], error: null })
+  })
+
+  describe('writes for the loaded client', () => {
+    const loaded = async () => {
+      const ctx = make({
+        routines: vi.fn().mockResolvedValue([
+          { id: 'r-1', name: 'Upper', planId: 'p', userId: 'c-1', exercises: [] },
+          { id: 'r-2', name: 'Lower', planId: null, userId: 'c-1', exercises: [] },
+        ]),
+      })
+      await ctx.store.getState().loadClient('c-1')
+      return ctx
+    }
+
+    it('creates a plan owned by the client', async () => {
+      const { store, writes } = await loaded()
+      await store.getState().createPlan('New Plan')
+      expect(writes.createPlan.execute).toHaveBeenCalledWith({ name: 'New Plan', userId: 'c-1' })
+      expect(store.getState().plans.map((p) => p.id)).toEqual(['p', 'p-new'])
+    })
+
+    it('renames a plan with the client as target', async () => {
+      const { store, writes } = await loaded()
+      await store.getState().renamePlan('p', 'Renamed')
+      expect(writes.updatePlan.execute).toHaveBeenCalledWith({ id: 'p', name: 'Renamed', targetUserId: 'c-1' })
+      expect(store.getState().plans[0]?.name).toBe('Renamed')
+    })
+
+    it('deletes a plan and detaches its routines locally', async () => {
+      const { store, writes } = await loaded()
+      await store.getState().deletePlan('p')
+      expect(writes.deletePlan.execute).toHaveBeenCalledWith('p', 'c-1')
+      expect(store.getState().plans).toEqual([])
+      expect(store.getState().routines.find((r) => r.id === 'r-1')?.planId).toBeNull()
+    })
+
+    it('creates, updates and deletes routines for the client', async () => {
+      const { store, writes } = await loaded()
+      await store.getState().createRoutine({ name: 'Push', planId: null, exercises: [] })
+      expect(writes.createRoutine.execute).toHaveBeenCalledWith({ name: 'Push', planId: null, exercises: [], userId: 'c-1' })
+      expect(store.getState().routines[0]?.id).toBe('r-new')
+
+      await store.getState().updateRoutine({ id: 'r-1', name: 'Pull' })
+      expect(writes.updateRoutine.execute).toHaveBeenCalledWith({ id: 'r-1', name: 'Pull', targetUserId: 'c-1' })
+      expect(store.getState().routines.find((r) => r.id === 'r-1')?.name).toBe('Pull')
+
+      await store.getState().deleteRoutine('r-2')
+      expect(writes.deleteRoutine.execute).toHaveBeenCalledWith('r-2', 'c-1')
+      expect(store.getState().routines.map((r) => r.id)).toEqual(['r-new', 'r-1'])
+    })
+
+    it('moves a routine between plans for the client', async () => {
+      const { store, writes } = await loaded()
+      await store.getState().assignRoutineToPlan('r-2', 'p')
+      expect(writes.assignRoutineToPlan.execute).toHaveBeenCalledWith('r-2', 'p', 'c-1')
+      expect(store.getState().routines.find((r) => r.id === 'r-2')?.planId).toBe('p')
+    })
+
+    it('refuses to write without a loaded client and never calls the use case', async () => {
+      const { store, writes } = make()
+      await expect(store.getState().createPlan('X')).rejects.toThrow('No client selected')
+      expect(writes.createPlan.execute).not.toHaveBeenCalled()
+    })
+
+    it("propagates errors and leaves the client's data unchanged", async () => {
+      const { store, writes } = await loaded()
+      writes.deleteRoutine.execute.mockRejectedValueOnce(new Error('denied'))
+      await expect(store.getState().deleteRoutine('r-1')).rejects.toThrow('denied')
+      expect(store.getState().routines).toHaveLength(2)
+    })
+
+    it("doesn't apply a write's result after switching to another client", async () => {
+      const { store, writes } = await loaded()
+      let resolve!: (v: unknown) => void
+      writes.createPlan.execute.mockReturnValueOnce(new Promise((r) => (resolve = r)))
+      const pending = store.getState().createPlan('Late')
+      store.getState().reset()
+      await store.getState().loadClient('c-2')
+      resolve({ id: 'late', name: 'Late', userId: 'c-1' })
+      await pending
+      expect(store.getState().plans.some((p) => p.id === 'late')).toBe(false)
+    })
   })
 })
