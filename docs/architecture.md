@@ -1,0 +1,198 @@
+# Reptor PWA — Architecture
+
+System design and key technical decisions. Status lives in [roadmap.md](roadmap.md); story work lives in [epics/](epics/).
+
+## Contents
+- [Product shape](#product-shape)
+- [Layers & folder structure](#layers--folder-structure)
+- [Routes & layouts](#routes--layouts)
+- [Data model](#data-model)
+- [Trainer data model (MVP 2)](#trainer-data-model-mvp-2)
+- [Security & RLS model](#security--rls-model)
+- [Auth flow](#auth-flow)
+- [Offline & sync](#offline--sync)
+- [External integrations](#external-integrations)
+- [Database change process](#database-change-process)
+- [Key decisions (ADRs)](#key-decisions-adrs)
+
+---
+
+## Product shape
+Reptor is a mobile-first, **offline-capable PWA for gym workout tracking**. A user builds routines (exercises with target sets/reps, organised into plans/folders), runs a live logging session that records weight/reps/RPE per set (fully offline, with background sync), and reviews history and progress.
+
+**Trainer + athlete:** every account is an athlete first and can switch on **Trainer Mode** (`profiles.is_trainer`) to manage several clients' plans, routines and progress, while still logging their own workouts. A trainer can also be another trainer's client. A client can have several trainers at once (N:M, e.g. a strength coach and a mobility coach), and each one is attributed by a badge on the plans and routines they created.
+
+## Layers & folder structure
+Strict Clean Architecture, enforced directory by directory:
+
+```
+src/domain/            pure TypeScript, zero external deps
+  entities/             Exercise, Routine, Plan, WorkoutSession, UserProfile, TrainerClient
+  repositories/         interfaces only (IExerciseRepository, IRoutineRepository, IProfileRepository, ...)
+  usecases/             GetAllExercises, CreateRoutine, StartSession, FinishSession, ...
+
+src/infrastructure/
+  supabase/
+    client.ts                   Supabase client (localStorage session persistence)
+    currentUser.ts              getCurrentUserId()
+    types/*Row.ts                snake_case DB row shapes
+    repositories/Supabase*.ts    implement domain interfaces, map Row <-> entity
+  data/exercises.json           seed exercise catalog (EN/ES names)
+
+src/presentation/
+  pages/        route-level screens (pages/trainer/ for Trainer Mode)
+  components/   RoutineCard, SessionSetRow, ExerciseProgressView, RequireAuth, RequireTrainer, modals...
+  stores/       Zustand stores — the composition root (wires use cases to Supabase repos)
+  layouts/      AppLayout (athlete), TrainerLayout (trainer)
+  hooks/        useOnlineStatus, useOfflineSync, useProfileSync
+  utils/        sessionMerge, previousPerformance, formatReps, exerciseProgress, clientRoster,
+                clientDetail, trainerFormat, postLoginRedirect
+
+supabase/
+  functions/ai-exercise-catalog/   Edge Function (Deno.serve + npm: imports + explicit CORS)
+  migrations/                      mirrored migrations from P16.1 on (not a full history)
+  rollbacks/                       one rollback script per migrated story
+```
+
+**Dependency rule:** `domain` knows nothing about `infrastructure` or `presentation`. Wiring happens only in stores (e.g. `useExerciseStore` constructs `GetAllExercises` with `SupabaseExerciseRepository`).
+
+**Trainer-aware repositories:** plan/routine/session repositories take an optional trailing `targetUserId` (default: current user) on reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`. RLS decides whether the caller may act on that user. Use cases gain the parameter only when a trainer screen needs it (`GetAllPlans`, `GetAllRoutines`, `GetWorkoutHistory` have it so far).
+
+**Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path.
+
+## Routes & layouts
+| Route | Layout | Notes |
+| :--- | :--- | :--- |
+| `/login` | none | Google OAuth + email/password |
+| `/` → `/routines`, `/routines/new`, `/routines/:id/edit` | `AppLayout` | routine/plan library |
+| `/history`, `/history/:id` | `AppLayout` | merged with the offline queue |
+| `/progress` | `AppLayout` | `ExerciseProgressView` + Recharts |
+| `/join/:code` | `AppLayout` | accept a trainer invite; survives login |
+| `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
+| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/templates`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
+
+- `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → `ProfileMenu`), resume-workout and offline/sync banners.
+- `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete). No offline banners.
+
+## Data model
+Postgres tables (Supabase, project ref `chxafsotrojcurokygrl`):
+- `exercises`: shared catalog (~826 rows, no `user_id`), read-only to authenticated users.
+- `plans` → `routines` → `routine_exercises` (`sets`, `reps_min`, `reps_max`; a single target is stored as min = max and displayed as `8 reps`).
+- `workout_sessions` → `session_exercises` → `session_sets` (`set_number`, `weight_kg`, `reps`, `rpe`, `is_completed`).
+- `profiles`, `trainer_clients`: see below.
+
+All user-owned rows carry `user_id`. `plans`/`routines` also carry `created_by` (the author).
+
+## Trainer data model (MVP 2)
+```mermaid
+erDiagram
+    PROFILES {
+        uuid id PK "auth.users.id"
+        text email
+        text full_name
+        boolean is_trainer "default false"
+        timestamptz created_at
+    }
+    TRAINER_CLIENTS {
+        uuid id PK
+        uuid trainer_id FK "-> profiles.id"
+        uuid client_id FK "-> profiles.id (nullable until accepted)"
+        text invite_email
+        text invite_code UK
+        text status "pending | active | archived"
+        timestamptz created_at
+    }
+    PLANS {
+        uuid id PK
+        uuid user_id FK "owner / client"
+        uuid created_by FK "author (self or trainer)"
+        text name
+    }
+    ROUTINES {
+        uuid id PK
+        uuid user_id FK "owner / client"
+        uuid plan_id FK "-> plans.id"
+        uuid created_by FK "author (self or trainer)"
+        text name
+        text notes "coaching notes (Epic 20, planned)"
+    }
+    ROUTINE_EXERCISES {
+        uuid id PK
+        uuid routine_id FK
+        uuid exercise_id FK
+        int sets
+        int reps_min
+        int reps_max
+        text notes "exercise cues (Epic 20, planned)"
+    }
+    WORKOUT_SESSIONS {
+        uuid id PK
+        uuid user_id FK "athlete who trained"
+        uuid routine_id FK
+        text routine_name
+        text trainer_feedback "Epic 20, planned"
+        timestamptz reviewed_at "Epic 20, planned"
+    }
+
+    PROFILES ||--o{ TRAINER_CLIENTS : "coaches (trainer_id)"
+    PROFILES ||--o{ TRAINER_CLIENTS : "trains under (client_id)"
+    PROFILES ||--o{ PLANS : "owns (user_id)"
+    PROFILES ||--o{ ROUTINES : "owns (user_id)"
+    PLANS ||--o{ ROUTINES : "contains"
+    ROUTINES ||--o{ ROUTINE_EXERCISES : "has"
+    PROFILES ||--o{ WORKOUT_SESSIONS : "logs (user_id)"
+```
+
+- `profiles` is created by a trigger on signup. Users may only update `full_name` and `is_trainer` (column grants). `email` is synced from `auth.users`.
+- `created_by` is forced to `auth.uid()` on insert and is immutable (trigger `enforce_attribution`). `user_id` on plans/routines is immutable after insert.
+- `Plan`/`Routine` entities get `createdBy` + `createdByName` from a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`), exported as `PLAN_SELECT` / `ROUTINE_SELECT`. The name falls back to the email.
+- `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER).
+
+## Security & RLS model
+- One consolidated policy per table per access pattern, always using `(select auth.uid())` (cached per statement). No dev bypass policies. The old `mvp_allow_all` policy was removed: see [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md).
+- `plans`, `routines`, `routine_exercises`: read/write by the owner **or** an active trainer of the owner.
+- `workout_sessions`, `session_exercises`, `session_sets`: read by the owner or an active trainer; **writes are owner-only**.
+- Helpers live in a non-exposed `private` schema (SECURITY DEFINER, `search_path=''`): `is_active_trainer_of(client)`, `is_linked_with(other)`, `confirmed_email_of(...)`.
+- Linked users (any link status) can read each other's profile for badges. Two trainers of the same client **cannot** see each other's profile.
+- `RequireTrainer` is UI-only. RLS is the real authorization.
+- Foreign-key indexes cover every FK. `rls_auto_enable()` has `EXECUTE` revoked from `PUBLIC`.
+
+## Auth flow
+- Supabase Auth: Google OAuth and email/password. The session is persisted in localStorage by `client.ts`.
+- `authStore` loads and refreshes the session. `RequireAuth` restores it on mount and **keeps the cached user while offline** instead of redirecting to `/login`.
+- `useProfileSync()` (inside `RequireAuth`) loads `profileStore` (IndexedDB key `profile-cache`). A cached profile from another account is never shown.
+- Signing out or switching user calls `resetUserStores()`, which clears the active session, history, routines, plans, routine draft, offline queue, profile and trainer stores.
+- `/join/*` paths are remembered across login (`utils/postLoginRedirect.ts`, localStorage, 24h).
+
+## Offline & sync
+- `idbStorage` (idb-keyval with a localStorage fallback) persists `workoutSessionStore` (with an `_hasHydrated` gate so `/session` doesn't redirect before rehydration), `routineStore`, `planStore`, `exerciseStore`, `workoutHistoryStore` and `profileStore`. Failed fetches keep cached data.
+- Finishing a workout offline (or on a network error) puts it in `offlineQueueStore`. `mergeSessionsWithQueue` shows queued sessions immediately in History, Session Detail, Progress and the previous-performance hints.
+- `useOfflineSync` flushes the queue sequentially on the `online` event, on startup and through "Sync now". Upserts are idempotent, so retries never duplicate rows.
+- Workbox (`vite-plugin-pwa`, `autoUpdate`) precaches the app shell with a `navigateFallback` for SPA routes.
+- Trainer stores (`trainerClientsStore`, `trainerConnectionsStore`, `clientDetailStore`) are online-only and never persisted.
+
+## External integrations
+- **Supabase**: Postgres, Auth, Edge Functions. There is no linked Supabase CLI (`supabase/config.toml` does not exist), so all DB and function work goes through the Supabase MCP tools.
+- **`ai-exercise-catalog` Edge Function**: returns instructions, the JSON schema and the exercise list for external AI prompts. `ImportRoutineModal` + `ParseWorkoutImportJson` validate and import the result, with fuzzy exercise matching.
+- **Recharts**: progress charts. It pulls in d3, which pushes the build past the 500KB chunk warning.
+- No email provider: trainer invites are shared as links.
+
+## Database change process
+- Migrations before MVP 2 were applied directly to the live project and are **not** in the repo. `supabase/migrations/` is not a complete history, so check the live DB before assuming a column or policy exists.
+- Starting with P16.1, each migration is applied via MCP `apply_migration` **and** mirrored to `supabase/migrations/<version>_<name>.sql` (version = the one recorded in the live DB), with a rollback in `supabase/rollbacks/`.
+- Prove RLS changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the Supabase advisors.
+
+## Key decisions (ADRs)
+| # | Decision | Why / consequence |
+| :--- | :--- | :--- |
+| 1 | Zustand stores are the composition root | Keeps `domain` pure; tests mock store actions via `setState`, never the network |
+| 2 | `trainer_clients` writes only via SECURITY DEFINER RPCs | RLS can't express invite rules (pending email invites have no `client_id`). Advisor lint 0029 on these RPCs is intentional |
+| 3 | `created_by` forced server-side (`enforce_attribution`) | The client can't spoof attribution, so don't send `createdBy` from the app |
+| 4 | Trainers read client sessions but never write them | Athlete data integrity. Epic 20 feedback needs a field-scoped exception |
+| 5 | No invite emails; trainers share `/join/:code` | Email invites are locked to the confirmed address. Link invites are single-use, first-come. Accepted by the user 2026-12-02; transactional email is a possible follow-up |
+| 6 | A co-trainer's plan is badged "Another trainer" | Profile RLS hides co-trainers from each other. Changeable if the user asks |
+| 7 | Leaked-password protection deferred | Needs Supabase Pro; not worth paying for pre-revenue. Revisit on a paid plan |
+| 8 | `exercises` is read-only for users | Custom exercises (Epic 11, cancelled) would need a `user_id` column, scoped write policies and a visibility decision |
+| 9 | Progress data-shaping is store-decoupled | Lets trainer views reuse it (`ExerciseProgressView` takes `sessions`) |
+| 10 | 500KB chunk warning accepted | Lazy-load `/progress` if bundle size ever matters |
+| 11 | Trainer UI on a separate wide layout | Athlete logging stays mobile-first; trainers get a desktop workspace |

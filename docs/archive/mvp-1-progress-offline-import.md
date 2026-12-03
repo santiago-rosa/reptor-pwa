@@ -1,5 +1,7 @@
 # Reptor PWA — MVP 1 User Stories & Progress
 
+> **Archived** — shipped. Status lives in [../roadmap.md](../roadmap.md); system design in [../architecture.md](../architecture.md).
+
 Progress: **13 / 13 stories completed** (100%)
 
 > Epics 11 (Custom Exercises) and 12 (AI Progress Analysis / Gemini) were cancelled — not needed right now. See bottom of file for the original spec, kept for reference in case they're picked back up later.
@@ -240,7 +242,7 @@ The two epics below were dropped from active scope. Kept here for reference only
 **P11.1 — Custom Exercise Domain & Schema Migration**: add `exercises.user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE`; extend `IExerciseRepository` with `createCustom`/`updateCustom`/`deleteCustom`; implement in `SupabaseExerciseRepository`.
 **P11.2 — Custom Exercise Form & Management UI**: `CustomExerciseModal.tsx` + `CustomExercisesPage.tsx`; user can create/edit/delete their own exercises, which then appear in the exercise picker.
 
-*Caveat if revisited*: after the security epic (`security.md`), `exercises` has exactly one RLS policy — `SELECT`-only, `true`, for `authenticated`. There is no write policy at all. This epic would need to also add INSERT/UPDATE/DELETE policies scoped to `user_id = (select auth.uid())`, and decide whether custom exercises are private to their creator (requires updating the SELECT policy too) or shared with everyone.
+*Caveat if revisited*: after the security epic ([Security Hardening](epic-sec-security-hardening.md)), `exercises` has exactly one RLS policy — `SELECT`-only, `true`, for `authenticated`. There is no write policy at all. This epic would need to also add INSERT/UPDATE/DELETE policies scoped to `user_id = (select auth.uid())`, and decide whether custom exercises are private to their creator (requires updating the SELECT policy too) or shared with everyone.
 
 ### Epic 12 — AI Progress Analysis / Gemini (cancelled)
 

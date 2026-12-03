@@ -1,5 +1,7 @@
 # Reptor PWA — Security Hardening Epic
 
+> **Archived** — shipped. Status lives in [../roadmap.md](../roadmap.md); system design in [../architecture.md](../architecture.md).
+
 Progress: **5 / 5 stories completed** (100%)
 
 > **Priority: BLOCKING.** This epic must land before MVP 2 (trainer side) work begins. MVP 2 adds cross-user data sharing (trainer ↔ client) on top of RLS — building that on the current policy set would compound an already-critical data isolation bug.
