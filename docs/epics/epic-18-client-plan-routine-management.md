@@ -85,6 +85,13 @@ Not allowed by design: a client duplicating a coach's routine (copying from logg
 - [ ] A client can save any past workout from `/history/:id` as their own routine.
 - [ ] A self-rolling-back `DO` block covers every row of the rules table, and the advisors are re-run.
 
+#### Implementation pitfalls
+- `accept_trainer_invite` reactivates an existing archived link for the same coach/client pair instead of creating a new row, so that's where `ended_at` must be cleared.
+- `RoutineLibraryPage` treats a routine as loose only when `!r.planId`. If a routine's plan becomes invisible to the client, the routine would disappear. Make sure nothing ends up hidden.
+- `routineStore` / `planStore` are persisted offline. Coach items should disappear at the next successful fetch.
+- Some tests assert P18.1 behaviour that this story reverses (a coach editing/deleting client-made routines, a client editing coach routines). Update them deliberately, keeping the coverage.
+- Prove the rules with one `DO` block covering: client, active coach, archived coach (sessions before vs after `ended_at`), re-linked coach (sees the gap), co-coach, and an unlinked stranger.
+
 #### Out of scope
 - The client removing their history from an ex-coach (roadmap follow-up).
 

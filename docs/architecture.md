@@ -183,7 +183,12 @@ erDiagram
 ## Database change process
 - Migrations before MVP 2 were applied directly to the live project and are **not** in the repo. `supabase/migrations/` is not a complete history, so check the live DB before assuming a column or policy exists.
 - Starting with P16.1, each migration is applied via MCP `apply_migration` **and** mirrored to `supabase/migrations/<version>_<name>.sql` (version = the one recorded in the live DB), with a rollback in `supabase/rollbacks/`.
-- Prove RLS changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the Supabase advisors.
+- Prove RLS changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the Supabase advisors. Recipe:
+  - create users with `insert into auth.users (id, email, aud, role)` (profiles are created by trigger);
+  - act as a user with `set_config('request.jwt.claims', json_build_object('sub', <id>, 'role', 'authenticated')::text, true)` + `execute 'set local role authenticated'`;
+  - catch expected denials with `begin … exception when insufficient_privilege` and count rows with `get diagnostics n = row_count`;
+  - collect the results into a text and end with `raise exception 'ROLLBACK_RESULTS: %', out`, so nothing persists and the results come back in the error.
+- MCP `execute_sql` may need the user's confirmation, which expires after 10 minutes. If it does, retry once and tell the user.
 
 ## Key decisions (ADRs)
 | # | Decision | Why / consequence |
