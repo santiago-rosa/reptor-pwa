@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { trainerBadgeLabel } from '../trainerFormat'
+import { isAssignedByCoach, trainerBadgeLabel } from '../trainerFormat'
 
 describe('trainerBadgeLabel', () => {
   it('labels items a trainer created in the athlete\'s account', () => {
@@ -14,5 +14,15 @@ describe('trainerBadgeLabel', () => {
     expect(trainerBadgeLabel({ userId: 'a', createdBy: 'a', createdByName: 'Me' })).toBeNull()
     expect(trainerBadgeLabel({ userId: 'a', createdBy: null })).toBeNull()
     expect(trainerBadgeLabel({ createdBy: 't', createdByName: 'Alex' })).toBeNull()
+  })
+})
+
+describe('isAssignedByCoach', () => {
+  it('is true only when someone other than the owner wrote the item', () => {
+    expect(isAssignedByCoach({ userId: 'a', createdBy: 't' })).toBe(true)
+    expect(isAssignedByCoach({ userId: 'a', createdBy: 'a' })).toBe(false)
+    // Legacy / unknown author: the owner keeps full control
+    expect(isAssignedByCoach({ userId: 'a', createdBy: null })).toBe(false)
+    expect(isAssignedByCoach({ createdBy: 't' })).toBe(false)
   })
 })

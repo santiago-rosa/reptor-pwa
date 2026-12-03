@@ -1,6 +1,6 @@
 # Epic 18 — Client Plan & Routine Management
 
-MVP 2, Phase 3 · Status: **In Progress (1/4) — next up: P18.4** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 3 · Status: **In Progress (2/4) — next up: P18.2** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers build, template and import plans and routines directly into a client's account, and the client sees who assigned each one through a trainer badge on `/routines`.
@@ -13,8 +13,8 @@ Trainers build, template and import plans and routines directly into a client's 
 
 ## Stories
 - [x] **P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
-- [ ] **P18.4 — Coach-Owned Plans & Retained History** (next; added 2026-12-03 after reviewing P18.1)
-- [ ] **P18.2 — Trainer Template Library & Clone-to-Client**
+- [x] **P18.4 — Coach-Owned Plans & Retained History** (added 2026-12-03 after reviewing P18.1)
+- [ ] **P18.2 — Trainer Template Library & Clone-to-Client** (next)
 - [ ] **P18.3 — AI JSON Routine Import for Clients**
 
 ---
@@ -46,7 +46,7 @@ Trainers build, template and import plans and routines directly into a client's 
 ---
 
 ### P18.4 — Coach-Owned Plans & Retained History
-**Status**: 🔲 TODO (ships **before P18.2**: templates cloned to clients build on these rules)
+**Status**: ✅ Done (2026-12-03; ships before P18.2, whose cloned templates build on these rules)
 **Goal**: The coach owns what they wrote and the client owns what they did. Coach plans are read-only for the client and leave with the coach. Logged history stays with the client, and the coach keeps it like a medical history.
 
 #### Rules (agreed 2026-12-03)
@@ -77,13 +77,26 @@ Not allowed by design: a client duplicating a coach's routine (copying from logg
 - **Trainer UI:** in the client detail Plans tab and the builder, Edit/Rename/Delete appear only on items the coach authored. Client-made and co-coach items are read-only (this reverses the P18.1 behaviour). The roster's Archived tab opens a read-only client detail (History, Progress, the coach's own plans with Delete). Update the unlink dialog text, which today says the coach loses access and the client keeps the coach's plans.
 
 #### Acceptance Criteria
-- [ ] While linked, a client can start and log a coach's routine but can't edit, rename, move or delete the coach's plans or routines. This is enforced by RLS, not only hidden in the UI.
-- [ ] A coach can edit and delete only the plans and routines they authored. Client-made and co-coach items are read-only to them.
-- [ ] After unlink, the coach's plans disappear from the client's `/routines`, the client's logged history stays intact, and the coach can still delete their own plans for that client.
-- [ ] After unlink, the coach can read the client's history and progress up to the unlink date, and never later workouts.
-- [ ] After re-link, the coach's plans reappear for the client with their badge, and the coach sees the full history, including the gap.
-- [ ] A client can save any past workout from `/history/:id` as their own routine.
-- [ ] A self-rolling-back `DO` block covers every row of the rules table, and the advisors are re-run.
+- [x] While linked, a client can start and log a coach's routine but can't edit, rename, move or delete the coach's plans or routines. This is enforced by RLS, not only hidden in the UI.
+- [x] A coach can edit and delete only the plans and routines they authored. Client-made and co-coach items are read-only to them.
+- [x] After unlink, the coach's plans disappear from the client's `/routines`, the client's logged history stays intact, and the coach can still delete their own plans for that client.
+- [x] After unlink, the coach can read the client's history and progress up to the unlink date, and never later workouts.
+- [x] After re-link, the coach's plans reappear for the client with their badge, and the coach sees the full history, including the gap.
+- [x] A client can save any past workout from `/history/:id` as their own routine.
+- [x] A self-rolling-back `DO` block covers every row of the rules table, and the advisors are re-run.
+
+#### Implementation notes
+- **DB:** migration `20261203215533_p18_4_coach_owned_plans`. It adds `trainer_clients.ended_at` (backfilled from `updated_at` for archived rows). `archive_trainer_link` sets it and `accept_trainer_invite` clears it, both when reactivating an existing link and when using a fresh invite. New `private` helpers (SECURITY DEFINER, `search_path=''`, execute for `authenticated` only): `is_active_link(trainer, client)`, `is_linked_trainer_of(client)` (active or archived) and `can_trainer_read_session(client, started_at)`.
+- **Plans/routines RLS:** `*_owner_or_trainer` was replaced by `*_select/insert/update/delete`. An item is *live* when `created_by` is null, equals `user_id`, or is currently an active trainer of the owner. **Read:** live items for the owner or any active trainer, plus the author's own items for any client they are or were linked to. **Insert:** owner or active trainer. **Update:** the owner on self-authored (or legacy null) items, or the author while active. **Delete:** the same as update, except the author can delete after unlink too.
+- **Decision (narrower than the scope text):** an active coach reads the client's *live* items, not every row. An ex-coach's plans "leave with the coach", so a new coach doesn't see them either.
+- **`routine_exercises`:** read goes through the parent routine (the subquery is RLS-filtered). Writes repeat the parent's update rule. Deleting a routine cascades through the FK.
+- **Plan filing:** `enforce_routine_plan_owner` now also requires the same author (`coalesce(created_by, user_id)` on both sides). There were 0 mismatched rows live before the change.
+- **Sessions read:** `workout_sessions_select` = owner or `can_trainer_read_session`. Archived links see sessions with `started_at < ended_at`. `session_exercises`/`session_sets` select now inherit through the RLS-filtered parent subquery. Writes are unchanged (owner-only).
+- **Proof:** a rolled-back `DO` block with 30 checks, all PASS. It covers the client (C1–C11), active coach (T1a–h), co-coach (T2a), archived coach (TAa–d, history only before `ended_at`), unlink/re-link through the real RPCs (R1–R4: `ended_at` set/cleared, plans hidden/back, the gap visible after re-link) and a stranger (S1–S2). Advisors show nothing new (only the intentional RPC lint 0029 from ADR 2 and the deferred leaked-password check). Rollback: `supabase/rollbacks/p18_4_rollback.sql`.
+- **Athlete UI:** `isAssignedByCoach()` (store-free, in `trainerFormat.ts`) drives the rule. `RoutineCard`/`PlanFolderCard` hide the ⋮ menus on coach items and show a `ViewOnlyChip` ("View only", title "Assigned by Coach X. Only they can change it."). `/routines/:id/edit` on a coach routine shows a read-only notice. Plan pickers (create/edit page, Move to Plan, Save as routine) only list self-authored plans. The library now force-refetches on every visit (cache kept on failure), and loose routines include any routine whose plan isn't visible. Disconnecting a trainer and accepting an invite also refetch routines and plans.
+- **Save as routine:** `SessionDetailPage` has a "Save as routine" card that opens `SaveAsRoutineModal` with `context="history"`. `onSaved` now receives the routine name.
+- **Trainer UI:** `isAuthoredBy()` (in `clientDetail.ts`) gates Edit/Rename/+Routine/Delete in the Plans tab. The builder only offers the coach's own plans and shows "Read-only routine" for anyone else's routine. `TrainerClient.endedAt` is mapped from `ended_at`. Archived roster cards with a `clientId` link to the detail page, which runs in archived mode: an amber notice with the unlink date, no Unlink button, no quick actions or create buttons, and Delete only on the coach's own plans and routines. The detail page reloads when the link's status changes. The unlink dialog, the client's Disconnect confirmation and `TrainerAccessNote` copy were rewritten for the new rules.
+- **Tests:** 387 → 402. P18.1 tests that expected coaches to edit client-made routines were rewritten to assert read-only behaviour instead.
 
 #### Implementation pitfalls
 - `accept_trainer_invite` reactivates an existing archived link for the same coach/client pair instead of creating a new row, so that's where `ended_at` must be cleared.

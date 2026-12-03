@@ -65,6 +65,21 @@ describe('TrainerClientsPage', () => {
     expect(screen.getByText('No longer connected')).toBeInTheDocument()
   })
 
+  it('opens an unlinked client as a read-only record; a closed invite is not a link', () => {
+    useTrainerClientsStore.setState({
+      clients: [
+        { ...base, id: 'l-4', clientId: 'c-4', clientName: 'Old Client', status: 'archived', endedAt: '2026-11-20T10:00:00Z' },
+        { ...base, id: 'l-5', clientId: null, clientName: null, clientEmail: null, inviteEmail: 'gone@x.co', status: 'archived' },
+      ],
+    })
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: /archived 2/i }))
+    expect(screen.getByRole('link', { name: /Old Client/ })).toHaveAttribute('href', '/trainer/clients/c-4')
+    expect(screen.getByText(/No longer connected · since/)).toBeInTheDocument()
+    expect(screen.getByText('Invite closed')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /gone@x\.co/ })).not.toBeInTheDocument()
+  })
+
   it('searches within the current tab', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText('Search clients'), { target: { value: 'john' } })

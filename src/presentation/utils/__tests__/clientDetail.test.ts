@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { authorOf, countWorkoutsSince, finishedSessions, groupByPlan, isClientDetailTab } from '../clientDetail'
+import { authorOf, countWorkoutsSince, finishedSessions, groupByPlan, isAuthoredBy, isClientDetailTab } from '../clientDetail'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
@@ -47,5 +47,14 @@ describe('clientDetail utils', () => {
     expect(finishedSessions(list).map((s) => s.id)).toEqual(['new', 'old'])
     expect(countWorkoutsSince(list, 7, now)).toBe(1)
     expect(countWorkoutsSince(list, 35, now)).toBe(2)
+  })
+})
+
+describe('isAuthoredBy', () => {
+  it('lets only the author manage an item', () => {
+    expect(isAuthoredBy({ createdBy: 't' }, 't')).toBe(true)
+    expect(isAuthoredBy({ createdBy: 'c-1' }, 't')).toBe(false)
+    expect(isAuthoredBy({ createdBy: null }, 't')).toBe(false)
+    expect(isAuthoredBy({ createdBy: 't' }, undefined)).toBe(false)
   })
 })

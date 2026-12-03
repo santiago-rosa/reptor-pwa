@@ -10,6 +10,7 @@ export interface TrainerClientRow {
   invite_email: string | null
   invite_code: string
   status: 'pending' | 'active' | 'archived'
+  ended_at?: string | null
   created_at?: string | null
   updated_at?: string | null
   trainer?: LinkedProfileEmbed | null

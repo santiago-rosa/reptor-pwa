@@ -15,6 +15,7 @@ import type { Routine } from '@/domain/entities/Routine'
 import type { Plan } from '@/domain/entities/Plan'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
+import { isAssignedByCoach } from '../utils/trainerFormat'
 
 export function RoutineLibraryPage() {
   const navigate = useNavigate()
@@ -48,9 +49,11 @@ export function RoutineLibraryPage() {
   const startFromRoutine = useWorkoutSessionStore((s) => s.startFromRoutine)
   const startEmpty = useWorkoutSessionStore((s) => s.startEmpty)
 
+  // Always refresh on visit (cached data stays on failure): coach plans come and go
+  // as trainers link, assign or unlink, so the persisted cache can be stale.
   useEffect(() => {
-    fetchRoutines()
-    fetchPlans()
+    fetchRoutines(true)
+    fetchPlans(true)
   }, [fetchRoutines, fetchPlans])
 
   const handleStartRoutine = (routine: Routine) => {
@@ -94,7 +97,11 @@ export function RoutineLibraryPage() {
   }
 
   const loading = (routinesLoading && routines.length === 0) || (plansLoading && plans.length === 0)
-  const looseRoutines = routines.filter((r) => !r.planId)
+  // A routine whose plan isn't visible (e.g. an ex-coach's plan) must not vanish
+  const planIds = new Set(plans.map((p) => p.id))
+  const looseRoutines = routines.filter((r) => !r.planId || !planIds.has(r.planId))
+  // The athlete can only file their routines into plans they wrote
+  const ownPlans = plans.filter((p) => !isAssignedByCoach(p))
   const hasNoItems = plans.length === 0 && routines.length === 0
 
   return (
@@ -283,7 +290,7 @@ export function RoutineLibraryPage() {
       <AssignPlanModal
         isOpen={routineForAssign !== null}
         routine={routineForAssign}
-        plans={plans}
+        plans={ownPlans}
         onClose={() => setRoutineForAssign(null)}
         onAssign={async (routineId, planId) => {
           await assignRoutineToPlan(routineId, planId)

@@ -7,7 +7,7 @@ import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useRoutineDraftStore } from '../../stores/routineDraftStore'
 import { clientDisplayName } from '../../utils/clientRoster'
-import { authorOf, clientPlansPath } from '../../utils/clientDetail'
+import { authorOf, clientPlansPath, isAuthoredBy } from '../../utils/clientDetail'
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -63,7 +63,8 @@ export function TrainerRoutineBuilderPage() {
 
   const link = clients.find((c) => c.clientId === clientId && c.status === 'active')
   const isCurrent = detailClientId === clientId
-  const clientPlans = isCurrent ? plans : []
+  // A coach can only file routines into plans they wrote (DB trigger enforces same author)
+  const clientPlans = isCurrent ? plans.filter((p) => isAuthoredBy(p, trainerId)) : []
   const existing = isEdit && isCurrent ? routines.find((r) => r.id === routineId) : undefined
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export function TrainerRoutineBuilderPage() {
   }, [existing, draftRoutineId, draftScope, clientId, loadFromRoutine])
 
   const draftReady = isEdit ? draftRoutineId === routineId && draftScope === clientId : draftScope === clientId
-  // Only offer (and save) plans that belong to this client
+  // Only offer (and save) this client's plans that this trainer wrote
   const selectedPlanId = planId && clientPlans.some((p) => p.id === planId) ? planId : null
   const saveDisabled = !draftReady || !name.trim() || exercises.length === 0 || submitting
 
@@ -188,6 +189,18 @@ export function TrainerRoutineBuilderPage() {
       <div className="space-y-6">
         {backLink}
         <EmptyState title="Routine not found" description={`This routine is no longer in ${clientName}'s account.`} />
+      </div>
+    )
+  }
+
+  // Only the author edits a routine: client-made and co-coach routines are read-only (P18.4)
+  if (existing && !isAuthoredBy(existing, trainerId)) {
+    const owner = authorOf(existing, trainerId)
+    const madeBy = owner.kind === 'client' ? `${clientName} created it` : owner.kind === 'trainer' ? `${owner.label.replace(/^By /, '')} created it` : 'You didn’t create it'
+    return (
+      <div className="space-y-6">
+        {backLink}
+        <EmptyState title="Read-only routine" description={`${madeBy}, so only they can edit "${existing.name}".`} />
       </div>
     )
   }

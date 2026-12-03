@@ -19,6 +19,11 @@ const selfMade: Routine = {
   exercises: [{ exerciseId: 'e-1', exerciseName: 'Squat', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5 }],
 }
 
+const mine: Routine = {
+  id: 'r-2', name: 'Coach Legs', planId: 'p-1', userId: 'c-1', createdBy: 't',
+  exercises: [{ exerciseId: 'e-1', exerciseName: 'Squat', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5 }],
+}
+
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -44,14 +49,18 @@ describe('TrainerRoutineBuilderPage', () => {
     useTrainerClientsStore.setState({ clients: [link], hasFetched: true, error: null, fetchClients: vi.fn().mockResolvedValue(undefined) })
     useClientDetailStore.setState({
       clientId: 'c-1',
-      plans: [{ id: 'p-1', name: 'Strength Block', userId: 'c-1', createdBy: 't' }],
-      routines: [selfMade],
+      plans: [
+        { id: 'p-1', name: 'Strength Block', userId: 'c-1', createdBy: 't' },
+        { id: 'p-2', name: 'Her Own Plan', userId: 'c-1', createdBy: 'c-1' },
+        { id: 'p-3', name: 'Mobility', userId: 'c-1', createdBy: 'co-coach' },
+      ],
+      routines: [selfMade, mine],
       sessions: [],
       loading: false,
       error: null,
       loadClient: vi.fn().mockResolvedValue(undefined),
       createRoutine: vi.fn().mockResolvedValue({ id: 'r-new', name: 'Push', exercises: [] }),
-      updateRoutine: vi.fn().mockResolvedValue(selfMade),
+      updateRoutine: vi.fn().mockResolvedValue(mine),
       deleteRoutine: vi.fn().mockResolvedValue(undefined),
     })
   })
@@ -110,18 +119,34 @@ describe('TrainerRoutineBuilderPage', () => {
     expect(useRoutineDraftStore.getState().name).toBe('Push')
   })
 
-  it("edits an existing routine (even one the client made) and saves it for the client", async () => {
+  it('only offers plans this trainer wrote (not the client\'s or a co-coach\'s)', () => {
+    renderAt('/trainer/clients/c-1/routines/new?planId=p-2')
+    const select = screen.getByLabelText('Plan (optional)')
+    expect(select).toHaveValue('')
+    expect(screen.getByRole('option', { name: 'Strength Block' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Her Own Plan' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Mobility' })).not.toBeInTheDocument()
+  })
+
+  it('shows a routine the client made as read-only, with no save or delete', () => {
     renderAt('/trainer/clients/c-1/routines/r-1/edit')
+    expect(screen.getByText('Read-only routine')).toBeInTheDocument()
+    expect(screen.getByText(/Maria Lopez created it, so only they can edit "Her Legs"/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save routine' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete routine' })).not.toBeInTheDocument()
+  })
+
+  it("edits a routine the trainer wrote and saves it for the client", async () => {
+    renderAt('/trainer/clients/c-1/routines/r-2/edit')
     expect(screen.getByRole('heading', { name: 'Edit routine' })).toBeInTheDocument()
-    expect(screen.getByText(/Created by Maria Lopez/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Routine name')).toHaveValue('Her Legs')
+    expect(screen.getByLabelText('Routine name')).toHaveValue('Coach Legs')
     expect(screen.getByLabelText('Plan (optional)')).toHaveValue('p-1')
 
     fireEvent.change(screen.getByLabelText('Routine name'), { target: { value: 'Legs v2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
     await waitFor(() =>
       expect(useClientDetailStore.getState().updateRoutine).toHaveBeenCalledWith({
-        id: 'r-1',
+        id: 'r-2',
         name: 'Legs v2',
         planId: 'p-1',
         exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5 }],
@@ -130,17 +155,17 @@ describe('TrainerRoutineBuilderPage', () => {
   })
 
   it('deletes the routine after confirmation', async () => {
-    renderAt('/trainer/clients/c-1/routines/r-1/edit')
+    renderAt('/trainer/clients/c-1/routines/r-2/edit')
     fireEvent.click(screen.getByRole('button', { name: 'Delete routine' }))
     expect(screen.getByText(/past workouts stay/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
-    await waitFor(() => expect(useClientDetailStore.getState().deleteRoutine).toHaveBeenCalledWith('r-1'))
+    await waitFor(() => expect(useClientDetailStore.getState().deleteRoutine).toHaveBeenCalledWith('r-2'))
     expect(await screen.findByText('Client detail page')).toBeInTheDocument()
   })
 
   it('shows the error and stays on the page when saving fails', async () => {
     useClientDetailStore.setState({ updateRoutine: vi.fn().mockRejectedValue(new Error('permission denied')) })
-    renderAt('/trainer/clients/c-1/routines/r-1/edit')
+    renderAt('/trainer/clients/c-1/routines/r-2/edit')
     fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('permission denied')
     expect(screen.getByRole('heading', { name: 'Edit routine' })).toBeInTheDocument()

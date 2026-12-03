@@ -128,6 +128,7 @@ export class SupabaseTrainerClientRepository implements ITrainerClientRepository
       inviteEmail: row.invite_email ?? null,
       inviteCode: row.invite_code,
       status: row.status,
+      endedAt: row.ended_at ?? null,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     }

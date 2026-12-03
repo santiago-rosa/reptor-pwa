@@ -106,11 +106,38 @@ describe('TrainerClientDetailPage', () => {
     expect(screen.getByText('By Coach Alex')).toBeInTheDocument()
   })
 
-  it('shows "not available" for someone who is not an active client, without loading their data', () => {
-    useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived' }] })
+  it('shows "not available" for someone who is not (and never was) a client, without loading their data', () => {
+    useTrainerClientsStore.setState({ clients: [{ ...link, clientId: 'someone-else' }] })
     renderPage()
     expect(screen.getByText('Client not available')).toBeInTheDocument()
     expect(useClientDetailStore.getState().loadClient).not.toHaveBeenCalled()
+  })
+
+  describe('an unlinked (archived) client', () => {
+    beforeEach(() => {
+      useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived', endedAt: '2026-11-20T10:00:00Z' }] })
+    })
+
+    it('opens a read-only record: loads data, explains the cut-off, no unlink or quick actions', () => {
+      renderPage()
+      expect(useClientDetailStore.getState().loadClient).toHaveBeenCalledWith('c-1')
+      expect(screen.getByRole('status')).toHaveTextContent(/No longer connected since/)
+      expect(screen.getByRole('status')).toHaveTextContent(/history up to\s+the unlink date/)
+      expect(screen.queryByRole('button', { name: 'Unlink client' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '+ Create Plan' })).not.toBeInTheDocument()
+      expect(screen.getAllByText('Push Day').length).toBeGreaterThan(0)
+    })
+
+    it('lets the coach delete their own plans and routines, but not edit or create', () => {
+      renderPage('/trainer/clients/c-1?tab=plans')
+      expect(screen.getByRole('button', { name: 'Delete Strength Block' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete Upper A' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Rename Strength Block' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Add routine to Strength Block' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Edit Upper A' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '+ New plan' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '+ New routine' })).not.toBeInTheDocument()
+    })
   })
 
   it('never shows data loaded for a different client', () => {
@@ -124,7 +151,7 @@ describe('TrainerClientDetailPage', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Unlink client' }))
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/lose access/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/read-only\s+access to the workouts they logged until now/)).toBeInTheDocument()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -220,9 +247,21 @@ describe('TrainerClientDetailPage', () => {
     it('keeps the delete dialog open with the error when the delete fails', async () => {
       useClientDetailStore.setState({ ...writes(), deleteRoutine: vi.fn().mockRejectedValue(new Error('permission denied')) })
       renderPage('/trainer/clients/c-1?tab=plans')
-      fireEvent.click(screen.getByRole('button', { name: 'Delete Mobility' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Upper A' }))
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
       expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('permission denied')
+    })
+
+    it('keeps client-made and co-coach plans/routines read-only', () => {
+      renderPage('/trainer/clients/c-1?tab=plans')
+      // The client's own plan
+      expect(screen.queryByRole('button', { name: 'Rename My Own Plan' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Delete My Own Plan' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Add routine to My Own Plan' })).not.toBeInTheDocument()
+      // A co-coach's routine
+      expect(screen.queryByRole('link', { name: 'Edit Mobility' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Delete Mobility' })).not.toBeInTheDocument()
+      expect(screen.getByText('By Coach Alex')).toBeInTheDocument()
     })
 
     it('offers create actions even when the client has nothing yet', () => {

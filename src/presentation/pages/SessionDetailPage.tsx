@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
+import { usePlanStore } from '../stores/planStore'
+import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import {
   formatSessionDate,
   calculateSessionDuration,
@@ -18,6 +20,13 @@ export function SessionDetailPage() {
   )
 
   const displaySession = pendingSession ?? selectedSession
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [savedName, setSavedName] = useState<string | null>(null)
+
+  // Plans for the "Save as routine" folder picker (cached; never blocks the page)
+  useEffect(() => {
+    void usePlanStore.getState().fetchPlans()
+  }, [])
 
   useEffect(() => {
     if (id && !pendingSession) {
@@ -114,6 +123,22 @@ export function SessionDetailPage() {
           {displaySession.title || 'Workout Session'}
         </h1>
       </header>
+
+      {/* Copy a past workout into the athlete's own routines (allowed even from a coach's routine) */}
+      {displaySession.exercises.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/60 p-3">
+          <p className="text-xs text-gray-400">
+            {savedName ? `Saved "${savedName}" to your routines.` : 'Liked this workout? Keep it as your own routine.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => setSaveOpen(true)}
+            className="shrink-0 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-gray-700 hover:text-white transition"
+          >
+            Save as routine
+          </button>
+        </div>
+      )}
 
       {/* Summary Metrics Grid */}
       <div className="grid grid-cols-3 gap-3">
@@ -228,6 +253,17 @@ export function SessionDetailPage() {
           })
         )}
       </div>
+
+      <SaveAsRoutineModal
+        isOpen={saveOpen}
+        session={displaySession}
+        context="history"
+        onClose={() => setSaveOpen(false)}
+        onSaved={(name) => {
+          setSavedName(name)
+          setSaveOpen(false)
+        }}
+      />
     </div>
   )
 }

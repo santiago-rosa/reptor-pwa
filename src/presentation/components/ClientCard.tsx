@@ -141,15 +141,34 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
   }
 
   // Archived: unlinked client, or a declined/cancelled invite
+  const archivedBody = (
+    <div className="flex items-center gap-3">
+      <Avatar label={name} />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-gray-300">{name}</p>
+        <p className="text-xs text-gray-500">
+          {client.clientId
+            ? `No longer connected${client.endedAt ? ` · since ${new Date(client.endedAt).toLocaleDateString()}` : ''}`
+            : 'Invite closed'}
+        </p>
+      </div>
+    </div>
+  )
+  // An unlinked client opens a read-only record (history up to the unlink date, your own plans)
+  if (client.clientId) {
+    return (
+      <Link
+        to={`/trainer/clients/${client.clientId}`}
+        data-testid="client-card"
+        className="block rounded-2xl border border-gray-800/60 bg-gray-900/30 p-4 opacity-80 transition hover:border-gray-700 hover:opacity-100"
+      >
+        {archivedBody}
+      </Link>
+    )
+  }
   return (
     <div data-testid="client-card" className="rounded-2xl border border-gray-800/60 bg-gray-900/30 p-4 opacity-80">
-      <div className="flex items-center gap-3">
-        <Avatar label={name} />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-gray-300">{name}</p>
-          <p className="text-xs text-gray-500">{client.clientId ? 'No longer connected' : 'Invite closed'}</p>
-        </div>
-      </div>
+      {archivedBody}
     </div>
   )
 }

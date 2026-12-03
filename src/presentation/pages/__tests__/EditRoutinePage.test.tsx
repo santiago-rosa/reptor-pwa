@@ -149,4 +149,35 @@ describe('EditRoutinePage', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith('/routines')
   })
+
+  it("shows a coach's routine as read-only, with no save or delete", () => {
+    useRoutineStore.setState({
+      routines: [{ ...existingRoutine, userId: 'me', createdBy: 'coach', createdByName: 'Alex' }],
+    })
+    render(
+      <MemoryRouter initialEntries={['/routines/routine-123/edit']}>
+        <Routes>
+          <Route path="/routines/:id/edit" element={<EditRoutinePage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByText(/Assigned by Coach Alex\. Only they can change it/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete Routine' })).not.toBeInTheDocument()
+  })
+
+  it("doesn't offer a coach's plan as a folder for the athlete's routine", () => {
+    usePlanStore.setState({
+      plans: [...existingPlans, { id: 'plan-coach', name: 'Coach Block', userId: 'me', createdBy: 'coach' }],
+    })
+    render(
+      <MemoryRouter initialEntries={['/routines/routine-123/edit']}>
+        <Routes>
+          <Route path="/routines/:id/edit" element={<EditRoutinePage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('option', { name: 'Hypertrophy Block' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Coach Block' })).not.toBeInTheDocument()
+  })
 })

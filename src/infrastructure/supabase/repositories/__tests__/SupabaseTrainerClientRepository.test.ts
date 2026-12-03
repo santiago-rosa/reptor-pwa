@@ -45,6 +45,7 @@ describe('SupabaseTrainerClientRepository', () => {
         inviteEmail: 'client@example.com',
         inviteCode: 'ABC123DEF456',
         status: 'active',
+        endedAt: null,
         createdAt: '2026-01-01',
         updatedAt: undefined,
       },
@@ -125,12 +126,13 @@ describe('SupabaseTrainerClientRepository — RPCs', () => {
   })
 
   it('declineInvite and archiveLink call their RPCs', async () => {
-    const { repo, rpc } = rpcRepo({ data: { ...row, status: 'archived' }, error: null })
+    const { repo, rpc } = rpcRepo({ data: { ...row, status: 'archived', ended_at: '2026-12-03T10:00:00Z' }, error: null })
     await repo.declineInvite('i-1')
     expect(rpc).toHaveBeenCalledWith('decline_trainer_invite', { p_invite_id: 'i-1' })
     const archived = await repo.archiveLink('tc-1')
     expect(rpc).toHaveBeenCalledWith('archive_trainer_link', { p_link_id: 'tc-1' })
     expect(archived.status).toBe('archived')
+    expect(archived.endedAt).toBe('2026-12-03T10:00:00Z')
   })
 
   it('declineInvite throws on error', async () => {

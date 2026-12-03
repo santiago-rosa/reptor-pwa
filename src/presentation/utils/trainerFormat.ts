@@ -13,6 +13,14 @@ export function trainerBadgeLabel(item: {
   createdBy?: string | null
   createdByName?: string | null
 }): string | null {
-  if (!item.createdBy || !item.userId || item.createdBy === item.userId) return null
+  if (!isAssignedByCoach(item)) return null
   return item.createdByName ? `Coach ${item.createdByName}` : 'Coach'
+}
+
+/**
+ * Athlete view: a plan/routine one of the athlete's coaches wrote. The coach owns it,
+ * so the athlete can start it but not edit, rename, move or delete it (RLS enforces this).
+ */
+export function isAssignedByCoach(item: { userId?: string | null; createdBy?: string | null }): boolean {
+  return !!item.createdBy && !!item.userId && item.createdBy !== item.userId
 }

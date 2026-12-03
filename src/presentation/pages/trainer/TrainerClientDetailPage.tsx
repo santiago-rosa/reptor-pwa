@@ -18,6 +18,7 @@ import {
   countWorkoutsSince,
   finishedSessions,
   groupByPlan,
+  isAuthoredBy,
   isClientDetailTab,
   type AuthorKind,
   type ClientDetailTab,
@@ -93,17 +94,23 @@ export function TrainerClientDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  const link = clients.find((c) => c.clientId === clientId && c.status === 'active')
+  // Active link: full workspace. Archived link: read-only history up to the unlink date,
+  // plus the trainer's own plans (delete only) — ADR 14/15.
+  const link =
+    clients.find((c) => c.clientId === clientId && c.status === 'active') ??
+    clients.find((c) => c.clientId === clientId && c.status === 'archived')
+  const isArchived = link?.status === 'archived'
 
   // Refresh the roster so the link status is current (e.g. the client just disconnected)
   useEffect(() => {
     void useTrainerClientsStore.getState().fetchClients(true)
   }, [])
 
-  const linkId = link?.id
+  // Reload when the link changes, including active ↔ archived (RLS shows different data)
+  const linkKey = link ? `${link.id}:${link.status}` : null
   useEffect(() => {
-    if (linkId) void useClientDetailStore.getState().loadClient(clientId)
-  }, [linkId, clientId])
+    if (linkKey) void useClientDetailStore.getState().loadClient(clientId)
+  }, [linkKey, clientId])
 
   // Only show data that belongs to this client
   const isCurrent = detailClientId === clientId
@@ -179,7 +186,7 @@ export function TrainerClientDetailPage() {
         ) : (
           <EmptyState
             title="Client not available"
-            description="This athlete isn't one of your active clients. They may have disconnected, or the invite hasn't been accepted yet."
+            description="This athlete isn't one of your clients, or the invite hasn't been accepted yet."
           />
         )}
       </div>
@@ -192,8 +199,12 @@ export function TrainerClientDetailPage() {
   // Not loaded yet for this client, or loading with nothing to show
   const showSpinner = (!isCurrent && !error) || (loading && !hasData)
 
+  const endedOn = link.endedAt ? new Date(link.endedAt).toLocaleDateString() : null
+
   const renderRoutine = (routine: Routine, parentAuthor?: string | null) => {
     const author = authorOf(routine, trainerId)
+    // Only the author manages a routine; after unlink, only deleting is left
+    const mine = isAuthoredBy(routine, trainerId)
     return (
       <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
         <div className="min-w-0">
@@ -203,12 +214,16 @@ export function TrainerClientDetailPage() {
         <div className="flex shrink-0 items-center gap-1">
           {/* Inside a plan, only badge routines whose author differs from the plan's */}
           {routine.createdBy !== parentAuthor && <AuthorBadge {...author} />}
-          <Link to={clientEditRoutinePath(clientId, routine.id)} aria-label={`Edit ${routine.name}`} className={linkButton}>
-            Edit
-          </Link>
-          <button type="button" aria-label={`Delete ${routine.name}`} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
-            Delete
-          </button>
+          {mine && !isArchived && (
+            <Link to={clientEditRoutinePath(clientId, routine.id)} aria-label={`Edit ${routine.name}`} className={linkButton}>
+              Edit
+            </Link>
+          )}
+          {mine && (
+            <button type="button" aria-label={`Delete ${routine.name}`} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
+              Delete
+            </button>
+          )}
         </div>
       </li>
     )
@@ -231,14 +246,23 @@ export function TrainerClientDetailPage() {
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setConfirmingUnlink(true)}
-          className="self-start rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
-        >
-          Unlink client
-        </button>
+        {!isArchived && (
+          <button
+            type="button"
+            onClick={() => setConfirmingUnlink(true)}
+            className="self-start rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
+          >
+            Unlink client
+          </button>
+        )}
       </header>
+
+      {isArchived && (
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+          No longer connected{endedOn ? ` since ${endedOn}` : ''}. This is a read-only record: you see their history up to
+          the unlink date, and the plans you wrote for them, which you can still delete. Send a new invite to work together again.
+        </div>
+      )}
 
       <div role="tablist" aria-label="Client sections" className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
         {CLIENT_DETAIL_TABS.map((t) => (
@@ -302,6 +326,7 @@ export function TrainerClientDetailPage() {
                     </div>
                   )}
                 </section>
+                {!isArchived && (
                 <section className="space-y-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Quick actions</h2>
                   <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
@@ -330,12 +355,14 @@ export function TrainerClientDetailPage() {
                     <p className="pt-1 text-xs text-gray-500">Templates are coming soon.</p>
                   </div>
                 </section>
+                )}
               </div>
             </div>
           )}
 
           {tab === 'plans' && (
             <div className="space-y-6">
+              {!isArchived && (
               <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
@@ -352,8 +379,12 @@ export function TrainerClientDetailPage() {
                   + New routine
                 </button>
               </div>
+              )}
               {groups.length === 0 && loose.length === 0 ? (
-                <EmptyState title="No plans or routines" description={`${name} doesn't have any plans or routines yet.`} />
+                <EmptyState
+                  title="No plans or routines"
+                  description={isArchived ? `You have no plans left in ${name}'s account.` : `${name} doesn't have any plans or routines yet.`}
+                />
               ) : (
                 <div className="space-y-6">
                   {groups.length > 0 && (
@@ -364,17 +395,24 @@ export function TrainerClientDetailPage() {
                             <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
                             <AuthorBadge {...authorOf(plan, trainerId)} />
                           </div>
-                          <div className="-ml-2 flex flex-wrap gap-1">
-                            <Link to={clientNewRoutinePath(clientId, plan.id)} aria-label={`Add routine to ${plan.name}`} className={linkButton}>
-                              + Routine
-                            </Link>
-                            <button type="button" aria-label={`Rename ${plan.name}`} onClick={() => setPlanModal(plan)} className={linkButton}>
-                              Rename
-                            </button>
-                            <button type="button" aria-label={`Delete ${plan.name}`} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
-                              Delete
-                            </button>
-                          </div>
+                          {/* Only the plan's author manages it; client-made and co-coach plans are read-only */}
+                          {isAuthoredBy(plan, trainerId) && (
+                            <div className="-ml-2 flex flex-wrap gap-1">
+                              {!isArchived && (
+                                <>
+                                  <Link to={clientNewRoutinePath(clientId, plan.id)} aria-label={`Add routine to ${plan.name}`} className={linkButton}>
+                                    + Routine
+                                  </Link>
+                                  <button type="button" aria-label={`Rename ${plan.name}`} onClick={() => setPlanModal(plan)} className={linkButton}>
+                                    Rename
+                                  </button>
+                                </>
+                              )}
+                              <button type="button" aria-label={`Delete ${plan.name}`} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
+                                Delete
+                              </button>
+                            </div>
+                          )}
                           {planRoutines.length === 0 ? (
                             <p className="text-xs text-gray-500">No routines in this plan.</p>
                           ) : (
@@ -481,8 +519,9 @@ export function TrainerClientDetailPage() {
           >
             <h2 id="unlink-title" className="text-lg font-semibold text-white">Unlink {name}?</h2>
             <p className="text-sm text-gray-400">
-              You'll immediately lose access to their plans, routines and workout history. Their data stays with them,
-              including anything you created for them. To work together again, send a new invite.
+              The plans you wrote are removed from their routines; you keep them here and can still delete them. You keep
+              read-only access to the workouts they logged until now, but not to new ones. Their own plans and history stay
+              with them. To work together again, send a new invite.
             </p>
             {unlinkError && (
               <p role="alert" className="text-sm text-red-400">

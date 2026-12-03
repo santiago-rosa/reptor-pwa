@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
+import { isAssignedByCoach } from '../utils/trainerFormat'
 import { SelectedExerciseRow } from '../components/SelectedExerciseRow'
 
 export function CreateRoutinePage() {
@@ -28,6 +29,8 @@ export function CreateRoutinePage() {
 
   const createRoutine = useRoutineStore((s) => s.createRoutine)
   const plans = usePlanStore((s) => s.plans)
+  // Only plans the athlete wrote can hold their routines (coach plans are read-only)
+  const ownPlans = plans.filter((p) => !isAssignedByCoach(p))
 
   const isSaveDisabled = !name.trim() || exercises.length === 0 || isSubmitting
 
@@ -107,7 +110,7 @@ export function CreateRoutinePage() {
       </div>
 
       {/* Optional Plan / Folder Dropdown */}
-      {plans.length > 0 && (
+      {ownPlans.length > 0 && (
         <div className="space-y-1.5">
           <label htmlFor="plan-folder" className="text-xs font-medium text-gray-400">
             Folder / Plan (Optional)
@@ -119,7 +122,7 @@ export function CreateRoutinePage() {
             className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
           >
             <option value="">None (Individual Routine)</option>
-            {plans.map((p) => (
+            {ownPlans.map((p) => (
               <option key={p.id} value={p.id}>
                 📁 {p.name}
               </option>

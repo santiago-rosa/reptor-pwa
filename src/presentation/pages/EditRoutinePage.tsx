@@ -4,6 +4,7 @@ import { useRoutineDraftStore } from '../stores/routineDraftStore'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { SelectedExerciseRow } from '../components/SelectedExerciseRow'
+import { isAssignedByCoach, trainerBadgeLabel } from '../utils/trainerFormat'
 
 export function EditRoutinePage() {
   const { id } = useParams<{ id: string }>()
@@ -111,6 +112,28 @@ export function EditRoutinePage() {
     )
   }
 
+  // A coach's routine is read-only for the athlete (RLS rejects the write anyway)
+  if (existingRoutine && isAssignedByCoach(existingRoutine)) {
+    return (
+      <div className="py-12 text-center space-y-4">
+        <p className="text-sm font-semibold text-white">{existingRoutine.name}</p>
+        <p className="text-gray-400 text-sm">
+          Assigned by {trainerBadgeLabel(existingRoutine)}. Only they can change it, but you can start it anytime.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/routines')}
+          className="text-xs text-blue-500 hover:text-blue-400 underline"
+        >
+          Back to Routines
+        </button>
+      </div>
+    )
+  }
+
+  // Only plans the athlete wrote can hold their routines
+  const ownPlans = plans.filter((p) => !isAssignedByCoach(p))
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -155,7 +178,7 @@ export function EditRoutinePage() {
       </div>
 
       {/* Plan Assignment Dropdown */}
-      {plans.length > 0 && (
+      {ownPlans.length > 0 && (
         <div className="space-y-1.5">
           <label htmlFor="plan-select" className="text-xs font-medium text-gray-400">
             Plan Folder (Optional)
@@ -167,7 +190,7 @@ export function EditRoutinePage() {
             className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white focus:border-blue-500 focus:outline-none"
           >
             <option value="">No Plan (Individual Routine)</option>
-            {plans.map((p) => (
+            {ownPlans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

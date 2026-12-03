@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionDetailPage } from '../SessionDetailPage'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
+import { usePlanStore } from '../../stores/planStore'
+import { useRoutineStore } from '../../stores/routineStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -70,6 +72,7 @@ describe('SessionDetailPage', () => {
       clearSelectedSession: vi.fn(),
     })
     useOfflineQueueStore.setState({ pendingSessions: [] })
+    usePlanStore.setState({ plans: [], fetchPlans: vi.fn().mockResolvedValue(undefined) })
   })
 
   it('renders loading skeleton when fetching', () => {
@@ -168,5 +171,42 @@ describe('SessionDetailPage', () => {
     expect(screen.getByText('Barbell Squat')).toBeInTheDocument()
     expect(screen.getByText('Pending sync')).toBeInTheDocument()
     expect(fetchSessionById).not.toHaveBeenCalled()
+  })
+
+  it('saves a past workout as the athlete\'s own routine', async () => {
+    const createRoutine = vi.fn().mockResolvedValue({ id: 'r-new', name: 'Leg Day Annihilation', exercises: [] })
+    useRoutineStore.setState({ createRoutine })
+    usePlanStore.setState({
+      plans: [
+        { id: 'p-me', name: 'My Split', userId: 'me', createdBy: 'me' },
+        { id: 'p-coach', name: 'Coach Block', userId: 'me', createdBy: 'coach' },
+      ],
+    })
+    useWorkoutHistoryStore.setState({ selectedSession: sampleSession })
+
+    render(
+      <MemoryRouter initialEntries={['/history/session-123']}>
+        <Routes>
+          <Route path="/history/:id" element={<SessionDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(usePlanStore.getState().fetchPlans).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Save as routine' }))
+    expect(screen.getByText('Save the exercises and sets from this workout as your own routine.')).toBeInTheDocument()
+    // Only the athlete's own plans can hold it
+    expect(screen.getByRole('option', { name: 'My Split' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Coach Block' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+    await waitFor(() =>
+      expect(createRoutine).toHaveBeenCalledWith({
+        name: 'Leg Day Annihilation',
+        planId: null,
+        exercises: [{ exerciseId: 'ex-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: 10 }],
+      })
+    )
+    expect(await screen.findByText('Saved "Leg Day Annihilation" to your routines.')).toBeInTheDocument()
   })
 })

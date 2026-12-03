@@ -102,6 +102,7 @@ erDiagram
         text invite_email
         text invite_code UK
         text status "pending | active | archived"
+        timestamptz ended_at "set on unlink, cleared on re-link"
         timestamptz created_at
     }
     PLANS {
@@ -147,15 +148,16 @@ erDiagram
 
 - `profiles` is created by a trigger on signup. Users may only update `full_name` and `is_trainer` (column grants). `email` is synced from `auth.users`.
 - `created_by` is forced to `auth.uid()` on insert and is immutable (trigger `enforce_attribution`). `user_id` on plans/routines is immutable after insert.
-- A routine's `plan_id` must reference a plan with the same `user_id` (trigger `routines_enforce_plan_owner`, P18.1).
+- A routine's `plan_id` must reference a plan with the same `user_id` **and the same author** (trigger `routines_enforce_plan_owner`, P18.1 + P18.4).
+- `trainer_clients.ended_at` is set by `archive_trainer_link` and cleared by `accept_trainer_invite` (re-link).
 - `Plan`/`Routine` entities get `createdBy` + `createdByName` from a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`), exported as `PLAN_SELECT` / `ROUTINE_SELECT`. The name falls back to the email.
 - `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER).
 
 ## Security & RLS model
 - One consolidated policy per table per access pattern, always using `(select auth.uid())` (cached per statement). No dev bypass policies. The old `mvp_allow_all` policy was removed: see [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md).
-- `plans`, `routines`, `routine_exercises`: read/write by the owner **or** an active trainer of the owner. *(P18.4 changes this to author-based rules: see ADR 14.)*
-- `workout_sessions`, `session_exercises`, `session_sets`: read by the owner or an active trainer; **writes are owner-only**. *(P18.4 adds read access for an archived trainer up to the unlink date: see ADR 15.)*
-- Helpers live in a non-exposed `private` schema (SECURITY DEFINER, `search_path=''`): `is_active_trainer_of(client)`, `is_linked_with(other)`, `confirmed_email_of(...)`.
+- `plans`, `routines`: author-based (ADR 14). An item is *live* when `created_by` is null, is the owner, or is currently an active trainer of the owner. **Read:** live items, for the owner or any active trainer, plus the author's own items for any client they are or were linked to. **Insert:** owner or active trainer. **Update:** the owner on self-authored items, or the author while active. **Delete:** like update, but the author can also delete after unlink. `routine_exercises` reads through its routine and writes with the routine's update rule.
+- `workout_sessions`, `session_exercises`, `session_sets`: read by the owner, an active trainer, or an archived trainer for sessions started before `trainer_clients.ended_at` (ADR 15). Children inherit through the parent subquery. **Writes are owner-only.**
+- Helpers live in a non-exposed `private` schema (SECURITY DEFINER, `search_path=''`): `is_active_trainer_of(client)`, `is_active_link(trainer, client)`, `is_linked_trainer_of(client)`, `can_trainer_read_session(client, started_at)`, `is_linked_with(other)`, `confirmed_email_of(...)`.
 - Linked users (any link status) can read each other's profile for badges. Two trainers of the same client **cannot** see each other's profile.
 - `RequireTrainer` is UI-only. RLS is the real authorization.
 - Foreign-key indexes cover every FK. `rls_auto_enable()` has `EXECUTE` revoked from `PUBLIC`.
@@ -206,5 +208,5 @@ erDiagram
 | 11 | Trainer UI on a separate wide layout | Athlete logging stays mobile-first; trainers get a desktop workspace |
 | 12 | Routine/plan same-owner trigger (`routines_enforce_plan_owner`) | The `plan_id` FK check bypasses RLS, so without it a trainer of several clients could file one client's routine into another user's plan |
 | 13 | Athlete badge reads "Coach <name>" when `createdBy !== userId` | Store-free (`trainerBadgeLabel`); a routine inside a same-author plan isn't re-badged. Trainers reuse `/exercises/pick` (mobile full-screen) rather than a desktop picker |
-| 14 | Coach owns what they wrote; client owns what they did (P18.4, agreed 2026-12-03) | Coach plans are read-only for the client, hidden after unlink, back on re-link. Only the author edits or deletes, and the author can delete after unlink. Coaches are read-only on client-made and co-coach items. No duplicating a coach routine, but saving a past workout as a routine is allowed |
+| 14 | Coach owns what they wrote; client owns what they did (P18.4, agreed 2026-12-03) | Coach plans are read-only for the client, hidden after unlink, back on re-link. Only the author edits or deletes, and the author can delete after unlink. Coaches are read-only on client-made and co-coach items. No duplicating a coach routine, but saving a past workout as a routine is allowed. An active coach sees only the client's *live* items, so an ex-coach's plans are hidden from new coaches too. A routine can only be filed in a plan by the same author |
 | 15 | Coach keeps the client's history after unlink, like a medical history (P18.4) | `trainer_clients.ended_at`: an archived coach reads sessions up to the unlink date. Re-linking clears it, so the full history (including the gap) is visible again. Client-side "remove my history" is a follow-up |

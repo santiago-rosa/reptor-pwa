@@ -61,7 +61,7 @@ export const createTrainerClientsStore = (usecases: TrainerClientsUseCases) =>
 
     archiveLink: async (linkId) => {
       const archived = await usecases.archiveLink.execute(linkId)
-      set({ clients: get().clients.map((c) => (c.id === linkId ? { ...c, status: archived.status } : c)) })
+      set({ clients: get().clients.map((c) => (c.id === linkId ? { ...c, status: archived.status, endedAt: archived.endedAt ?? null } : c)) })
     },
 
     reset: () => set({ ...initialState }),

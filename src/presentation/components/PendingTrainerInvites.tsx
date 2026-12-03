@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../stores/authStore'
 import { useTrainerConnectionsStore } from '../stores/trainerConnectionsStore'
+import { useRoutineStore } from '../stores/routineStore'
+import { usePlanStore } from '../stores/planStore'
 import { TrainerAccessNote } from './TrainerAccessNote'
 import { trainerLabel } from '../utils/trainerFormat'
 
@@ -24,8 +26,12 @@ export function PendingTrainerInvites() {
     setError(null)
     try {
       const store = useTrainerConnectionsStore.getState()
-      if (accept) await store.acceptInvite(inviteId)
-      else await store.declineInvite(inviteId)
+      if (accept) {
+        await store.acceptInvite(inviteId)
+        // Re-linking a former coach brings their plans back
+        void useRoutineStore.getState().fetchRoutines(true)
+        void usePlanStore.getState().fetchPlans(true)
+      } else await store.declineInvite(inviteId)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {

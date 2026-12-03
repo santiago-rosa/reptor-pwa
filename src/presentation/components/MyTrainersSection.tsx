@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTrainerConnectionsStore } from '../stores/trainerConnectionsStore'
+import { useRoutineStore } from '../stores/routineStore'
+import { usePlanStore } from '../stores/planStore'
 import { trainerLabel } from '../utils/trainerFormat'
 
 /** Connected trainers with a two-step Disconnect, shown in the Profile menu. */
@@ -23,6 +25,9 @@ export function MyTrainersSection() {
     try {
       await useTrainerConnectionsStore.getState().disconnectTrainer(linkId)
       setConfirmId(null)
+      // The trainer's plans leave with them: drop them from the cached library
+      void useRoutineStore.getState().fetchRoutines(true)
+      void usePlanStore.getState().fetchPlans(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not disconnect')
     } finally {
@@ -53,7 +58,8 @@ export function MyTrainersSection() {
               {confirmId === link.id && (
                 <div className="mt-2 space-y-2">
                   <p className="text-xs text-gray-400">
-                    {name} will lose access to your plans, routines and history. Plans they created for you stay.
+                    The plans {name} created for you will be removed from your routines. Your history stays
+                    yours. {name} keeps read-only access to workouts logged until today, but won&apos;t see new ones.
                   </p>
                   <div className="flex gap-2">
                     <button

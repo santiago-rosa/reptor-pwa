@@ -27,6 +27,13 @@ export function authorOf(
   return { kind: 'trainer', label: item.createdByName ? `By ${item.createdByName}` : 'Another trainer' }
 }
 
+/**
+ * Trainer view: only the author manages a plan/routine (P18.4). Client-made and
+ * co-coach items are read-only. RLS enforces this; the UI only hides the actions.
+ */
+export const isAuthoredBy = (item: Pick<Plan, 'createdBy'>, trainerId: string | null | undefined): boolean =>
+  !!trainerId && item.createdBy === trainerId
+
 export interface PlanGroup {
   plan: Plan
   routines: Routine[]

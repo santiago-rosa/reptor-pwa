@@ -1,6 +1,7 @@
 import type { Routine } from '@/domain/entities/Routine'
 import { formatReps } from '@/presentation/utils/formatReps'
-import { TrainerBadge } from './TrainerBadge'
+import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
+import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 
 interface RoutineCardProps {
   routine: Routine
@@ -11,6 +12,8 @@ interface RoutineCardProps {
 }
 
 export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }: RoutineCardProps) {
+  // A coach's routine is start-only for the athlete: no edit/move/delete menu
+  const canManage = !isAssignedByCoach(routine)
   const exercisesCount = routine.exercises.length
   const totalSets = routine.exercises.reduce((sum, ex) => sum + (ex.sets || 0), 0)
 
@@ -40,7 +43,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
           )}
         </div>
 
-        {onMenuClick && (
+        {onMenuClick && canManage && (
           <button
             type="button"
             aria-label="Routine menu"
@@ -58,7 +61,14 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">{!hideBadge && <TrainerBadge item={routine} />}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {!hideBadge && (
+            <>
+              <TrainerBadge item={routine} />
+              <ViewOnlyChip item={routine} />
+            </>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => onStart?.(routine)}

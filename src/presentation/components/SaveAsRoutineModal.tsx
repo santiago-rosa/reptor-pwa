@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
+import { isAssignedByCoach } from '../utils/trainerFormat'
 
 interface SaveAsRoutineModalProps {
   isOpen: boolean
   session: WorkoutSession | null
   onClose: () => void
-  onSaved: () => void
+  onSaved: (routineName: string) => void
+  /** `finished`: right after a workout (default). `history`: from a past workout in /history/:id. */
+  context?: 'finished' | 'history'
 }
 
 export function SaveAsRoutineModal({
@@ -15,13 +18,15 @@ export function SaveAsRoutineModal({
   session,
   onClose,
   onSaved,
+  context = 'finished',
 }: SaveAsRoutineModalProps) {
   const [name, setName] = useState('')
   const [planId, setPlanId] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const plans = usePlanStore((s) => s.plans)
+  // The routine is the athlete's own, so it can only go into a plan they wrote
+  const plans = usePlanStore((s) => s.plans).filter((p) => !isAssignedByCoach(p))
   const createRoutine = useRoutineStore((s) => s.createRoutine)
 
   useEffect(() => {
@@ -64,7 +69,7 @@ export function SaveAsRoutineModal({
         exercises: routineExercises,
       })
 
-      onSaved()
+      onSaved(trimmedName)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save routine')
       setIsSubmitting(false)
@@ -84,11 +89,13 @@ export function SaveAsRoutineModal({
       <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
         <div className="border-b border-gray-800 pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-lg">🎉</span>
-            <h3 className="text-base font-bold text-white">Save as Routine?</h3>
+            {context === 'finished' && <span className="text-lg">🎉</span>}
+            <h3 className="text-base font-bold text-white">{context === 'finished' ? 'Save as Routine?' : 'Save as Routine'}</h3>
           </div>
           <p className="text-xs text-gray-400 mt-1">
-            Workout completed! Save these exercises and sets as a routine template for next time.
+            {context === 'finished'
+              ? 'Workout completed! Save these exercises and sets as a routine template for next time.'
+              : 'Save the exercises and sets from this workout as your own routine.'}
           </p>
         </div>
 
@@ -155,7 +162,7 @@ export function SaveAsRoutineModal({
               disabled={isSubmitting}
               className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
             >
-              Skip
+              {context === 'finished' ? 'Skip' : 'Cancel'}
             </button>
             <button
               type="submit"

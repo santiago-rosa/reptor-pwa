@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { RoutineCard } from './RoutineCard'
-import { TrainerBadge } from './TrainerBadge'
+import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
+import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 
 interface PlanFolderCardProps {
   plan: Plan
@@ -23,6 +24,8 @@ export function PlanFolderCard({
 }: PlanFolderCardProps) {
   const [isOpen, setIsOpen] = useState(true)
   const [showMenu, setShowMenu] = useState(false)
+  // A coach's plan is read-only for the athlete: no rename/delete
+  const canManage = !isAssignedByCoach(plan)
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/40">
@@ -45,12 +48,13 @@ export function PlanFolderCard({
                 {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
               </p>
               <TrainerBadge item={plan} />
+              <ViewOnlyChip item={plan} />
             </div>
           </div>
         </button>
 
         <div className="flex items-center gap-1 shrink-0">
-          {(onRenamePlan || onDeletePlan) && (
+          {canManage && (onRenamePlan || onDeletePlan) && (
             <button
               type="button"
               aria-label="Plan menu"
@@ -82,7 +86,7 @@ export function PlanFolderCard({
       </div>
 
       {/* Plan Options Inline Menu */}
-      {showMenu && (
+      {canManage && showMenu && (
         <div
           className="border-t border-gray-800 bg-gray-900/90 px-4 py-2 flex items-center justify-end gap-3 text-xs"
         >

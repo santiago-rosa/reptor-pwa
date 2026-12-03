@@ -13,6 +13,8 @@ export interface TrainerClient {
   inviteEmail: string | null
   inviteCode: string
   status: TrainerClientStatus
+  /** When the link was archived (unlinked); null while active. An archived trainer reads history up to here. */
+  endedAt?: string | Date | null
   createdAt?: string | Date
   updatedAt?: string | Date
 }

@@ -336,5 +336,61 @@ describe('RoutineLibraryPage', () => {
     expect(useWorkoutSessionStore.getState().activeSession).not.toBeNull()
     expect(mockNavigate).toHaveBeenCalledWith('/session')
   })
-})
 
+  describe('coach-owned items (P18.4)', () => {
+    const me = 'athlete-1'
+    beforeEach(() => {
+      usePlanStore.setState({
+        plans: [
+          { id: 'p-coach', name: 'Strength Block', userId: me, createdBy: 't-alex', createdByName: 'Alex' },
+          { id: 'p-me', name: 'My Split', userId: me, createdBy: me },
+        ],
+      })
+      useRoutineStore.setState({
+        routines: [
+          { id: 'r-coach', name: 'Upper A', planId: 'p-coach', userId: me, createdBy: 't-alex', createdByName: 'Alex', exercises: [] },
+          { id: 'r-me', name: 'My Push', planId: null, userId: me, createdBy: me, exercises: [] },
+        ],
+      })
+    })
+
+    const renderLibrary = () =>
+      render(
+        <BrowserRouter>
+          <RoutineLibraryPage />
+        </BrowserRouter>
+      )
+
+    it('always refreshes on visit so coach plans come and go with the link', () => {
+      renderLibrary()
+      expect(mockFetchRoutines).toHaveBeenCalledWith(true)
+      expect(mockFetchPlans).toHaveBeenCalledWith(true)
+    })
+
+    it("shows a coach's plan and routine as start-only, with a view-only note", () => {
+      renderLibrary()
+      // One plan menu (the athlete's own plan) and one routine menu (the athlete's own routine)
+      expect(screen.getAllByRole('button', { name: 'Plan menu' })).toHaveLength(1)
+      expect(screen.getAllByRole('button', { name: 'Routine menu' })).toHaveLength(1)
+      expect(screen.getByTestId('view-only')).toHaveAttribute('title', 'Assigned by Coach Alex. Only they can change it.')
+      expect(screen.getAllByRole('button', { name: /start$/i }).filter((b) => b.textContent?.trim() === 'Start')).toHaveLength(2)
+    })
+
+    it("only offers the athlete's own plans when moving a routine", () => {
+      renderLibrary()
+      fireEvent.click(screen.getByRole('button', { name: 'Routine menu' }))
+      fireEvent.click(screen.getByText('Move to Plan'))
+      // "My Split" shows as a folder and as a move target; "Strength Block" only as a folder
+      expect(screen.getAllByText('My Split')).toHaveLength(2)
+      expect(screen.getAllByText('Strength Block')).toHaveLength(1)
+    })
+
+    it("never hides a routine whose plan isn't visible", () => {
+      useRoutineStore.setState({
+        routines: [{ id: 'r-orphan', name: 'Orphan', planId: 'gone-plan', userId: me, createdBy: me, exercises: [] }],
+      })
+      renderLibrary()
+      expect(screen.getByText('Orphan')).toBeInTheDocument()
+    })
+  })
+})

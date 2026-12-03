@@ -6,6 +6,8 @@ import { InviteClientModal } from '../InviteClientModal'
 import { useAuthStore } from '../../stores/authStore'
 import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
+import { useRoutineStore } from '../../stores/routineStore'
+import { usePlanStore } from '../../stores/planStore'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
 const link: TrainerClient = {
@@ -20,6 +22,12 @@ const link: TrainerClient = {
   inviteCode: 'ABC123DEF456',
   status: 'active',
 }
+
+// Accepting/disconnecting refreshes the library; keep it network-free
+beforeEach(() => {
+  useRoutineStore.setState({ fetchRoutines: vi.fn().mockResolvedValue(undefined) })
+  usePlanStore.setState({ fetchPlans: vi.fn().mockResolvedValue(undefined) })
+})
 
 describe('PendingTrainerInvites', () => {
   beforeEach(() => {
@@ -51,6 +59,9 @@ describe('PendingTrainerInvites', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
     await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith('inv-1'))
+    // A re-linked coach's plans come back
+    await waitFor(() => expect(useRoutineStore.getState().fetchRoutines).toHaveBeenCalledWith(true))
+    expect(usePlanStore.getState().fetchPlans).toHaveBeenCalledWith(true)
     fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
     await waitFor(() => expect(declineInvite).toHaveBeenCalledWith('inv-1'))
   })
@@ -76,17 +87,20 @@ describe('MyTrainersSection', () => {
     expect(screen.getByText('Coach Alex')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(disconnectTrainer).not.toHaveBeenCalled()
-    expect(screen.getByText(/will lose access/i)).toBeInTheDocument()
+    expect(screen.getByText(/will be removed from your routines/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /confirm disconnect/i }))
     await waitFor(() => expect(disconnectTrainer).toHaveBeenCalledWith('tc-1'))
+    // The coach's plans leave with them
+    await waitFor(() => expect(useRoutineStore.getState().fetchRoutines).toHaveBeenCalledWith(true))
+    expect(usePlanStore.getState().fetchPlans).toHaveBeenCalledWith(true)
   })
 
   it('can cancel', () => {
     render(<MyTrainersSection />)
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByText(/will lose access/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will be removed from your routines/i)).not.toBeInTheDocument()
   })
 })
 

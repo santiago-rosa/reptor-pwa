@@ -27,7 +27,8 @@ export type ClientRoutineUpdate = Omit<UpdateRoutineInput, 'targetUserId'>
  * that client's plans/routines. Every write targets the loaded `clientId`
  * (`created_by` is stamped server-side). Online-only and never persisted — a
  * trainer's view of someone else's data should not linger on the device.
- * Access is enforced by RLS (active link only).
+ * Access is enforced by RLS: an active link reads everything; an archived link reads
+ * history up to the unlink date plus the trainer's own plans (P18.4).
  */
 export interface ClientDetailState {
   clientId: string | null
