@@ -1,0 +1,129 @@
+# Epic TEST — Test Infrastructure & Safe Deploys
+
+Cross-cutting (before Epic 19) · Status: **Not Started (0/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+
+## Epic Goal
+A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
+
+## Why now
+- The app is large (trainer + athlete, N:M links, coach-owned items, retained history, templates). The full regression is a 20-step manual plan.
+- The 439 Vitest tests mock the network on purpose. Nothing automated checks RLS, triggers, RPCs or repository mapping against a real database together.
+- RLS proofs are hand-run `DO` blocks that live only in chat history.
+- Migrations are applied to live by hand through MCP before merge, and `supabase/migrations/` is not a full history (pre-MVP 2 changes were applied live). A fresh database can't be built from the repo.
+
+## Decisions (agreed 2026-12-04)
+- **No browser tests for now.** Integration tests call repositories and use cases with real Supabase clients, one per test user. UI stays covered by the existing mocked component tests. Headless Playwright smoke tests can be added later if needed.
+- **Local Supabase (CLI + Docker) is the test and staging database.** Fresh state per run with `supabase db reset`, free, no risk to live, works in CI. A cloud staging project is optional later, only for trying preview builds on a phone.
+- **One schema baseline** captured from live replaces the partial migration history. New migrations go on top of it.
+- **Migrations deploy from CI after the tests pass** (`supabase db push`), not by hand. MCP stays for reading, advisors and emergencies.
+- `npm test` stays network-free (0 `supabase.co` hits). Real-database suites have their own scripts.
+
+## Definition of Done
+- A fresh clone plus `supabase start && supabase db reset` gives a database equal to live's schema (verified by diff), with the exercise catalog seeded.
+- `npm run test:integration` and `npm run test:db` pass locally against that database.
+- Pushing to `main` runs all suites in GitHub Actions and applies pending migrations to live only when they pass.
+- `CLAUDE.md` and `docs/architecture.md` (database change process, ADRs) describe the new workflow.
+
+## Stories
+- [ ] **TEST.1 — Schema Baseline & Local Supabase**
+- [ ] **TEST.2 — Integration Test Harness & Core Flows**
+- [ ] **TEST.3 — Repeatable RLS Tests (pgTAP)**
+- [ ] **TEST.4 — CI Pipeline & Migration Deploy on Push to `main`**
+
+---
+
+### TEST.1 — Schema Baseline & Local Supabase
+**Status**: 🔲 TODO
+**Goal**: Build the exact live schema from the repo on a local Supabase.
+
+#### Scope
+- Install prerequisites: Docker Desktop and the Supabase CLI (`brew install supabase/tap/supabase`). `supabase init` creates `supabase/config.toml`.
+- Dump the live schema once into `supabase/migrations/<ts>_baseline.sql`:
+  - `public` and `private` schemas: tables, constraints, indexes, functions, triggers, RLS policies, grants.
+  - The `auth.users` triggers (`handle_new_user`, email sync), which a dump of `public` alone misses.
+  - Preferred method: the user runs `supabase db dump --db-url <connection string>` locally, so the password never leaves their machine. Fallback: rebuild it from catalog queries through MCP.
+- `supabase/seed.sql`: the exercise catalog only (about 826 rows). No user data.
+- Move the existing mirrored migrations (P16.1 to P18.2) to `supabase/migrations_archive/`; the baseline contains them. Keep `supabase/rollbacks/`.
+- Verify: diff the local schema against live (`supabase db diff` or catalog comparison) and get no differences.
+- Run the `ai-exercise-catalog` Edge Function locally (`supabase functions serve`), if the import flow needs it in tests.
+- `.env.local.example` for pointing the app at the local stack (`VITE_SUPABASE_URL=http://127.0.0.1:54321`, local anon key), so the app can run against local staging.
+
+#### Acceptance Criteria
+- [ ] `supabase start && supabase db reset` builds the database from the repo with no errors.
+- [ ] A schema diff against live shows no differences (tables, policies, functions, triggers, grants).
+- [ ] The app runs against the local stack (`npm run dev` + `.env.local`): sign up, create a routine, log a workout.
+- [ ] Docs describe the local setup. `CLAUDE.md` says new migrations are applied and tested locally first.
+
+---
+
+### TEST.2 — Integration Test Harness & Core Flows
+**Status**: 🔲 TODO
+**Goal**: Automated multi-user flows against the real local database, run with one command.
+
+#### Scope
+- `vitest.integration.config.ts`, files `**/*.int.test.ts`, script `npm run test:integration`. Excluded from `npm test`.
+- Harness:
+  - Fixtures create users through the local service-role admin API, one Supabase client per user (athlete, T1, T2, stranger).
+  - Helpers to link and unlink through the real RPCs.
+  - Tests build use cases with those clients, the same way the stores do.
+  - Each test creates its own users, so tests are isolated.
+  - Fail fast with a clear message if the local stack isn't running.
+- Core flows (mirroring the manual regression plan):
+  - Athlete: create a plan and routine, start/finish a session, history and progress data, save a past workout as a routine.
+  - Invites: email and link invite, accept, decline, re-link reuses the link.
+  - Coach-owned items (P18.4): the client can't edit, rename, move or delete coach items. A coach edits only their own. Co-coach and client items are read-only.
+  - Unlink/re-link: coach items hidden for the client, archived coach reads history only before `ended_at`, the gap is visible after re-link, the archived coach can delete their own plans.
+  - Templates (P18.2): create, clone to several clients, a copy edit doesn't change the template, templates hidden from libraries and from the trainer's own coach.
+  - AI import for a client (P18.3): routines saved coach-authored in the client's account.
+- Make sure `npm test` still has 0 `supabase.co` hits.
+
+#### Acceptance Criteria
+- [ ] `npm run test:integration` runs all flows green against a freshly reset local database in under 2 minutes.
+- [ ] A broken RLS policy or trigger (tried by temporarily reverting one) makes a test fail.
+- [ ] `npm test` is unchanged and network-free.
+
+---
+
+### TEST.3 — Repeatable RLS Tests (pgTAP)
+**Status**: 🔲 TODO
+**Goal**: Turn the hand-run `DO` proofs into permanent SQL tests.
+
+#### Scope
+- `supabase/tests/*.sql` with pgTAP, run by `supabase test db` (script `npm run test:db`).
+- Port the proofs: trainer-aware RLS and attribution (P16.1), invite RPCs (P17.2), same-owner filing (P18.1), coach-owned items and retained history (P18.4, 30 checks), templates and clone RPCs (P18.2, 17 checks).
+- Recipe: fake users in `auth.users`, `set local role authenticated` + `request.jwt.claims`, `throws_ok` / `is` / `results_eq` assertions, each file in a rolled-back transaction.
+- From now on, every story with an RLS change adds or updates a pgTAP file. This replaces pasting `DO` blocks into chat.
+
+#### Acceptance Criteria
+- [ ] `npm run test:db` passes locally, covering every check from the P16.1 to P18.2 proofs.
+- [ ] `CLAUDE.md` and architecture docs say RLS changes are proven with pgTAP tests, not throwaway `DO` blocks.
+
+---
+
+### TEST.4 — CI Pipeline & Migration Deploy on Push to `main`
+**Status**: 🔲 TODO
+**Goal**: Pushing to `main` tests everything and then applies pending migrations to live.
+
+#### Scope
+- `.github/workflows/ci.yml`:
+  - **test** job (every push and PR): `npm ci`, `npm run lint`, `npx tsc -b`, `npm test`, `npm run build`, then `supabase start`, `supabase db reset`, `npm run test:integration` and `npm run test:db`.
+  - **deploy-db** job (push to `main` only, after `test` passes): `supabase link` + `supabase db push` to live. Uses repo secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and the project ref. Runs in a GitHub `production` environment, with an optional required-approval click.
+- One-time history alignment: `supabase migration repair` so live's migration history matches the repo. Mark the baseline as applied, and mark pre-baseline versions as reverted in the history table only (no schema change).
+- Rules (documented in architecture and `CLAUDE.md`):
+  - Migrations must stay compatible with the frontend currently deployed (expand then contract). Drops and renames are split over two releases.
+  - Live schema changes go through the pipeline. MCP `apply_migration` is for emergencies only, followed by a matching migration file.
+  - Rollback scripts stay as manual emergency tools.
+- Open question: how the frontend deploys today (host connected to GitHub?), and whether it should wait for the `deploy-db` job.
+
+#### Acceptance Criteria
+- [ ] A PR runs all suites, and a failing test blocks the merge (branch protection on `main`).
+- [ ] A push to `main` with a new migration applies it to live only after the suites pass, and `supabase migration list` shows local and remote in sync.
+- [ ] A push with no new migrations is a no-op for the database.
+- [ ] Secrets live only in GitHub. Nothing sensitive is committed.
+
+---
+
+## Out of scope
+- Browser end-to-end tests (Playwright). Revisit if UI wiring regressions appear.
+- A cloud staging project and preview deployments.
+- Load or performance testing.
