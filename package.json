@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
+    "dev:local": "sh scripts/local-env.sh && vite --host --mode localdb",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

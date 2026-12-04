@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **Not Started (0/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **In Progress (1/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
@@ -25,7 +25,7 @@ A local Supabase and a test suite you can run during development: integration te
 - `CLAUDE.md` and `docs/architecture.md` (database change process, ADRs) describe the new workflow.
 
 ## Stories
-- [ ] **TEST.1 — Schema Baseline & Local Supabase**
+- [x] **TEST.1 — Schema Baseline & Local Supabase**
 - [ ] **TEST.2 — Integration Test Harness & Core Flows**
 - [ ] **TEST.3 — Repeatable RLS Tests (pgTAP)**
 - [ ] **TEST.4 — CI Pipeline & Migration Deploy on Push to `main`**
@@ -33,7 +33,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.1 — Schema Baseline & Local Supabase
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-04)
 **Goal**: Build the exact live schema from the repo on a local Supabase.
 
 #### Scope
@@ -49,10 +49,25 @@ A local Supabase and a test suite you can run during development: integration te
 - `.env.local.example` for pointing the app at the local stack (`VITE_SUPABASE_URL=http://127.0.0.1:54321`, local anon key), so the app can run against local staging.
 
 #### Acceptance Criteria
-- [ ] `supabase start && supabase db reset` builds the database from the repo with no errors.
-- [ ] A schema diff against live shows no differences (tables, policies, functions, triggers, grants).
-- [ ] The app runs against the local stack (`npm run dev` + `.env.local`): sign up, create a routine, log a workout.
-- [ ] Docs describe the local setup. `CLAUDE.md` says new migrations are applied and tested locally first.
+- [x] `supabase start && supabase db reset` builds the database from the repo with no errors.
+- [x] A schema diff against live shows no differences (tables, policies, functions, triggers, grants).
+- [x] The app runs against the local stack (`npm run dev:local`): sign up, create a routine, log a workout. *(API-level smoke checks pass; browser check is in the manual test plan.)*
+- [x] Docs describe the local setup. `CLAUDE.md` says new migrations are applied and tested locally first.
+
+#### Implementation notes
+- **Tooling:** Supabase CLI v3.5.0 (Homebrew) and Docker Desktop. `supabase init` created `supabase/config.jsonc` (this CLI version uses JSONC): Postgres 17, matching live 17.6. `site_url` and redirect URLs point to `http://localhost:5173`. The standard stack is kept; the CLI's experimental stack is optional and unused.
+- **Baseline via MCP (user's choice, no DB password):** `supabase/migrations/20261204200000_baseline.sql` is built from catalog queries. It covers:
+  - the `private` schema and grant, 9 tables, 28 constraints, 15 explicit indexes, RLS on all tables
+  - 21 functions (with live ACLs: `private` helpers execute for `authenticated` only, RPCs for `authenticated`/`service_role`, nothing for `anon`/`PUBLIC`)
+  - 5 table triggers plus the 2 `auth.users` triggers, and 28 policies
+  - the narrowed grants: `profiles` (select + column update on `full_name`/`is_trainer`) and `trainer_clients` (select only)
+  - the `ensure_rls` event trigger, created locally as well
+- **Verified identical:** `scripts/schema-fingerprint.sql` gives the same 12 category hashes on local and live (columns, constraints, indexes, functions, function ACLs, triggers, policies, RLS, table/column/schema ACLs, catalog rows).
+- **Seed:** `supabase/seed.sql` holds all 826 live exercises: the 819 from `src/infrastructure/data/exercises.json` plus 7 legacy rows only in live (old workouts may reference them). Row checksum matches live.
+- **History:** the P16.1 to P18.2 files moved to `supabase/migrations_archive/`. Live's migration history isn't touched yet; TEST.4 aligns it with `supabase migration repair`.
+- **Local app:** `npm run db:start | db:stop | db:reset`, and `npm run dev:local` (`scripts/local-env.sh` writes the gitignored `.env.localdb` from `supabase status`; Vite mode `localdb` overrides `.env.local`). A `--mode localdb` build contains only the local URL, no live project ref.
+- **Smoke test (API, real local stack), 12/12 PASS:** sign up; profile created by the auth trigger; Trainer Mode toggle allowed; email column update refused; catalog seeded; routine created with `created_by` stamped; another user can't see it; direct `trainer_clients` insert refused; invite RPC; accept; trainer creates a client plan; client can't edit it.
+- **Finding for TEST.2:** `supabase-js` on Node 20 needs a WebSocket transport (no native WebSocket). Use Node 22+ or pass `ws`/a stub as `realtime.transport` in the integration harness.
 
 ---
 

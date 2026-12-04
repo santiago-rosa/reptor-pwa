@@ -50,8 +50,15 @@ src/presentation/
 
 supabase/
   functions/ai-exercise-catalog/   Edge Function (Deno.serve + npm: imports + explicit CORS)
-  migrations/                      mirrored migrations from P16.1 on (not a full history)
+  config.jsonc                     local stack config (Supabase CLI + Docker)
+  migrations/                      baseline (full live schema, 2026-12-04) + every later migration
+  migrations_archive/              pre-baseline history (P16.1 to P18.2), reference only
+  seed.sql                         exercise catalog (826 rows) for local/CI
   rollbacks/                       one rollback script per migrated story
+
+scripts/
+  local-env.sh                     writes .env.localdb for `npm run dev:local`
+  schema-fingerprint.sql           local vs. live schema drift check
 ```
 
 **Dependency rule:** `domain` knows nothing about `infrastructure` or `presentation`. Wiring happens only in stores (e.g. `useExerciseStore` constructs `GetAllExercises` with `SupabaseExerciseRepository`).
@@ -178,20 +185,22 @@ erDiagram
 - Trainer stores (`trainerClientsStore`, `trainerConnectionsStore`, `clientDetailStore`, `templateStore`) are online-only and never persisted.
 
 ## External integrations
-- **Supabase**: Postgres, Auth, Edge Functions. There is no linked Supabase CLI (`supabase/config.toml` does not exist), so all DB and function work goes through the Supabase MCP tools.
+- **Supabase**: Postgres, Auth, Edge Functions. A local stack (Supabase CLI + Docker, `supabase/config.jsonc`) is the test/staging database. The CLI isn't linked to live, so live DB and function work goes through the Supabase MCP tools.
 - **`ai-exercise-catalog` Edge Function**: returns instructions, the JSON schema and the exercise list for external AI prompts. `ImportRoutineModal` + `ParseWorkoutImportJson` validate and import the result, with fuzzy exercise matching.
 - **Recharts**: progress charts. It pulls in d3, which pushes the build past the 500KB chunk warning.
 - No email provider: trainer invites are shared as links.
 
 ## Database change process
-- Migrations before MVP 2 were applied directly to the live project and are **not** in the repo. `supabase/migrations/` is not a complete history, so check the live DB before assuming a column or policy exists.
-- Starting with P16.1, each migration is applied via MCP `apply_migration` **and** mirrored to `supabase/migrations/<version>_<name>.sql` (version = the one recorded in the live DB), with a rollback in `supabase/rollbacks/`.
-- Prove RLS changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the Supabase advisors. Recipe:
+- **Source of truth:** `supabase/migrations/`, starting with `20261204200000_baseline.sql`. The baseline was rebuilt from the live catalog through MCP (TEST.1) and verified identical to live with `scripts/schema-fingerprint.sql`: 12 category hashes covering columns, constraints, indexes, functions and their ACLs, triggers (including `auth.users`), policies, RLS flags, table/column/schema grants, and the seeded catalog. The partial pre-baseline files live in `supabase/migrations_archive/`.
+- **Local stack:** `npm run db:start` (Docker), `npm run db:reset` (migrations + `seed.sql`), `npm run dev:local` (the app against local, via `.env.localdb`). Local auth has email confirmations off; Google OAuth isn't configured locally.
+- **Workflow (until TEST.4):** write the migration file, `npm run db:reset`, test locally, then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback in `supabase/rollbacks/`. Afterwards, the fingerprint must match on both sides.
+- **Proving RLS changes:** use a self-rolling-back `DO` block with fake `@test.local` users, then re-run the Supabase advisors (TEST.3 turns these into pgTAP tests). Recipe:
   - create users with `insert into auth.users (id, email, aud, role)` (profiles are created by trigger);
   - act as a user with `set_config('request.jwt.claims', json_build_object('sub', <id>, 'role', 'authenticated')::text, true)` + `execute 'set local role authenticated'`;
   - catch expected denials with `begin … exception when insufficient_privilege` and count rows with `get diagnostics n = row_count`;
   - collect the results into a text and end with `raise exception 'ROLLBACK_RESULTS: %', out`, so nothing persists and the results come back in the error.
 - MCP `execute_sql` may need the user's confirmation, which expires after 10 minutes. If it does, retry once and tell the user.
+- **Node and supabase-js:** current `supabase-js` needs a native WebSocket in Node (Node 22+), or a `realtime.transport` for scripts and tests on Node 20.
 
 ## Key decisions (ADRs)
 | # | Decision | Why / consequence |
@@ -213,3 +222,4 @@ erDiagram
 | 15 | Coach keeps the client's history after unlink, like a medical history (P18.4) | `trainer_clients.ended_at`: an archived coach reads sessions up to the unlink date. Re-linking clears it, so the full history (including the gap) is visible again. Client-side "remove my history" is a follow-up |
 | 16 | Templates are flagged rows in the trainer's own account (`is_template`), not their personal library (P18.2, chosen 2026-12-04) | Keeps personal training and client programming apart. Templates are hidden from every athlete library and from the trainer's own coach. The flag is immutable, and filing never mixes library and template items |
 | 17 | Clone-to-client via SECURITY INVOKER RPCs | Needed for atomicity (plan → routines → exercises in one transaction), not authorization: RLS still decides (owner of the template + active trainer of the client). One call per client, so one failure doesn't block the others. Copies are coach-authored, so ADR 14 applies |
+| 18 | Local Supabase is the test/staging DB; one MCP-rebuilt baseline replaces the partial history (TEST.1, 2026-12-04) | Isolated and free, rebuilt in seconds, CI-friendly. The baseline was rebuilt through MCP (no DB password needed) and proven identical with a fingerprint script. Migrations are written and tested locally first |

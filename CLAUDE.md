@@ -13,7 +13,10 @@ Vite + React 19 + TypeScript (strict, `@/*` alias) + Tailwind v3 (dark theme, `#
 
 ## Commands
 ```bash
-npm run dev      # vite --host
+npm run dev      # vite --host (against LIVE Supabase, via .env.local)
+npm run dev:local # app against the LOCAL Supabase stack (writes .env.localdb)
+npm run db:start  # start local Supabase (Docker); db:stop to stop
+npm run db:reset  # rebuild local DB from supabase/migrations + seed.sql
 npm run build    # tsc -b && vite build
 npm test         # vitest run
 npm run lint     # oxlint
@@ -30,9 +33,10 @@ npx tsc -b       # type-check only
 - **UI:** athlete pages live in `AppLayout` (mobile, `max-w-md`); trainer pages live under `pages/trainer/` in `TrainerLayout` (desktop sidebar, `max-w-6xl`).
 
 ## Database changes
-- Supabase project ref `chxafsotrojcurokygrl`. There is no linked Supabase CLI, so DB and Edge Function work goes through the Supabase MCP tools.
-- Apply each migration with MCP `apply_migration` **and** mirror it to `supabase/migrations/<version>_<name>.sql` (use the version recorded in the live DB). Add a rollback to `supabase/rollbacks/`.
-- `supabase/migrations/` is **not** a full history (pre-MVP 2 changes were applied live), so check the live schema/policies before assuming they exist.
+- Supabase project ref `chxafsotrojcurokygrl`. Local stack: Supabase CLI + Docker (`supabase/config.jsonc`). The CLI is not linked to live, so live work goes through the Supabase MCP tools.
+- `supabase/migrations/` starts from `20261204200000_baseline.sql` (the full live schema, verified identical with `scripts/schema-fingerprint.sql`) and is the source of truth. Older files are history only, in `supabase/migrations_archive/`. `supabase/seed.sql` seeds the exercise catalog only.
+- **Local first:** write the migration in `supabase/migrations/`, run `npm run db:reset` and test against the local stack. Then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback to `supabase/rollbacks/`. (Until TEST.4 moves live deploys to CI.)
+- After any live change, the fingerprint must still match between local and live.
 - RLS: one policy per access pattern, using `(select auth.uid())`. Prove changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the advisors.
 
 ## Git & delivery workflow
