@@ -5,6 +5,7 @@ import { useRoutineStore } from '../routineStore'
 import { usePlanStore } from '../planStore'
 import { useWorkoutSessionStore } from '../workoutSessionStore'
 import { useProfileStore } from '../profileStore'
+import { useTemplateStore } from '../templateStore'
 import { supabase } from '@/infrastructure/supabase/client'
 
 describe('authStore user isolation & store reset', () => {
@@ -60,6 +61,13 @@ describe('authStore user isolation & store reset', () => {
     expect(useRoutineStore.getState().routines).toEqual([])
     expect(usePlanStore.getState().plans).toEqual([])
     expect(useWorkoutSessionStore.getState().activeSession).toBeNull()
+  })
+
+  it('resetUserStores clears the trainer template library', () => {
+    useTemplateStore.setState({ plans: [{ id: 'tp', name: 'Block', isTemplate: true }], hasFetched: true })
+    resetUserStores()
+    expect(useTemplateStore.getState().plans).toEqual([])
+    expect(useTemplateStore.getState().hasFetched).toBe(false)
   })
 
   it('resetUserStores clears the cached profile', () => {

@@ -19,6 +19,8 @@ export interface Routine {
   createdBy?: string | null
   /** Display name of the author, for trainer badges */
   createdByName?: string | null
+  /** A trainer's reusable template (P18.2): hidden from athlete libraries, cloned to clients */
+  isTemplate?: boolean
   exercises: RoutineExercise[]
   createdAt?: string | Date
   updatedAt?: string | Date

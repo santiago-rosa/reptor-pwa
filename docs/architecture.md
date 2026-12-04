@@ -58,7 +58,7 @@ supabase/
 
 **Trainer-aware repositories:** plan/routine/session repositories take an optional trailing `targetUserId` (default: current user) on reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`. RLS decides whether the caller may act on that user. Use cases gain the parameter only when a trainer screen needs it (reads: `GetAllPlans`, `GetAllRoutines`, `GetWorkoutHistory`; writes: `DeletePlan`, `DeleteRoutine`, `AssignRoutineToPlan`, with create/update carrying it in their inputs). Trainer writes go through `clientDetailStore`, which always targets the loaded client.
 
-**Routine draft scope:** `routineDraftStore.scope` is `null` for the athlete's own builder or a client id for the trainer builder. `startNewDraft(scope)` keeps an in-progress new draft for the same scope (e.g. returning from `/exercises/pick`) and otherwise starts clean.
+**Routine draft scope:** `routineDraftStore.scope` is `null` for the athlete's own builder, a client id for the trainer builder, or `'templates'` for the template builder. `startNewDraft(scope)` keeps an in-progress new draft for the same scope (e.g. returning from `/exercises/pick`) and otherwise starts clean.
 
 **Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path.
 
@@ -71,7 +71,7 @@ supabase/
 | `/progress` | `AppLayout` | `ExerciseProgressView` + Recharts |
 | `/join/:code` | `AppLayout` | accept a trainer invite; survives login |
 | `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
-| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/templates`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
+| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/templates`, `/trainer/templates/routines/new[?planId=]`, `/trainer/templates/routines/:routineId/edit`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
 
 - `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → `ProfileMenu`), resume-workout and offline/sync banners.
 - `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete). No offline banners.
@@ -83,7 +83,7 @@ Postgres tables (Supabase, project ref `chxafsotrojcurokygrl`):
 - `workout_sessions` → `session_exercises` → `session_sets` (`set_number`, `weight_kg`, `reps`, `rpe`, `is_completed`).
 - `profiles`, `trainer_clients`: see below.
 
-All user-owned rows carry `user_id`. `plans`/`routines` also carry `created_by` (the author).
+All user-owned rows carry `user_id`. `plans`/`routines` also carry `created_by` (the author) and `is_template` (a trainer's reusable template, P18.2: always self-authored, immutable, never in a library read).
 
 ## Trainer data model (MVP 2)
 ```mermaid
@@ -149,13 +149,14 @@ erDiagram
 - `profiles` is created by a trigger on signup. Users may only update `full_name` and `is_trainer` (column grants). `email` is synced from `auth.users`.
 - `created_by` is forced to `auth.uid()` on insert and is immutable (trigger `enforce_attribution`). `user_id` on plans/routines is immutable after insert.
 - A routine's `plan_id` must reference a plan with the same `user_id` **and the same author** (trigger `routines_enforce_plan_owner`, P18.1 + P18.4).
+- Templates are cloned to clients only through the SECURITY INVOKER RPCs `clone_plan_to_client` / `clone_routine_to_client` (ADR 17). A routine and its plan must also match on `is_template`.
 - `trainer_clients.ended_at` is set by `archive_trainer_link` and cleared by `accept_trainer_invite` (re-link).
 - `Plan`/`Routine` entities get `createdBy` + `createdByName` from a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`), exported as `PLAN_SELECT` / `ROUTINE_SELECT`. The name falls back to the email.
 - `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER).
 
 ## Security & RLS model
 - One consolidated policy per table per access pattern, always using `(select auth.uid())` (cached per statement). No dev bypass policies. The old `mvp_allow_all` policy was removed: see [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md).
-- `plans`, `routines`: author-based (ADR 14). An item is *live* when `created_by` is null, is the owner, or is currently an active trainer of the owner. **Read:** live items, for the owner or any active trainer, plus the author's own items for any client they are or were linked to. **Insert:** owner or active trainer. **Update:** the owner on self-authored items, or the author while active. **Delete:** like update, but the author can also delete after unlink. `routine_exercises` reads through its routine and writes with the routine's update rule.
+- `plans`, `routines`: author-based (ADR 14). An item is *live* when `created_by` is null, is the owner, or is currently an active trainer of the owner. **Read:** live items, for the owner or any active trainer (templates excluded for trainers), plus the author's own items for any client they are or were linked to. **Insert:** owner or active trainer. **Update:** the owner on self-authored items, or the author while active. **Delete:** like update, but the author can also delete after unlink. `routine_exercises` reads through its routine and writes with the routine's update rule.
 - `workout_sessions`, `session_exercises`, `session_sets`: read by the owner, an active trainer, or an archived trainer for sessions started before `trainer_clients.ended_at` (ADR 15). Children inherit through the parent subquery. **Writes are owner-only.**
 - Helpers live in a non-exposed `private` schema (SECURITY DEFINER, `search_path=''`): `is_active_trainer_of(client)`, `is_active_link(trainer, client)`, `is_linked_trainer_of(client)`, `can_trainer_read_session(client, started_at)`, `is_linked_with(other)`, `confirmed_email_of(...)`.
 - Linked users (any link status) can read each other's profile for badges. Two trainers of the same client **cannot** see each other's profile.
@@ -166,7 +167,7 @@ erDiagram
 - Supabase Auth: Google OAuth and email/password. The session is persisted in localStorage by `client.ts`.
 - `authStore` loads and refreshes the session. `RequireAuth` restores it on mount and **keeps the cached user while offline** instead of redirecting to `/login`.
 - `useProfileSync()` (inside `RequireAuth`) loads `profileStore` (IndexedDB key `profile-cache`). A cached profile from another account is never shown.
-- Signing out or switching user calls `resetUserStores()`, which clears the active session, history, routines, plans, routine draft, offline queue, profile and trainer stores.
+- Signing out or switching user calls `resetUserStores()`, which clears the active session, history, routines, plans, routine draft, offline queue, profile and trainer stores (including templates).
 - `/join/*` paths are remembered across login (`utils/postLoginRedirect.ts`, localStorage, 24h).
 
 ## Offline & sync
@@ -174,7 +175,7 @@ erDiagram
 - Finishing a workout offline (or on a network error) puts it in `offlineQueueStore`. `mergeSessionsWithQueue` shows queued sessions immediately in History, Session Detail, Progress and the previous-performance hints.
 - `useOfflineSync` flushes the queue sequentially on the `online` event, on startup and through "Sync now". Upserts are idempotent, so retries never duplicate rows.
 - Workbox (`vite-plugin-pwa`, `autoUpdate`) precaches the app shell with a `navigateFallback` for SPA routes.
-- Trainer stores (`trainerClientsStore`, `trainerConnectionsStore`, `clientDetailStore`) are online-only and never persisted.
+- Trainer stores (`trainerClientsStore`, `trainerConnectionsStore`, `clientDetailStore`, `templateStore`) are online-only and never persisted.
 
 ## External integrations
 - **Supabase**: Postgres, Auth, Edge Functions. There is no linked Supabase CLI (`supabase/config.toml` does not exist), so all DB and function work goes through the Supabase MCP tools.
@@ -210,3 +211,5 @@ erDiagram
 | 13 | Athlete badge reads "Coach <name>" when `createdBy !== userId` | Store-free (`trainerBadgeLabel`); a routine inside a same-author plan isn't re-badged. Trainers reuse `/exercises/pick` (mobile full-screen) rather than a desktop picker |
 | 14 | Coach owns what they wrote; client owns what they did (P18.4, agreed 2026-12-03) | Coach plans are read-only for the client, hidden after unlink, back on re-link. Only the author edits or deletes, and the author can delete after unlink. Coaches are read-only on client-made and co-coach items. No duplicating a coach routine, but saving a past workout as a routine is allowed. An active coach sees only the client's *live* items, so an ex-coach's plans are hidden from new coaches too. A routine can only be filed in a plan by the same author |
 | 15 | Coach keeps the client's history after unlink, like a medical history (P18.4) | `trainer_clients.ended_at`: an archived coach reads sessions up to the unlink date. Re-linking clears it, so the full history (including the gap) is visible again. Client-side "remove my history" is a follow-up |
+| 16 | Templates are flagged rows in the trainer's own account (`is_template`), not their personal library (P18.2, chosen 2026-12-04) | Keeps personal training and client programming apart. Templates are hidden from every athlete library and from the trainer's own coach. The flag is immutable, and filing never mixes library and template items |
+| 17 | Clone-to-client via SECURITY INVOKER RPCs | Needed for atomicity (plan → routines → exercises in one transaction), not authorization: RLS still decides (owner of the template + active trainer of the client). One call per client, so one failure doesn't block the others. Copies are coach-authored, so ADR 14 applies |

@@ -19,11 +19,30 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
   }
 
   async findAll(targetUserId?: string): Promise<Routine[]> {
-    const userId = targetUserId ?? (await this.getUserId())
+    return this.list(targetUserId ?? (await this.getUserId()), false)
+  }
+
+  async findTemplates(): Promise<Routine[]> {
+    return this.list(await this.getUserId(), true)
+  }
+
+  async cloneToClient(templateRoutineId: string, clientId: string): Promise<string> {
+    const { data, error } = await this.client.rpc('clone_routine_to_client', {
+      p_routine_id: templateRoutineId,
+      p_client_id: clientId,
+    })
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Failed to assign routine')
+    }
+    return data as string
+  }
+
+  private async list(userId: string, templates: boolean): Promise<Routine[]> {
     const { data, error } = await this.client
       .from('routines')
       .select(ROUTINE_SELECT)
       .eq('user_id', userId)
+      .eq('is_template', templates)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -48,13 +67,15 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
   }
 
   async save(input: CreateRoutineInput): Promise<Routine> {
-    const userId = input.userId || (await this.getUserId())
+    // Templates always live in the signed-in trainer's own account
+    const userId = (!input.isTemplate && input.userId) || (await this.getUserId())
     const { data: routineData, error: routineError } = await this.client
       .from('routines')
       .insert({
         name: input.name,
         plan_id: input.planId ?? null,
         user_id: userId,
+        ...(input.isTemplate ? { is_template: true } : {}),
       })
       .select('*')
       .single()
@@ -178,6 +199,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       userId: row.user_id ?? null,
       createdBy: row.created_by ?? undefined,
       createdByName: creatorDisplayName(row.creator),
+      isTemplate: row.is_template ?? false,
       exercises,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,

@@ -5,6 +5,7 @@ import { TrainerClientDetailPage } from '../trainer/TrainerClientDetailPage'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useAuthStore } from '../../stores/authStore'
+import { useTemplateStore } from '../../stores/templateStore'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -73,7 +74,7 @@ describe('TrainerClientDetailPage', () => {
     expect(screen.queryByText('In progress')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '+ Create Plan' })).toBeEnabled()
     expect(screen.getByRole('button', { name: '+ Create Routine' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Assign Template' })).toBeDisabled() // P18.2
+    expect(screen.getByRole('button', { name: 'Assign Template' })).toBeEnabled() // P18.2
   })
 
   it('switches between the four tabs', () => {
@@ -270,6 +271,53 @@ describe('TrainerClientDetailPage', () => {
       expect(screen.getByText('No plans or routines')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '+ New plan' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '+ New routine' })).toBeInTheDocument()
+    })
+  })
+
+  describe('assign template (P18.2)', () => {
+    beforeEach(() => {
+      useTemplateStore.setState({
+        plans: [{ id: 'tp', name: '12-wk Strength', isTemplate: true }],
+        routines: [{ id: 'tr', name: 'Mobility Flow', planId: null, isTemplate: true, exercises: [] }],
+        hasFetched: true,
+        error: null,
+        fetchTemplates: vi.fn().mockResolvedValue(undefined),
+        assignPlan: vi.fn().mockResolvedValue([{ clientId: 'c-1', ok: true, newId: 'copy' }]),
+        assignRoutine: vi.fn().mockResolvedValue([{ clientId: 'c-1', ok: false, error: 'Not one of your active clients' }]),
+      })
+    })
+
+    it('copies the chosen template plan to this client, then reloads and shows the plans tab', async () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Assign Template' }))
+      const dialog = screen.getByRole('dialog')
+      expect(useTemplateStore.getState().fetchTemplates).toHaveBeenCalledWith(true)
+      expect(within(dialog).getByText('Assign a template to Maria Lopez')).toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: 'Assign' })).toBeDisabled()
+
+      fireEvent.click(within(dialog).getByLabelText(/12-wk Strength/))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Assign' }))
+
+      await waitFor(() => expect(useTemplateStore.getState().assignPlan).toHaveBeenCalledWith('tp', ['c-1']))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      // Once on mount, once more to show the new copy
+      expect(useClientDetailStore.getState().loadClient).toHaveBeenCalledTimes(2)
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Plans & Routines' })).toHaveAttribute('aria-selected', 'true'))
+    })
+
+    it('keeps the dialog open with the reason when the copy fails', async () => {
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Assign template' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByLabelText(/Mobility Flow/))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }))
+      expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Not one of your active clients')
+      expect(useTemplateStore.getState().assignRoutine).toHaveBeenCalledWith('tr', ['c-1'])
+    })
+
+    it('is not offered for an unlinked client', () => {
+      useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived' }] })
+      renderPage('/trainer/clients/c-1?tab=plans')
+      expect(screen.queryByRole('button', { name: 'Assign template' })).not.toBeInTheDocument()
     })
   })
 })

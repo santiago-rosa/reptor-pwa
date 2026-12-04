@@ -18,11 +18,30 @@ export class SupabasePlanRepository implements IPlanRepository {
   }
 
   async findAll(targetUserId?: string): Promise<Plan[]> {
-    const userId = targetUserId ?? (await this.getUserId())
+    return this.list(targetUserId ?? (await this.getUserId()), false)
+  }
+
+  async findTemplates(): Promise<Plan[]> {
+    return this.list(await this.getUserId(), true)
+  }
+
+  async cloneToClient(templatePlanId: string, clientId: string): Promise<string> {
+    const { data, error } = await this.client.rpc('clone_plan_to_client', {
+      p_plan_id: templatePlanId,
+      p_client_id: clientId,
+    })
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Failed to assign plan')
+    }
+    return data as string
+  }
+
+  private async list(userId: string, templates: boolean): Promise<Plan[]> {
     const { data, error } = await this.client
       .from('plans')
       .select(PLAN_SELECT)
       .eq('user_id', userId)
+      .eq('is_template', templates)
       .order('name', { ascending: true })
 
     if (error) {
@@ -50,12 +69,14 @@ export class SupabasePlanRepository implements IPlanRepository {
   }
 
   async save(input: CreatePlanInput): Promise<Plan> {
-    const userId = input.userId || (await this.getUserId())
+    // Templates always live in the signed-in trainer's own account
+    const userId = (!input.isTemplate && input.userId) || (await this.getUserId())
     const { data, error } = await this.client
       .from('plans')
       .insert({
         name: input.name,
         user_id: userId,
+        ...(input.isTemplate ? { is_template: true } : {}),
       })
       .select(PLAN_SELECT)
       .single()
@@ -107,6 +128,7 @@ export class SupabasePlanRepository implements IPlanRepository {
       userId: row.user_id ?? null,
       createdBy: row.created_by ?? undefined,
       createdByName: creatorDisplayName(row.creator),
+      isTemplate: row.is_template ?? false,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     }

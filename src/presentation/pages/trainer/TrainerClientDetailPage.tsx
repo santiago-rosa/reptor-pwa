@@ -4,6 +4,7 @@ import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { EmptyState } from '../../components/EmptyState'
 import { CreatePlanModal } from '../../components/CreatePlanModal'
+import { AssignTemplateModal } from '../../components/AssignTemplateModal'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { useAuthStore } from '../../stores/authStore'
@@ -93,6 +94,7 @@ export function TrainerClientDetailPage() {
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [assigningTemplate, setAssigningTemplate] = useState(false)
 
   // Active link: full workspace. Archived link: read-only history up to the unlink date,
   // plus the trainer's own plans (delete only) — ADR 14/15.
@@ -346,13 +348,11 @@ export function TrainerClientDetailPage() {
                     </button>
                     <button
                       type="button"
-                      disabled
-                      title="Coming soon"
-                      className="w-full cursor-not-allowed rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-gray-500"
+                      onClick={() => setAssigningTemplate(true)}
+                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
                     >
                       Assign Template
                     </button>
-                    <p className="pt-1 text-xs text-gray-500">Templates are coming soon.</p>
                   </div>
                 </section>
                 )}
@@ -364,6 +364,13 @@ export function TrainerClientDetailPage() {
             <div className="space-y-6">
               {!isArchived && (
               <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAssigningTemplate(true)}
+                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                >
+                  Assign template
+                </button>
                 <button
                   type="button"
                   onClick={() => setPlanModal(null)}
@@ -456,6 +463,17 @@ export function TrainerClientDetailPage() {
           )}
         </div>
       )}
+
+      <AssignTemplateModal
+        isOpen={assigningTemplate && !isArchived}
+        clientId={clientId}
+        clientName={name}
+        onClose={() => setAssigningTemplate(false)}
+        onAssigned={() => {
+          void useClientDetailStore.getState().loadClient(clientId)
+          selectTab('plans')
+        }}
+      />
 
       <CreatePlanModal
         isOpen={planModal !== undefined}

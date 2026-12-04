@@ -10,7 +10,8 @@ describe('SupabasePlanRepository', () => {
     ]
 
     const mockOrder = vi.fn().mockResolvedValue({ data: mockPlans, error: null })
-    const mockEq = vi.fn().mockReturnValue({ order: mockOrder })
+    // user_id, then is_template, then order
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
     const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
     const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
 
@@ -21,9 +22,11 @@ describe('SupabasePlanRepository', () => {
 
     expect(mockFrom).toHaveBeenCalledWith('plans')
     expect(mockEq).toHaveBeenCalledWith('user_id', 'test-user')
+    // Library reads never include templates
+    expect(mockEq).toHaveBeenCalledWith('is_template', false)
     expect(mockOrder).toHaveBeenCalledWith('name', { ascending: true })
     expect(result).toEqual([
-      { id: 'p-1', name: 'Upper Lower', userId: 'u-1', createdAt: '2026-01-01', updatedAt: undefined },
+      { id: 'p-1', name: 'Upper Lower', userId: 'u-1', isTemplate: false, createdAt: '2026-01-01', updatedAt: undefined },
     ])
   })
 
@@ -49,7 +52,7 @@ describe('SupabasePlanRepository', () => {
 describe('SupabasePlanRepository — trainer support', () => {
   const setupFindAll = (rows: PlanRow[]) => {
     const order = vi.fn().mockResolvedValue({ data: rows, error: null })
-    const eq = vi.fn().mockReturnValue({ order })
+    const eq = vi.fn((): unknown => ({ eq, order }))
     const select = vi.fn().mockReturnValue({ eq })
     const from = vi.fn().mockReturnValue({ select })
     const getUser = vi.fn()
@@ -96,5 +99,47 @@ describe('SupabasePlanRepository — trainer support', () => {
 
     await repo.delete('p-1', 'client-1')
     expect(deleteEq2).toHaveBeenCalledWith('user_id', 'client-1')
+  })
+})
+
+
+describe('SupabasePlanRepository — templates (P18.2)', () => {
+  it('lists only the signed-in trainer\'s templates', async () => {
+    const order = vi.fn().mockResolvedValue({
+      data: [{ id: 't-1', name: '12-wk Strength', user_id: 'test-user', created_by: 'test-user', is_template: true }],
+      error: null,
+    })
+    const eq = vi.fn((): unknown => ({ eq, order }))
+    const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
+    const repo = new SupabasePlanRepository({ from } as unknown as SupabaseClient)
+
+    const [plan] = await repo.findTemplates()
+
+    expect(eq).toHaveBeenCalledWith('user_id', 'test-user')
+    expect(eq).toHaveBeenCalledWith('is_template', true)
+    expect(plan).toMatchObject({ id: 't-1', isTemplate: true })
+  })
+
+  it('creates a template in the trainer\'s own account, even if a userId is passed', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { id: 't-2', name: 'Block', user_id: 'test-user', is_template: true }, error: null })
+    const insert = vi.fn().mockReturnValue({ select: () => ({ single }) })
+    const repo = new SupabasePlanRepository({ from: () => ({ insert }) } as unknown as SupabaseClient)
+
+    await repo.save({ name: 'Block', userId: 'client-1', isTemplate: true })
+
+    expect(insert).toHaveBeenCalledWith({ name: 'Block', user_id: 'test-user', is_template: true })
+  })
+
+  it('clones a template plan to a client through the RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'new-plan', error: null })
+    const repo = new SupabasePlanRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.cloneToClient('t-1', 'client-1')).resolves.toBe('new-plan')
+    expect(rpc).toHaveBeenCalledWith('clone_plan_to_client', { p_plan_id: 't-1', p_client_id: 'client-1' })
+  })
+
+  it('surfaces clone errors', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'Not one of your active clients' } })
+    const repo = new SupabasePlanRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.cloneToClient('t-1', 'x')).rejects.toThrow('Not one of your active clients')
   })
 })

@@ -5,6 +5,7 @@ export interface PlanRow {
   name: string
   user_id?: string | null
   created_by?: string | null
+  is_template?: boolean | null
   creator?: CreatorEmbed | null
   created_at?: string | null
   updated_at?: string | null

@@ -36,7 +36,8 @@ describe('SupabaseRoutineRepository', () => {
     }
 
     const mockOrder = vi.fn().mockResolvedValue({ data: [mockRow], error: null })
-    const mockEq = vi.fn().mockReturnValue({ order: mockOrder })
+    // user_id, then is_template, then order
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
     const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
     const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
 
@@ -48,6 +49,7 @@ describe('SupabaseRoutineRepository', () => {
     expect(mockFrom).toHaveBeenCalledWith('routines')
     expect(mockSelect).toHaveBeenCalledWith(ROUTINE_SELECT)
     expect(mockEq).toHaveBeenCalledWith('user_id', 'test-user')
+    expect(mockEq).toHaveBeenCalledWith('is_template', false)
     expect(result).toHaveLength(1)
     expect(result[0]!.exercises[0]!.exerciseName).toBe('Bench Press')
     expect(result[0]!.exercises[1]!.exerciseName).toBe('Tricep Pushdown')
@@ -105,7 +107,7 @@ describe('SupabaseRoutineRepository — trainer support', () => {
       ],
       error: null,
     })
-    const eq = vi.fn().mockReturnValue({ order })
+    const eq = vi.fn((): unknown => ({ eq, order }))
     const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
     const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
 
@@ -133,5 +135,27 @@ describe('SupabaseRoutineRepository — trainer support', () => {
 
     expect(findEq2).toHaveBeenCalledWith('user_id', 'client-1')
     expect(saved.id).toBe('r-new')
+  })
+})
+
+
+describe('SupabaseRoutineRepository — templates (P18.2)', () => {
+  it('lists only the signed-in trainer\'s template routines', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null })
+    const eq = vi.fn((): unknown => ({ eq, order }))
+    const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
+    const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
+
+    await repo.findTemplates()
+
+    expect(eq).toHaveBeenCalledWith('user_id', 'test-user')
+    expect(eq).toHaveBeenCalledWith('is_template', true)
+  })
+
+  it('clones a template routine to a client through the RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'new-routine', error: null })
+    const repo = new SupabaseRoutineRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.cloneToClient('tr-1', 'client-1')).resolves.toBe('new-routine')
+    expect(rpc).toHaveBeenCalledWith('clone_routine_to_client', { p_routine_id: 'tr-1', p_client_id: 'client-1' })
   })
 })

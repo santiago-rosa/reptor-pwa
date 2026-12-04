@@ -4,6 +4,8 @@ export interface CreatePlanInput {
   name: string
   /** Owner of the new plan; defaults to the authenticated user */
   userId?: string | null
+  /** Create it as one of the signed-in trainer's templates (always in their own account) */
+  isTemplate?: boolean
 }
 
 export interface UpdatePlanInput {
@@ -18,7 +20,12 @@ export interface UpdatePlanInput {
  * the authenticated user is assumed. Authorization is enforced by the database.
  */
 export interface IPlanRepository {
+  /** Library plans (never templates) */
   findAll(targetUserId?: string): Promise<Plan[]>
+  /** The signed-in trainer's template plans */
+  findTemplates(): Promise<Plan[]>
+  /** Deep-copy a template plan (with its routines) into a client's account; returns the new plan id */
+  cloneToClient(templatePlanId: string, clientId: string): Promise<string>
   findById?(id: string, targetUserId?: string): Promise<Plan | null>
   save(input: CreatePlanInput): Promise<Plan>
   update(input: UpdatePlanInput): Promise<Plan>

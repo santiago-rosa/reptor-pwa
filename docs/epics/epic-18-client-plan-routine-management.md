@@ -1,6 +1,6 @@
 # Epic 18 — Client Plan & Routine Management
 
-MVP 2, Phase 3 · Status: **In Progress (2/4) — next up: P18.2** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 3 · Status: **In Progress (3/4) — next up: P18.3** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers build, template and import plans and routines directly into a client's account, and the client sees who assigned each one through a trainer badge on `/routines`.
@@ -14,8 +14,8 @@ Trainers build, template and import plans and routines directly into a client's 
 ## Stories
 - [x] **P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
 - [x] **P18.4 — Coach-Owned Plans & Retained History** (added 2026-12-03 after reviewing P18.1)
-- [ ] **P18.2 — Trainer Template Library & Clone-to-Client** (next)
-- [ ] **P18.3 — AI JSON Routine Import for Clients**
+- [x] **P18.2 — Trainer Template Library & Clone-to-Client**
+- [ ] **P18.3 — AI JSON Routine Import for Clients** (next)
 
 ---
 
@@ -111,7 +111,7 @@ Not allowed by design: a client duplicating a coach's routine (copying from logg
 ---
 
 ### P18.2 — Trainer Template Library & Clone-to-Client
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-04)
 **Goal**: Trainers keep reusable plan and routine templates and clone them to any client in one action.
 
 #### Scope
@@ -120,8 +120,27 @@ Not allowed by design: a client duplicating a coach's routine (copying from logg
 - `AssignToClientModal.tsx` to pick one or more active clients. Enable the Overview `Assign Template` quick action.
 
 #### Acceptance Criteria
-- [ ] Trainer can clone a template Plan or Routine to one or multiple clients.
-- [ ] Editing a client's copy does not affect the trainer's template or other clients' copies.
+- [x] Trainer can clone a template Plan or Routine to one or multiple clients.
+- [x] Editing a client's copy does not affect the trainer's template or other clients' copies.
+
+#### Implementation notes
+- **Decision (2026-12-04): separate templates**, not the trainer's own library. Templates are plans/routines in the trainer's account with `is_template = true`. They never show in any athlete library (including the trainer's own `/routines`) and are authored on `/trainer/templates` with the desktop builder.
+- **DB:** migration `20261204175736_p18_2_templates`:
+  - `is_template` on `plans`/`routines`, plus a `*_template_self_authored` CHECK (`created_by = user_id`).
+  - `enforce_attribution` makes `is_template` immutable.
+  - `routines_enforce_plan_owner` also requires the same `is_template`, so library and template items never mix.
+  - The `*_select` policies exclude templates from the active-trainer read path, so a trainer who is also someone's client keeps their templates private from their own coach.
+- **Clone:** SECURITY INVOKER RPCs `clone_plan_to_client` / `clone_routine_to_client` (ADR 17). Each is one atomic deep copy (plan → routines → exercises with sets/reps), and RLS stays the authorization. Copies are ordinary coach-authored items, so P18.4 makes them read-only for the client and editable by the coach. A routine cloned on its own arrives as a loose routine.
+- **Proof:** a rolled-back `DO` block with 17 checks, all PASS. It covers template authoring, the cross-account template block, immutability, no mixed filing, the deep copy with exact targets, copy edits leaving the template intact, the loose routine copy, archived/non-client/non-template/foreign-template denials, the client seeing only the copy, and the trainer's own coach not seeing templates. Advisors show nothing new. Rollback: `supabase/rollbacks/p18_2_rollback.sql`.
+- **Domain/infra:** `findAll` reads only library rows (`is_template = false`). New `findTemplates()` and `cloneToClient()` on both repositories, `isTemplate` on create inputs and entities (a template is always saved under the signed-in user). New use cases `GetTemplates`, `ClonePlanToClients` and `CloneRoutineToClients`. The clone use cases dedupe clients, make one independent copy per client, and return a result per client, so one failure doesn't block the rest.
+- **UI:**
+  - `templateStore` is online-only and cleared in `resetUserStores()`.
+  - `TrainerTemplatesPage` lists template plans and loose routines, with New plan/routine, Rename, Delete, + Routine, Edit and Assign.
+  - `TemplateRoutineBuilderPage` lives at `/trainer/templates/routines/new[?planId=]` and `.../:routineId/edit`, with draft scope `'templates'`.
+  - `RoutineBuilderForm` was extracted from `TrainerRoutineBuilderPage` and is shared by both builders.
+  - `AssignToClientsModal` (Templates page) assigns to several active clients and reports per-client results.
+  - `AssignTemplateModal` (client detail) backs the now-enabled **Assign Template** quick action and a Plans-tab button. It's hidden for archived clients, and the client reloads after a copy.
+- **Tests:** 402 → 435.
 
 ---
 

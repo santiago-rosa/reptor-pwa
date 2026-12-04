@@ -13,6 +13,8 @@ export interface CreateRoutineInput {
   planId?: string | null
   /** Owner of the new routine; defaults to the authenticated user */
   userId?: string | null
+  /** Create it as one of the signed-in trainer's templates (always in their own account) */
+  isTemplate?: boolean
   exercises: CreateRoutineExerciseInput[]
 }
 
@@ -30,7 +32,12 @@ export interface UpdateRoutineInput {
  * the authenticated user is assumed. Authorization is enforced by the database.
  */
 export interface IRoutineRepository {
+  /** Library routines (never templates) */
   findAll(targetUserId?: string): Promise<Routine[]>
+  /** The signed-in trainer's template routines */
+  findTemplates(): Promise<Routine[]>
+  /** Deep-copy a template routine into a client's account (as a loose routine); returns the new id */
+  cloneToClient(templateRoutineId: string, clientId: string): Promise<string>
   findById(id: string, targetUserId?: string): Promise<Routine | null>
   save(input: CreateRoutineInput): Promise<Routine>
   update(input: UpdateRoutineInput): Promise<Routine>

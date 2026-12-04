@@ -11,6 +11,7 @@ import { useProfileStore } from './profileStore';
 import { useTrainerConnectionsStore } from './trainerConnectionsStore';
 import { useTrainerClientsStore } from './trainerClientsStore';
 import { useClientDetailStore } from './clientDetailStore';
+import { useTemplateStore } from './templateStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -24,6 +25,7 @@ export const resetUserStores = () => {
   useTrainerConnectionsStore.getState().reset();
   useTrainerClientsStore.getState().reset();
   useClientDetailStore.getState().reset();
+  useTemplateStore.getState().reset();
 };
 
 export interface AuthState {
