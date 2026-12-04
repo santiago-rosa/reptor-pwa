@@ -6,6 +6,7 @@ import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useTemplateStore } from '../../stores/templateStore'
+import { useExerciseStore } from '../../stores/exerciseStore'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -318,6 +319,56 @@ describe('TrainerClientDetailPage', () => {
       useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived' }] })
       renderPage('/trainer/clients/c-1?tab=plans')
       expect(screen.queryByRole('button', { name: 'Assign template' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('AI JSON import (P18.3)', () => {
+    const catalog = [{ id: '00000000-0000-4000-8000-000000000001', name: 'Barbell Bench Press', muscleGroups: ['chest'], equipment: 'barbell', category: 'strength' }]
+    const importJson = JSON.stringify({ routines: [
+      { name: 'Push A', exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', sets: 4, repsMin: 8, repsMax: 12 }] },
+      { name: 'Push B', exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', sets: 3, repsMin: 5 }] },
+    ] })
+    
+    beforeEach(() => {
+      useExerciseStore.setState({ exercises: catalog as never, loading: false, fetchExercises: vi.fn().mockResolvedValue(undefined) })
+      useClientDetailStore.setState({ createRoutine: vi.fn().mockResolvedValue({ id: 'r-new', name: 'Push', exercises: [] }) })
+    })
+
+    it("imports AI-generated routines into this client's account", async () => {
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Import JSON' }))
+      expect(useExerciseStore.getState().fetchExercises).toHaveBeenCalled()
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByText("Saved to Maria Lopez's account")).toBeInTheDocument()
+      // No "Save & Start": a trainer doesn't log the client's workout
+      fireEvent.change(within(dialog).getByLabelText('Routine JSON'), { target: { value: importJson } })
+      expect(within(dialog).queryByRole('button', { name: 'Save & Start' })).not.toBeInTheDocument()
+      fireEvent.click(within(dialog).getByRole('button', { name: /^Save/ }))
+
+      const createRoutine = useClientDetailStore.getState().createRoutine
+      await waitFor(() => expect(createRoutine).toHaveBeenCalledTimes(2))
+      expect(createRoutine).toHaveBeenNthCalledWith(1, {
+        name: 'Push A',
+        exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', orderIndex: 0, sets: 4, repsMin: 8, repsMax: 12 }],
+      })
+      expect(createRoutine).toHaveBeenNthCalledWith(2, expect.objectContaining({ name: 'Push B' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('keeps the dialog open with the error when saving fails', async () => {
+      useClientDetailStore.setState({ createRoutine: vi.fn().mockRejectedValue(new Error('permission denied')) })
+      renderPage('/trainer/clients/c-1?tab=plans')
+      fireEvent.click(screen.getByRole('button', { name: 'Import JSON' }))
+      const dialog = screen.getByRole('dialog')
+      fireEvent.change(within(dialog).getByLabelText('Routine JSON'), { target: { value: importJson } })
+      fireEvent.click(within(dialog).getByRole('button', { name: /^Save/ }))
+      expect(await within(dialog).findByText('permission denied')).toBeInTheDocument()
+    })
+
+    it('is not offered for an unlinked client', () => {
+      useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived' }] })
+      renderPage('/trainer/clients/c-1?tab=plans')
+      expect(screen.queryByRole('button', { name: 'Import JSON' })).not.toBeInTheDocument()
     })
   })
 })

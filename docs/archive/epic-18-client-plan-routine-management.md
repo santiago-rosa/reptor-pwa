@@ -1,6 +1,6 @@
 # Epic 18 — Client Plan & Routine Management
 
-MVP 2, Phase 3 · Status: **In Progress (3/4) — next up: P18.3** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 3 · Status: **Done (4/4, 2026-12-04)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers build, template and import plans and routines directly into a client's account, and the client sees who assigned each one through a trainer badge on `/routines`.
@@ -15,7 +15,7 @@ Trainers build, template and import plans and routines directly into a client's 
 - [x] **P18.1 — Create, Edit & Assign Plans/Routines for a Client + Trainer Badges**
 - [x] **P18.4 — Coach-Owned Plans & Retained History** (added 2026-12-03 after reviewing P18.1)
 - [x] **P18.2 — Trainer Template Library & Clone-to-Client**
-- [ ] **P18.3 — AI JSON Routine Import for Clients** (next)
+- [x] **P18.3 — AI JSON Routine Import for Clients**
 
 ---
 
@@ -145,11 +145,20 @@ Not allowed by design: a client duplicating a coach's routine (copying from logg
 ---
 
 ### P18.3 — AI JSON Routine Import for Clients
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-04)
 **Goal**: Trainers use the existing AI JSON importer (`ImportRoutineModal` / `ParseWorkoutImportJson`) inside a client's Plans & Routines tab (or Templates).
 
 #### Scope
 - Wire `ImportRoutineModal` into `TrainerClientDetailPage` (Plans & Routines tab) so imported routines save with `userId = clientId`.
 
 #### Acceptance Criteria
-- [ ] Trainer can paste or upload an AI-generated JSON routine and save it directly to a client's account.
+- [x] Trainer can paste or upload an AI-generated JSON routine and save it directly to a client's account.
+
+#### Implementation notes
+- The client detail Plans & Routines tab has an **Import JSON** button (hidden for archived clients). It opens `ImportRoutineModal` and saves each parsed routine through `clientDetailStore.createRoutine`, so it targets the loaded client and is coach-authored (read-only for the client under P18.4). Imported routines arrive loose (no plan), as in the athlete import.
+- There's no "Save & Start" on trainer screens (the prop is omitted): a trainer doesn't log a client's workout.
+- `ImportRoutineModal` gained an optional `destination` line ("Saved to Maria's account" / "Saved as template routines").
+- The same import is on `/trainer/templates`, saving through `templateStore.createRoutine` (the epic's "or Templates").
+- No DB change: existing RLS (active trainer inserts) and attribution cover it. The exercise catalog comes from the shared, cached `exerciseStore`.
+- **Known limitation (unchanged from the athlete import):** a multi-routine import saves routines one by one, so if a later one fails, the earlier ones stay.
+- **Tests:** 435 → 439.

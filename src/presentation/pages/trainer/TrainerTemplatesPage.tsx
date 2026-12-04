@@ -5,6 +5,8 @@ import type { Routine } from '@/domain/entities/Routine'
 import { EmptyState } from '../../components/EmptyState'
 import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { AssignToClientsModal, type TemplateRef } from '../../components/AssignToClientsModal'
+import { ImportRoutineModal } from '../../components/ImportRoutineModal'
+import { useExerciseStore } from '../../stores/exerciseStore'
 import { useTemplateStore } from '../../stores/templateStore'
 import { groupByPlan } from '../../utils/clientDetail'
 import { editTemplateRoutinePath, newTemplateRoutinePath } from '../../utils/templates'
@@ -35,6 +37,9 @@ export function TrainerTemplatesPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [assigning, setAssigning] = useState<TemplateRef | null>(null)
+  const [importing, setImporting] = useState(false)
+  const exercises = useExerciseStore((s) => s.exercises)
+  const exercisesLoading = useExerciseStore((s) => s.loading)
 
   useEffect(() => {
     void useTemplateStore.getState().fetchTemplates(true)
@@ -102,6 +107,16 @@ export function TrainerTemplatesPage() {
           <p className="text-sm text-gray-400">Reusable plans and routines to assign to clients</p>
         </div>
         <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              void useExerciseStore.getState().fetchExercises()
+              setImporting(true)
+            }}
+            className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+          >
+            Import JSON
+          </button>
           <button
             type="button"
             onClick={() => setPlanModal(null)}
@@ -196,6 +211,18 @@ export function TrainerTemplatesPage() {
       />
 
       <AssignToClientsModal template={assigning} onClose={() => setAssigning(null)} />
+
+      <ImportRoutineModal
+        isOpen={importing}
+        exercises={exercises}
+        exercisesLoading={exercisesLoading}
+        destination="Saved as template routines"
+        onClose={() => setImporting(false)}
+        onSaveRoutines={async (inputs) => {
+          const store = useTemplateStore.getState()
+          for (const input of inputs) await store.createRoutine(input)
+        }}
+      />
 
       {pendingDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => !deleting && setPendingDelete(null)}>

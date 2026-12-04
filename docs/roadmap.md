@@ -2,8 +2,8 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** MVP 2 (trainer side), next story **P18.3** in [epic-18](epics/epic-18-client-plan-routine-management.md).
-**Last verified (2026-12-03):** `npm test` passes 74 files / 435 tests.
+**Current focus:** MVP 2 (trainer side). Epic 18 is shipped; next is **P19.1** (verify & polish) in [epic-19](epics/epic-19-client-progress-monitoring.md).
+**Last verified (2026-12-03):** `npm test` passes 74 files / 439 tests.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -11,7 +11,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP | Athlete core: library, sessions, history, auth | Done | 35 / 35 | [archive/mvp-0-athlete-core.md](archive/mvp-0-athlete-core.md) |
 | Security | RLS hardening before cross-user sharing | Done | 5 / 5 | [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md) |
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
-| MVP 2 | Trainer side | In Progress | 9 / 15 | epics 16–20 below |
+| MVP 2 | Trainer side | In Progress | 10 / 15 | epics 16–20 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -26,7 +26,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 15 | RPE, Rep Ranges, Previous Performance | MVP 1 | Done | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | 16 | Profiles, Multi-Trainer Foundation & Responsive Shell | MVP 2 | Done (3/3) | [archive/epic-16-profiles-trainer-foundation.md](archive/epic-16-profiles-trainer-foundation.md) |
 | 17 | Client Roster & Onboarding | MVP 2 | Done (3/3) | [archive/epic-17-client-roster-onboarding.md](archive/epic-17-client-roster-onboarding.md) |
-| 18 | Client Plan & Routine Management | MVP 2 | In Progress (3/4) | [epics/epic-18-client-plan-routine-management.md](epics/epic-18-client-plan-routine-management.md) |
+| 18 | Client Plan & Routine Management | MVP 2 | Done (4/4) | [archive/epic-18-client-plan-routine-management.md](archive/epic-18-client-plan-routine-management.md) |
 | 19 | Client Progress & Workout Monitoring | MVP 2 | In Progress (0/3; P19.1 mostly done) | [epics/epic-19-client-progress-monitoring.md](epics/epic-19-client-progress-monitoring.md) |
 | 20 | Coaching Notes & Session Feedback | MVP 2 | Not Started (0/2) | [epics/epic-20-coaching-notes-feedback.md](epics/epic-20-coaching-notes-feedback.md) |
 

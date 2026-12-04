@@ -13,6 +13,8 @@ interface ImportRoutineModalProps {
   onClose: () => void
   onSaveRoutines: (inputs: CreateRoutineInput[]) => Promise<void>
   onSaveAndStartRoutine?: (input: CreateRoutineInput) => Promise<void>
+  /** Where the routines go, e.g. "Saved to Maria's account" (trainer screens) */
+  destination?: string
 }
 
 const parser = new ParseWorkoutImportJson()
@@ -41,6 +43,7 @@ export function ImportRoutineModal({
   onClose,
   onSaveRoutines,
   onSaveAndStartRoutine,
+  destination,
 }: ImportRoutineModalProps) {
   const [rawJson, setRawJson] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
@@ -152,6 +155,7 @@ export function ImportRoutineModal({
             <p className="text-xs text-gray-400">
               Paste AI-generated JSON or upload a .json file
             </p>
+            {destination && <p className="mt-0.5 text-xs font-medium text-blue-300">{destination}</p>}
           </div>
           <button
             type="button"

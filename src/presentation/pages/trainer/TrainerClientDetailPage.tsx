@@ -5,6 +5,8 @@ import type { Routine } from '@/domain/entities/Routine'
 import { EmptyState } from '../../components/EmptyState'
 import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { AssignTemplateModal } from '../../components/AssignTemplateModal'
+import { ImportRoutineModal } from '../../components/ImportRoutineModal'
+import { useExerciseStore } from '../../stores/exerciseStore'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { useAuthStore } from '../../stores/authStore'
@@ -95,6 +97,9 @@ export function TrainerClientDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [assigningTemplate, setAssigningTemplate] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const exercises = useExerciseStore((s) => s.exercises)
+  const exercisesLoading = useExerciseStore((s) => s.loading)
 
   // Active link: full workspace. Archived link: read-only history up to the unlink date,
   // plus the trainer's own plans (delete only) — ADR 14/15.
@@ -366,6 +371,16 @@ export function TrainerClientDetailPage() {
               <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
+                  onClick={() => {
+                    void useExerciseStore.getState().fetchExercises()
+                    setImporting(true)
+                  }}
+                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                >
+                  Import JSON
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAssigningTemplate(true)}
                   className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
                 >
@@ -463,6 +478,19 @@ export function TrainerClientDetailPage() {
           )}
         </div>
       )}
+
+      {/* AI JSON import: routines are saved into this client's account (coach-authored, P18.3) */}
+      <ImportRoutineModal
+        isOpen={importing && !isArchived}
+        exercises={exercises}
+        exercisesLoading={exercisesLoading}
+        destination={`Saved to ${name}'s account`}
+        onClose={() => setImporting(false)}
+        onSaveRoutines={async (inputs) => {
+          const store = useClientDetailStore.getState()
+          for (const input of inputs) await store.createRoutine(input)
+        }}
+      />
 
       <AssignTemplateModal
         isOpen={assigningTemplate && !isArchived}

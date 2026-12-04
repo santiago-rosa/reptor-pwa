@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TrainerTemplatesPage } from '../trainer/TrainerTemplatesPage'
 import { useTemplateStore } from '../../stores/templateStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
+import { useExerciseStore } from '../../stores/exerciseStore'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
 const client = (id: string, name: string, status: TrainerClient['status'] = 'active'): TrainerClient => ({
@@ -116,5 +117,26 @@ describe('TrainerTemplatesPage', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Assign Upper A' }))
     expect(within(screen.getByRole('dialog')).getByLabelText('Maria Lopez')).not.toBeChecked()
+  })
+
+  describe('AI JSON import', () => {
+    const catalog = [{ id: '00000000-0000-4000-8000-000000000001', name: 'Barbell Bench Press', muscleGroups: ['chest'], equipment: 'barbell', category: 'strength' }]
+    const importJson = JSON.stringify({ routines: [
+      { name: 'Push A', exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', sets: 4, repsMin: 8, repsMax: 12 }] },
+      { name: 'Push B', exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', sets: 3, repsMin: 5 }] },
+    ] })
+    
+    it('imports AI-generated routines as templates', async () => {
+      useExerciseStore.setState({ exercises: catalog as never, loading: false, fetchExercises: vi.fn().mockResolvedValue(undefined) })
+      useTemplateStore.setState({ createRoutine: vi.fn().mockResolvedValue({ id: 'tr-new', name: 'Push A', exercises: [] }) })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Import JSON' }))
+      const dialog = screen.getByRole('dialog')
+      expect(within(dialog).getByText('Saved as template routines')).toBeInTheDocument()
+      fireEvent.change(within(dialog).getByLabelText('Routine JSON'), { target: { value: importJson } })
+      fireEvent.click(within(dialog).getByRole('button', { name: /^Save/ }))
+      await waitFor(() => expect(useTemplateStore.getState().createRoutine).toHaveBeenCalledTimes(2))
+      expect(useTemplateStore.getState().createRoutine).toHaveBeenNthCalledWith(1, expect.objectContaining({ name: 'Push A' }))
+    })
   })
 })
