@@ -56,6 +56,13 @@ supabase/
   seed.sql                         exercise catalog (826 rows) for local/CI
   rollbacks/                       one rollback script per migrated story
 
+src/test/integration/             real-DB suites (npm run test:integration, local stack only)
+  localStack.ts                    finds the stack (env or `supabase status`), refuses non-local URLs
+  globalSetup.ts                   fail-fast health + seeded-catalog check
+  harness.ts                       createUser (admin API + own client), use cases wired like the stores,
+                                   linkByEmail/linkByCode, attempt(), logWorkout
+  *.int.test.ts                    athlete, invites, coach-owned, unlink/re-link, templates, AI import
+
 scripts/
   local-env.sh                     writes .env.localdb for `npm run dev:local`
   schema-fingerprint.sql           local vs. live schema drift check
@@ -200,7 +207,8 @@ erDiagram
   - catch expected denials with `begin … exception when insufficient_privilege` and count rows with `get diagnostics n = row_count`;
   - collect the results into a text and end with `raise exception 'ROLLBACK_RESULTS: %', out`, so nothing persists and the results come back in the error.
 - MCP `execute_sql` may need the user's confirmation, which expires after 10 minutes. If it does, retry once and tell the user.
-- **Node and supabase-js:** current `supabase-js` needs a native WebSocket in Node (Node 22+), or a `realtime.transport` for scripts and tests on Node 20.
+- **Integration tests (TEST.2):** `npm run test:integration` runs `src/test/integration/*.int.test.ts` against the local stack (a fresh `db:reset` is not required: every test creates its own users). Each user is created through the admin API (confirmed email) and signs in with its own client; tests build the real use cases on the real repositories. A refused UPDATE/DELETE under RLS matches 0 rows without an error, so "can't edit" checks use `attempt()` and then assert on the stored state. The local `sign_in_sign_ups` rate limit is raised for this (local/CI only).
+- **Node and supabase-js:** current `supabase-js` needs a native WebSocket in Node (Node 22+), or a `realtime.transport` for scripts and tests on Node 20. The integration harness passes a stub transport that throws if realtime is ever opened.
 
 ## Key decisions (ADRs)
 | # | Decision | Why / consequence |
@@ -223,3 +231,4 @@ erDiagram
 | 16 | Templates are flagged rows in the trainer's own account (`is_template`), not their personal library (P18.2, chosen 2026-12-04) | Keeps personal training and client programming apart. Templates are hidden from every athlete library and from the trainer's own coach. The flag is immutable, and filing never mixes library and template items |
 | 17 | Clone-to-client via SECURITY INVOKER RPCs | Needed for atomicity (plan → routines → exercises in one transaction), not authorization: RLS still decides (owner of the template + active trainer of the client). One call per client, so one failure doesn't block the others. Copies are coach-authored, so ADR 14 applies |
 | 18 | Local Supabase is the test/staging DB; one MCP-rebuilt baseline replaces the partial history (TEST.1, 2026-12-04) | Isolated and free, rebuilt in seconds, CI-friendly. The baseline was rebuilt through MCP (no DB password needed) and proven identical with a fingerprint script. Migrations are written and tested locally first |
+| 19 | Integration tests drive use cases with real per-user clients, no browser (TEST.2, 2026-12-04) | Proves RLS, triggers, RPCs and repository mapping together in seconds. UI stays covered by the mocked component tests. The harness only accepts a local URL, so a misconfigured env can never write test users to live |

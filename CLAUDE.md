@@ -18,7 +18,8 @@ npm run dev:local # app against the LOCAL Supabase stack (writes .env.localdb)
 npm run db:start  # start local Supabase (Docker); db:stop to stop
 npm run db:reset  # rebuild local DB from supabase/migrations + seed.sql
 npm run build    # tsc -b && vite build
-npm test         # vitest run
+npm test         # vitest run (unit, network-free)
+npm run test:integration # real-DB flows against the LOCAL stack (needs db:start)
 npm run lint     # oxlint
 npx tsc -b       # type-check only
 ```
@@ -29,6 +30,7 @@ npx tsc -b       # type-check only
 - **Trainer access:** pass an optional `targetUserId` to repositories and use cases. Never send `created_by`: the DB forces it to `auth.uid()`. RLS is the real authorization, and `RequireTrainer` only gates UI.
 - **Reusable data-shaping:** utilities take plain inputs (e.g. `sessions: WorkoutSession[]`), not store reads, so athlete and trainer views share them.
 - **Tests stay network-free:** mock store actions via `setState`. After `npm test`, the output must contain 0 `supabase.co` hits.
+- **Integration tests** (`src/test/integration/*.int.test.ts`) drive use cases with one real client per `@test.local` user against the local stack only (the harness refuses non-local URLs). A story that changes RLS, triggers, RPCs or repository mapping adds or updates a flow there.
 - **User-scoped state:** any new per-user store must be cleared in `resetUserStores()` (`authStore.ts`). Trainer/client-detail stores are never persisted.
 - **UI:** athlete pages live in `AppLayout` (mobile, `max-w-md`); trainer pages live under `pages/trainer/` in `TrainerLayout` (desktop sidebar, `max-w-6xl`).
 
@@ -41,7 +43,7 @@ npx tsc -b       # type-check only
 
 ## Git & delivery workflow
 - One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.**
-- Before handing off, all of these must pass: `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`.
+- Before handing off, all of these must pass: `npm test`, `npm run test:integration` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
 - Hand off with a concise summary and a **manual test plan**. The user runs a manual regression, then asks to merge: `git merge --ff-only` into `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 

@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **In Progress (1/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **In Progress (2/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
@@ -26,7 +26,7 @@ A local Supabase and a test suite you can run during development: integration te
 
 ## Stories
 - [x] **TEST.1 — Schema Baseline & Local Supabase**
-- [ ] **TEST.2 — Integration Test Harness & Core Flows**
+- [x] **TEST.2 — Integration Test Harness & Core Flows**
 - [ ] **TEST.3 — Repeatable RLS Tests (pgTAP)**
 - [ ] **TEST.4 — CI Pipeline & Migration Deploy on Push to `main`**
 
@@ -72,7 +72,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.2 — Integration Test Harness & Core Flows
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-04)
 **Goal**: Automated multi-user flows against the real local database, run with one command.
 
 #### Scope
@@ -93,9 +93,19 @@ A local Supabase and a test suite you can run during development: integration te
 - Make sure `npm test` still has 0 `supabase.co` hits.
 
 #### Acceptance Criteria
-- [ ] `npm run test:integration` runs all flows green against a freshly reset local database in under 2 minutes.
-- [ ] A broken RLS policy or trigger (tried by temporarily reverting one) makes a test fail.
-- [ ] `npm test` is unchanged and network-free.
+- [x] `npm run test:integration` runs all flows green against a freshly reset local database in under 2 minutes. *(6 files, 24 tests, about 9s.)*
+- [x] A broken RLS policy or trigger (tried by temporarily reverting one) makes a test fail. *(3 mutations tried, see notes.)*
+- [x] `npm test` is unchanged and network-free. *(75 files / 446 tests, 0 `supabase.co` hits, no `*.int.test.ts` picked up.)*
+
+#### Implementation notes
+- **Config:** `vitest.integration.config.ts` (Node environment, `src/**/*.int.test.ts`, 30s timeouts) and `npm run test:integration`. `vite.config.ts` excludes `**/*.int.test.ts` from `npm test`.
+- **Stack discovery (`localStack.ts`):** `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` when set (for CI in TEST.4), otherwise `supabase status -o json`. Any host other than localhost/127.0.0.1 is refused, so the suites can't touch live. `globalSetup.ts` checks auth health and that the catalog is seeded, failing fast with "Local Supabase is not running…" or "run `npm run db:reset`", and passes the stack to tests through Vitest `provide`/`inject`.
+- **Harness (`harness.ts`):** `createUser(label, { trainer })` creates a confirmed `@test.local` user through the admin API (`full_name` metadata, so the auth trigger fills the profile), signs in with its own client and builds the real use cases on the real repositories, wired like the stores. Also `linkByEmail`, `linkByCode`, `ownRoutine`, `logWorkout` (StartSession → complete sets → FinishSession) and `attempt()`. Every test creates its own users, so a reset between runs isn't needed.
+- **RLS gotcha, built into the tests:** a refused UPDATE/DELETE matches 0 rows without an error. So "can't edit" checks call `attempt()` and then assert the stored state didn't change, rather than expecting a throw.
+- **Node 20:** supabase-js gets a stub `realtime.transport` that throws if a socket is ever opened (no `ws` dependency added).
+- **Rate limit:** local `auth.rate_limit.sign_in_sign_ups` raised from 30 to 10000 in `supabase/config.jsonc` (each run signs in about 50 users). Local/CI stack only; needs a stack restart to apply.
+- **Flows (24 tests):** athlete (profile trigger and column grants, plan/routine CRUD and filing, session logging → history → progress utils, save past workout as routine, stranger isolation, `created_by` stamping and `user_id` immutability); invites (email invite with idempotent re-invite, wrong-email refusal, link invite lookup/accept/single use, decline, re-link reuses the row, Trainer Mode/self/already-linked guards, no direct `trainer_clients` writes); coach-owned P18.4 (badge, client can't edit/rename/move/delete, same-author filing, coach edits only own items, co-coach read-only); unlink/re-link (coach plans hidden, archived coach reads only pre-`ended_at` history and can only delete own plans, re-link restores plans and shows the gap, either side can unlink); templates P18.2 (separate library, immutable flag, clone plan to two clients as independent copies, clone routine with non-client refusal, other trainer can't clone, hidden from the trainer's own coach); AI import P18.3 (parse → coach-authored routines in the client's account, read-only to the client, refused after unlink).
+- **Mutation check (local, then `db:reset`):** pre-P18.4 `routines_update` (no `created_by` check) → 4 failures; dropping `plans_enforce_attribution` → 2 failures; `can_trainer_read_session` ignoring `ended_at` → 1 failure. Restored → 24/24.
 
 ---
 
