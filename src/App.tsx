@@ -9,6 +9,7 @@ import { ProgressPage } from './presentation/pages/ProgressPage'
 import { WorkoutSessionPage } from './presentation/pages/WorkoutSessionPage'
 import { ExercisePickerPage } from './presentation/pages/ExercisePickerPage'
 import { LoginPage } from './presentation/pages/LoginPage'
+import { RegisterPage } from './presentation/pages/RegisterPage'
 import { JoinTrainerPage } from './presentation/pages/JoinTrainerPage'
 import { RequireAuth } from './presentation/components/RequireAuth'
 import { RequireTrainer } from './presentation/components/RequireTrainer'
@@ -28,6 +29,7 @@ export function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         {/* Protected routes */}
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>

@@ -36,7 +36,8 @@ export interface AuthState {
   setHasHydrated: (hydrated: boolean) => void;
   signInWithGoogle: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  /** Resolves to `needsConfirmation: true` when Supabase requires email confirmation (no session yet). */
+  signUp: (email: string, password: string) => Promise<{ ok: boolean; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   loadSession: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -84,16 +85,27 @@ export const useAuthStore = create<AuthState>()(
 
   signUp: async (email: string, password: string) => {
     set({ loading: true, error: null });
-    const { error, data } = await supabase.auth.signUp({ email, password });
+    const { error, data } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: import.meta.env.VITE_AUTH_REDIRECT_URL },
+    });
     if (error) {
       set({ error: error.message, loading: false });
-    } else {
-      const newUser = data.user ?? null;
-      if (get().user && newUser?.id !== get().user?.id) {
-        resetUserStores();
-      }
-      set({ user: newUser, loading: false });
+      return { ok: false, needsConfirmation: false };
     }
+    // With email confirmation on, Supabase returns a user but no session:
+    // the account can't be used until the link is clicked, so stay signed out.
+    if (!data.session) {
+      set({ loading: false });
+      return { ok: true, needsConfirmation: true };
+    }
+    const newUser = data.session.user;
+    if (get().user && newUser.id !== get().user?.id) {
+      resetUserStores();
+    }
+    set({ user: newUser, loading: false });
+    return { ok: true, needsConfirmation: false };
   },
 
   signOut: async () => {

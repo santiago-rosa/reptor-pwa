@@ -1,0 +1,24 @@
+import { useAuthStore } from '../stores/authStore';
+
+/** Primary auth action: Google is the low-friction path, so it sits above the email form. */
+export const GoogleSignInButton = ({ label }: { label: string }) => {
+  const { signInWithGoogle, loading } = useAuthStore();
+  return (
+    <button
+      type="button"
+      onClick={signInWithGoogle}
+      disabled={loading}
+      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded disabled:opacity-60"
+    >
+      {label}
+    </button>
+  );
+};
+
+export const AuthDivider = () => (
+  <div className="flex items-center gap-3 w-full my-4 text-gray-400 text-sm">
+    <div className="h-px flex-1 bg-gray-600" />
+    or use email
+    <div className="h-px flex-1 bg-gray-600" />
+  </div>
+);

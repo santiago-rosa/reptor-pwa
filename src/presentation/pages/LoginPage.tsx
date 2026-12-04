@@ -1,10 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import logo from '../../assets/logo.svg';
+import { AuthDivider, GoogleSignInButton } from '../components/GoogleSignInButton';
 
 export const LoginPage = () => {
-  const { signInWithGoogle, signIn, loading, error, user } = useAuthStore();
+  const { signIn, loading, error, user } = useAuthStore();
   const navigate = useNavigate();
 
   // Local state for email/password login
@@ -41,8 +42,13 @@ export const LoginPage = () => {
         {/* App logo */}
         <img src={logo} alt="Reptor" className="w-24 h-24 mb-6" />
 
+        {/* Google first: least friction */}
+        <GoogleSignInButton label="Continue with Google" />
+
+        <AuthDivider />
+
         {/* Email / password form */}
-        <form onSubmit={handleEmailLogin} className="flex flex-col gap-2 w-full mb-4">
+        <form onSubmit={handleEmailLogin} className="flex flex-col gap-2 w-full mb-2">
           <input
             type="email"
             placeholder="Email"
@@ -68,23 +74,11 @@ export const LoginPage = () => {
           </button>
         </form>
 
-        {/* Divider */}
-        <div className="text-gray-400 mb-4">or</div>
-
-        {/* Google sign‑in button */}
-        <button
-          onClick={signInWithGoogle}
-          disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-        >
-          {loading ? 'Signing in…' : 'Sign in with Google'}
-        </button>
-
         {/* Link to register */}
         <div className="mt-2 w-full text-center">
-          <a href="/register" className="text-blue-400 underline">
+          <Link to="/register" className="text-blue-400 underline">
             Create an account
-          </a>
+          </Link>
         </div>
 
         {error && (
