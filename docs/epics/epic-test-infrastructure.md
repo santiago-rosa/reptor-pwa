@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **In Progress (1/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **In Progress (3/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
@@ -26,8 +26,8 @@ A local Supabase and a test suite you can run during development: integration te
 
 ## Stories
 - [x] **TEST.1 — Schema Baseline & Local Supabase**
-- [ ] **TEST.2 — Integration Test Harness & Core Flows**
-- [ ] **TEST.3 — Repeatable RLS Tests (pgTAP)**
+- [x] **TEST.2 — Integration Test Harness & Core Flows**
+- [x] **TEST.3 — Repeatable RLS Tests (pgTAP)**
 - [ ] **TEST.4 — CI Pipeline & Migration Deploy on Push to `main`**
 
 ---
@@ -72,7 +72,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.2 — Integration Test Harness & Core Flows
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-04)
 **Goal**: Automated multi-user flows against the real local database, run with one command.
 
 #### Scope
@@ -93,14 +93,24 @@ A local Supabase and a test suite you can run during development: integration te
 - Make sure `npm test` still has 0 `supabase.co` hits.
 
 #### Acceptance Criteria
-- [ ] `npm run test:integration` runs all flows green against a freshly reset local database in under 2 minutes.
-- [ ] A broken RLS policy or trigger (tried by temporarily reverting one) makes a test fail.
-- [ ] `npm test` is unchanged and network-free.
+- [x] `npm run test:integration` runs all flows green against a freshly reset local database in under 2 minutes. *(6 files, 24 tests, about 9s.)*
+- [x] A broken RLS policy or trigger (tried by temporarily reverting one) makes a test fail. *(3 mutations tried, see notes.)*
+- [x] `npm test` is unchanged and network-free. *(75 files / 446 tests, 0 `supabase.co` hits, no `*.int.test.ts` picked up.)*
+
+#### Implementation notes
+- **Config:** `vitest.integration.config.ts` (Node environment, `src/**/*.int.test.ts`, 30s timeouts) and `npm run test:integration`. `vite.config.ts` excludes `**/*.int.test.ts` from `npm test`.
+- **Stack discovery (`localStack.ts`):** `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` when set (for CI in TEST.4), otherwise `supabase status -o json`. Any host other than localhost/127.0.0.1 is refused, so the suites can't touch live. `globalSetup.ts` checks auth health and that the catalog is seeded, failing fast with "Local Supabase is not running…" or "run `npm run db:reset`", and passes the stack to tests through Vitest `provide`/`inject`.
+- **Harness (`harness.ts`):** `createUser(label, { trainer })` creates a confirmed `@test.local` user through the admin API (`full_name` metadata, so the auth trigger fills the profile), signs in with its own client and builds the real use cases on the real repositories, wired like the stores. Also `linkByEmail`, `linkByCode`, `ownRoutine`, `logWorkout` (StartSession → complete sets → FinishSession) and `attempt()`. Every test creates its own users, so a reset between runs isn't needed.
+- **RLS gotcha, built into the tests:** a refused UPDATE/DELETE matches 0 rows without an error. So "can't edit" checks call `attempt()` and then assert the stored state didn't change, rather than expecting a throw.
+- **Node 20:** supabase-js gets a stub `realtime.transport` that throws if a socket is ever opened (no `ws` dependency added).
+- **Rate limit:** local `auth.rate_limit.sign_in_sign_ups` raised from 30 to 10000 in `supabase/config.jsonc` (each run signs in about 50 users). Local/CI stack only; needs a stack restart to apply.
+- **Flows (24 tests):** athlete (profile trigger and column grants, plan/routine CRUD and filing, session logging → history → progress utils, save past workout as routine, stranger isolation, `created_by` stamping and `user_id` immutability); invites (email invite with idempotent re-invite, wrong-email refusal, link invite lookup/accept/single use, decline, re-link reuses the row, Trainer Mode/self/already-linked guards, no direct `trainer_clients` writes); coach-owned P18.4 (badge, client can't edit/rename/move/delete, same-author filing, coach edits only own items, co-coach read-only); unlink/re-link (coach plans hidden, archived coach reads only pre-`ended_at` history and can only delete own plans, re-link restores plans and shows the gap, either side can unlink); templates P18.2 (separate library, immutable flag, clone plan to two clients as independent copies, clone routine with non-client refusal, other trainer can't clone, hidden from the trainer's own coach); AI import P18.3 (parse → coach-authored routines in the client's account, read-only to the client, refused after unlink).
+- **Mutation check (local, then `db:reset`):** pre-P18.4 `routines_update` (no `created_by` check) → 4 failures; dropping `plans_enforce_attribution` → 2 failures; `can_trainer_read_session` ignoring `ended_at` → 1 failure. Restored → 24/24.
 
 ---
 
 ### TEST.3 — Repeatable RLS Tests (pgTAP)
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-05)
 **Goal**: Turn the hand-run `DO` proofs into permanent SQL tests.
 
 #### Scope
@@ -110,13 +120,25 @@ A local Supabase and a test suite you can run during development: integration te
 - From now on, every story with an RLS change adds or updates a pgTAP file. This replaces pasting `DO` blocks into chat.
 
 #### Acceptance Criteria
-- [ ] `npm run test:db` passes locally, covering every check from the P16.1 to P18.2 proofs.
-- [ ] `CLAUDE.md` and architecture docs say RLS changes are proven with pgTAP tests, not throwaway `DO` blocks.
+- [x] `npm run test:db` passes locally, covering every check from the P16.1 to P18.2 proofs. *(5 files, 131 checks, about 1s. Rebuilt from the documented proof scopes, see notes.)*
+- [x] `CLAUDE.md` and architecture docs say RLS changes are proven with pgTAP tests, not throwaway `DO` blocks.
+
+#### Implementation notes
+- **Layout:** `supabase/tests/NN_<topic>_test.sql`, run by `npm run test:db` (`supabase test db`, pg_prove in Docker, local stack by default). Each file is one transaction ending in `rollback`.
+- **Fixtures (`_helpers.psql`, included with `\ir`):** creates a `tests` schema inside the transaction (rolled back with it, so it never reaches live): `create_user` (`label@test.local`, confirmed or not, optional Trainer Mode; profile via the auth trigger), `make_link` (active/archived setup shortcut; the RPCs themselves are tested in 02/04), lookups by label/name, and `act_as` / `act_as_anon` / `act_as_postgres`, which set `request.jwt.claims` + `role` like PostgREST.
+- **Coverage, rebuilt:** the original `DO` blocks were never saved to the repo (only their scopes, in the archived epics), so each suite was rebuilt from those scopes:
+  - `01_trainer_aware_rls` (P16.1, 32): RLS on every table, attribution forced and immutable, `user_id` immutable, profile visibility and column grants, catalog read-only, no direct `trainer_clients` writes, two trainers read the client, trainer-who-is-a-client, trainers never write sessions, pending/archived/unrelated/anon get nothing.
+  - `02_invite_rpcs` (P17.2, 32): Trainer Mode, invalid/self invites, normalized and idempotent email invites, pending list and code lookup, unconfirmed and wrong-account refusals, link invites single-use and code-only, own-invite refusal, already-a-client, decline, archive by either side only, re-accept reactivates the original row, anon can't execute.
+  - `03_routine_plan_owner` (P18.1, 16; originally 15): trainer CRUD on an active client, attribution, cross-owner filing blocked by the trigger (insert and move), unlinked/archived/pending trainers blocked.
+  - `04_coach_owned` (P18.4, 33; originally 30): C1–C11, T1a–h, T2a–b, unlink and re-link through the real RPCs (R1–R5), archived coach TAa–e (own plans read/delete only, history before `ended_at`), stranger S1–S2.
+  - `05_templates` (P18.2, 18; originally 17): authoring, template only in own account (CHECK), immutable flag, no mixed filing, exact deep copy, copy edits leave the template intact, independent copies, loose routine copy, archived/non-client/non-template/foreign-template denials, client sees only the copy, the trainer's own coach sees no templates (or their exercises) but still sees library plans.
+- **Fix (2026-12-05, found while running TEST.4's checks):** `05_templates` failed intermittently (3 of 12 runs). A clone keeps the template's name, so `tests.routine('Tpl day')` sometimes returned the copy. Lookups now only see rows owned by the file's own users (`tests.users`), take an optional owner label, and raise on an ambiguous name. Then 0 failures in 16 runs interleaved with integration runs.
+- **Mutation check (local, then `db:reset`):** pre-P18.4 `routines_update` → 2 failures (04); dropping `plans_enforce_attribution` → 01 and 05 fail; `can_trainer_read_session` ignoring `ended_at` → TAc fails; dropping `routines_enforce_plan_owner` → 6 failures across 03/04/05. Restored → 131/131.
 
 ---
 
 ### TEST.4 — CI Pipeline & Migration Deploy on Push to `main`
-**Status**: 🔲 TODO
+**Status**: 🟡 Implemented, waiting for the user's GitHub/Vercel setup and first run (2026-12-05)
 **Goal**: Pushing to `main` tests everything and then applies pending migrations to live.
 
 #### Scope
@@ -134,7 +156,18 @@ A local Supabase and a test suite you can run during development: integration te
 - [ ] A PR runs all suites, and a failing test blocks the merge (branch protection on `main`).
 - [ ] A push to `main` with a new migration applies it to live only after the suites pass, and `supabase migration list` shows local and remote in sync.
 - [ ] A push with no new migrations is a no-op for the database.
-- [ ] Secrets live only in GitHub. Nothing sensitive is committed.
+- [ ] Secrets live only in GitHub. Nothing sensitive is committed. *(Workflow reads only `secrets.*`; ticked after the first run.)*
+
+#### Implementation notes
+- **Decision (2026-12-05):** Vercel auto-deployed `main`. Option A chosen: the database deploys first, then the app, from one CI job. Vercel's git deploys for `main` are off (`vercel.json`); previews for other branches stay automatic. The app is deployed with the Vercel CLI (Vercel's documented GitHub Actions recipe), not a deploy hook: the docs say the deprecated `github.enabled=false` blocks hooks and don't say whether `git.deploymentEnabled` does.
+- **`.github/workflows/ci.yml`:**
+  - `test` (every PR and push): `npm ci`, lint, `tsc -b`, `npm test` (fails if the output mentions `supabase.co`), build, then a trimmed local stack (`supabase start -x …`, Postgres/Auth/Kong/PostgREST only, CLI pinned to 3.5.0), `test:db`, `test:integration`. Node 22; unit tests get a placeholder local `VITE_SUPABASE_URL`.
+  - `migration-plan` (PRs): `supabase db push --dry-run` against live, so the PR shows exactly what will run.
+  - `deploy` (push to `main`, after `test`): GitHub `production` environment, `concurrency: deploy-production` (never cancelled midway). `supabase db push --remote=<ref> --skip-vault --yes`, `migration list`, then `vercel pull` / `vercel build --prod` / `vercel deploy --prebuilt --prod`. A failed migration stops the job before the app deploys.
+- **History alignment (done on live 2026-12-05 via MCP):** `scripts/align-migration-history.sql`, guarded to run only on the exact 19 pre-baseline versions. It copied them (statements included) to `supabase_migrations.schema_migrations_pre_baseline`, then left only `20261204200000 baseline` in the history. Fingerprint after: all 12 hashes identical to local, so no schema change. Undo steps are at the bottom of the script.
+- **Verified locally:** the YAML parses; both DB suites pass on the trimmed stack; unit tests and build pass in a clean worktree with no `.env.local` and only the CI placeholders (446 tests, 0 `supabase.co`).
+- **Not verifiable until pushed:** the GitHub run itself, `db push` against live (should report nothing to apply), the Vercel CLI deploy and branch protection. The user setup checklist is in the handoff: secrets, `production` environment, branch protection, Vercel project ids.
+- **Rules documented** (CLAUDE.md, architecture, ADR 21): live changes only via the pipeline, expand-then-contract (PWA caches and offline queues outlive a deploy), MCP `apply_migration` for emergencies only plus a matching file, and pushing `main` now deploys to production.
 
 ---
 

@@ -18,7 +18,9 @@ npm run dev:local # app against the LOCAL Supabase stack (writes .env.localdb)
 npm run db:start  # start local Supabase (Docker); db:stop to stop
 npm run db:reset  # rebuild local DB from supabase/migrations + seed.sql
 npm run build    # tsc -b && vite build
-npm test         # vitest run
+npm test         # vitest run (unit, network-free)
+npm run test:integration # real-DB flows against the LOCAL stack (needs db:start)
+npm run test:db  # pgTAP RLS/RPC tests in supabase/tests (LOCAL stack)
 npm run lint     # oxlint
 npx tsc -b       # type-check only
 ```
@@ -29,19 +31,21 @@ npx tsc -b       # type-check only
 - **Trainer access:** pass an optional `targetUserId` to repositories and use cases. Never send `created_by`: the DB forces it to `auth.uid()`. RLS is the real authorization, and `RequireTrainer` only gates UI.
 - **Reusable data-shaping:** utilities take plain inputs (e.g. `sessions: WorkoutSession[]`), not store reads, so athlete and trainer views share them.
 - **Tests stay network-free:** mock store actions via `setState`. After `npm test`, the output must contain 0 `supabase.co` hits.
+- **Integration tests** (`src/test/integration/*.int.test.ts`) drive use cases with one real client per `@test.local` user against the local stack only (the harness refuses non-local URLs). A story that changes RLS, triggers, RPCs or repository mapping adds or updates a flow there.
 - **User-scoped state:** any new per-user store must be cleared in `resetUserStores()` (`authStore.ts`). Trainer/client-detail stores are never persisted.
 - **UI:** athlete pages live in `AppLayout` (mobile, `max-w-md`); trainer pages live under `pages/trainer/` in `TrainerLayout` (desktop sidebar, `max-w-6xl`).
 
 ## Database changes
-- Supabase project ref `chxafsotrojcurokygrl`. Local stack: Supabase CLI + Docker (`supabase/config.jsonc`). The CLI is not linked to live, so live work goes through the Supabase MCP tools.
+- Supabase project ref `chxafsotrojcurokygrl`. Local stack: Supabase CLI + Docker (`supabase/config.jsonc`). Live schema changes reach production **only through CI** (`.github/workflows/ci.yml`); the Supabase MCP is for reads, advisors and emergencies.
 - `supabase/migrations/` starts from `20261204200000_baseline.sql` (the full live schema, verified identical with `scripts/schema-fingerprint.sql`) and is the source of truth. Older files are history only, in `supabase/migrations_archive/`. `supabase/seed.sql` seeds the exercise catalog only.
-- **Local first:** write the migration in `supabase/migrations/`, run `npm run db:reset` and test against the local stack. Then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback to `supabase/rollbacks/`. (Until TEST.4 moves live deploys to CI.)
-- After any live change, the fingerprint must still match between local and live.
-- RLS: one policy per access pattern, using `(select auth.uid())`. Prove changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the advisors.
+- **New migration:** `supabase migration new <name>` (timestamped file in `supabase/migrations/`), `npm run db:reset`, prove it with `npm run test:db` + `npm run test:integration`, add a rollback to `supabase/rollbacks/`. The PR's `migration-plan` job shows what will run on live; on push to `main` the `deploy` job runs `supabase db push`, and only then deploys the app to Vercel.
+- **Expand, then contract:** every migration must keep working with the app already in production, including cached PWAs and queued offline writes that may arrive days later. Add freely; split renames and drops over two releases (add + switch the app, then drop later).
+- **Emergency only:** MCP `apply_migration` on live, then immediately commit a file named with the version live recorded, so `db push` treats it as applied. After any live change, the fingerprint must still match between local and live.
+- RLS: one policy per access pattern, using `(select auth.uid())`. Prove every RLS/trigger/RPC change with a pgTAP file in `supabase/tests/` (add or update one; fixtures in `_helpers.psql`), run `npm run test:db`, then re-run the advisors. No throwaway `DO` blocks.
 
 ## Git & delivery workflow
-- One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.**
-- Before handing off, all of these must pass: `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`.
+- One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked: pushing `main` deploys to production** (migrations, then the app).
+- Before handing off, all of these must pass: `npm test`, `npm run test:integration` and `npm run test:db` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
 - Hand off with a concise summary and a **manual test plan**. The user runs a manual regression, then asks to merge: `git merge --ff-only` into `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 

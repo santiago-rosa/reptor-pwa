@@ -1,0 +1,117 @@
+name: CI
+
+# Every PR and push: all suites. Push to main, after they pass: migrations to live, THEN the app to Vercel.
+# Vercel's own git deploys for main are off (vercel.json), so the app never goes live before its database change.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  SUPABASE_PROJECT_REF: chxafsotrojcurokygrl
+  SUPABASE_CLI_VERSION: 3.5.0
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test (lint, types, unit, build, pgTAP, integration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Unit tests mock the network; the client module just needs a URL to load. Never the live project.
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b
+
+      - name: Unit tests (must stay network-free)
+        run: |
+          npm test 2>&1 | tee unit.log
+          if grep -q 'supabase.co' unit.log; then echo "::error::npm test output mentions supabase.co"; exit 1; fi
+
+      - run: npm run build
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      # A fresh stack applies supabase/migrations + seed.sql on start. Only Postgres, Auth, Kong and
+      # PostgREST (+ meta) are needed by the suites; the rest is skipped to save CI time.
+      - name: Start local Supabase
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,realtime,storage-api
+
+      - run: npm run test:db
+      - run: npm run test:integration
+
+  migration-plan:
+    name: Migrations that would run on live (dry run)
+    # Same-repo PRs only: forks get no secrets (public repo)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: supabase db push --dry-run (live)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault
+
+  deploy:
+    name: Deploy (migrations to live, then Vercel production)
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Add required reviewers to this environment in GitHub to get an "Approve" click before live changes
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Apply pending migrations to live
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
+          supabase migration list --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      # Only reached if the migrations succeeded
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Deploy app to Vercel production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
