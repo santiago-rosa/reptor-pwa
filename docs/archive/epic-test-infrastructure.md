@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **Done (4/4), one criterion waits for the first real migration** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **Done (4/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
@@ -138,7 +138,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.4 — CI Pipeline & Migration Deploy on Push to `main`
-**Status**: ✅ Done (2026-12-05). Criterion 2 is proven on the first story that ships a migration
+**Status**: ✅ Done (2026-12-05)
 **Goal**: Pushing to `main` tests everything and then applies pending migrations to live.
 
 #### Scope
@@ -154,7 +154,7 @@ A local Supabase and a test suite you can run during development: integration te
 
 #### Acceptance Criteria
 - [x] A PR runs all suites, and a failing test blocks the merge (branch protection on `main`). *(PR #1: Test 2m22s green. `main` requires the Test check.)*
-- [ ] A push to `main` with a new migration applies it to live only after the suites pass, and `supabase migration list` shows local and remote in sync. *(The deploy ran `db push` after the suites and `migration list` showed `20261204200000` on both sides; the apply path is exercised by the first story with a migration.)*
+- [x] A push to `main` with a new migration applies it to live only after the suites pass, and `supabase migration list` shows local and remote in sync. *(Proven by P19.3, PR #3: the merge's deploy job ran after Test, logged "Applying migration 20261205163515_p19_3_client_stats_volume.sql… Finished supabase db push", `migration list` showed the version on both sides, and only then deployed the app. The fingerprint was identical on live and local afterwards.)*
 - [x] A push with no new migrations is a no-op for the database. *(First deploy: "Remote database is up to date.")*
 - [x] Secrets live only in GitHub. Nothing sensitive is committed. *(Five secrets: Supabase token and password as repo secrets, Vercel token/org/project in the `production` environment. Logs show `***`.)*
 

@@ -134,4 +134,19 @@ describe('SaveAsRoutineModal', () => {
 
     expect(mockOnClose).toHaveBeenCalled()
   })
+
+  // P21.1: /history/:id keeps the modal mounted with the same session between saves
+  it('saves again after a successful save, without remounting or a session change', async () => {
+    const props = { session: mockSession, onClose: mockOnClose, onSaved: mockOnSaved, context: 'history' as const }
+    const { rerender } = render(<SaveAsRoutineModal isOpen {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: /save routine/i }))
+    await waitFor(() => expect(mockOnSaved).toHaveBeenCalledTimes(1))
+
+    rerender(<SaveAsRoutineModal isOpen={false} {...props} />)
+    rerender(<SaveAsRoutineModal isOpen {...props} />)
+    expect(screen.getByRole('button', { name: /save routine/i })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /save routine/i }))
+    await waitFor(() => expect(mockCreateRoutine).toHaveBeenCalledTimes(2))
+  })
 })
+

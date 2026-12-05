@@ -96,4 +96,34 @@ describe('AssignPlanModal', () => {
       expect(mockClose).toHaveBeenCalled()
     })
   })
+
+  // P21.1: the library keeps this component mounted between moves (it renders nothing while closed)
+  it('moves a second routine after a first successful move, without remounting', async () => {
+    const loose = (id: string, name: string): Routine => ({ id, name, planId: null, exercises: [] })
+    const onAssign = vi.fn().mockResolvedValue(undefined)
+    const props = { plans: mockPlans, onClose: vi.fn(), onAssign, onRemoveFromPlan: vi.fn() }
+    const { rerender } = render(<AssignPlanModal isOpen routine={loose('r-a', 'Push A')} {...props} />)
+
+    fireEvent.click(screen.getByText('Push Pull Legs'))
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledTimes(1))
+    rerender(<AssignPlanModal isOpen={false} routine={null} {...props} />) // parent closes it
+
+    rerender(<AssignPlanModal isOpen routine={loose('r-b', 'Push B')} {...props} />)
+    fireEvent.click(screen.getByText('Push Pull Legs'))
+    await waitFor(() => expect(onAssign).toHaveBeenCalledWith('r-b', 'p-2'))
+    expect(onAssign).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not carry an error from a failed attempt into the next opening', async () => {
+    const routine: Routine = { id: 'r-a', name: 'Push A', planId: null, exercises: [] }
+    const props = { plans: mockPlans, onClose: vi.fn(), onAssign: vi.fn().mockRejectedValue(new Error('Network down')), onRemoveFromPlan: vi.fn() }
+    const { rerender } = render(<AssignPlanModal isOpen routine={routine} {...props} />)
+    fireEvent.click(screen.getByText('Push Pull Legs'))
+    expect(await screen.findByText('Network down')).toBeInTheDocument()
+
+    rerender(<AssignPlanModal isOpen={false} routine={null} {...props} />)
+    rerender(<AssignPlanModal isOpen routine={routine} {...props} />)
+    expect(screen.queryByText('Network down')).not.toBeInTheDocument()
+  })
 })
+
