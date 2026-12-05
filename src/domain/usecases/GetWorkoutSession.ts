@@ -8,10 +8,11 @@ export class GetWorkoutSession {
     this.workoutSessionRepository = workoutSessionRepository
   }
 
-  async execute(id: string): Promise<WorkoutSession | null> {
+  /** `targetUserId` lets a trainer open a linked client's session (RLS decides access). */
+  async execute(id: string, targetUserId?: string): Promise<WorkoutSession | null> {
     if (!id || !id.trim()) {
       throw new Error('Workout session ID is required')
     }
-    return this.workoutSessionRepository.findById(id.trim())
+    return this.workoutSessionRepository.findById(id.trim(), targetUserId)
   }
 }

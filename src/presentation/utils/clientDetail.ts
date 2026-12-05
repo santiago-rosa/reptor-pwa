@@ -65,6 +65,9 @@ export function countWorkoutsSince(sessions: WorkoutSession[], days: number, now
 
 /** Trainer routes for one client's plans & routines. */
 export const clientPlansPath = (clientId: string) => `/trainer/clients/${clientId}?tab=plans`
+export const clientHistoryPath = (clientId: string) => `/trainer/clients/${clientId}?tab=history`
+export const clientSessionPath = (clientId: string, sessionId: string) =>
+  `/trainer/clients/${clientId}/history/${sessionId}`
 export const clientNewRoutinePath = (clientId: string, planId?: string | null) =>
   `/trainer/clients/${clientId}/routines/new${planId ? `?planId=${encodeURIComponent(planId)}` : ''}`
 export const clientEditRoutinePath = (clientId: string, routineId: string) =>

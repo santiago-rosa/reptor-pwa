@@ -44,9 +44,9 @@ npx tsc -b       # type-check only
 - RLS: one policy per access pattern, using `(select auth.uid())`. Prove every RLS/trigger/RPC change with a pgTAP file in `supabase/tests/` (add or update one; fixtures in `_helpers.psql`), run `npm run test:db`, then re-run the advisors. No throwaway `DO` blocks.
 
 ## Git & delivery workflow
-- One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked: pushing `main` deploys to production** (migrations, then the app).
+- One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.** Merging into `main` deploys to production (migrations, then the app); `main` is protected and requires the CI **Test** check.
 - Before handing off, all of these must pass: `npm test`, `npm run test:integration` and `npm run test:db` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
-- Hand off with a concise summary and a **manual test plan**. The user runs a manual regression, then asks to merge: `git merge --ff-only` into `main` and delete the branch.
+- Hand off with a concise summary and a **manual test plan**. When asked, push the branch and open a PR (`gh pr create`); CI runs every suite and Vercel posts a preview. The user does the manual regression on the preview and merges the PR on GitHub. Afterwards, sync local `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 
 ## Workflow & Tracking
