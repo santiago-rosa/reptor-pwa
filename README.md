@@ -191,10 +191,13 @@ Merging to `main` runs `.github/workflows/ci.yml`:
 1. **Test** job, again on the merged code.
 2. **Deploy** job, only if Test passed:
    1. `supabase db push` applies the migrations live hasn't run yet. The history is tracked in live's `supabase_migrations.schema_migrations` table, so each one runs exactly once. No new migrations means nothing happens.
-   2. **Only if that succeeded:** the Vercel CLI builds and deploys the app to production (`reptor-pwa.vercel.app`).
+   2. **Only if that succeeded:** `vercel deploy --prod` uploads the code and Vercel **builds it on its servers** (where the Sensitive env values are readable), then publishes it to production (`reptor-pwa.vercel.app`).
+   3. **Smoke check:** `scripts/smoke-check-deploy.sh` loads the live app's JavaScript and fails the run if the Supabase URL is missing or a `[SENSITIVE]` placeholder slipped in. You can run it yourself: `sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app`.
 
 - Vercel's own automatic deploys for `main` are **off** (`vercel.json`), so the app can never go live before its migration. Branch previews still deploy automatically.
 - If a migration fails, the app isn't deployed, and users stay on the previous working version.
+- A build can't even start without a real Supabase URL: `vite.config.ts` refuses to build when `VITE_SUPABASE_URL` / the key are missing or placeholders, and Vercel production builds must use `https://<project>.supabase.co`.
+- **Never build production on the CI runner** (`vercel pull` + `vercel build --prebuilt`): the `VITE_*` values are Sensitive in Vercel, `vercel pull` can't read them, and the app ships with `[SENSITIVE]` baked in. That's what caused the black screen of 2026-12-05.
 - **Rolling back the app:** Vercel dashboard → Deployments → previous production deployment → "Instant Rollback".
 - **Rolling back the database:** there's no undo. Ship a fixing migration through the pipeline. `supabase/rollbacks/` scripts are for emergencies.
 - **Watching a deploy:** `gh run list --branch main`, then `gh run watch <id>`.
@@ -224,7 +227,7 @@ Only `VITE_*` variables reach the browser: Vite inlines them into the JavaScript
 | :--- | :--- | :--- |
 | `.env.local` (gitignored) | `npm run dev` | Live `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AUTH_REDIRECT_URL` (template: `.env.example`) |
 | `.env.localdb` (gitignored, generated) | `npm run dev:local` | Local stack URL + key, written by `scripts/local-env.sh` |
-| Vercel → Settings → Environment Variables | production + preview builds | The same three `VITE_*` variables with production values. CI pulls them with `vercel pull` |
+| Vercel → Settings → Environment Variables | production + preview builds | The same three `VITE_*` variables with production values, stored as **Sensitive** (unreadable outside Vercel's builders, so production is built on Vercel) |
 
 The Vercel–Supabase integration also added server-side variables (`POSTGRES_*`, `SUPABASE_SERVICE_ROLE_KEY`, …). The app doesn't use them. **Never give a secret key a `VITE_` prefix**: it would be published in the JavaScript bundle.
 

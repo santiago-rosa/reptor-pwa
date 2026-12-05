@@ -105,13 +105,17 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Deploy app to Vercel production
+      # Built on Vercel's servers, not here: the VITE_* values are Sensitive in Vercel, and
+      # `vercel pull` can't read Sensitive values (it writes "[SENSITIVE]"), which once shipped a
+      # black screen (2026-12-05). vite.config.ts also refuses to build without a real Supabase URL.
+      - name: Deploy app to Vercel production (remote build)
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           npm install --global vercel@latest
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Smoke check the live app
+        run: sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app
