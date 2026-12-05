@@ -154,4 +154,16 @@ describe('SessionSetRow', () => {
 
     expect(screen.queryByTestId('set-hint-1')).not.toBeInTheDocument()
   })
+
+  it('selects the whole weight and reps value on focus, so typing replaces it (P21.2)', () => {
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+    render(<SessionSetRow set={baseSet} onUpdate={vi.fn()} onToggleLogged={vi.fn()} />)
+    screen.getByLabelText(/set 1 weight/i).focus()
+    screen.getByLabelText(/set 1 reps/i).focus()
+    expect(select.mock.contexts).toEqual(
+      expect.arrayContaining([screen.getByLabelText(/set 1 weight/i), screen.getByLabelText(/set 1 reps/i)])
+    )
+    select.mockRestore()
+  })
 })
+

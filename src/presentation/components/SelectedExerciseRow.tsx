@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DraftExercise } from '../stores/routineDraftStore'
+import { selectOnFocus } from '../utils/selectOnFocus'
 
 interface SelectedExerciseRowProps {
   exercise: DraftExercise
@@ -113,6 +114,7 @@ export function SelectedExerciseRow({
           <div className="flex items-center gap-1 text-xs text-gray-300">
             <input
               type="number"
+              {...selectOnFocus}
               min={1}
               max={100}
               aria-label={isRange ? 'Minimum reps' : 'Reps'}
@@ -125,6 +127,7 @@ export function SelectedExerciseRow({
                 <span className="text-gray-500 select-none">–</span>
                 <input
                   type="number"
+                  {...selectOnFocus}
                   min={exercise.repsMin}
                   max={100}
                   aria-label="Maximum reps"
