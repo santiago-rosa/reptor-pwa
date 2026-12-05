@@ -12,7 +12,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 
 ## Stories
 - [x] **P21.1 — Fix: a second "Move to plan" does nothing**
-- [ ] **P21.2 — Tapping weight/reps selects the whole number**
+- [x] **P21.2 — Tapping weight/reps selects the whole number**
 - [ ] **P21.3 — The selected RPE keeps its color in the set row**
 - [ ] **P21.4 — Long exercise names are readable**
 - [ ] **P21.5 — Flexible exercise search (keywords in any order)**
@@ -35,9 +35,15 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** two `AssignPlanModal` regressions (a second move without remounting; no error carried to the next opening) and one `SaveAsRoutineModal` regression (saving twice from the same workout). All three fail on the old code.
 
 ### P21.2 — Tapping weight/reps selects the whole number
+**Status**: ✅ Done (2026-12-05)
 **Scope:** the weight, reps (and similar numeric) inputs in `SessionSetRow` and the routine builders select their content on focus, so typing replaces it.
 #### Acceptance Criteria
-- [ ] Tapping a filled weight or reps field and typing a number replaces the old value entirely, on mobile Safari and Chrome.
+- [x] Tapping a filled weight or reps field and typing a number replaces the old value entirely, on mobile Safari and Chrome. *(Unit-tested in jsdom; real-device behaviour is confirmed in the user's manual check.)*
+
+#### Implementation notes
+- **`utils/selectOnFocus.ts`:** props to spread on an input. Focus selects the value, then selects again on the next animation frame, because desktop Chrome/Safari and iOS place the caret on the mouseup/touchend that follows a tap. Only the **first** mouseup after focus is cancelled, so later clicks place the caret normally. Blur resets the guard (e.g. after Tab).
+- **Applied to** every numeric input: weight and reps in `SessionSetRow`, min/max reps in `SelectedExerciseRow` (all routine builders: athlete, trainer, templates). Sets and RPE use steppers/pickers, not text inputs.
+- **Tests:** the helper (select + next-frame reselect, no reselect after blur, first-mouseup-only, blur resets) and wiring tests on both components, which fail when the spread is removed.
 
 ### P21.3 — The selected RPE keeps its color in the set row
 **Scope:** `RpePickerModal` colors each RPE value; once picked, `SessionSetRow` shows a generic blue/green. Reuse the picker's per-value color (one shared helper) in the row, keeping the logged/unlogged distinction readable.

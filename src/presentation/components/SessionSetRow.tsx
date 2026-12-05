@@ -3,6 +3,7 @@ import type { SessionSet } from '@/domain/entities/WorkoutSession'
 import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { formatPreviousSetHint } from '@/presentation/utils/previousPerformance'
 import { RpePickerModal } from './RpePickerModal'
+import { selectOnFocus } from '../utils/selectOnFocus'
 
 interface SessionSetRowProps {
   set: SessionSet
@@ -36,6 +37,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
           <div>
             <input
               type="number"
+              {...selectOnFocus}
               min="0"
               step="any"
               placeholder="0 kg"
@@ -57,6 +59,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
           <div>
             <input
               type="number"
+              {...selectOnFocus}
               min="0"
               step="1"
               placeholder="0"
