@@ -12,19 +12,19 @@ interface AssignPlanModalProps {
   onCreateNewPlan?: () => void
 }
 
-export function AssignPlanModal({
-  isOpen,
-  routine,
-  plans,
-  onClose,
-  onAssign,
-  onRemoveFromPlan,
-  onCreateNewPlan,
-}: AssignPlanModalProps) {
+export function AssignPlanModal({ isOpen, routine, ...props }: AssignPlanModalProps) {
+  if (!isOpen || !routine) return null
+  // Mounted only while open, so every opening starts with fresh state. The parent keeps this
+  // component mounted between moves; state kept here used to survive a successful move and
+  // block the next one (P21.1).
+  return <AssignPlanDialog routine={routine} {...props} />
+}
+
+type AssignPlanDialogProps = Omit<AssignPlanModalProps, 'isOpen' | 'routine'> & { routine: Routine }
+
+function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan, onCreateNewPlan }: AssignPlanDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  if (!isOpen || !routine) return null
 
   const handleSelectPlan = async (planId: string) => {
     if (isSubmitting) return

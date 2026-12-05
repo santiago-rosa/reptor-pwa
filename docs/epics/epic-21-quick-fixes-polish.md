@@ -1,0 +1,66 @@
+# Epic 21 — Quick Fixes & Polish
+
+MVP 3 · Status: **In Progress** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md)
+
+## Epic Goal
+Remove the small frictions felt during every workout: a broken move, fiddly inputs, unreadable names, a weak search and missing context. These come from the user's own notes (2026-12-05).
+
+## Definition of Done
+- Every story's acceptance criteria are checked below.
+- No database changes expected. If one turns up, it follows the CI migration workflow.
+- Each fix has a regression test.
+
+## Stories
+- [x] **P21.1 — Fix: a second "Move to plan" does nothing**
+- [ ] **P21.2 — Tapping weight/reps selects the whole number**
+- [ ] **P21.3 — The selected RPE keeps its color in the set row**
+- [ ] **P21.4 — Long exercise names are readable**
+- [ ] **P21.5 — Flexible exercise search (keywords in any order)**
+- [ ] **P21.6 — "You don't have a coach yet" in the profile**
+- [ ] **P21.7 — Larger text option for workout input**
+
+---
+
+### P21.1 — Fix: a second "Move to plan" does nothing
+**Status**: ✅ Done (2026-12-05)
+**Cause (found 2026-12-05):** `AssignPlanModal` sets `isSubmitting = true` on a successful move and only calls `onClose()`. The component stays mounted (it renders `null` while closed), so the flag survives. On the next open, `handleSelectPlan`/`handleRemove` return early and nothing happens until a reload.
+
+#### Acceptance Criteria
+- [x] Moving several standalone routines into plans one after another works without reloading.
+- [x] "Remove from plan" works repeatedly too, and an error from one attempt doesn't leak into the next open.
+
+#### Implementation notes
+- **Fix:** `AssignPlanModal` is now a thin wrapper that renders an inner `AssignPlanDialog` only while open, so its state (`isSubmitting`, `error`) starts fresh on every opening instead of surviving a successful move.
+- **Same bug elsewhere, fixed too:** a scan of every modal found `SaveAsRoutineModal` with the same flaw. Its reset effect ran only when `session` changed, so on `/history/:id` a second "Save as routine" from the same workout did nothing. Same pattern now (inner `SaveAsRoutineDialog`, keyed by session, initial name from the session). This also removed that file's `set-state-in-effect` lint warning. The other modals reset correctly on open (`InviteClientModal` in its close handler; the rest in effects).
+- **Tests:** two `AssignPlanModal` regressions (a second move without remounting; no error carried to the next opening) and one `SaveAsRoutineModal` regression (saving twice from the same workout). All three fail on the old code.
+
+### P21.2 — Tapping weight/reps selects the whole number
+**Scope:** the weight, reps (and similar numeric) inputs in `SessionSetRow` and the routine builders select their content on focus, so typing replaces it.
+#### Acceptance Criteria
+- [ ] Tapping a filled weight or reps field and typing a number replaces the old value entirely, on mobile Safari and Chrome.
+
+### P21.3 — The selected RPE keeps its color in the set row
+**Scope:** `RpePickerModal` colors each RPE value; once picked, `SessionSetRow` shows a generic blue/green. Reuse the picker's per-value color (one shared helper) in the row, keeping the logged/unlogged distinction readable.
+#### Acceptance Criteria
+- [ ] After choosing an RPE, the set row shows that value in the same color as in the picker.
+
+### P21.4 — Long exercise names are readable
+**Scope:** names are cut with `truncate` in `SessionExerciseCard`, `SelectedExerciseRow`, `ExerciseListItem` and `RoutineCard` previews. Let names wrap (up to two lines in lists, fully in the session card), or reveal the full name on tap where space is tight.
+#### Acceptance Criteria
+- [ ] The full name of a long exercise can be read in the session, the builders and the picker without layout breakage on a phone.
+
+### P21.5 — Flexible exercise search (keywords in any order)
+**Scope:** today the picker matches a substring of the EN/ES name. Match when every typed word appears in the name in any order (e.g. "press bench incline" → "Incline Bench Press"), ignoring case and accents. Rank exact and prefix matches first. Keep it a pure, tested utility.
+#### Acceptance Criteria
+- [ ] Words typed in any order find the exercise, in English or Spanish names.
+- [ ] Exact or prefix matches are listed before looser ones.
+
+### P21.6 — "You don't have a coach yet" in the profile
+**Scope:** `MyTrainersSection` renders nothing when there are no trainers. Show a short empty state explaining how coaching works (a coach sends an invite link).
+#### Acceptance Criteria
+- [ ] An athlete with no coach sees the message in the profile menu; with a coach, the list shows as before.
+
+### P21.7 — Larger text option for workout input
+**Scope:** a text-size setting (e.g. Normal / Large / Extra large), stored per device, that scales the session screen (set rows, names, inputs) for readability mid-workout. It must not break the layout at the largest size.
+#### Acceptance Criteria
+- [ ] The user can pick a larger text size and the workout screen honors it after reloads.

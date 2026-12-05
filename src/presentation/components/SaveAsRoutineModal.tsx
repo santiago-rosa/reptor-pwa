@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
@@ -13,14 +13,17 @@ interface SaveAsRoutineModalProps {
   context?: 'finished' | 'history'
 }
 
-export function SaveAsRoutineModal({
-  isOpen,
-  session,
-  onClose,
-  onSaved,
-  context = 'finished',
-}: SaveAsRoutineModalProps) {
-  const [name, setName] = useState('')
+export function SaveAsRoutineModal({ isOpen, session, ...props }: SaveAsRoutineModalProps) {
+  if (!isOpen || !session) return null
+  // Mounted only while open, so each opening starts fresh (P21.1). Keying by session also
+  // resets it if a different workout is shown while it's open.
+  return <SaveAsRoutineDialog key={session.id} session={session} {...props} />
+}
+
+type SaveAsRoutineDialogProps = Omit<SaveAsRoutineModalProps, 'isOpen' | 'session'> & { session: WorkoutSession }
+
+function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }: SaveAsRoutineDialogProps) {
+  const [name, setName] = useState(session.title || 'New Routine')
   const [planId, setPlanId] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,17 +31,6 @@ export function SaveAsRoutineModal({
   // The routine is the athlete's own, so it can only go into a plan they wrote
   const plans = usePlanStore((s) => s.plans).filter((p) => !isAssignedByCoach(p))
   const createRoutine = useRoutineStore((s) => s.createRoutine)
-
-  useEffect(() => {
-    if (session) {
-      setName(session.title || 'New Routine')
-      setPlanId('')
-      setError(null)
-      setIsSubmitting(false)
-    }
-  }, [session])
-
-  if (!isOpen || !session) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

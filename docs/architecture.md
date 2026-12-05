@@ -74,6 +74,8 @@ scripts/
 
 **Trainer-aware repositories:** plan/routine/session repositories take an optional trailing `targetUserId` (default: current user) on reads/deletes/`assignToPlan`, and an optional field on `UpdatePlanInput` / `UpdateRoutineInput`. RLS decides whether the caller may act on that user. Use cases gain the parameter only when a trainer screen needs it (reads: `GetAllPlans`, `GetAllRoutines`, `GetWorkoutHistory`; writes: `DeletePlan`, `DeleteRoutine`, `AssignRoutineToPlan`, with create/update carrying it in their inputs). Trainer writes go through `clientDetailStore`, which always targets the loaded client.
 
+**Modals:** a modal that's kept mounted by its parent (rendering `null` while closed) puts its state in an inner component that's only mounted while open (`AssignPlanModal` → `AssignPlanDialog`, `SaveAsRoutineModal` → `SaveAsRoutineDialog`), so every opening starts fresh. State that survived a close once silently blocked repeat actions (P21.1).
+
 **Routine draft scope:** `routineDraftStore.scope` is `null` for the athlete's own builder, a client id for the trainer builder, or `'templates'` for the template builder. `startNewDraft(scope)` keeps an in-progress new draft for the same scope (e.g. returning from `/exercises/pick`) and otherwise starts clean.
 
 **Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path. The same goes for presentation: `SessionDetailView` renders one workout for both `/history/:id` and the trainer's read-only session page.
