@@ -42,6 +42,5 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 - Leaked-password protection (needs Supabase Pro).
 - Transactional invite emails (trainers share links today).
 - Lazy-load `/progress` if the 500KB chunk warning starts to matter.
-- Replace the Vite template `README.md` with a real project README.
 - Revisit whether a coach should see co-coaches' plans for a shared client (read-only today, author shown as "Another trainer"). Coach IP vs. training-load coordination. Options: hide them, or a client setting. Raised 2026-12-04.
 - Client can remove their logged history from an ex-coach ("Unlink and remove my history"). Since P18.4, the coach keeps it visible by default.
