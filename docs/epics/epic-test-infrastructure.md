@@ -137,7 +137,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.4 — CI Pipeline & Migration Deploy on Push to `main`
-**Status**: 🔲 TODO
+**Status**: 🟡 Implemented, waiting for the user's GitHub/Vercel setup and first run (2026-12-05)
 **Goal**: Pushing to `main` tests everything and then applies pending migrations to live.
 
 #### Scope
@@ -155,7 +155,18 @@ A local Supabase and a test suite you can run during development: integration te
 - [ ] A PR runs all suites, and a failing test blocks the merge (branch protection on `main`).
 - [ ] A push to `main` with a new migration applies it to live only after the suites pass, and `supabase migration list` shows local and remote in sync.
 - [ ] A push with no new migrations is a no-op for the database.
-- [ ] Secrets live only in GitHub. Nothing sensitive is committed.
+- [ ] Secrets live only in GitHub. Nothing sensitive is committed. *(Workflow reads only `secrets.*`; ticked after the first run.)*
+
+#### Implementation notes
+- **Decision (2026-12-05):** Vercel auto-deployed `main`. Option A chosen: the database deploys first, then the app, from one CI job. Vercel's git deploys for `main` are off (`vercel.json`); previews for other branches stay automatic. The app is deployed with the Vercel CLI (Vercel's documented GitHub Actions recipe), not a deploy hook: the docs say the deprecated `github.enabled=false` blocks hooks and don't say whether `git.deploymentEnabled` does.
+- **`.github/workflows/ci.yml`:**
+  - `test` (every PR and push): `npm ci`, lint, `tsc -b`, `npm test` (fails if the output mentions `supabase.co`), build, then a trimmed local stack (`supabase start -x …`, Postgres/Auth/Kong/PostgREST only, CLI pinned to 3.5.0), `test:db`, `test:integration`. Node 22; unit tests get a placeholder local `VITE_SUPABASE_URL`.
+  - `migration-plan` (PRs): `supabase db push --dry-run` against live, so the PR shows exactly what will run.
+  - `deploy` (push to `main`, after `test`): GitHub `production` environment, `concurrency: deploy-production` (never cancelled midway). `supabase db push --remote=<ref> --skip-vault --yes`, `migration list`, then `vercel pull` / `vercel build --prod` / `vercel deploy --prebuilt --prod`. A failed migration stops the job before the app deploys.
+- **History alignment (done on live 2026-12-05 via MCP):** `scripts/align-migration-history.sql`, guarded to run only on the exact 19 pre-baseline versions. It copied them (statements included) to `supabase_migrations.schema_migrations_pre_baseline`, then left only `20261204200000 baseline` in the history. Fingerprint after: all 12 hashes identical to local, so no schema change. Undo steps are at the bottom of the script.
+- **Verified locally:** the YAML parses; both DB suites pass on the trimmed stack; unit tests and build pass in a clean worktree with no `.env.local` and only the CI placeholders (446 tests, 0 `supabase.co`).
+- **Not verifiable until pushed:** the GitHub run itself, `db push` against live (should report nothing to apply), the Vercel CLI deploy and branch protection. The user setup checklist is in the handoff: secrets, `production` environment, branch protection, Vercel project ids.
+- **Rules documented** (CLAUDE.md, architecture, ADR 21): live changes only via the pipeline, expand-then-contract (PWA caches and offline queues outlive a deploy), MCP `apply_migration` for emergencies only plus a matching file, and pushing `main` now deploys to production.
 
 ---
 

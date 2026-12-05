@@ -2,7 +2,7 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic TEST](epics/epic-test-infrastructure.md) (test infrastructure & safe deploys), next story **TEST.4**. MVP 2 resumes afterwards with **P19.1** in [epic-19](epics/epic-19-client-progress-monitoring.md).
+**Current focus:** [Epic TEST](epics/epic-test-infrastructure.md) (test infrastructure & safe deploys), next story **TEST.4** (implemented; waiting for GitHub/Vercel setup and its first run). MVP 2 resumes afterwards with **P19.1** in [epic-19](epics/epic-19-client-progress-monitoring.md).
 **Last verified (2026-12-05):** `npm test` passes 75 files / 446 tests; `npm run test:integration` passes 6 files / 24 tests and `npm run test:db` passes 5 files / 131 pgTAP checks against the local stack.
 
 ## MVPs

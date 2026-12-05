@@ -65,6 +65,7 @@ src/test/integration/             real-DB suites (npm run test:integration, loca
   *.int.test.ts                    athlete, invites, coach-owned, unlink/re-link, templates, AI import
 
 scripts/
+  align-migration-history.sql      one-time live history alignment (TEST.4, applied 2026-12-05)
   local-env.sh                     writes .env.localdb for `npm run dev:local`
   schema-fingerprint.sql           local vs. live schema drift check
 ```
@@ -193,7 +194,7 @@ erDiagram
 - Trainer stores (`trainerClientsStore`, `trainerConnectionsStore`, `clientDetailStore`, `templateStore`) are online-only and never persisted.
 
 ## External integrations
-- **Supabase**: Postgres, Auth, Edge Functions. A local stack (Supabase CLI + Docker, `supabase/config.jsonc`) is the test/staging database. The CLI isn't linked to live, so live DB and function work goes through the Supabase MCP tools.
+- **Supabase**: Postgres, Auth, Edge Functions. A local stack (Supabase CLI + Docker, `supabase/config.jsonc`) is the test/staging database. Live migrations deploy from CI (`supabase db push`); the Supabase MCP tools are for reads, advisors, Edge Functions and emergencies.
 - **`ai-exercise-catalog` Edge Function**: returns instructions, the JSON schema and the exercise list for external AI prompts. `ImportRoutineModal` + `ParseWorkoutImportJson` validate and import the result, with fuzzy exercise matching.
 - **Recharts**: progress charts. It pulls in d3, which pushes the build past the 500KB chunk warning.
 - No email provider: trainer invites are shared as links.
@@ -201,7 +202,11 @@ erDiagram
 ## Database change process
 - **Source of truth:** `supabase/migrations/`, starting with `20261204200000_baseline.sql`. The baseline was rebuilt from the live catalog through MCP (TEST.1) and verified identical to live with `scripts/schema-fingerprint.sql`: 12 category hashes covering columns, constraints, indexes, functions and their ACLs, triggers (including `auth.users`), policies, RLS flags, table/column/schema grants, and the seeded catalog. The partial pre-baseline files live in `supabase/migrations_archive/`.
 - **Local stack:** `npm run db:start` (Docker), `npm run db:reset` (migrations + `seed.sql`), `npm run dev:local` (the app against local, via `.env.localdb`). Local auth has email confirmations off; Google OAuth isn't configured locally.
-- **Workflow (until TEST.4):** write the migration file, `npm run db:reset`, test locally, then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback in `supabase/rollbacks/`. Afterwards, the fingerprint must match on both sides.
+- **Workflow (TEST.4):** `supabase migration new <name>`, `npm run db:reset`, prove it locally (`test:db`, `test:integration`), add a rollback. Open a PR: CI runs every suite on a fresh local stack, and the `migration-plan` job prints `supabase db push --dry-run` against live. Merge and push `main`: the `deploy` job (GitHub `production` environment, optional approval) runs `supabase db push --remote=<ref>`, and only if that succeeds builds and deploys the app with the Vercel CLI (`vercel build --prod` + `vercel deploy --prebuilt --prod`). `vercel.json` turns off Vercel's own git deploys for `main`, so the app can't go live before its migration; previews for other branches still deploy automatically (they talk to the live database).
+- **Expand, then contract:** the database changes before the app, and old app versions keep running for a while (the 1–2 minute deploy, cached PWAs until the service worker updates, offline-queued writes replayed later). So a migration must work with the app currently in production: additions ship in one release; renames and drops take two (add + move the app over, then drop in a later release).
+- **Rollback:** the app rolls back instantly in Vercel. The database doesn't: fix forward with a new migration through the pipeline; `supabase/rollbacks/` scripts are emergency tools.
+- **Migration history:** live's `supabase_migrations.schema_migrations` was aligned once (2026-12-05, `scripts/align-migration-history.sql`): the 19 pre-baseline rows were moved to `supabase_migrations.schema_migrations_pre_baseline` and the baseline recorded as applied, with no schema change (fingerprint identical before/after).
+- **Emergencies:** MCP `apply_migration` is allowed only for a production emergency. Commit a file with the version live recorded right after, so `db push` treats it as applied.
 - **Proving RLS changes (TEST.3):** every story that changes RLS, triggers or RPCs adds or updates a pgTAP file in `supabase/tests/NN_<topic>_test.sql`, run with `npm run test:db` (`supabase test db`), then re-runs the advisors. Recipe:
   - each file is `begin; \ir _helpers.psql; select plan(N); … select * from finish(); rollback;`, so nothing persists;
   - `_helpers.psql` creates a throwaway `tests` schema inside the transaction: `tests.create_user(label, trainer, confirmed)` (`label@test.local`, profile via the auth trigger), `tests.make_link(trainer, client, status)`, lookups by label/name (`tests.uid`, `tests.plan`, `tests.routine`, `tests.session`, `tests.link`, `tests.exercise(n)`), and `tests.act_as(label)` / `act_as_anon()` / `act_as_postgres()`, which set `request.jwt.claims` + `role` as PostgREST does;
@@ -235,3 +240,4 @@ erDiagram
 | 18 | Local Supabase is the test/staging DB; one MCP-rebuilt baseline replaces the partial history (TEST.1, 2026-12-04) | Isolated and free, rebuilt in seconds, CI-friendly. The baseline was rebuilt through MCP (no DB password needed) and proven identical with a fingerprint script. Migrations are written and tested locally first |
 | 19 | Integration tests drive use cases with real per-user clients, no browser (TEST.2, 2026-12-04) | Proves RLS, triggers, RPCs and repository mapping together in seconds. UI stays covered by the mocked component tests. The harness only accepts a local URL, so a misconfigured env can never write test users to live |
 | 20 | RLS is proven by permanent pgTAP suites, not throwaway `DO` blocks (TEST.3, 2026-12-05) | The proofs run on every change (and in CI from TEST.4) instead of living in chat history. Fixtures live in a `tests` schema created and rolled back inside each file, so nothing test-only reaches the live schema |
+| 21 | Pushing `main` deploys: CI applies migrations to live, then deploys the app with the Vercel CLI (TEST.4, 2026-12-05) | One ordered pipeline: tests → `supabase db push` → Vercel production. Vercel's git deploys for `main` are off so the app never precedes its migration. CLI deploys were chosen over deploy hooks because Vercel doesn't document whether hooks still fire with git deploys disabled. Migrations must be expand-then-contract because old PWA versions and offline queues outlive a deploy |
