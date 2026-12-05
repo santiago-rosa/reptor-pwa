@@ -192,7 +192,7 @@ Merging to `main` runs `.github/workflows/ci.yml`:
 2. **Deploy** job, only if Test passed:
    1. `supabase db push` applies the migrations live hasn't run yet. The history is tracked in live's `supabase_migrations.schema_migrations` table, so each one runs exactly once. No new migrations means nothing happens.
    2. **Only if that succeeded:** `vercel deploy --prod` uploads the code and Vercel **builds it on its servers** (where the Sensitive env values are readable), then publishes it to production (`reptor-pwa.vercel.app`).
-   3. **Smoke check:** `scripts/smoke-check-deploy.sh` loads the live app's JavaScript and fails the run if the Supabase URL is missing or a `[SENSITIVE]` placeholder slipped in. You can run it yourself: `sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app`.
+   3. **Smoke check:** `scripts/smoke-check-deploy.sh` loads the live app's JavaScript and fails the run if the Supabase URL is missing or a `[SENSITIVE]` placeholder slipped in. It retries for up to 90 s, because right after a deploy the domain can briefly serve the previous `index.html`. You can run it yourself: `sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app`.
 
 - Vercel's own automatic deploys for `main` are **off** (`vercel.json`), so the app can never go live before its migration. Branch previews still deploy automatically.
 - If a migration fails, the app isn't deployed, and users stay on the previous working version.
