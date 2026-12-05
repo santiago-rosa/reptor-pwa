@@ -76,7 +76,7 @@ scripts/
 
 **Routine draft scope:** `routineDraftStore.scope` is `null` for the athlete's own builder, a client id for the trainer builder, or `'templates'` for the template builder. `startNewDraft(scope)` keeps an in-progress new draft for the same scope (e.g. returning from `/exercises/pick`) and otherwise starts clean.
 
-**Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path.
+**Shared data-shaping:** utilities such as `exerciseProgress.ts` take `sessions: WorkoutSession[]` as input rather than reading a store, so athlete pages and trainer client views share one code path. The same goes for presentation: `SessionDetailView` renders one workout for both `/history/:id` and the trainer's read-only session page.
 
 ## Routes & layouts
 | Route | Layout | Notes |
@@ -87,7 +87,7 @@ scripts/
 | `/progress` | `AppLayout` | `ExerciseProgressView` + Recharts |
 | `/join/:code` | `AppLayout` | accept a trainer invite; survives login |
 | `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
-| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/templates`, `/trainer/templates/routines/new[?planId=]`, `/trainer/templates/routines/:routineId/edit`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
+| `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/clients/:clientId/history/:sessionId` (read-only session), `/trainer/templates`, `/trainer/templates/routines/new[?planId=]`, `/trainer/templates/routines/:routineId/edit`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
 
 - `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → `ProfileMenu`), resume-workout and offline/sync banners.
 - `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete). No offline banners.

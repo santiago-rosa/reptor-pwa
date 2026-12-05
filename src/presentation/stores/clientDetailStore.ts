@@ -5,6 +5,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
+import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
 import { CreatePlan } from '@/domain/usecases/CreatePlan'
 import { UpdatePlan } from '@/domain/usecases/UpdatePlan'
 import { DeletePlan } from '@/domain/usecases/DeletePlan'
@@ -39,6 +40,12 @@ export interface ClientDetailState {
   loading: boolean
   error: string | null
   loadClient: (clientId: string) => Promise<void>
+  /**
+   * One of the client's sessions, read-only (P19.2). Served from the loaded history when it's
+   * there, otherwise fetched (deep link or refresh). Null when RLS hides it, e.g. a session an
+   * archived coach may not see. Doesn't change the store's state.
+   */
+  fetchSession: (clientId: string, sessionId: string) => Promise<WorkoutSession | null>
   createPlan: (name: string) => Promise<Plan>
   renamePlan: (id: string, name: string) => Promise<Plan>
   deletePlan: (id: string) => Promise<void>
@@ -53,6 +60,7 @@ export interface ClientDetailUseCases {
   getAllPlans: GetAllPlans
   getAllRoutines: GetAllRoutines
   getWorkoutHistory: GetWorkoutHistory
+  getWorkoutSession: GetWorkoutSession
   createPlan: CreatePlan
   updatePlan: UpdatePlan
   deletePlan: DeletePlan
@@ -105,6 +113,13 @@ export const createClientDetailStore = (usecases: ClientDetailUseCases) =>
           if (get().clientId !== clientId) return
           set({ loading: false, error: err instanceof Error ? err.message : "Failed to load client's data" })
         }
+      },
+
+      fetchSession: async (clientId, sessionId) => {
+        const { clientId: loaded, sessions } = get()
+        const cached = loaded === clientId ? sessions.find((s) => s.id === sessionId) : undefined
+        if (cached) return cached
+        return usecases.getWorkoutSession.execute(sessionId, clientId)
       },
 
       createPlan: async (name) => {
@@ -163,10 +178,12 @@ export const createClientDetailStore = (usecases: ClientDetailUseCases) =>
 
 const planRepo = new SupabasePlanRepository(supabase)
 const routineRepo = new SupabaseRoutineRepository(supabase)
+const sessionRepo = new SupabaseWorkoutSessionRepository(supabase)
 export const useClientDetailStore = createClientDetailStore({
   getAllPlans: new GetAllPlans(planRepo),
   getAllRoutines: new GetAllRoutines(routineRepo),
-  getWorkoutHistory: new GetWorkoutHistory(new SupabaseWorkoutSessionRepository(supabase)),
+  getWorkoutHistory: new GetWorkoutHistory(sessionRepo),
+  getWorkoutSession: new GetWorkoutSession(sessionRepo),
   createPlan: new CreatePlan(planRepo),
   updatePlan: new UpdatePlan(planRepo),
   deletePlan: new DeletePlan(planRepo),

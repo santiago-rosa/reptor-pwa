@@ -12,7 +12,7 @@ Trainers inspect a client's progress charts, full workout history with set-level
 
 ## Stories
 - [ ] **P19.1 — Shared Progress View in the Client Hub** (mostly done: verify & polish)
-- [ ] **P19.2 — Client Workout History & Session Detail Inspection**
+- [x] **P19.2 — Client Workout History & Session Detail Inspection**
 - [ ] **P19.3 — Client Adherence & Activity Summary**
 
 ---
@@ -36,7 +36,7 @@ Trainers inspect a client's progress charts, full workout history with set-level
 ---
 
 ### P19.2 — Client Workout History & Session Detail Inspection
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-05)
 **Goal**: Trainers browse a client's completed sessions and inspect every logged set, weight, reps and RPE.
 
 #### Scope
@@ -44,8 +44,14 @@ Trainers inspect a client's progress charts, full workout history with set-level
 - Add `/trainer/clients/:clientId/history/:sessionId`, using `GetWorkoutSession` with `targetUserId = clientId` and reusing the `SessionDetailPage` presentation in a read-only review mode.
 
 #### Acceptance Criteria
-- [ ] Trainer sees the client's completed sessions sorted newest-first.
-- [ ] Trainer can open any session to inspect sets, weights, reps, RPE, duration, and total volume.
+- [x] Trainer sees the client's completed sessions sorted newest-first.
+- [x] Trainer can open any session to inspect sets, weights, reps, RPE, duration, and total volume.
+
+#### Implementation notes
+- **Route:** `/trainer/clients/:clientId/history/:sessionId` → `pages/trainer/TrainerSessionDetailPage.tsx` (inside `TrainerLayout`, `max-w-3xl` column). Session cards in the History tab and in Overview's "Recent sessions" link there (`clientSessionPath`). "Back" returns to `?tab=history` (`clientHistoryPath`).
+- **One presentation:** the athlete page's body was extracted into `components/SessionDetailView.tsx` (header, Duration/Total Sets/Volume, per-exercise set table with weight, reps, RPE, Done/Skipped). `SessionDetailPage` passes its pending-sync badge and "Save as routine" as slots; the trainer page passes a "Logged by <name> · read-only" badge and no actions (ADR 4).
+- **Data:** `GetWorkoutSession.execute(id, targetUserId?)`. `clientDetailStore.fetchSession(clientId, sessionId)` serves the session from the loaded history (no request) and otherwise fetches it with `targetUserId` (deep link/refresh). It doesn't change the store, and never serves another client's session. No DB change: RLS already allows the read (ADR 15), so an archived coach gets "Workout not available" for sessions logged after the unlink.
+- **Tests:** use case (`targetUserId` passed through), store (cache hit, deep-link fetch, no cross-client cache), `TrainerSessionDetailPage` (breakdown with RPE/duration/volume, nothing editable, back link, not available, error, before the roster loads), card clicks from History and Overview, and the athlete page's existing tests unchanged. Integration (`clientMonitoring.int.test.ts`): a coach opens the client's session with every set, a stranger gets nothing, and an archived coach opens pre-unlink sessions only.
 
 ---
 

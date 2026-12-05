@@ -19,6 +19,7 @@ import { TrainerClientDetailPage } from './presentation/pages/trainer/TrainerCli
 import { TrainerTemplatesPage } from './presentation/pages/trainer/TrainerTemplatesPage'
 import { TemplateRoutineBuilderPage } from './presentation/pages/trainer/TemplateRoutineBuilderPage'
 import { TrainerRoutineBuilderPage } from './presentation/pages/trainer/TrainerRoutineBuilderPage'
+import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSessionDetailPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 
 export function App() {
@@ -50,6 +51,7 @@ export function App() {
               <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
               <Route path="/trainer/clients/:clientId/routines/new" element={<TrainerRoutineBuilderPage />} />
               <Route path="/trainer/clients/:clientId/routines/:routineId/edit" element={<TrainerRoutineBuilderPage />} />
+              <Route path="/trainer/clients/:clientId/history/:sessionId" element={<TrainerSessionDetailPage />} />
               <Route path="/trainer/templates" element={<TrainerTemplatesPage />} />
               <Route path="/trainer/templates/routines/new" element={<TemplateRoutineBuilderPage />} />
               <Route path="/trainer/templates/routines/:routineId/edit" element={<TemplateRoutineBuilderPage />} />

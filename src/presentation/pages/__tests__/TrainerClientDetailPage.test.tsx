@@ -27,6 +27,7 @@ const renderPage = (path = '/trainer/clients/c-1') =>
         <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
         <Route path="/trainer/clients" element={<p>Roster page</p>} />
         <Route path="/trainer/clients/:clientId/routines/new" element={<p>New routine page</p>} />
+        <Route path="/trainer/clients/:clientId/history/:sessionId" element={<p>Session detail page</p>} />
       </Routes>
     </MemoryRouter>
   )
@@ -94,6 +95,18 @@ describe('TrainerClientDetailPage', () => {
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Progress' }))
     expect(screen.getByRole('button', { name: 'Bench Press' })).toBeInTheDocument()
     expect(screen.getByText("Select an exercise above to see Maria Lopez's progress.")).toBeInTheDocument()
+  })
+
+  it('opens a session from the History tab (P19.2)', () => {
+    renderPage('/trainer/clients/c-1?tab=history')
+    fireEvent.click(screen.getByRole('button', { name: /Push Day/ }))
+    expect(screen.getByText('Session detail page')).toBeInTheDocument()
+  })
+
+  it('opens a session from the Overview recent sessions too', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /Push Day/ }))
+    expect(screen.getByText('Session detail page')).toBeInTheDocument()
   })
 
   it('opens the tab from the URL and labels who created each plan/routine', () => {

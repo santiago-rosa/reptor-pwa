@@ -22,7 +22,7 @@ describe('GetWorkoutSession', () => {
     const useCase = new GetWorkoutSession(mockRepo)
     const result = await useCase.execute('session-123')
 
-    expect(mockRepo.findById).toHaveBeenCalledWith('session-123')
+    expect(mockRepo.findById).toHaveBeenCalledWith('session-123', undefined)
     expect(result).toEqual(mockSession)
   })
 
@@ -36,7 +36,7 @@ describe('GetWorkoutSession', () => {
     const useCase = new GetWorkoutSession(mockRepo)
     const result = await useCase.execute('session-non-existent')
 
-    expect(mockRepo.findById).toHaveBeenCalledWith('session-non-existent')
+    expect(mockRepo.findById).toHaveBeenCalledWith('session-non-existent', undefined)
     expect(result).toBeNull()
   })
 
@@ -51,5 +51,16 @@ describe('GetWorkoutSession', () => {
     await expect(useCase.execute('')).rejects.toThrow('Workout session ID is required')
     await expect(useCase.execute('   ')).rejects.toThrow('Workout session ID is required')
     expect(mockRepo.findById).not.toHaveBeenCalled()
+  })
+
+  it("passes a trainer's targetUserId through to the repository", async () => {
+    const mockRepo: IWorkoutSessionRepository = {
+      save: vi.fn(),
+      findById: vi.fn().mockResolvedValue(null),
+      findAll: vi.fn(),
+    }
+
+    await new GetWorkoutSession(mockRepo).execute(' session-1 ', 'client-7')
+    expect(mockRepo.findById).toHaveBeenCalledWith('session-1', 'client-7')
   })
 })

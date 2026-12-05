@@ -18,6 +18,7 @@ import {
   authorOf,
   clientEditRoutinePath,
   clientNewRoutinePath,
+  clientSessionPath,
   countWorkoutsSince,
   finishedSessions,
   groupByPlan,
@@ -328,7 +329,7 @@ export function TrainerClientDetailPage() {
                   ) : (
                     <div className="space-y-3">
                       {done.slice(0, 3).map((s) => (
-                        <SessionSummaryCard key={s.id} session={s} />
+                        <SessionSummaryCard key={s.id} session={s} onClick={() => navigate(clientSessionPath(clientId, s.id))} />
                       ))}
                     </div>
                   )}
@@ -461,7 +462,7 @@ export function TrainerClientDetailPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {done.map((s) => (
-                  <SessionSummaryCard key={s.id} session={s} />
+                  <SessionSummaryCard key={s.id} session={s} onClick={() => navigate(clientSessionPath(clientId, s.id))} />
                 ))}
               </div>
             ))}
