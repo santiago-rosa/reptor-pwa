@@ -27,7 +27,7 @@ describe('TrainerClientsPage', () => {
   beforeEach(() => {
     useTrainerClientsStore.setState({
       clients: roster,
-      stats: { 'c-1': { clientId: 'c-1', lastWorkoutAt: new Date().toISOString(), workoutsLast7Days: 3, plansCount: 2 } },
+      stats: { 'c-1': { clientId: 'c-1', lastWorkoutAt: new Date().toISOString(), workoutsLast7Days: 3, volumeLast7Days: 12450.4, plansCount: 2 } },
       loading: false,
       error: null,
       hasFetched: true,
@@ -51,8 +51,11 @@ describe('TrainerClientsPage', () => {
     expect(cards[0]).toHaveTextContent('Maria Lopez')
     expect(cards[0]).toHaveTextContent('Today')
     expect(cards[0]).toHaveTextContent('3 workouts')
+    expect(cards[0]).toHaveTextContent('Volume, 7 days12,450 kg')
     expect(cards[0]).toHaveAttribute('href', '/trainer/clients/c-1')
     expect(cards[1]).toHaveTextContent('No workouts yet')
+    expect(cards[1]).toHaveTextContent('0 workouts')
+    expect(cards[1]).toHaveTextContent('0 kg')
   })
 
   it('shows tab counts and switches tabs', () => {

@@ -168,7 +168,7 @@ erDiagram
 - Templates are cloned to clients only through the SECURITY INVOKER RPCs `clone_plan_to_client` / `clone_routine_to_client` (ADR 17). A routine and its plan must also match on `is_template`.
 - `trainer_clients.ended_at` is set by `archive_trainer_link` and cleared by `accept_trainer_invite` (re-link).
 - `Plan`/`Routine` entities get `createdBy` + `createdByName` from a PostgREST embed (`creator:profiles!<table>_created_by_fkey(full_name, email)`), exported as `PLAN_SELECT` / `ROUTINE_SELECT`. The name falls back to the email.
-- `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER).
+- `trainer_clients` writes go **only** through SECURITY DEFINER RPCs: `create_trainer_invite`, `get_trainer_invite_by_code`, `get_my_pending_trainer_invites`, `accept_trainer_invite`, `decline_trainer_invite`, `archive_trainer_link`. Roster stats come from `get_trainer_client_stats()` (SECURITY INVOKER): last workout, workouts and volume in the last 7 days, and plans (templates excluded). A workout is a finished session dated by its start, and volume is Σ weight × reps of completed sets. `volumeSince` / `countWorkoutsSince` in `clientDetail.ts` apply the same rule client-side (P19.3).
 
 ## Security & RLS model
 - One consolidated policy per table per access pattern, always using `(select auth.uid())` (cached per statement). No dev bypass policies. The old `mvp_allow_all` policy was removed: see [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md).

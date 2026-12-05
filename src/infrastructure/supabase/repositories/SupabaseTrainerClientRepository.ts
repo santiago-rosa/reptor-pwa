@@ -33,6 +33,7 @@ export class SupabaseTrainerClientRepository implements ITrainerClientRepository
       clientId: row.client_id,
       lastWorkoutAt: row.last_workout_at ?? null,
       workoutsLast7Days: row.workouts_last_7_days ?? 0,
+      volumeLast7Days: Number(row.volume_last_7_days ?? 0) || 0,
       plansCount: row.plans_count ?? 0,
     }))
   }

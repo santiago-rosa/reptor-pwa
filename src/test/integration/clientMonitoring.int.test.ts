@@ -28,6 +28,19 @@ describe('client workout monitoring (P19.2)', () => {
     expect(await stranger.uc.getWorkoutSession.execute(newer.id, client.id)).toBeNull()
   })
 
+  it('roster stats: last workout, weekly workouts and volume match what the client logged (P19.3)', async () => {
+    const coach = await createUser('Coach', { trainer: true })
+    const client = await createUser('Client')
+    await linkByEmail(coach, client)
+    const routine = await ownRoutine(client, 'Legs', 2) // 2 exercises × 3 sets
+    await logWorkout(client, routine, { startedAt: new Date(Date.now() - 10 * 24 * HOUR), weightKg: 500 }) // outside the week
+    const recent = await logWorkout(client, routine, { startedAt: new Date(Date.now() - 24 * HOUR), weightKg: 50, reps: 10 })
+
+    const [stats] = await coach.uc.getClientStats.execute()
+    expect(stats).toMatchObject({ clientId: client.id, workoutsLast7Days: 1, volumeLast7Days: 2 * 3 * 50 * 10, plansCount: 0 })
+    expect(new Date(stats!.lastWorkoutAt as string).getTime()).toBe(new Date(recent.startedAt).getTime())
+  })
+
   it('an archived coach opens sessions from before the unlink, not after', async () => {
     const coach = await createUser('Coach', { trainer: true })
     const client = await createUser('Client')

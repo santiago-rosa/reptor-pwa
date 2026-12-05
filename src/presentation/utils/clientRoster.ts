@@ -28,6 +28,12 @@ export function countByStatus(clients: TrainerClient[]): Record<RosterTab, numbe
   return counts
 }
 
+/** "1 workout", "3 workouts" (card and Overview share this) */
+export const formatWorkoutCount = (n: number) => `${n} workout${n === 1 ? '' : 's'}`
+
+/** "12,450 kg", rounded; "0 kg" when nothing was lifted */
+export const formatVolume = (kg: number) => `${Math.round(kg).toLocaleString()} kg`
+
 /** "Today", "Yesterday", "3 days ago", or a short date. */
 export function formatLastWorkout(value: string | Date | null | undefined, now = new Date()): string {
   if (!value) return 'No workouts yet'

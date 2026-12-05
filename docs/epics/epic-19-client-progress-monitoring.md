@@ -13,7 +13,7 @@ Trainers inspect a client's progress charts, full workout history with set-level
 ## Stories
 - [ ] **P19.1 — Shared Progress View in the Client Hub** (mostly done: verify & polish)
 - [x] **P19.2 — Client Workout History & Session Detail Inspection**
-- [ ] **P19.3 — Client Adherence & Activity Summary**
+- [x] **P19.3 — Client Adherence & Activity Summary**
 
 ---
 
@@ -56,7 +56,7 @@ Trainers inspect a client's progress charts, full workout history with set-level
 ---
 
 ### P19.3 — Client Adherence & Activity Summary
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-05)
 **Goal**: Show consistency metrics so trainers can spot active and inactive clients quickly.
 
 #### Scope
@@ -66,4 +66,11 @@ Trainers inspect a client's progress charts, full workout history with set-level
   - showing the same metrics consistently on `ClientCard` and on the Overview tab.
 
 #### Acceptance Criteria
-- [ ] Trainer sees each client's last workout date and weekly session count at a glance.
+- [x] Trainer sees each client's last workout date and weekly session count at a glance.
+
+#### Implementation notes
+- **What was already there:** relative "Today / Yesterday / N days ago / No workouts yet" labels (`formatLastWorkout`) on both the roster card and the client header, plus 7-day counts. The gaps were weekly volume, a "1 workouts" plural bug on the card, and two different definitions (the DB dated workouts by finish time, the client page by start time).
+- **DB (first migration through the CI pipeline):** `20261205163515_p19_3_client_stats_volume` drops and recreates `get_trainer_client_stats()` (the return type changes) with `volume_last_7_days` (Σ weight × reps, completed sets only). One shared rule: a workout is a finished session dated by its **start**. Plans exclude templates. Still SECURITY INVOKER with the same grants (authenticated + service_role, not anon). Expand-only: the app in production ignores the new column. Rollback: `supabase/rollbacks/p19_3_rollback.sql` (verified locally).
+- **pgTAP `06_client_stats_test.sql` (13 checks):** active clients only, the date and 7-day window rules, volume over completed sets only, templates not counted, the co-coach sees the same numbers, an unlinked client drops out, non-coach/anon refused, grants narrow after the recreate. It fails against the old function (verified by applying the rollback locally).
+- **App:** `ClientActivityStats.volumeLast7Days` (numeric mapped with `Number`, `0` for older rows). Shared formatters `formatWorkoutCount` and `formatVolume` (`clientRoster.ts`), and `volumeSince` (`clientDetail.ts`, same rule as the SQL). The roster card has a 2×2 grid: Last workout, Last 7 days, Volume (7 days), Plans. The Overview has Last 7 days, Volume (7 days), Last 30 days, Plans, Routines (5 columns on desktop).
+- **Tests:** formatters and `volumeSince`, repository mapping (string numeric, missing column), card and Overview values, and an integration flow where the roster stats match what the client logged (a week-old workout is excluded).

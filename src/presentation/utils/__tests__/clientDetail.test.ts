@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { authorOf, countWorkoutsSince, finishedSessions, groupByPlan, isAuthoredBy, isClientDetailTab } from '../clientDetail'
+import { authorOf, countWorkoutsSince, finishedSessions, groupByPlan, isAuthoredBy, isClientDetailTab, volumeSince } from '../clientDetail'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
@@ -56,5 +56,21 @@ describe('isAuthoredBy', () => {
     expect(isAuthoredBy({ createdBy: 'c-1' }, 't')).toBe(false)
     expect(isAuthoredBy({ createdBy: null }, 't')).toBe(false)
     expect(isAuthoredBy({ createdBy: 't' }, undefined)).toBe(false)
+  })
+
+  it('volumeSince: completed sets of finished sessions started in the window (same rule as the roster stats)', () => {
+    const now = new Date('2026-12-10T12:00:00Z')
+    const set = (weightKg: number, reps: number, isCompleted = true) => ({ setNumber: 1, weightKg, reps, isCompleted })
+    const sessions = [
+      session({ id: 'recent', startedAt: '2026-12-09T10:00:00Z', finishedAt: '2026-12-09T11:00:00Z',
+        exercises: [{ exerciseId: 'e', orderIndex: 0, sets: [set(100, 5), set(80, 10), set(200, 1, false)] }] }),
+      session({ id: 'old', startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T11:00:00Z',
+        exercises: [{ exerciseId: 'e', orderIndex: 0, sets: [set(500, 10)] }] }),
+      session({ id: 'open', startedAt: '2026-12-10T10:00:00Z', finishedAt: null,
+        exercises: [{ exerciseId: 'e', orderIndex: 0, sets: [set(300, 10)] }] }),
+    ]
+    expect(volumeSince(sessions, 7, now)).toBe(1300)
+    expect(volumeSince(sessions, 30, now)).toBe(6300)
+    expect(volumeSince([], 7, now)).toBe(0)
   })
 })

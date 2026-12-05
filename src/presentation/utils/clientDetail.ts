@@ -63,6 +63,20 @@ export function countWorkoutsSince(sessions: WorkoutSession[], days: number, now
   return sessions.filter((s) => s.finishedAt && new Date(s.startedAt).getTime() >= since).length
 }
 
+/**
+ * Total kg (Σ weight × reps of completed sets) in finished sessions started within the last
+ * `days` days. Same rule as get_trainer_client_stats().volume_last_7_days (P19.3).
+ */
+export function volumeSince(sessions: WorkoutSession[], days: number, now = new Date()): number {
+  const since = now.getTime() - days * 86_400_000
+  let total = 0
+  for (const s of sessions) {
+    if (!s.finishedAt || new Date(s.startedAt).getTime() < since) continue
+    for (const ex of s.exercises) for (const set of ex.sets) if (set.isCompleted) total += (set.weightKg ?? 0) * (set.reps ?? 0)
+  }
+  return total
+}
+
 /** Trainer routes for one client's plans & routines. */
 export const clientPlansPath = (clientId: string) => `/trainer/clients/${clientId}?tab=plans`
 export const clientHistoryPath = (clientId: string) => `/trainer/clients/${clientId}?tab=history`

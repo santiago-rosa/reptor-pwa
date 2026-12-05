@@ -73,6 +73,7 @@ describe('TrainerClientDetailPage', () => {
     expect(screen.getByText('maria@x.co')).toBeInTheDocument()
     expect(screen.getByText('Last workout: Today')).toBeInTheDocument()
     expect(screen.getAllByText('1 workout')).toHaveLength(2) // 7 and 30 days
+    expect(screen.getByText('Volume, 7 days').nextElementSibling).toHaveTextContent('480 kg') // 60 kg × 8, finished only
     expect(screen.queryByText('In progress')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '+ Create Plan' })).toBeEnabled()
     expect(screen.getByRole('button', { name: '+ Create Routine' })).toBeEnabled()

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { filterRoster, countByStatus, clientDisplayName, formatLastWorkout } from '../clientRoster'
+import { filterRoster, countByStatus, clientDisplayName, formatLastWorkout, formatVolume, formatWorkoutCount } from '../clientRoster'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
 const base: TrainerClient = {
@@ -47,5 +47,13 @@ describe('clientRoster', () => {
     expect(formatLastWorkout(new Date(2026, 11, 6, 12, 0), now)).toBe('4 days ago')
     expect(formatLastWorkout(new Date(2026, 10, 1), now)).toMatch(/Nov/)
     expect(formatLastWorkout('garbage', now)).toBe('No workouts yet')
+  })
+
+  it('formats workout counts and volume the same way everywhere (P19.3)', () => {
+    expect(formatWorkoutCount(0)).toBe('0 workouts')
+    expect(formatWorkoutCount(1)).toBe('1 workout')
+    expect(formatWorkoutCount(3)).toBe('3 workouts')
+    expect(formatVolume(0)).toBe('0 kg')
+    expect(formatVolume(12450.4)).toBe('12,450 kg')
   })
 })
