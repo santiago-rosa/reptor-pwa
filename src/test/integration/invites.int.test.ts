@@ -23,7 +23,7 @@ describe('trainer invites and links', () => {
       { id: link.id, clientId: athlete.id, clientName: 'Athlete Tester', status: 'active' },
     ])
     expect(await athlete.uc.getMyTrainers.execute()).toMatchObject([{ trainerId: trainer.id, trainerName: 'Coach Tester' }])
-    expect(await trainer.uc.getClientStats.execute()).toMatchObject([{ clientId: athlete.id, workoutsLast7Days: 0, plansCount: 0 }])
+    expect(await trainer.uc.getClientStats.execute()).toMatchObject([{ clientId: athlete.id, workoutsLast7Days: 0, volumeLast7Days: 0, plansCount: 0 }])
   })
 
   it('an email invite only works for that email', async () => {

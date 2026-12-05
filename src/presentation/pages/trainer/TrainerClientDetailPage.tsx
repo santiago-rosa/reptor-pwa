@@ -12,7 +12,7 @@ import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { useAuthStore } from '../../stores/authStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
-import { clientDisplayName, formatLastWorkout } from '../../utils/clientRoster'
+import { clientDisplayName, formatLastWorkout, formatVolume, formatWorkoutCount } from '../../utils/clientRoster'
 import {
   CLIENT_DETAIL_TABS,
   authorOf,
@@ -20,6 +20,7 @@ import {
   clientNewRoutinePath,
   clientSessionPath,
   countWorkoutsSince,
+  volumeSince,
   finishedSessions,
   groupByPlan,
   isAuthoredBy,
@@ -308,9 +309,10 @@ export function TrainerClientDetailPage() {
         <div role="tabpanel" aria-label={CLIENT_DETAIL_TABS.find((t) => t.id === tab)!.label}>
           {tab === 'overview' && (
             <div className="space-y-6">
-              <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <StatTile label="Last 7 days" value={plural(countWorkoutsSince(done, 7), 'workout')} />
-                <StatTile label="Last 30 days" value={plural(countWorkoutsSince(done, 30), 'workout')} />
+              <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                <StatTile label="Last 7 days" value={formatWorkoutCount(countWorkoutsSince(done, 7))} />
+                <StatTile label="Volume, 7 days" value={formatVolume(volumeSince(done, 7))} />
+                <StatTile label="Last 30 days" value={formatWorkoutCount(countWorkoutsSince(done, 30))} />
                 <StatTile label="Plans" value={String(clientPlans.length)} />
                 <StatTile label="Routines" value={String(clientRoutines.length)} />
               </dl>

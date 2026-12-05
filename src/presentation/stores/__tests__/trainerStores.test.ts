@@ -127,7 +127,7 @@ describe('trainerClientsStore', () => {
   })
 
   it('loads stats keyed by client and survives a stats failure', async () => {
-    const stats = { clientId: 'me', lastWorkoutAt: '2026-11-30', workoutsLast7Days: 3, plansCount: 2 }
+    const stats = { clientId: 'me', lastWorkoutAt: '2026-11-30', workoutsLast7Days: 3, volumeLast7Days: 0, plansCount: 2 }
     const ok = clientsStore(mockRepo({
       getClientsForTrainer: vi.fn().mockResolvedValue([link()]),
       getClientStats: vi.fn().mockResolvedValue([stats]),

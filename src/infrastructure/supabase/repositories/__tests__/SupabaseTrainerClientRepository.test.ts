@@ -144,12 +144,16 @@ describe('SupabaseTrainerClientRepository — RPCs', () => {
 describe('SupabaseTrainerClientRepository — client stats', () => {
   it('maps get_trainer_client_stats rows', async () => {
     const rpc = vi.fn().mockResolvedValue({
-      data: [{ client_id: 'c-1', last_workout_at: null, workouts_last_7_days: 2, plans_count: 1 }],
+      data: [
+        { client_id: 'c-1', last_workout_at: null, workouts_last_7_days: 2, plans_count: 1, volume_last_7_days: '1300.5' },
+        { client_id: 'c-2', last_workout_at: null, workouts_last_7_days: 0, plans_count: 0 }, // a pre-P19.3 row
+      ],
       error: null,
     })
     const repo = new SupabaseTrainerClientRepository({ rpc } as unknown as SupabaseClient)
     await expect(repo.getClientStats()).resolves.toEqual([
-      { clientId: 'c-1', lastWorkoutAt: null, workoutsLast7Days: 2, plansCount: 1 },
+      { clientId: 'c-1', lastWorkoutAt: null, workoutsLast7Days: 2, volumeLast7Days: 1300.5, plansCount: 1 },
+      { clientId: 'c-2', lastWorkoutAt: null, workoutsLast7Days: 0, volumeLast7Days: 0, plansCount: 0 },
     ])
     expect(rpc).toHaveBeenCalledWith('get_trainer_client_stats')
   })

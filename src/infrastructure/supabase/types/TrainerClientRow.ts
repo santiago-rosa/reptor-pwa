@@ -41,4 +41,6 @@ export interface ClientStatsRow {
   last_workout_at: string | null
   workouts_last_7_days: number
   plans_count: number
+  /** Postgres numeric; PostgREST may send it as a string */
+  volume_last_7_days?: number | string | null
 }

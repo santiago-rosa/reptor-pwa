@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { ClientActivityStats } from '@/domain/entities/ClientActivityStats'
-import { clientDisplayName, formatLastWorkout } from '../utils/clientRoster'
+import { clientDisplayName, formatLastWorkout, formatVolume, formatWorkoutCount } from '../utils/clientRoster'
 import { inviteLinkFor } from '../utils/trainerFormat'
 
 interface ClientCardProps {
@@ -40,14 +40,19 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
             )}
           </div>
         </div>
-        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+        {/* Same labels and rules as the client page's Overview (P19.3) */}
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
             <dt className="text-[10px] uppercase tracking-wider text-gray-500">Last workout</dt>
             <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatLastWorkout(stats?.lastWorkoutAt)}</dd>
           </div>
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
             <dt className="text-[10px] uppercase tracking-wider text-gray-500">Last 7 days</dt>
-            <dd className="mt-0.5 text-xs font-semibold text-white">{stats?.workoutsLast7Days ?? 0} workouts</dd>
+            <dd className="mt-0.5 text-xs font-semibold text-white">{formatWorkoutCount(stats?.workoutsLast7Days ?? 0)}</dd>
+          </div>
+          <div className="rounded-xl bg-gray-950/60 px-2 py-2">
+            <dt className="text-[10px] uppercase tracking-wider text-gray-500">Volume, 7 days</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatVolume(stats?.volumeLast7Days ?? 0)}</dd>
           </div>
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
             <dt className="text-[10px] uppercase tracking-wider text-gray-500">Plans</dt>
