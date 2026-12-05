@@ -1,0 +1,83 @@
+-- Shared fixtures for the pgTAP suites (included with \ir, never run on its own).
+-- Everything here is created inside the test file's transaction and rolled back with it,
+-- so the `tests` schema never exists outside a test run.
+
+set local client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+
+create schema tests;
+grant usage on schema tests to authenticated, anon;
+
+-- A @test.local user (confirmed by default). The auth trigger creates the profile.
+create function tests.create_user(p_label text, p_trainer boolean default false, p_confirmed boolean default true)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          lower(p_label) || '@test.local', case when p_confirmed then now() end,
+          jsonb_build_object('full_name', p_label), now(), now());
+  if p_trainer then
+    update public.profiles set is_trainer = true where id = v_id;
+  end if;
+  return v_id;
+end $$;
+
+-- Lookups by label/name, bypassing RLS (fixtures only; assertions run as the acting user)
+create function tests.uid(p_label text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from auth.users where email = lower(p_label) || '@test.local'
+$$;
+create function tests.plan(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from public.plans where name = p_name
+$$;
+create function tests.routine(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from public.routines where name = p_name
+$$;
+create function tests.session(p_title text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from public.workout_sessions where title = p_title
+$$;
+create function tests.link(p_trainer text, p_client text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from public.trainer_clients
+   where trainer_id = tests.uid(p_trainer) and client_id = tests.uid(p_client)
+$$;
+create function tests.exercise(p_n int default 1) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from public.exercises order by id offset greatest(p_n - 1, 0) limit 1
+$$;
+
+-- Act as a signed-in user, as PostgREST does (claims + role), for the rest of the transaction
+create function tests.act_as(p_label text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.uid(p_label), 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function tests.act_as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  perform set_config('role', 'anon', true);
+end $$;
+
+-- Back to the test runner (bypasses RLS) for setup steps
+create function tests.act_as_postgres() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'postgres', true);
+end $$;
+
+-- Setup shortcut: an active link, written as the RPCs would (tests of the RPCs themselves call them)
+create function tests.make_link(p_trainer text, p_client text, p_status text default 'active')
+returns uuid language sql security definer set search_path = '' as $$
+  insert into public.trainer_clients (trainer_id, client_id, status, ended_at)
+  values (tests.uid(p_trainer), tests.uid(p_client), p_status, case when p_status = 'archived' then now() end)
+  returning id
+$$;
+
+grant execute on all functions in schema tests to authenticated, anon;

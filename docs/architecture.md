@@ -55,6 +55,7 @@ supabase/
   migrations_archive/              pre-baseline history (P16.1 to P18.2), reference only
   seed.sql                         exercise catalog (826 rows) for local/CI
   rollbacks/                       one rollback script per migrated story
+  tests/                           pgTAP suites (npm run test:db) + _helpers.psql fixtures
 
 src/test/integration/             real-DB suites (npm run test:integration, local stack only)
   localStack.ts                    finds the stack (env or `supabase status`), refuses non-local URLs
@@ -201,11 +202,12 @@ erDiagram
 - **Source of truth:** `supabase/migrations/`, starting with `20261204200000_baseline.sql`. The baseline was rebuilt from the live catalog through MCP (TEST.1) and verified identical to live with `scripts/schema-fingerprint.sql`: 12 category hashes covering columns, constraints, indexes, functions and their ACLs, triggers (including `auth.users`), policies, RLS flags, table/column/schema grants, and the seeded catalog. The partial pre-baseline files live in `supabase/migrations_archive/`.
 - **Local stack:** `npm run db:start` (Docker), `npm run db:reset` (migrations + `seed.sql`), `npm run dev:local` (the app against local, via `.env.localdb`). Local auth has email confirmations off; Google OAuth isn't configured locally.
 - **Workflow (until TEST.4):** write the migration file, `npm run db:reset`, test locally, then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback in `supabase/rollbacks/`. Afterwards, the fingerprint must match on both sides.
-- **Proving RLS changes:** use a self-rolling-back `DO` block with fake `@test.local` users, then re-run the Supabase advisors (TEST.3 turns these into pgTAP tests). Recipe:
-  - create users with `insert into auth.users (id, email, aud, role)` (profiles are created by trigger);
-  - act as a user with `set_config('request.jwt.claims', json_build_object('sub', <id>, 'role', 'authenticated')::text, true)` + `execute 'set local role authenticated'`;
-  - catch expected denials with `begin … exception when insufficient_privilege` and count rows with `get diagnostics n = row_count`;
-  - collect the results into a text and end with `raise exception 'ROLLBACK_RESULTS: %', out`, so nothing persists and the results come back in the error.
+- **Proving RLS changes (TEST.3):** every story that changes RLS, triggers or RPCs adds or updates a pgTAP file in `supabase/tests/NN_<topic>_test.sql`, run with `npm run test:db` (`supabase test db`), then re-runs the advisors. Recipe:
+  - each file is `begin; \ir _helpers.psql; select plan(N); … select * from finish(); rollback;`, so nothing persists;
+  - `_helpers.psql` creates a throwaway `tests` schema inside the transaction: `tests.create_user(label, trainer, confirmed)` (`label@test.local`, profile via the auth trigger), `tests.make_link(trainer, client, status)`, lookups by label/name (`tests.uid`, `tests.plan`, `tests.routine`, `tests.session`, `tests.link`, `tests.exercise(n)`), and `tests.act_as(label)` / `act_as_anon()` / `act_as_postgres()`, which set `request.jwt.claims` + `role` as PostgREST does;
+  - a refused INSERT or a trigger raises (`throws_ok(sql, '42501', …)`), but a refused UPDATE/DELETE matches 0 rows: assert it with `is_empty($$ update … returning id $$)`, and allowed writes with `isnt_empty`;
+  - RPC results can be kept across statements in a temp table (`create temp table inv as select * from rpc(...)`, then `grant select … to authenticated`).
+- **Current suites:** `01_trainer_aware_rls` (P16.1), `02_invite_rpcs` (P17.2), `03_routine_plan_owner` (P18.1), `04_coach_owned` (P18.4), `05_templates` (P18.2): 131 checks.
 - MCP `execute_sql` may need the user's confirmation, which expires after 10 minutes. If it does, retry once and tell the user.
 - **Integration tests (TEST.2):** `npm run test:integration` runs `src/test/integration/*.int.test.ts` against the local stack (a fresh `db:reset` is not required: every test creates its own users). Each user is created through the admin API (confirmed email) and signs in with its own client; tests build the real use cases on the real repositories. A refused UPDATE/DELETE under RLS matches 0 rows without an error, so "can't edit" checks use `attempt()` and then assert on the stored state. The local `sign_in_sign_ups` rate limit is raised for this (local/CI only).
 - **Node and supabase-js:** current `supabase-js` needs a native WebSocket in Node (Node 22+), or a `realtime.transport` for scripts and tests on Node 20. The integration harness passes a stub transport that throws if realtime is ever opened.
@@ -232,3 +234,4 @@ erDiagram
 | 17 | Clone-to-client via SECURITY INVOKER RPCs | Needed for atomicity (plan → routines → exercises in one transaction), not authorization: RLS still decides (owner of the template + active trainer of the client). One call per client, so one failure doesn't block the others. Copies are coach-authored, so ADR 14 applies |
 | 18 | Local Supabase is the test/staging DB; one MCP-rebuilt baseline replaces the partial history (TEST.1, 2026-12-04) | Isolated and free, rebuilt in seconds, CI-friendly. The baseline was rebuilt through MCP (no DB password needed) and proven identical with a fingerprint script. Migrations are written and tested locally first |
 | 19 | Integration tests drive use cases with real per-user clients, no browser (TEST.2, 2026-12-04) | Proves RLS, triggers, RPCs and repository mapping together in seconds. UI stays covered by the mocked component tests. The harness only accepts a local URL, so a misconfigured env can never write test users to live |
+| 20 | RLS is proven by permanent pgTAP suites, not throwaway `DO` blocks (TEST.3, 2026-12-05) | The proofs run on every change (and in CI from TEST.4) instead of living in chat history. Fixtures live in a `tests` schema created and rolled back inside each file, so nothing test-only reaches the live schema |

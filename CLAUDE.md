@@ -20,6 +20,7 @@ npm run db:reset  # rebuild local DB from supabase/migrations + seed.sql
 npm run build    # tsc -b && vite build
 npm test         # vitest run (unit, network-free)
 npm run test:integration # real-DB flows against the LOCAL stack (needs db:start)
+npm run test:db  # pgTAP RLS/RPC tests in supabase/tests (LOCAL stack)
 npm run lint     # oxlint
 npx tsc -b       # type-check only
 ```
@@ -39,11 +40,11 @@ npx tsc -b       # type-check only
 - `supabase/migrations/` starts from `20261204200000_baseline.sql` (the full live schema, verified identical with `scripts/schema-fingerprint.sql`) and is the source of truth. Older files are history only, in `supabase/migrations_archive/`. `supabase/seed.sql` seeds the exercise catalog only.
 - **Local first:** write the migration in `supabase/migrations/`, run `npm run db:reset` and test against the local stack. Then apply the same SQL to live with MCP `apply_migration` and rename the file to the version live recorded. Add a rollback to `supabase/rollbacks/`. (Until TEST.4 moves live deploys to CI.)
 - After any live change, the fingerprint must still match between local and live.
-- RLS: one policy per access pattern, using `(select auth.uid())`. Prove changes with a self-rolling-back `DO` block that uses fake `@test.local` users, then re-run the advisors.
+- RLS: one policy per access pattern, using `(select auth.uid())`. Prove every RLS/trigger/RPC change with a pgTAP file in `supabase/tests/` (add or update one; fixtures in `_helpers.psql`), run `npm run test:db`, then re-run the advisors. No throwaway `DO` blocks.
 
 ## Git & delivery workflow
 - One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.**
-- Before handing off, all of these must pass: `npm test`, `npm run test:integration` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
+- Before handing off, all of these must pass: `npm test`, `npm run test:integration` and `npm run test:db` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
 - Hand off with a concise summary and a **manual test plan**. The user runs a manual regression, then asks to merge: `git merge --ff-only` into `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 

@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **In Progress (2/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **In Progress (3/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.
@@ -27,7 +27,7 @@ A local Supabase and a test suite you can run during development: integration te
 ## Stories
 - [x] **TEST.1 — Schema Baseline & Local Supabase**
 - [x] **TEST.2 — Integration Test Harness & Core Flows**
-- [ ] **TEST.3 — Repeatable RLS Tests (pgTAP)**
+- [x] **TEST.3 — Repeatable RLS Tests (pgTAP)**
 - [ ] **TEST.4 — CI Pipeline & Migration Deploy on Push to `main`**
 
 ---
@@ -110,7 +110,7 @@ A local Supabase and a test suite you can run during development: integration te
 ---
 
 ### TEST.3 — Repeatable RLS Tests (pgTAP)
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-05)
 **Goal**: Turn the hand-run `DO` proofs into permanent SQL tests.
 
 #### Scope
@@ -120,8 +120,19 @@ A local Supabase and a test suite you can run during development: integration te
 - From now on, every story with an RLS change adds or updates a pgTAP file. This replaces pasting `DO` blocks into chat.
 
 #### Acceptance Criteria
-- [ ] `npm run test:db` passes locally, covering every check from the P16.1 to P18.2 proofs.
-- [ ] `CLAUDE.md` and architecture docs say RLS changes are proven with pgTAP tests, not throwaway `DO` blocks.
+- [x] `npm run test:db` passes locally, covering every check from the P16.1 to P18.2 proofs. *(5 files, 131 checks, about 1s. Rebuilt from the documented proof scopes, see notes.)*
+- [x] `CLAUDE.md` and architecture docs say RLS changes are proven with pgTAP tests, not throwaway `DO` blocks.
+
+#### Implementation notes
+- **Layout:** `supabase/tests/NN_<topic>_test.sql`, run by `npm run test:db` (`supabase test db`, pg_prove in Docker, local stack by default). Each file is one transaction ending in `rollback`.
+- **Fixtures (`_helpers.psql`, included with `\ir`):** creates a `tests` schema inside the transaction (rolled back with it, so it never reaches live): `create_user` (`label@test.local`, confirmed or not, optional Trainer Mode; profile via the auth trigger), `make_link` (active/archived setup shortcut; the RPCs themselves are tested in 02/04), lookups by label/name, and `act_as` / `act_as_anon` / `act_as_postgres`, which set `request.jwt.claims` + `role` like PostgREST.
+- **Coverage, rebuilt:** the original `DO` blocks were never saved to the repo (only their scopes, in the archived epics), so each suite was rebuilt from those scopes:
+  - `01_trainer_aware_rls` (P16.1, 32): RLS on every table, attribution forced and immutable, `user_id` immutable, profile visibility and column grants, catalog read-only, no direct `trainer_clients` writes, two trainers read the client, trainer-who-is-a-client, trainers never write sessions, pending/archived/unrelated/anon get nothing.
+  - `02_invite_rpcs` (P17.2, 32): Trainer Mode, invalid/self invites, normalized and idempotent email invites, pending list and code lookup, unconfirmed and wrong-account refusals, link invites single-use and code-only, own-invite refusal, already-a-client, decline, archive by either side only, re-accept reactivates the original row, anon can't execute.
+  - `03_routine_plan_owner` (P18.1, 16; originally 15): trainer CRUD on an active client, attribution, cross-owner filing blocked by the trigger (insert and move), unlinked/archived/pending trainers blocked.
+  - `04_coach_owned` (P18.4, 33; originally 30): C1–C11, T1a–h, T2a–b, unlink and re-link through the real RPCs (R1–R5), archived coach TAa–e (own plans read/delete only, history before `ended_at`), stranger S1–S2.
+  - `05_templates` (P18.2, 18; originally 17): authoring, template only in own account (CHECK), immutable flag, no mixed filing, exact deep copy, copy edits leave the template intact, independent copies, loose routine copy, archived/non-client/non-template/foreign-template denials, client sees only the copy, the trainer's own coach sees no templates (or their exercises) but still sees library plans.
+- **Mutation check (local, then `db:reset`):** pre-P18.4 `routines_update` → 2 failures (04); dropping `plans_enforce_attribution` → 01 and 05 fail; `can_trainer_read_session` ignoring `ended_at` → TAc fails; dropping `routines_enforce_plan_owner` → 6 failures across 03/04/05. Restored → 131/131.
 
 ---
 

@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:db": "supabase test db",
     "test:watch": "vitest"
   },
   "dependencies": {
