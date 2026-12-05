@@ -2,7 +2,7 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic TEST](epics/epic-test-infrastructure.md) (test infrastructure & safe deploys), next story **TEST.4** (implemented; waiting for GitHub/Vercel setup and its first run). MVP 2 resumes afterwards with **P19.1** in [epic-19](epics/epic-19-client-progress-monitoring.md).
+**Current focus:** MVP 2 resumes with [Epic 19](epics/epic-19-client-progress-monitoring.md), story **P19.2** (P19.1 closes with a manual check). [Epic TEST](epics/epic-test-infrastructure.md) is done; its last criterion is proven by the first story that ships a migration, then it moves to the archive.
 **Last verified (2026-12-05):** `npm test` passes 75 files / 446 tests; `npm run test:integration` passes 6 files / 24 tests and `npm run test:db` passes 5 files / 131 pgTAP checks against the local stack.
 
 ## MVPs
@@ -12,7 +12,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | Security | RLS hardening before cross-user sharing | Done | 5 / 5 | [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md) |
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | MVP 2 | Trainer side | In Progress | 10 / 15 | epics 16–20 below |
-| Test infra | Local Supabase, integration + RLS tests, CI migration deploys | In Progress | 3 / 4 | [epics/epic-test-infrastructure.md](epics/epic-test-infrastructure.md) |
+| Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [epics/epic-test-infrastructure.md](epics/epic-test-infrastructure.md) |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -29,7 +29,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 17 | Client Roster & Onboarding | MVP 2 | Done (3/3) | [archive/epic-17-client-roster-onboarding.md](archive/epic-17-client-roster-onboarding.md) |
 | 18 | Client Plan & Routine Management | MVP 2 | Done (4/4) | [archive/epic-18-client-plan-routine-management.md](archive/epic-18-client-plan-routine-management.md) |
 | 19 | Client Progress & Workout Monitoring | MVP 2 | In Progress (0/3; P19.1 mostly done) | [epics/epic-19-client-progress-monitoring.md](epics/epic-19-client-progress-monitoring.md) |
-| TEST | Test Infrastructure & Safe Deploys | Cross-cutting | In Progress (3/4) | [epics/epic-test-infrastructure.md](epics/epic-test-infrastructure.md) |
+| TEST | Test Infrastructure & Safe Deploys | Cross-cutting | Done (4/4) | [epics/epic-test-infrastructure.md](epics/epic-test-infrastructure.md) |
 | 20 | Coaching Notes & Session Feedback | MVP 2 | Not Started (0/2) | [epics/epic-20-coaching-notes-feedback.md](epics/epic-20-coaching-notes-feedback.md) |
 
 ## MVP 2 delivery principles
