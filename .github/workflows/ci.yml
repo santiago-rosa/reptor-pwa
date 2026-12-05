@@ -58,7 +58,8 @@ jobs:
 
   migration-plan:
     name: Migrations that would run on live (dry run)
-    if: github.event_name == 'pull_request'
+    # Same-repo PRs only: forks get no secrets (public repo)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
