@@ -4,6 +4,7 @@ import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { formatPreviousSetHint } from '@/presentation/utils/previousPerformance'
 import { RpePickerModal } from './RpePickerModal'
 import { selectOnFocus } from '../utils/selectOnFocus'
+import { rpeBadgeColor } from '../utils/rpe'
 
 interface SessionSetRowProps {
   set: SessionSet
@@ -83,11 +84,9 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
               type="button"
               aria-label={`Set ${set.setNumber} RPE`}
               onClick={() => setShowRpePicker(true)}
-              className={`w-full py-1.5 px-1 text-center text-xs font-semibold rounded-lg border transition-colors ${
+              className={`w-full py-1.5 px-1 text-center text-xs font-semibold rounded-lg border transition ${
                 set.rpe != null
-                  ? isLogged
-                    ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-200 hover:border-emerald-400'
-                    : 'bg-blue-950/40 border-blue-500/40 text-blue-300 hover:border-blue-400'
+                  ? `${rpeBadgeColor(set.rpe)} hover:brightness-125`
                   : isLogged
                   ? 'bg-emerald-950/40 border-emerald-700/40 text-emerald-400/60 hover:text-emerald-200'
                   : 'bg-gray-900 border-gray-800 text-gray-500 hover:border-gray-600 hover:text-gray-300'

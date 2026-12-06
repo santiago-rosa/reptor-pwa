@@ -13,7 +13,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 ## Stories
 - [x] **P21.1 — Fix: a second "Move to plan" does nothing**
 - [x] **P21.2 — Tapping weight/reps selects the whole number**
-- [ ] **P21.3 — The selected RPE keeps its color in the set row**
+- [x] **P21.3 — The selected RPE keeps its color in the set row**
 - [ ] **P21.4 — Long exercise names are readable**
 - [ ] **P21.5 — Flexible exercise search (keywords in any order)**
 - [ ] **P21.6 — "You don't have a coach yet" in the profile**
@@ -46,9 +46,16 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** the helper (select + next-frame reselect, no reselect after blur, first-mouseup-only, blur resets) and wiring tests on both components, which fail when the spread is removed.
 
 ### P21.3 — The selected RPE keeps its color in the set row
+**Status**: ✅ Done (2026-12-05)
 **Scope:** `RpePickerModal` colors each RPE value; once picked, `SessionSetRow` shows a generic blue/green. Reuse the picker's per-value color (one shared helper) in the row, keeping the logged/unlogged distinction readable.
 #### Acceptance Criteria
-- [ ] After choosing an RPE, the set row shows that value in the same color as in the picker.
+- [x] After choosing an RPE, the set row shows that value in the same color as in the picker.
+
+#### Implementation notes
+- **`utils/rpe.ts`:** `RPE_OPTIONS` moved out of `RpePickerModal` (which now imports it) plus `rpeBadgeColor(rpe)`, the one source of each value's color. A value the picker doesn't offer (e.g. 6.5 from an import) takes the color of the nearest option at or below it; values under 6 use the lightest color, over 10 the hardest. Moving the constants also cleared `RpePickerModal`'s fast-refresh lint warning.
+- **`SessionSetRow`:** a chosen RPE uses `rpeBadgeColor` whether the set is logged or not. The logged state stays readable through the green row and the filled check button, as before. No RPE stays neutral (`—`).
+- **Out of scope, left as is:** the read-only history table (`SessionDetailView`) still shows RPE in neutral blue. It could reuse the helper later.
+- **Tests:** helper unit tests (every option, distinct colors, in-between values, clamping) and row regressions (colors at 10/8/6 unlogged, color kept when logged, neutral when empty). The row tests fail on the old code.
 
 ### P21.4 — Long exercise names are readable
 **Scope:** names are cut with `truncate` in `SessionExerciseCard`, `SelectedExerciseRow`, `ExerciseListItem` and `RoutineCard` previews. Let names wrap (up to two lines in lists, fully in the session card), or reveal the full name on tap where space is tight.

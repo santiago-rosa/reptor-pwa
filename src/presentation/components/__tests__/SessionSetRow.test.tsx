@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { SessionSetRow } from '../SessionSetRow'
 import type { SessionSet } from '@/domain/entities/WorkoutSession'
+import { rpeBadgeColor } from '../../utils/rpe'
 
 describe('SessionSetRow', () => {
   const baseSet: SessionSet = {
@@ -165,5 +166,29 @@ describe('SessionSetRow', () => {
     )
     select.mockRestore()
   })
-})
+  describe('RPE color (P21.3)', () => {
+    const classesOf = (rpe: number) => rpeBadgeColor(rpe).split(' ')
 
+    it.each([10, 8, 6])('shows RPE %s in the picker color while unlogged', (rpe) => {
+      render(<SessionSetRow set={{ ...baseSet, rpe }} onUpdate={vi.fn()} onToggleLogged={vi.fn()} />)
+      const rpeBtn = screen.getByRole('button', { name: /set 1 rpe/i })
+      expect(rpeBtn).toHaveClass(...classesOf(rpe))
+      expect(rpeBtn).not.toHaveClass('text-blue-300')
+    })
+
+    it('keeps the picker color once the set is logged, while the row stays green', () => {
+      render(
+        <SessionSetRow set={{ ...baseSet, rpe: 9, isCompleted: true }} onUpdate={vi.fn()} onToggleLogged={vi.fn()} />
+      )
+      expect(screen.getByRole('button', { name: /set 1 rpe/i })).toHaveClass(...classesOf(9))
+      expect(screen.getByTestId('set-row-1')).toHaveClass('border-emerald-500/50')
+    })
+
+    it('stays neutral when no RPE is chosen', () => {
+      render(<SessionSetRow set={baseSet} onUpdate={vi.fn()} onToggleLogged={vi.fn()} />)
+      const rpeBtn = screen.getByRole('button', { name: /set 1 rpe/i })
+      expect(rpeBtn).toHaveTextContent('—')
+      expect(rpeBtn).toHaveClass('text-gray-500')
+    })
+  })
+})
