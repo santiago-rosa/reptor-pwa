@@ -68,15 +68,15 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
             return (
               <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/60">
                 {/* Exercise Header */}
-                <div className="flex items-center justify-between border-b border-gray-800/80 px-4 py-3 bg-gray-950/40">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-start justify-between gap-2 border-b border-gray-800/80 px-4 py-3 bg-gray-950/40">
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-xs font-bold text-blue-400">
                       {exIndex + 1}
                     </span>
-                    <h3 className="font-bold text-white truncate text-sm">{exercise.exerciseName || 'Exercise'}</h3>
+                    <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{exercise.exerciseName || 'Exercise'}</h3>
                   </div>
                   {exerciseVolume > 0 && (
-                    <span className="text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
+                    <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
                   )}
                 </div>
 

@@ -2,9 +2,9 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic 21](epics/epic-21-quick-fixes-polish.md) quick fixes, **P21.1–P21.3** done, next **P21.4**; then [Epic 22](epics/epic-22-native-app-feel.md) and [Epic 20](epics/epic-20-coaching-notes-feedback.md) to finish MVP 2. **P19.1** still closes with a manual check of the client Progress tab.
+**Current focus:** [Epic 21](epics/epic-21-quick-fixes-polish.md) quick fixes, **P21.1–P21.4** done, next **P21.5**; then [Epic 22](epics/epic-22-native-app-feel.md) and [Epic 20](epics/epic-20-coaching-notes-feedback.md) to finish MVP 2. **P19.1** still closes with a manual check of the client Progress tab.
 **Agreed order (2026-12-05):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-05):** `npm test` passes 79 files / 476 tests; `npm run test:integration` passes 7 files / 27 tests and `npm run test:db` passes 6 files / 144 pgTAP checks against the local stack.
+**Last verified (2026-12-05):** `npm test` passes 80 files / 481 tests; `npm run test:integration` passes 7 files / 27 tests and `npm run test:db` passes 6 files / 144 pgTAP checks against the local stack.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -14,7 +14,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | MVP 2 | Trainer side | In Progress | 12 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
-| MVP 3 | Polish, native feel, custom exercises, richer logging, Spanish, exercise demos | In Progress | 3 / 20 | epics 21–26 below |
+| MVP 3 | Polish, native feel, custom exercises, richer logging, Spanish, exercise demos | In Progress | 4 / 20 | epics 21–26 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -33,7 +33,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 19 | Client Progress & Workout Monitoring | MVP 2 | In Progress (2/3; P19.1 needs a manual check) | [epics/epic-19-client-progress-monitoring.md](epics/epic-19-client-progress-monitoring.md) |
 | TEST | Test Infrastructure & Safe Deploys | Cross-cutting | Done (4/4) | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
 | 20 | Coaching Notes & Session Feedback | MVP 2 | Not Started (0/2) | [epics/epic-20-coaching-notes-feedback.md](epics/epic-20-coaching-notes-feedback.md) |
-| 21 | Quick Fixes & Polish | MVP 3 | In Progress (3/7) | [epics/epic-21-quick-fixes-polish.md](epics/epic-21-quick-fixes-polish.md) |
+| 21 | Quick Fixes & Polish | MVP 3 | In Progress (4/7) | [epics/epic-21-quick-fixes-polish.md](epics/epic-21-quick-fixes-polish.md) |
 | 22 | Native App Feel (install prompt, instant navigation) | MVP 3 | Not Started (0/2) | [epics/epic-22-native-app-feel.md](epics/epic-22-native-app-feel.md) |
 | 23 | Custom Exercises (reopens Epic 11; coach + current clients) | MVP 3 | Not Started (0/2) | [epics/epic-23-custom-exercises.md](epics/epic-23-custom-exercises.md) |
 | 24 | Richer Workout Logging | MVP 3 | Not Started (0/5) | [epics/epic-24-richer-workout-logging.md](epics/epic-24-richer-workout-logging.md) |

@@ -54,13 +54,13 @@ export function SelectedExerciseRow({
 
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-4 transition-colors">
-      <div className="flex items-center justify-between gap-3">
-        <h4 className="truncate font-semibold text-white text-sm">{exercise.exerciseName}</h4>
+      <div className="flex items-start justify-between gap-3">
+        <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exercise.exerciseName}</h4>
         <button
           type="button"
           aria-label={`Remove ${exercise.exerciseName}`}
           onClick={onRemove}
-          className="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition"
+          className="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
