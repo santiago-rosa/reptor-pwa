@@ -28,9 +28,9 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
             : 'bg-gray-950 border-gray-800/80 text-gray-100 hover:border-gray-700'
         }`}
       >
-        <div className="grid grid-cols-[32px_1fr_1fr_50px_36px] items-center gap-1.5">
+        <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] items-center gap-1.5">
           {/* Set Number */}
-          <span className="text-center text-xs font-bold text-gray-400">
+          <span className="text-center ts-xs font-bold text-gray-400">
             {set.setNumber}
           </span>
 
@@ -48,7 +48,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
                 const val = parseFloat(e.target.value)
                 onUpdate({ weightKg: isNaN(val) ? 0 : Math.max(0, val) })
               }}
-              className={`w-full py-1.5 px-2 text-center text-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
+              className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
                 isLogged
                   ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
                   : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
@@ -70,7 +70,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
                 const val = parseInt(e.target.value, 10)
                 onUpdate({ reps: isNaN(val) ? 0 : Math.max(0, val) })
               }}
-              className={`w-full py-1.5 px-2 text-center text-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
+              className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
                 isLogged
                   ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
                   : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
@@ -84,7 +84,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
               type="button"
               aria-label={`Set ${set.setNumber} RPE`}
               onClick={() => setShowRpePicker(true)}
-              className={`w-full py-1.5 px-1 text-center text-xs font-semibold rounded-lg border transition ${
+              className={`w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border transition ${
                 set.rpe != null
                   ? `${rpeBadgeColor(set.rpe)} hover:brightness-125`
                   : isLogged
@@ -118,7 +118,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
         {previousHint && (
           <div
             data-testid={`set-hint-${set.setNumber}`}
-            className="mt-1 pl-[38px] text-[10px] text-gray-500"
+            className="mt-1 pl-[34px] ts-2xs text-gray-500"
           >
             Prev: {previousHint}
           </div>

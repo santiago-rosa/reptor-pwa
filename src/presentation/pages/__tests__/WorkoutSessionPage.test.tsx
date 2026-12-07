@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { WorkoutSessionPage, formatTimer } from '../WorkoutSessionPage'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
+import { useDisplayPrefsStore, DISPLAY_PREFS_KEY } from '../../stores/displayPrefsStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -514,5 +515,82 @@ describe('WorkoutSessionPage', () => {
     )
 
     expect(screen.getByTestId('set-hint-1')).toHaveTextContent('Prev: 85kg × 5 @ RPE 8')
+  })
+  describe('text size (P21.7)', () => {
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    beforeEach(() => {
+      localStorage.clear()
+      useDisplayPrefsStore.setState({ workoutTextSize: 'normal' })
+      useWorkoutSessionStore.setState({ activeSession: baseSession })
+    })
+
+    it('opens at Normal size', () => {
+      renderPage()
+      const screenEl = screen.getByTestId('workout-screen')
+      expect(screenEl).toHaveAttribute('data-text-size', 'normal')
+      expect(screenEl.style.getPropertyValue('--ts')).toBe('1')
+    })
+
+    it('lets the user pick a larger size from the header', () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Text size: Normal' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'Extra large' }))
+
+      const screenEl = screen.getByTestId('workout-screen')
+      expect(screenEl).toHaveAttribute('data-text-size', 'xlarge')
+      expect(screenEl.style.getPropertyValue('--ts')).toBe('1.3')
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Text size: Extra large' })).toBeInTheDocument()
+    })
+
+    it('keeps the chosen size after a reload', async () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Text size: Normal' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'Large' }))
+      const saved = localStorage.getItem(DISPLAY_PREFS_KEY)
+      expect(saved).toContain('"large"')
+      cleanup()
+
+      // Simulate a fresh page load: in-memory state gone, only storage remains
+      // (setState also writes to storage, so put the saved value back afterwards)
+      useDisplayPrefsStore.setState({ workoutTextSize: 'normal' })
+      localStorage.setItem(DISPLAY_PREFS_KEY, saved ?? '')
+      await act(async () => {
+        await useDisplayPrefsStore.persist.rehydrate()
+      })
+      renderPage()
+      expect(screen.getByTestId('workout-screen')).toHaveAttribute('data-text-size', 'large')
+    })
+
+    it('scales the set row and exercise text, which use the ts-* classes', () => {
+      renderPage()
+      expect(screen.getByLabelText('Set 1 weight')).toHaveClass('ts-xs')
+      expect(screen.getByLabelText('Set 1 reps')).toHaveClass('ts-xs')
+      // No desktop spinner arrows eating the narrow inputs' width
+      expect(screen.getByLabelText('Set 1 weight')).toHaveClass('no-spinner')
+      expect(screen.getByRole('button', { name: 'Set 1 RPE' })).toHaveClass('ts-xs')
+      expect(screen.getByRole('heading', { name: 'Bench Press' })).toHaveClass('ts-sm')
+    })
+
+    it('closes the menu on Escape or a tap outside', () => {
+      renderPage()
+      const toggle = screen.getByRole('button', { name: 'Text size: Normal' })
+      fireEvent.click(toggle)
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+
+      fireEvent.click(toggle)
+      fireEvent.pointerDown(screen.getByText('Chest & Back Workout'))
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(useDisplayPrefsStore.getState().workoutTextSize).toBe('normal')
+    })
   })
 })

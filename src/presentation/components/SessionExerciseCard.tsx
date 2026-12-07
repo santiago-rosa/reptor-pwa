@@ -28,22 +28,22 @@ export function SessionExerciseCard({
       {/* Exercise Card Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-sm text-white break-words">
+          <h3 className="font-bold ts-sm text-white break-words">
             {exercise.exerciseName || 'Exercise'}
           </h3>
           {exercise.repTargetMin != null && (
-            <p className="text-[10px] text-gray-500 mt-0.5">
+            <p className="ts-2xs text-gray-500 mt-0.5">
               Target: {formatReps(exercise.repTargetMin, exercise.repTargetMax)}
             </p>
           )}
         </div>
-        <span className="text-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full shrink-0">
+        <span className="ts-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full shrink-0">
           {completedCount} / {totalCount} completed
         </span>
       </div>
 
       {/* Table Column Headers */}
-      <div className="grid grid-cols-[32px_1fr_1fr_50px_36px] gap-1.5 px-2 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+      <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">
         <span className="text-center">Set</span>
         <span className="text-center">Kg</span>
         <span className="text-center">Reps</span>
@@ -65,7 +65,7 @@ export function SessionExerciseCard({
       </div>
 
       {/* Actions (Add Set / Remove Last Set) */}
-      <div className="flex items-center justify-between pt-1 text-xs">
+      <div className="flex items-center justify-between pt-1 ts-xs">
         <button
           type="button"
           onClick={onAddSet}
