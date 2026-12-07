@@ -5,6 +5,9 @@ import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { SessionExerciseCard } from '../components/SessionExerciseCard'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
+import { TextSizeControl } from '../components/TextSizeControl'
+import { useDisplayPrefsStore } from '../stores/displayPrefsStore'
+import { textScaleStyle } from '../utils/textSize'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
@@ -36,6 +39,7 @@ export function WorkoutSessionPage() {
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
   const isSaving = useWorkoutSessionStore((s) => s.isSaving)
   const sessionError = useWorkoutSessionStore((s) => s.error)
+  const workoutTextSize = useDisplayPrefsStore((s) => s.workoutTextSize)
 
   const historySessions = useWorkoutHistoryStore((s) => s.sessions)
   const pendingSessions = useOfflineQueueStore((s) => s.pendingSessions)
@@ -136,7 +140,12 @@ export function WorkoutSessionPage() {
   const displayedError = localError || sessionError
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-950 text-white pb-24">
+    <div
+      data-testid="workout-screen"
+      data-text-size={workoutTextSize}
+      style={textScaleStyle(workoutTextSize)}
+      className="flex min-h-screen flex-col bg-gray-950 text-white pb-24"
+    >
       {/* Sticky Header */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-800 bg-gray-950/95 px-4 py-3 backdrop-blur">
         <div className="min-w-0 flex-1 pr-3">
@@ -165,6 +174,7 @@ export function WorkoutSessionPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <TextSizeControl />
           <button
             type="button"
             disabled={isSaving}

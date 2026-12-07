@@ -5,3 +5,34 @@
 body {
   @apply bg-gray-950 text-white min-h-screen antialiased select-none;
 }
+
+/*
+ * Scalable workout text (P21.7). `--ts` is set on the workout screen from the per-device text
+ * size; elsewhere it defaults to 1, so these match text-[10px] / text-xs / text-sm.
+ */
+@layer components {
+  .ts-2xs {
+    font-size: calc(0.625rem * var(--ts, 1));
+    line-height: calc(0.875rem * var(--ts, 1));
+  }
+  .ts-xs {
+    font-size: calc(0.75rem * var(--ts, 1));
+    line-height: calc(1rem * var(--ts, 1));
+  }
+  .ts-sm {
+    font-size: calc(0.875rem * var(--ts, 1));
+    line-height: calc(1.25rem * var(--ts, 1));
+  }
+
+  /* Number inputs without spinner arrows: phones never show them, and on desktop they take
+     ~15px from the narrow set-row inputs even while hidden. */
+  .no-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .no-spinner::-webkit-inner-spin-button,
+  .no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}

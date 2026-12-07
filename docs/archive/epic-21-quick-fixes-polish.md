@@ -1,6 +1,6 @@
 # Epic 21 — Quick Fixes & Polish
 
-MVP 3 · Status: **In Progress** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md)
+MVP 3 · Status: **Done (7/7, 2026-12-07)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md)
 
 ## Epic Goal
 Remove the small frictions felt during every workout: a broken move, fiddly inputs, unreadable names, a weak search and missing context. These come from the user's own notes (2026-12-05).
@@ -17,7 +17,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - [x] **P21.4 — Long exercise names are readable**
 - [x] **P21.5 — Flexible exercise search (keywords in any order)**
 - [x] **P21.6 — "You don't have a coach yet" in the profile**
-- [ ] **P21.7 — Larger text option for workout input**
+- [x] **P21.7 — Larger text option for workout input**
 
 ---
 
@@ -96,6 +96,14 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** empty state after the fetch (fails on the old code), no flash while loading, hidden on a load error, hidden offline, coach list unchanged.
 
 ### P21.7 — Larger text option for workout input
+**Status**: ✅ Done (2026-12-07)
 **Scope:** a text-size setting (e.g. Normal / Large / Extra large), stored per device, that scales the session screen (set rows, names, inputs) for readability mid-workout. It must not break the layout at the largest size.
 #### Acceptance Criteria
-- [ ] The user can pick a larger text size and the workout screen honors it after reloads.
+- [x] The user can pick a larger text size and the workout screen honors it after reloads.
+
+#### Implementation notes
+- **Text scales, the layout doesn't:** the workout screen sets a `--ts` multiplier (Normal 1, Large 1.15, Extra large 1.3), and the session card and set row use `ts-2xs` / `ts-xs` / `ts-sm` (index.css), which are `calc(<size> * var(--ts, 1))` with matching line heights. Elsewhere `--ts` defaults to 1, so nothing else changes. Zooming the whole screen was rejected: it shrinks the grid, and the weight inputs would drop to ~29px at 1.3× on a 360px phone.
+- **Room for the numbers:** the set-row grid went from `32px/50px` to `28px/46px` for the set and RPE columns, the weight and reps inputs from `px-2` to `px-1`, and they lost the desktop spinner arrows (`.no-spinner`), which took ~15px even when hidden. Checked with headless-Chrome screenshots of the real CSS at 320px and 360px: "102,5", RPE "9.5", a 60-character name and the "Prev" hint fit at every size, and the header columns stay aligned. At 320px, "102,5" was already clipped at Normal before this story.
+- **Choosing it:** an "Aa" button in the workout header opens Normal / Large / Extra large (radio items, each shown at its own size). It closes on choosing, Escape or a tap outside. That's a document listener: an overlay can't work, because the header's `backdrop-blur` traps fixed children.
+- **Per device:** `displayPrefsStore` (Zustand persist → localStorage `reptor:display-prefs`, read synchronously so the screen opens at the right size with no flash). Unknown stored values fall back to Normal. Deliberately not cleared in `resetUserStores()` (ADR 24).
+- **Tests:** store (default, saved, restored after reload, bad value), `textScaleStyle`, and page tests (opens Normal, pick Extra large from the header, kept after a simulated reload, set-row/name use `ts-*` + `no-spinner`, menu closes on Escape/outside tap).
