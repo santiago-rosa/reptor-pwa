@@ -7,17 +7,38 @@ import { trainerLabel } from '../utils/trainerFormat'
 /** Connected trainers with a two-step Disconnect, shown in the Profile menu. */
 export function MyTrainersSection() {
   const trainers = useTrainerConnectionsStore((s) => s.trainers)
+  const loadError = useTrainerConnectionsStore((s) => s.error)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The store isn't persisted and starts empty: only say "no coach" once a fetch has confirmed it
+  const [checked, setChecked] = useState(false)
 
   useEffect(() => {
     if (navigator.onLine) {
-      void useTrainerConnectionsStore.getState().fetchConnections()
+      void useTrainerConnectionsStore
+        .getState()
+        .fetchConnections()
+        .finally(() => setChecked(true))
     }
   }, [])
 
-  if (trainers.length === 0) return null
+  if (trainers.length === 0) {
+    // Offline, still loading, or the load failed: we don't know, so show nothing (as before)
+    if (!checked || loadError) return null
+    return (
+      <section aria-label="My trainers" className="space-y-2">
+        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">My trainers</p>
+        <div className="rounded-xl border border-gray-800 bg-gray-950/60 px-3 py-2.5 space-y-1">
+          <p className="text-sm font-medium text-white">You don&apos;t have a coach yet</p>
+          <p className="text-xs text-gray-400">
+            Working with a coach? Ask them to send you an invite link from Reptor. Open it and accept, and they
+            can plan your routines and follow your progress. You can disconnect at any time.
+          </p>
+        </div>
+      </section>
+    )
+  }
 
   const disconnect = async (linkId: string) => {
     setBusy(true)

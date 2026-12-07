@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { PendingTrainerInvites } from '../PendingTrainerInvites'
 import { MyTrainersSection } from '../MyTrainersSection'
 import { InviteClientModal } from '../InviteClientModal'
@@ -101,6 +101,52 @@ describe('MyTrainersSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText(/will be removed from your routines/i)).not.toBeInTheDocument()
+  })
+
+  describe('without a coach (P21.6)', () => {
+    const noCoach = /you don't have a coach yet/i
+
+    it('explains how coaching works once the empty list is confirmed', async () => {
+      useTrainerConnectionsStore.setState({ trainers: [], error: null })
+      render(<MyTrainersSection />)
+      expect(await screen.findByText(noCoach)).toBeInTheDocument()
+      expect(screen.getByText(/invite link/i)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument()
+    })
+
+    it('does not flash the message before the trainers have loaded', () => {
+      useTrainerConnectionsStore.setState({ trainers: [], error: null, fetchConnections: vi.fn(() => new Promise<void>(() => {})) })
+      render(<MyTrainersSection />)
+      expect(screen.queryByText(noCoach)).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'My trainers' })).not.toBeInTheDocument()
+    })
+
+    it('stays hidden when loading the trainers failed', async () => {
+      const fetchConnections = vi.fn(async () => {
+        useTrainerConnectionsStore.setState({ error: 'Failed to load trainers' })
+      })
+      useTrainerConnectionsStore.setState({ trainers: [], error: null, fetchConnections })
+      render(<MyTrainersSection />)
+      await waitFor(() => expect(fetchConnections).toHaveBeenCalled())
+      await act(async () => {})
+      expect(screen.queryByText(noCoach)).not.toBeInTheDocument()
+    })
+
+    it('stays hidden offline, where the list is never fetched', async () => {
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      useTrainerConnectionsStore.setState({ trainers: [], error: null })
+      render(<MyTrainersSection />)
+      await act(async () => {})
+      expect(screen.queryByText(noCoach)).not.toBeInTheDocument()
+      onLine.mockRestore()
+    })
+
+    it('shows the coach list, not the message, when there is a coach', async () => {
+      render(<MyTrainersSection />)
+      await act(async () => {})
+      expect(screen.getByText('Coach Alex')).toBeInTheDocument()
+      expect(screen.queryByText(noCoach)).not.toBeInTheDocument()
+    })
   })
 })
 
