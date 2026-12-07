@@ -26,9 +26,9 @@ export function SessionExerciseCard({
   return (
     <div className="rounded-2xl border border-gray-800 bg-gray-900/70 p-4 space-y-3">
       {/* Exercise Card Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-sm text-white truncate pr-2">
+          <h3 className="font-bold text-sm text-white break-words">
             {exercise.exerciseName || 'Exercise'}
           </h3>
           {exercise.repTargetMin != null && (

@@ -39,12 +39,12 @@ export function ExerciseListItem({
           : 'bg-gray-900 border-gray-800 hover:border-gray-700 cursor-pointer'
       }`}
     >
-      <div className="flex flex-col min-w-0 pr-3">
-        <span className="text-sm font-medium text-white truncate">
+      <div className="flex flex-col min-w-0 flex-1 pr-3">
+        <span className="text-sm font-medium text-white break-words">
           {exercise.name}
         </span>
         {exercise.nameEs && exercise.nameEs !== exercise.name && (
-          <span className="text-xs text-gray-400 truncate mt-0.5">
+          <span className="text-xs text-gray-400 break-words mt-0.5">
             {exercise.nameEs}
           </span>
         )}

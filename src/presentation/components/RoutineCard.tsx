@@ -39,7 +39,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
             {exercisesCount} {exercisesCount === 1 ? 'exercise' : 'exercises'} · {totalSets} {totalSets === 1 ? 'set' : 'sets'}{repsSummary ? ` · ${repsSummary}` : ''}
           </p>
           {previewNames && (
-            <p className="mt-2 truncate text-xs text-gray-500">{previewNames}{routine.exercises.length > 3 ? '...' : ''}</p>
+            <p className="mt-2 line-clamp-2 break-words text-xs text-gray-500">{previewNames}{routine.exercises.length > 3 ? '...' : ''}</p>
           )}
         </div>
 

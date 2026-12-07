@@ -14,7 +14,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - [x] **P21.1 — Fix: a second "Move to plan" does nothing**
 - [x] **P21.2 — Tapping weight/reps selects the whole number**
 - [x] **P21.3 — The selected RPE keeps its color in the set row**
-- [ ] **P21.4 — Long exercise names are readable**
+- [x] **P21.4 — Long exercise names are readable**
 - [ ] **P21.5 — Flexible exercise search (keywords in any order)**
 - [ ] **P21.6 — "You don't have a coach yet" in the profile**
 - [ ] **P21.7 — Larger text option for workout input**
@@ -58,9 +58,17 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** helper unit tests (every option, distinct colors, in-between values, clamping) and row regressions (colors at 10/8/6 unlogged, color kept when logged, neutral when empty). The row tests fail on the old code.
 
 ### P21.4 — Long exercise names are readable
+**Status**: ✅ Done (2026-12-05)
 **Scope:** names are cut with `truncate` in `SessionExerciseCard`, `SelectedExerciseRow`, `ExerciseListItem` and `RoutineCard` previews. Let names wrap (up to two lines in lists, fully in the session card), or reveal the full name on tap where space is tight.
 #### Acceptance Criteria
-- [ ] The full name of a long exercise can be read in the session, the builders and the picker without layout breakage on a phone.
+- [x] The full name of a long exercise can be read in the session, the builders and the picker without layout breakage on a phone. *(Wrapping is unit-tested; the phone layout is confirmed in the user's manual check.)*
+
+#### Implementation notes
+- **Wrap, don't clip:** the longest catalog names are about 60 characters (two lines at phone width), so exercise names wrap in full instead of being cut. The live session card (`SessionExerciseCard`), the builder row (`SelectedExerciseRow`, shared by the athlete, trainer and template builders) and the picker (`ExerciseListItem`, EN and ES names) all swap `truncate` for `break-words`. A long word that can't break still can't push the layout wider. Header rows switched to `items-start`, so the count badge and remove button stay at the top beside a two-line name, and those side elements are `shrink-0`.
+- **History too:** `SessionDetailView` (`/history/:id` and the trainer's client session view) had the same cut, so it wraps now as well.
+- **Routine card preview:** the comma-separated preview of the first three exercises now runs to two lines (`line-clamp-2`) instead of one. It's a summary, and the full names show when you open the routine.
+- **Left as is:** routine, plan and client names keep `truncate`. They're out of this story's scope.
+- **Tests:** `longExerciseNames.test.tsx` renders all five components with a real 60-character catalog name and checks the full text is present and wraps rather than clips. All five fail on the old markup.
 
 ### P21.5 — Flexible exercise search (keywords in any order)
 **Scope:** today the picker matches a substring of the EN/ES name. Match when every typed word appears in the name in any order (e.g. "press bench incline" → "Incline Bench Press"), ignoring case and accents. Rank exact and prefix matches first. Keep it a pure, tested utility.
