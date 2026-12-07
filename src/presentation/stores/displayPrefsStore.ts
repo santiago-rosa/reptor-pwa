@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
+import { safeLocalStorage } from './safeLocalStorage'
 import { isTextSize, type TextSize } from '../utils/textSize'
 
 /**
@@ -13,30 +14,6 @@ export interface DisplayPrefsState {
 }
 
 export const DISPLAY_PREFS_KEY = 'reptor:display-prefs'
-
-const safeLocalStorage: StateStorage = {
-  getItem: (name) => {
-    try {
-      return localStorage.getItem(name)
-    } catch {
-      return null
-    }
-  },
-  setItem: (name, value) => {
-    try {
-      localStorage.setItem(name, value)
-    } catch {
-      // storage unavailable (e.g. private mode quota): the choice lasts until reload
-    }
-  },
-  removeItem: (name) => {
-    try {
-      localStorage.removeItem(name)
-    } catch {
-      // ignore
-    }
-  },
-}
 
 export const useDisplayPrefsStore = create<DisplayPrefsState>()(
   persist(

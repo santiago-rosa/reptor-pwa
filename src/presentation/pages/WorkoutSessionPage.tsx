@@ -10,6 +10,7 @@ import { useDisplayPrefsStore } from '../stores/displayPrefsStore'
 import { textScaleStyle } from '../utils/textSize'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
+import { useInstallPromptStore } from '../stores/installPromptStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export function formatTimer(totalSeconds: number): string {
@@ -127,6 +128,8 @@ export function WorkoutSessionPage() {
     setLocalError(null)
     try {
       const saved = await finishSession()
+      // A finished workout is the moment to offer installing (P22.1)
+      useInstallPromptStore.getState().markWorkoutFinished()
       if (!saved.routineId && saved.exercises.length > 0) {
         setCompletedSessionToSave(saved)
       } else {
