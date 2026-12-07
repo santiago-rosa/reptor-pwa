@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Plan } from '@/domain/entities/Plan'
 import { SelectedExerciseRow } from './SelectedExerciseRow'
+import { RoutineNotesField } from './RoutineNotesField'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
 
 interface RoutineBuilderFormProps {
@@ -43,11 +44,14 @@ export function RoutineBuilderForm({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const name = useRoutineDraftStore((s) => s.name)
+  const notes = useRoutineDraftStore((s) => s.notes)
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const setName = useRoutineDraftStore((s) => s.setName)
   const setPlanId = useRoutineDraftStore((s) => s.setPlanId)
   const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
   const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
+  const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
+  const setNotes = useRoutineDraftStore((s) => s.setNotes)
   const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
 
   const saveDisabled = !draftReady || !name.trim() || exercises.length === 0 || submitting
@@ -118,6 +122,8 @@ export function RoutineBuilderForm({
         </div>
       </div>
 
+      <RoutineNotesField value={notes} onChange={setNotes} />
+
       <section className="space-y-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Exercises ({exercises.length})</h2>
         {exercises.length === 0 ? (
@@ -132,6 +138,7 @@ export function RoutineBuilderForm({
                 exercise={ex}
                 onUpdateSets={(sets) => updateExerciseSets(ex.exerciseId, sets)}
                 onUpdateReps={(min, max) => updateExerciseReps(ex.exerciseId, min, max)}
+                onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
                 onRemove={() => removeExercise(ex.exerciseId)}
               />
             ))}

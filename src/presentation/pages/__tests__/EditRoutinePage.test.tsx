@@ -111,6 +111,7 @@ describe('EditRoutinePage', () => {
         id: 'routine-123',
         name: 'Chest Heavy Day',
         planId: 'plan-1',
+        notes: '',
         exercises: [
           {
             exerciseId: 'ex-1',
@@ -118,6 +119,7 @@ describe('EditRoutinePage', () => {
             sets: 4,
             repsMin: 8,
             repsMax: 10,
+            notes: '',
           },
         ],
       })

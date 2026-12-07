@@ -1,4 +1,4 @@
-import type { Routine } from '../entities/Routine'
+import { normalizeRoutineNotes, type Routine } from '../entities/Routine'
 import type { IRoutineRepository, UpdateRoutineInput } from '../repositories/IRoutineRepository'
 
 export class UpdateRoutine {
@@ -12,6 +12,13 @@ export class UpdateRoutine {
     if (input.name !== undefined && !input.name.trim()) {
       throw new Error('Routine name cannot be empty')
     }
-    return this.routineRepository.update(input)
+    return this.routineRepository.update({
+      ...input,
+      // undefined keeps the stored notes; anything else is cleaned (blank clears them)
+      ...(input.notes !== undefined ? { notes: normalizeRoutineNotes(input.notes) } : {}),
+      ...(input.exercises
+        ? { exercises: input.exercises.map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })) }
+        : {}),
+    })
   }
 }

@@ -1,4 +1,4 @@
-import type { Routine } from '../entities/Routine'
+import { normalizeRoutineNotes, type Routine } from '../entities/Routine'
 import type { IRoutineRepository, CreateRoutineInput } from '../repositories/IRoutineRepository'
 
 export class CreateRoutine {
@@ -12,6 +12,10 @@ export class CreateRoutine {
     if (!input.name.trim()) {
       throw new Error('Routine name is required')
     }
-    return this.routineRepository.save(input)
+    return this.routineRepository.save({
+      ...input,
+      notes: normalizeRoutineNotes(input.notes),
+      exercises: input.exercises.map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })),
+    })
   }
 }

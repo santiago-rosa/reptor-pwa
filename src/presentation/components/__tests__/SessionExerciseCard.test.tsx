@@ -106,3 +106,18 @@ describe('SessionExerciseCard', () => {
     expect(screen.queryByRole('button', { name: /remove last set/i })).not.toBeInTheDocument()
   })
 })
+
+describe('SessionExerciseCard coaching cue (P20.1)', () => {
+  const exercise: SessionExercise = { exerciseId: 'ex-1', exerciseName: 'Squat', orderIndex: 0, sets: [] }
+  const props = { onUpdateSet: vi.fn(), onToggleSetLogged: vi.fn(), onAddSet: vi.fn(), onRemoveLastSet: vi.fn() }
+
+  it("shows the routine's cue for the exercise while logging", () => {
+    render(<SessionExerciseCard exercise={{ ...exercise, routineNotes: 'Pause 2 s at the bottom' }} {...props} />)
+    expect(screen.getByRole('note', { name: 'Coaching cue' })).toHaveTextContent('Pause 2 s at the bottom')
+  })
+
+  it('shows nothing extra without a cue', () => {
+    render(<SessionExerciseCard exercise={exercise} {...props} />)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+})

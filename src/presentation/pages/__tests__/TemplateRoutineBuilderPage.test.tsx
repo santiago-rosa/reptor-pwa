@@ -51,7 +51,8 @@ describe('TemplateRoutineBuilderPage', () => {
       expect(useTemplateStore.getState().createRoutine).toHaveBeenCalledWith({
         name: 'Pull A',
         planId: 'tp',
-        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12 }],
+        notes: '',
+        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '' }],
       })
     )
     expect(await screen.findByText('Templates page')).toBeInTheDocument()
@@ -80,7 +81,8 @@ describe('TemplateRoutineBuilderPage', () => {
         id: 'tr-1',
         name: 'Upper B',
         planId: 'tp',
-        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 6, repsMax: 8 }],
+        notes: '',
+        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 6, repsMax: 8, notes: '' }],
       })
     )
   })

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../../components/EmptyState'
 import { RoutineBuilderForm } from '../../components/RoutineBuilderForm'
 import { useTemplateStore } from '../../stores/templateStore'
-import { useRoutineDraftStore } from '../../stores/routineDraftStore'
+import { useRoutineDraftStore, draftExercisesToInput } from '../../stores/routineDraftStore'
 import { TEMPLATE_DRAFT_SCOPE, templatesPath } from '../../utils/templates'
 
 function Spinner({ label }: { label: string }) {
@@ -36,6 +36,7 @@ export function TemplateRoutineBuilderPage() {
   const draftRoutineId = useRoutineDraftStore((s) => s.routineId)
   const draftScope = useRoutineDraftStore((s) => s.scope)
   const name = useRoutineDraftStore((s) => s.name)
+  const notes = useRoutineDraftStore((s) => s.notes)
   const planId = useRoutineDraftStore((s) => s.planId)
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const loadFromRoutine = useRoutineDraftStore((s) => s.loadFromRoutine)
@@ -79,13 +80,8 @@ export function TemplateRoutineBuilderPage() {
     const payload = {
       name: name.trim(),
       planId: selectedPlanId,
-      exercises: exercises.map((e, index) => ({
-        exerciseId: e.exerciseId,
-        orderIndex: index,
-        sets: e.sets,
-        repsMin: e.repsMin,
-        repsMax: e.repsMax ?? null,
-      })),
+      notes,
+      exercises: draftExercisesToInput(exercises),
     }
     try {
       if (isEdit && routineId) await updateRoutine({ id: routineId, ...payload })

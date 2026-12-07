@@ -1,6 +1,6 @@
 # Epic 20 — Coaching Notes & Session Feedback
 
-MVP 2, Phase 5 · Status: **Not Started** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 5 · Status: **In Progress (1/2)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers attach coaching cues to routines and exercises that clients see while training, and leave feedback on completed sessions.
@@ -12,13 +12,13 @@ Trainers attach coaching cues to routines and exercises that clients see while t
 - Offline session logging still works with the new fields: queue, sync and resume.
 
 ## Stories
-- [ ] **P20.1 — Routine & Exercise Coaching Notes**
+- [x] **P20.1 — Routine & Exercise Coaching Notes**
 - [ ] **P20.2 — Trainer Session Review & Feedback Notes**
 
 ---
 
 ### P20.1 — Routine & Exercise Coaching Notes
-**Status**: 🔲 TODO
+**Status**: ✅ Done (2026-12-07)
 **Goal**: Trainers attach coaching cues to routines and individual exercises, and clients see them while training.
 
 #### Scope
@@ -27,8 +27,31 @@ Trainers attach coaching cues to routines and exercises that clients see while t
 - Show exercise coaching notes inside `SessionExerciseCard` during `/session`.
 
 #### Acceptance Criteria
-- [ ] Trainer can add/edit notes on a routine or specific exercise.
-- [ ] Client sees those coaching cues while logging sets on `/session`.
+- [x] Trainer can add/edit notes on a routine or specific exercise.
+- [x] Client sees those coaching cues while logging sets on `/session`.
+
+#### Implementation notes (2026-12-07)
+- **Migration** `20261207230228_p20_1_coaching_notes`:
+  - Adds nullable `notes text` to `routines` and `routine_exercises`, each capped at 2000 characters by a check constraint.
+  - Replaces `clone_routine_to_client` and `clone_plan_to_client` so copies carry notes. They list their columns, so template cues would otherwise be lost.
+  - Expand-only. Rollback in `supabase/rollbacks/p20_1_rollback.sql`, verified on the local stack.
+  - No RLS change: notes follow the existing routine rules (ADR 14), so the client reads the coach's notes but can't change them.
+- **Domain:**
+  - `Routine.notes` and `RoutineExercise.notes`.
+  - `normalizeRoutineNotes`: trim, blank → `null`, over 2000 characters → a clear error. It runs in `CreateRoutine` and `UpdateRoutine`.
+  - `UpdateRoutine` leaves stored routine notes alone when `notes` is omitted (rename, move).
+  - `StartSession` copies them into `WorkoutSession.routineNotes` and `SessionExercise.routineNotes`. They stay on the device only (the session repository maps columns explicitly), so cues work offline and survive a resume.
+- **Builders:**
+  - `RoutineNotesField` is used by the athlete's create/edit pages and by `RoutineBuilderForm` (trainer client routines and templates).
+  - `SelectedExerciseRow` has a folded "+ Add note" cue box.
+  - The draft store gained `notes`, `setNotes` and `updateExerciseNotes`, plus `draftExercisesToInput`, which replaces four copies of the save mapping.
+  - The athlete can also note their own routines.
+- **Workout screen:** `CoachingNote` (amber, `role="note"`, scales with the P21.7 text size) shows the routine's notes above the exercises and each cue inside its `SessionExerciseCard`.
+- **Known limit:** an old cached app version that saves a routine rewrites its exercise rows without cues. It updates itself on the next open, and coach-authored routines are only editable by the coach.
+- **Tests:**
+  - pgTAP `07_coaching_notes_test.sql` (11): coach writes, client reads but can't change, stranger can't read, both clones copy, length cap.
+  - Integration `coachingNotes.int.test.ts` (3).
+  - Unit: `routineNotes.test.ts`, repository mapping, draft store, `SelectedExerciseRow`, the trainer builder save, `SessionExerciseCard` and `WorkoutSessionPage`.
 
 ---
 

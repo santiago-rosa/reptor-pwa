@@ -33,6 +33,8 @@ export class StartSession {
         sets,
         repTargetMin: re.repsMin,
         repTargetMax: re.repsMax ?? null,
+        // Copied so the cues work offline and survive a resume, even if the routine changes
+        routineNotes: re.notes ?? null,
       }
     })
 
@@ -43,6 +45,7 @@ export class StartSession {
       userId: input?.userId ?? null,
       startedAt: new Date(),
       finishedAt: null,
+      routineNotes: routine?.notes ?? null,
       exercises,
     }
   }

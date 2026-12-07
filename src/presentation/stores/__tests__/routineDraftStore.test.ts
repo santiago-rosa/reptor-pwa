@@ -156,3 +156,29 @@ describe('routineDraftStore scope', () => {
     expect(useRoutineDraftStore.getState()).toMatchObject({ routineId: null, name: '' })
   })
 })
+
+describe('routine draft notes (P20.1)', () => {
+  it('loads, edits and clears routine notes and exercise cues', async () => {
+    const { useRoutineDraftStore, draftExercisesToInput } = await import('../routineDraftStore')
+    const store = useRoutineDraftStore
+    store.getState().loadFromRoutine({
+      id: 'r-1',
+      name: 'Heavy',
+      notes: 'Rest 2 min',
+      exercises: [{ exerciseId: 'e-1', exerciseName: 'Squat', orderIndex: 0, sets: 3, repsMin: 5, notes: 'Brace' }],
+    })
+    expect(store.getState().notes).toBe('Rest 2 min')
+    expect(store.getState().exercises[0]!.notes).toBe('Brace')
+
+    store.getState().setNotes('Rest 3 min')
+    store.getState().updateExerciseNotes('e-1', 'Brace hard')
+    store.getState().addExercises([{ id: 'e-2', name: 'Lunge' }])
+    expect(draftExercisesToInput(store.getState().exercises)).toEqual([
+      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: null, notes: 'Brace hard' },
+      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8, repsMax: 12, notes: '' },
+    ])
+
+    store.getState().startNewDraft(null)
+    expect(store.getState().notes).toBe('')
+  })
+})

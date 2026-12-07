@@ -1,6 +1,7 @@
 import type { SessionExercise, SessionSet } from '@/domain/entities/WorkoutSession'
 import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { SessionSetRow } from './SessionSetRow'
+import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
 
 interface SessionExerciseCardProps {
@@ -41,6 +42,8 @@ export function SessionExerciseCard({
           {completedCount} / {totalCount} completed
         </span>
       </div>
+
+      {exercise.routineNotes && <CoachingNote notes={exercise.routineNotes} label="Coaching cue" />}
 
       {/* Table Column Headers */}
       <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">

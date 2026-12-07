@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import type { DraftExercise } from '../stores/routineDraftStore'
 import { selectOnFocus } from '../utils/selectOnFocus'
+import { ROUTINE_NOTES_MAX } from '@/domain/entities/Routine'
 
 interface SelectedExerciseRowProps {
   exercise: DraftExercise
   onUpdateSets: (sets: number) => void
   onUpdateReps: (repsMin: number, repsMax?: number | null) => void
+  /** Coaching cue for this exercise (P20.1) */
+  onUpdateNotes: (notes: string) => void
   onRemove: () => void
 }
 
@@ -13,8 +16,11 @@ export function SelectedExerciseRow({
   exercise,
   onUpdateSets,
   onUpdateReps,
+  onUpdateNotes,
   onRemove,
 }: SelectedExerciseRowProps) {
+  // The cue box stays folded away until there's a note or the user asks for one
+  const [showNotes, setShowNotes] = useState(Boolean(exercise.notes))
   // isRange: true when repsMax is set and differs from repsMin
   const [isRange, setIsRange] = useState<boolean>(
     exercise.repsMax != null && exercise.repsMax !== exercise.repsMin
@@ -139,6 +145,28 @@ export function SelectedExerciseRow({
             )}
           </div>
         </div>
+      </div>
+
+      <div className="mt-3">
+        {showNotes ? (
+          <textarea
+            rows={2}
+            maxLength={ROUTINE_NOTES_MAX}
+            aria-label={`Notes for ${exercise.exerciseName}`}
+            placeholder="Coaching cue, e.g. Pause 2 s at the bottom"
+            value={exercise.notes ?? ''}
+            onChange={(e) => onUpdateNotes(e.target.value)}
+            className="w-full resize-y rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowNotes(true)}
+            className="text-xs font-medium text-blue-400 hover:text-blue-300"
+          >
+            + Add note
+          </button>
+        )}
       </div>
     </div>
   )

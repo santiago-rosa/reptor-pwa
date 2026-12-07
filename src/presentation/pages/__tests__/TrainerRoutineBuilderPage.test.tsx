@@ -81,11 +81,30 @@ describe('TrainerRoutineBuilderPage', () => {
       expect(useClientDetailStore.getState().createRoutine).toHaveBeenCalledWith({
         name: 'Push',
         planId: 'p-1',
-        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12 }],
+        notes: '',
+        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '' }],
       })
     )
     expect(await screen.findByText('Client detail page')).toBeInTheDocument()
     expect(useRoutineDraftStore.getState()).toMatchObject({ name: '', exercises: [], scope: null })
+  })
+
+  it('saves the coach\'s routine notes and exercise cues for the client (P20.1)', async () => {
+    withDraft('Push')
+    renderAt('/trainer/clients/c-1/routines/new')
+    fireEvent.change(screen.getByLabelText('Routine notes (optional)'), { target: { value: 'Warm up 10 min' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add note' }))
+    fireEvent.change(screen.getByLabelText('Notes for Bench Press'), { target: { value: 'Elbows tucked' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save routine' }))
+
+    await waitFor(() =>
+      expect(useClientDetailStore.getState().createRoutine).toHaveBeenCalledWith(
+        expect.objectContaining({
+          notes: 'Warm up 10 min',
+          exercises: [expect.objectContaining({ exerciseId: 'e-2', notes: 'Elbows tucked' })],
+        })
+      )
+    )
   })
 
   it('preselects the plan from ?planId= and ignores a plan that is not this client\'s', () => {
@@ -149,7 +168,8 @@ describe('TrainerRoutineBuilderPage', () => {
         id: 'r-2',
         name: 'Legs v2',
         planId: 'p-1',
-        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5 }],
+        notes: '',
+        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5, notes: '' }],
       })
     )
   })
