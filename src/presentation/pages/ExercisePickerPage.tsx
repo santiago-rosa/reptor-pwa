@@ -5,6 +5,7 @@ import { useExerciseStore } from '@/presentation/stores/exerciseStore'
 import { useRoutineDraftStore } from '@/presentation/stores/routineDraftStore'
 import { useWorkoutSessionStore } from '@/presentation/stores/workoutSessionStore'
 import { ExerciseListItem } from '@/presentation/components/ExerciseListItem'
+import { normalizeSearchText, searchByName } from '@/presentation/utils/exerciseSearch'
 
 export function ExercisePickerPage() {
   const navigate = useNavigate()
@@ -34,16 +35,13 @@ export function ExercisePickerPage() {
     return new Set(routineDraftExercises.map((e) => e.exerciseId))
   }, [mode, activeSession, routineDraftExercises])
 
-  const filteredExercises = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    if (!query) return exercises
-    return exercises.filter(
-      (ex) =>
-        ex.name.toLowerCase().includes(query) ||
-        (ex.nameEn?.toLowerCase().includes(query) ?? false) ||
-        (ex.nameEs?.toLowerCase().includes(query) ?? false)
-    )
-  }, [exercises, searchQuery])
+  const isSearching = normalizeSearchText(searchQuery) !== ''
+
+  // Words in any order, EN or ES, accent-insensitive; best matches first (P21.5)
+  const filteredExercises = useMemo(
+    () => searchByName(exercises, searchQuery, (ex) => [ex.name, ex.nameEn, ex.nameEs]),
+    [exercises, searchQuery]
+  )
 
   const groupedExercises = useMemo(() => {
     const groups: Record<string, Exercise[]> = {}
@@ -92,6 +90,16 @@ export function ExercisePickerPage() {
     }
     navigate(-1)
   }
+
+  const renderItem = (exercise: Exercise) => (
+    <ExerciseListItem
+      key={exercise.id}
+      exercise={exercise}
+      isSelected={selectedIds.has(exercise.id)}
+      isAlreadyAdded={alreadyAddedIds.has(exercise.id)}
+      onToggle={() => handleToggle(exercise.id)}
+    />
+  )
 
   const selectedCount = selectedIds.size
   const buttonText = `Add ${selectedCount} exercise${selectedCount === 1 ? '' : 's'}`
@@ -170,6 +178,15 @@ export function ExercisePickerPage() {
               <p className="text-xs text-gray-600 mt-1">Try a different search term</p>
             )}
           </div>
+        ) : isSearching ? (
+          // Search results stay one ranked list: grouping by muscle would put loose matches
+          // in an earlier group above the exact match in a later one
+          <section className="space-y-2" aria-label="Search results">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
+              {filteredExercises.length} {filteredExercises.length === 1 ? 'result' : 'results'}
+            </h2>
+            <div className="space-y-2">{filteredExercises.map(renderItem)}</div>
+          </section>
         ) : (
           <div className="space-y-6">
             {Object.entries(groupedExercises).map(([group, groupList]) => (
@@ -177,22 +194,7 @@ export function ExercisePickerPage() {
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
                   {group}
                 </h2>
-                <div className="space-y-2">
-                  {groupList.map((exercise) => {
-                    const isAlreadyAdded = alreadyAddedIds.has(exercise.id)
-                    const isSelected = selectedIds.has(exercise.id)
-
-                    return (
-                      <ExerciseListItem
-                        key={exercise.id}
-                        exercise={exercise}
-                        isSelected={isSelected}
-                        isAlreadyAdded={isAlreadyAdded}
-                        onToggle={() => handleToggle(exercise.id)}
-                      />
-                    )
-                  })}
-                </div>
+                <div className="space-y-2">{groupList.map(renderItem)}</div>
               </section>
             ))}
           </div>

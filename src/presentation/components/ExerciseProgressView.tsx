@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { getLoggedExercises, getExerciseProgressData } from '@/presentation/utils/exerciseProgress'
 import { ProgressChart, type ProgressMetric } from '@/presentation/components/ProgressChart'
+import { searchByName } from '@/presentation/utils/exerciseSearch'
 
 interface ExerciseProgressViewProps {
   /** Any user's sessions: the athlete's own, or a trainer's client's */
@@ -24,11 +25,10 @@ export function ExerciseProgressView({
 
   const loggedExercises = useMemo(() => getLoggedExercises(sessions), [sessions])
 
-  const filteredExercises = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    if (!query) return loggedExercises
-    return loggedExercises.filter((ex) => ex.name.toLowerCase().includes(query))
-  }, [loggedExercises, searchQuery])
+  const filteredExercises = useMemo(
+    () => searchByName(loggedExercises, searchQuery, (ex) => [ex.name]),
+    [loggedExercises, searchQuery]
+  )
 
   const progressData = useMemo(
     () => (selectedExerciseId ? getExerciseProgressData(sessions, selectedExerciseId) : []),

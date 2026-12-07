@@ -15,7 +15,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - [x] **P21.2 — Tapping weight/reps selects the whole number**
 - [x] **P21.3 — The selected RPE keeps its color in the set row**
 - [x] **P21.4 — Long exercise names are readable**
-- [ ] **P21.5 — Flexible exercise search (keywords in any order)**
+- [x] **P21.5 — Flexible exercise search (keywords in any order)**
 - [ ] **P21.6 — "You don't have a coach yet" in the profile**
 - [ ] **P21.7 — Larger text option for workout input**
 
@@ -71,10 +71,17 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** `longExerciseNames.test.tsx` renders all five components with a real 60-character catalog name and checks the full text is present and wraps rather than clips. All five fail on the old markup.
 
 ### P21.5 — Flexible exercise search (keywords in any order)
+**Status**: ✅ Done (2026-12-07)
 **Scope:** today the picker matches a substring of the EN/ES name. Match when every typed word appears in the name in any order (e.g. "press bench incline" → "Incline Bench Press"), ignoring case and accents. Rank exact and prefix matches first. Keep it a pure, tested utility.
 #### Acceptance Criteria
-- [ ] Words typed in any order find the exercise, in English or Spanish names.
-- [ ] Exact or prefix matches are listed before looser ones.
+- [x] Words typed in any order find the exercise, in English or Spanish names.
+- [x] Exact or prefix matches are listed before looser ones.
+
+#### Implementation notes
+- **`utils/exerciseSearch.ts`** (pure): `normalizeSearchText` drops case and accents and turns punctuation into spaces (so "elevacion" finds "Elevación" and "pull up" finds "Pull-Up"). `searchByName(items, query, namesOf)` keeps an item when **every** typed word appears in **one** of its names, in any order. Words still match partly typed (as before), so "inclin" works. Ranking, best first: exact → name starts with the query → phrase at a word start → every word at a word start → words anywhere. An item ranks by its best name (EN or ES), and ties keep the original order.
+- **Picker (`ExercisePickerPage`):** while searching, results show as **one ranked list** ("N results") instead of muscle groups. Otherwise a loose match in an earlier group would sit above the exact match in a later one. Clearing the search brings the groups back.
+- **Progress search too:** `ExerciseProgressView` (athlete Progress and the trainer's client Progress tab) uses the same utility, so both searches behave alike.
+- **Tests:** utility unit tests (normalizing, any order, ES/accents, same-name rule, partial words, ranking, empty query) plus picker and Progress regressions (any order, accents, exact first across groups, groups back after clearing). Every picker/Progress search regression fails on the old substring filter.
 
 ### P21.6 — "You don't have a coach yet" in the profile
 **Scope:** `MyTrainersSection` renders nothing when there are no trainers. Show a short empty state explaining how coaching works (a coach sends an invite link).
