@@ -16,7 +16,7 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - [x] **P21.3 — The selected RPE keeps its color in the set row**
 - [x] **P21.4 — Long exercise names are readable**
 - [x] **P21.5 — Flexible exercise search (keywords in any order)**
-- [ ] **P21.6 — "You don't have a coach yet" in the profile**
+- [x] **P21.6 — "You don't have a coach yet" in the profile**
 - [ ] **P21.7 — Larger text option for workout input**
 
 ---
@@ -84,9 +84,16 @@ Remove the small frictions felt during every workout: a broken move, fiddly inpu
 - **Tests:** utility unit tests (normalizing, any order, ES/accents, same-name rule, partial words, ranking, empty query) plus picker and Progress regressions (any order, accents, exact first across groups, groups back after clearing). Every picker/Progress search regression fails on the old substring filter.
 
 ### P21.6 — "You don't have a coach yet" in the profile
+**Status**: ✅ Done (2026-12-07)
 **Scope:** `MyTrainersSection` renders nothing when there are no trainers. Show a short empty state explaining how coaching works (a coach sends an invite link).
 #### Acceptance Criteria
-- [ ] An athlete with no coach sees the message in the profile menu; with a coach, the list shows as before.
+- [x] An athlete with no coach sees the message in the profile menu; with a coach, the list shows as before.
+
+#### Implementation notes
+- **`MyTrainersSection`:** with no active trainers it shows "You don't have a coach yet" and a short explanation (ask your coach for an invite link, open it and accept, and they can plan your routines and follow your progress; disconnect at any time).
+- **No false message:** `trainerConnectionsStore` isn't persisted and starts empty, so the message only appears once this section's fetch has finished with no trainers. While loading, offline (no fetch) or after a failed load, the section stays hidden, as before.
+- Every account sees it, trainers included, since a trainer can have their own coach (MVP 2 principle 1).
+- **Tests:** empty state after the fetch (fails on the old code), no flash while loading, hidden on a load error, hidden offline, coach list unchanged.
 
 ### P21.7 — Larger text option for workout input
 **Scope:** a text-size setting (e.g. Normal / Large / Extra large), stored per device, that scales the session screen (set rows, names, inputs) for readability mid-workout. It must not break the layout at the largest size.
