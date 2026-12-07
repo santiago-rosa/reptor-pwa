@@ -9,13 +9,21 @@ import { SupabasePlanRepository } from '@/infrastructure/supabase/repositories/S
 import { supabase } from '@/infrastructure/supabase/client'
 import { useRoutineStore } from './routineStore'
 import { idbStorage } from './idbStorage'
+import { STALE_AFTER_MS, isStale, singleFlight, whenHydrated } from './freshness'
 
 export interface PlanState {
   plans: Plan[]
   loading: boolean
   error: string | null
   hasFetched: boolean
+  /** When the list last came from the server (persisted with the cache) */
+  lastFetchedAt: number | null
+  /** The IndexedDB cache has loaded (or failed to) */
+  _hasHydrated: boolean
+  setHasHydrated: (hydrated: boolean) => void
   fetchPlans: (force?: boolean) => Promise<void>
+  /** Refetch only if the cache is older than maxAgeMs (default STALE_AFTER_MS); quiet when cached */
+  revalidate: (maxAgeMs?: number) => Promise<void>
   createPlan: (name: string, userId?: string | null) => Promise<Plan>
   renamePlan: (id: string, name: string) => Promise<Plan>
   deletePlan: (id: string) => Promise<void>
@@ -35,26 +43,42 @@ export const createPlanStore = (
 ) =>
   create<PlanState>()(
     persist(
-      (set, get) => ({
-        plans: [],
-        loading: false,
-        error: null,
-        hasFetched: false,
-
-        fetchPlans: async (force = false) => {
-          if (!force && get().hasFetched && get().plans.length > 0) return
-
+      (set, get, api) => {
+        const load = singleFlight(async () => {
+          await whenHydrated(api)
           set({ loading: true, error: null })
           try {
             const plans = await usecases.getAllPlans.execute()
-            set({ plans, loading: false, error: null, hasFetched: true })
+            set({ plans, loading: false, error: null, hasFetched: true, lastFetchedAt: Date.now() })
           } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to fetch plans'
+            // Keep the cached list intact when offline
             set((state) => ({
               error: state.plans.length > 0 ? null : message,
               loading: false,
             }))
           }
+        })
+
+        return {
+        plans: [],
+        loading: false,
+        error: null,
+        hasFetched: false,
+        lastFetchedAt: null,
+        _hasHydrated: false,
+
+        setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
+
+        fetchPlans: async (force = false) => {
+          if (!force && get().hasFetched && get().plans.length > 0) return
+          await load()
+        },
+
+        revalidate: async (maxAgeMs = STALE_AFTER_MS) => {
+          await whenHydrated(api)
+          if (!isStale(get().lastFetchedAt, maxAgeMs)) return
+          await load()
         },
 
     createPlan: async (name: string, userId?: string | null) => {
@@ -111,11 +135,14 @@ export const createPlanStore = (
         throw err
       }
     },
-      }),
+        }
+      },
       {
         name: 'plans-cache',
         storage: createJSONStorage(() => customStorage),
-        partialize: (state) => ({ plans: state.plans } as PlanState),
+        partialize: (state) => ({ plans: state.plans, lastFetchedAt: state.lastFetchedAt } as PlanState),
+        // The initial state carries the action, so this also runs when reading the cache failed
+        onRehydrateStorage: (initial) => () => initial.setHasHydrated(true),
       }
     )
   )

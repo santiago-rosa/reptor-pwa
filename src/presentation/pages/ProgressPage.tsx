@@ -4,19 +4,28 @@ import { useOfflineQueueStore } from '@/presentation/stores/offlineQueueStore'
 import { mergeSessionsWithQueue } from '@/presentation/utils/sessionMerge'
 import { ExerciseProgressView } from '@/presentation/components/ExerciseProgressView'
 import { EmptyState } from '@/presentation/components/EmptyState'
+import { listView } from '@/presentation/utils/listView'
 
 export function ProgressPage() {
-  const { sessions, loading, error, fetchSessions } = useWorkoutHistoryStore()
+  const sessions = useWorkoutHistoryStore((s) => s.sessions)
+  const loading = useWorkoutHistoryStore((s) => s.loading)
+  const error = useWorkoutHistoryStore((s) => s.error)
+  const hydrated = useWorkoutHistoryStore((s) => s._hasHydrated)
+  const lastFetchedAt = useWorkoutHistoryStore((s) => s.lastFetchedAt)
+  const fetchSessions = useWorkoutHistoryStore((s) => s.fetchSessions)
+  const revalidate = useWorkoutHistoryStore((s) => s.revalidate)
   const pendingSessions = useOfflineQueueStore((s) => s.pendingSessions)
 
+  // Cached history shows at once; refetch quietly only when it's stale (P22.2)
   useEffect(() => {
-    fetchSessions(true)
-  }, [fetchSessions])
+    void revalidate()
+  }, [revalidate])
 
   const mergedSessions = useMemo(
     () => mergeSessionsWithQueue(sessions, pendingSessions),
     [sessions, pendingSessions]
   )
+  const view = listView({ hydrated, loading, lastFetchedAt, error, count: mergedSessions.length })
 
   return (
     <div className="space-y-6 pb-12">
@@ -38,17 +47,18 @@ export function ProgressPage() {
         </div>
       )}
 
-      {loading && mergedSessions.length === 0 && (
+      {view === 'loading' && (
         <div className="flex flex-col items-center justify-center py-12 text-gray-500">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-sm">Loading progress...</p>
         </div>
       )}
 
+      {view !== 'hidden' && (
       <ExerciseProgressView
         sessions={mergedSessions}
         emptyState={
-          !loading && !error ? (
+          view === 'ready' && !error ? (
             <EmptyState
               title="No progress data yet"
               description="Complete and finish a workout to start tracking your strength and volume over time."
@@ -56,6 +66,7 @@ export function ProgressPage() {
           ) : null
         }
       />
+      )}
     </div>
   )
 }

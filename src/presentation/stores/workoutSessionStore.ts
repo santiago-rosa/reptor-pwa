@@ -7,6 +7,7 @@ import { FinishSession } from '@/domain/usecases/FinishSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { idbStorage } from './idbStorage'
+import { useWorkoutHistoryStore } from './workoutHistoryStore'
 import { useOfflineQueueStore } from './offlineQueueStore'
 
 export function isNetworkError(err: unknown): boolean {
@@ -60,7 +61,9 @@ export const createWorkoutSessionStore = (
   usecases: WorkoutSessionUseCases,
   customStorage = idbStorage,
   enqueueOfflineSession: (session: WorkoutSession) => void = (session) =>
-    useOfflineQueueStore.getState().enqueue(session)
+    useOfflineQueueStore.getState().enqueue(session),
+  onSessionSaved: (session: WorkoutSession) => void = (session) =>
+    useWorkoutHistoryStore.getState().upsertSession(session)
 ) =>
   create<WorkoutSessionState>()(
     persist(
@@ -232,6 +235,8 @@ export const createWorkoutSessionStore = (
           try {
             const saved = await usecases.finishSession.execute(session)
             set({ activeSession: null, isSaving: false, error: null })
+            // History shows it at once, without a refetch (P22.2)
+            onSessionSaved(saved)
             return saved
           } catch (err) {
             if (isNetworkError(err)) {

@@ -201,6 +201,28 @@ describe('useWorkoutSessionStore', () => {
     expect(restored?.exercises[0]?.sets[0]?.reps).toBe(5)
   })
 
+  it('hands a session saved online to history right away, but not a queued one (P22.2)', async () => {
+    const savedToHistory: unknown[] = []
+    const withHistory = createWorkoutSessionStore(
+      { startSession: new StartSession(), finishSession: new FinishSession(mockRepo) },
+      mockStorage,
+      () => {},
+      (s) => savedToHistory.push(s)
+    )
+    withHistory.getState().startEmpty('Online Push')
+    const saved = await withHistory.getState().finishSession()
+    expect(savedToHistory).toEqual([saved])
+
+    const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      withHistory.getState().startEmpty('Offline Push')
+      await withHistory.getState().finishSession()
+      expect(savedToHistory).toHaveLength(1)
+    } finally {
+      onLineSpy.mockRestore()
+    }
+  })
+
   it('queues finished session locally when navigator.onLine is false', async () => {
     const queued: unknown[] = []
     const offlineCapableStore = createWorkoutSessionStore(

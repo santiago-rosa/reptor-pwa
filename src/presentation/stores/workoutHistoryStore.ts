@@ -6,6 +6,7 @@ import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { idbStorage } from './idbStorage'
+import { STALE_AFTER_MS, isStale, singleFlight, whenHydrated } from './freshness'
 
 export interface WorkoutHistoryState {
   sessions: WorkoutSession[]
@@ -13,7 +14,16 @@ export interface WorkoutHistoryState {
   loading: boolean
   error: string | null
   hasFetched: boolean
+  /** When the list last came from the server (persisted with the cache) */
+  lastFetchedAt: number | null
+  /** The IndexedDB cache has loaded (or failed to) */
+  _hasHydrated: boolean
+  setHasHydrated: (hydrated: boolean) => void
   fetchSessions: (force?: boolean) => Promise<void>
+  /** Refetch only if the cache is older than maxAgeMs (default STALE_AFTER_MS); quiet when cached */
+  revalidate: (maxAgeMs?: number) => Promise<void>
+  /** Put a session the user just saved into the list, newest first */
+  upsertSession: (session: WorkoutSession) => void
   fetchSessionById: (id: string) => Promise<WorkoutSession | null>
   clearSelectedSession: () => void
 }
@@ -23,32 +33,22 @@ export interface WorkoutHistoryStoreUseCases {
   getWorkoutSession: GetWorkoutSession
 }
 
+const newestFirst = (sessions: WorkoutSession[]) =>
+  [...sessions].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+
 export const createWorkoutHistoryStore = (
   usecases: WorkoutHistoryStoreUseCases,
   customStorage = idbStorage
 ) =>
   create<WorkoutHistoryState>()(
     persist(
-      (set, get) => ({
-        sessions: [],
-        selectedSession: null,
-        loading: false,
-        error: null,
-        hasFetched: false,
-
-        fetchSessions: async (force = false) => {
-          if (!force && get().hasFetched && get().sessions.length > 0) return
-
+      (set, get, api) => {
+        const load = singleFlight(async () => {
+          await whenHydrated(api)
           set({ loading: true, error: null })
           try {
             const sessions = await usecases.getWorkoutHistory.execute()
-            // Sort newest first by startedAt
-            const sorted = [...sessions].sort((a, b) => {
-              const timeA = new Date(a.startedAt).getTime()
-              const timeB = new Date(b.startedAt).getTime()
-              return timeB - timeA
-            })
-            set({ sessions: sorted, loading: false, error: null, hasFetched: true })
+            set({ sessions: newestFirst(sessions), loading: false, error: null, hasFetched: true, lastFetchedAt: Date.now() })
           } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to fetch workout history'
             set((state) => ({
@@ -56,7 +56,34 @@ export const createWorkoutHistoryStore = (
               loading: false,
             }))
           }
+        })
+
+        return {
+        sessions: [],
+        selectedSession: null,
+        loading: false,
+        error: null,
+        hasFetched: false,
+        lastFetchedAt: null,
+        _hasHydrated: false,
+
+        setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
+
+        fetchSessions: async (force = false) => {
+          if (!force && get().hasFetched && get().sessions.length > 0) return
+          await load()
         },
+
+        revalidate: async (maxAgeMs = STALE_AFTER_MS) => {
+          await whenHydrated(api)
+          if (!isStale(get().lastFetchedAt, maxAgeMs)) return
+          await load()
+        },
+
+        upsertSession: (session) =>
+          set((state) => ({
+            sessions: newestFirst([session, ...state.sessions.filter((s) => s.id !== session.id)]),
+          })),
 
         fetchSessionById: async (id: string) => {
           // If already cached in sessions and has exercises, we can set as initial selectedSession
@@ -81,11 +108,14 @@ export const createWorkoutHistoryStore = (
         },
 
         clearSelectedSession: () => set({ selectedSession: null }),
-      }),
+        }
+      },
       {
         name: 'workout-history-cache',
         storage: createJSONStorage(() => customStorage),
-        partialize: (state) => ({ sessions: state.sessions } as WorkoutHistoryState),
+        partialize: (state) => ({ sessions: state.sessions, lastFetchedAt: state.lastFetchedAt } as WorkoutHistoryState),
+        // The initial state carries the action, so this also runs when reading the cache failed
+        onRehydrateStorage: (initial) => () => initial.setHasHydrated(true),
       }
     )
   )

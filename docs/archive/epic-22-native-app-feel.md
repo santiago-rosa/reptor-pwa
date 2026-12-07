@@ -1,6 +1,6 @@
 # Epic 22 — Native App Feel
 
-MVP 3 · Status: **In Progress (1/2)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **Done (2/2)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Reptor should feel like an installed app: users are guided to install it, and switching screens is instant.
@@ -11,7 +11,7 @@ Reptor should feel like an installed app: users are guided to install it, and sw
 
 ## Stories
 - [x] **P22.1 — Install prompt for each browser**
-- [ ] **P22.2 — Instant navigation (cache first, refresh in the background)**
+- [x] **P22.2 — Instant navigation (cache first, refresh in the background)**
 
 ---
 
@@ -36,5 +36,22 @@ Reptor should feel like an installed app: users are guided to install it, and sw
 **Cause (found 2026-12-05):** routines, plans and history are cached on the device (Zustand `persist`), but `RoutineLibraryPage` and `WorkoutHistoryPage` force a full refetch on every visit, which feels like a reload.
 **Scope:** render the cached data immediately and refresh quietly. Refetch on mount only when the cache is stale (e.g. older than a few minutes), plus on window focus, reconnect and after the user's own writes. No spinner or flash when cached data exists. Trainer-changed data (assigned plans) must still appear promptly.
 #### Acceptance Criteria
-- [ ] Switching between Routines and History shows content instantly, with no loading state, when data is cached.
-- [ ] Changes made elsewhere (e.g. a coach assigns a plan) appear after a focus or reconnect, or within the staleness window.
+- [x] Switching between Routines and History shows content instantly, with no loading state, when data is cached.
+- [x] Changes made elsewhere (e.g. a coach assigns a plan) appear after a focus or reconnect, or within the staleness window.
+#### Implementation notes (2026-12-07)
+- `stores/freshness.ts`:
+  - `STALE_AFTER_MS` (2 min) and `FOCUS_REFRESH_AFTER_MS` (30 s), plus `isStale`.
+  - `whenHydrated(api)` waits for the IndexedDB cache, giving up after 2 s so a broken cache can't block.
+  - `singleFlight` lets concurrent callers share one request.
+- `routineStore`, `planStore` and `workoutHistoryStore`:
+  - New `lastFetchedAt` (persisted with the cache), `_hasHydrated` (set from `onRehydrateStorage` via the initial state, so it's also set when reading the cache fails) and `revalidate(maxAgeMs?)`.
+  - Every fetch now waits for hydration. **Race fixed:** before, a network result that landed before the cache loaded could be overwritten by the older cache.
+  - `fetchX(true)` is unchanged: Retry, accept/disconnect coach and offline-queue sync still force a refetch.
+- Pages: `RoutineLibraryPage`, `WorkoutHistoryPage` and `ProgressPage` call `revalidate()` on mount instead of `fetchX(true)`. `utils/listView.ts` decides what they render:
+  - Nothing until the cache has loaded, so neither the skeleton nor "No routines yet" flashes on a cold start.
+  - The list whenever any data exists, even while refreshing.
+  - The loading state only when the list is empty and the server hasn't answered yet.
+- `useBackgroundRefresh` (in `App`): on `visibilitychange`→visible, window `focus` and `online`, while signed in and online, revalidates every list this device has loaded before that is older than 30 s. That's how a coach-assigned plan appears.
+- Own writes: routine and plan writes already update local state. A workout finished online is now put into History by `upsertSession` (`workoutSessionStore` gets an `onSessionSaved` dependency), because History no longer refetches on every visit.
+- `resetUserStores()` also clears `lastFetchedAt`.
+- Tests: `freshness.test.ts`, `listView.test.ts`, `useBackgroundRefresh.test.tsx`, freshness blocks in `routineStore.test.ts` (including the hydration race) and `workoutHistoryStore.test.ts`, the online/offline `onSessionSaved` case in `workoutSessionStore.test.ts`, and P22.2 blocks in the History and Routine library page tests.

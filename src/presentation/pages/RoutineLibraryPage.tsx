@@ -15,6 +15,7 @@ import type { Routine } from '@/domain/entities/Routine'
 import type { Plan } from '@/domain/entities/Plan'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
+import { listView } from '../utils/listView'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 
 export function RoutineLibraryPage() {
@@ -30,6 +31,9 @@ export function RoutineLibraryPage() {
   const routinesLoading = useRoutineStore((s) => s.loading)
   const routinesError = useRoutineStore((s) => s.error)
   const fetchRoutines = useRoutineStore((s) => s.fetchRoutines)
+  const revalidateRoutines = useRoutineStore((s) => s.revalidate)
+  const routinesHydrated = useRoutineStore((s) => s._hasHydrated)
+  const routinesFetchedAt = useRoutineStore((s) => s.lastFetchedAt)
   const createRoutine = useRoutineStore((s) => s.createRoutine)
   const deleteRoutine = useRoutineStore((s) => s.deleteRoutine)
   const removeFromPlan = useRoutineStore((s) => s.removeFromPlan)
@@ -38,6 +42,10 @@ export function RoutineLibraryPage() {
   const plans = usePlanStore((s) => s.plans)
   const plansLoading = usePlanStore((s) => s.loading)
   const fetchPlans = usePlanStore((s) => s.fetchPlans)
+  const revalidatePlans = usePlanStore((s) => s.revalidate)
+  const plansHydrated = usePlanStore((s) => s._hasHydrated)
+  const plansFetchedAt = usePlanStore((s) => s.lastFetchedAt)
+  const plansError = usePlanStore((s) => s.error)
   const createPlan = usePlanStore((s) => s.createPlan)
   const renamePlan = usePlanStore((s) => s.renamePlan)
   const deletePlan = usePlanStore((s) => s.deletePlan)
@@ -49,12 +57,12 @@ export function RoutineLibraryPage() {
   const startFromRoutine = useWorkoutSessionStore((s) => s.startFromRoutine)
   const startEmpty = useWorkoutSessionStore((s) => s.startEmpty)
 
-  // Always refresh on visit (cached data stays on failure): coach plans come and go
-  // as trainers link, assign or unlink, so the persisted cache can be stale.
+  // Cached routines and plans show at once; refetch quietly when stale. Coach changes also
+  // arrive on focus/reconnect (useBackgroundRefresh) and within STALE_AFTER_MS (P22.2).
   useEffect(() => {
-    fetchRoutines(true)
-    fetchPlans(true)
-  }, [fetchRoutines, fetchPlans])
+    void revalidateRoutines()
+    void revalidatePlans()
+  }, [revalidateRoutines, revalidatePlans])
 
   const handleStartRoutine = (routine: Routine) => {
     startFromRoutine(routine)
@@ -96,7 +104,14 @@ export function RoutineLibraryPage() {
     await deletePlan(id)
   }
 
-  const loading = (routinesLoading && routines.length === 0) || (plansLoading && plans.length === 0)
+  // One view for the page: hidden until both caches load, loading only while both are empty
+  const view = listView({
+    hydrated: routinesHydrated && plansHydrated,
+    loading: routinesLoading || plansLoading,
+    lastFetchedAt: routinesFetchedAt == null || plansFetchedAt == null ? null : Math.min(routinesFetchedAt, plansFetchedAt),
+    error: routinesError ?? plansError,
+    count: routines.length + plans.length,
+  })
   // A routine whose plan isn't visible (e.g. an ex-coach's plan) must not vanish
   const planIds = new Set(plans.map((p) => p.id))
   const looseRoutines = routines.filter((r) => !r.planId || !planIds.has(r.planId))
@@ -187,7 +202,7 @@ export function RoutineLibraryPage() {
       )}
 
       {/* Loading Skeleton */}
-      {loading ? (
+      {view === 'hidden' ? null : view === 'loading' ? (
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-xl bg-gray-900/80 border border-gray-800" />
           <div className="h-24 animate-pulse rounded-xl bg-gray-900/80 border border-gray-800" />

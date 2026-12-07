@@ -21,9 +21,11 @@ import { TemplateRoutineBuilderPage } from './presentation/pages/trainer/Templat
 import { TrainerRoutineBuilderPage } from './presentation/pages/trainer/TrainerRoutineBuilderPage'
 import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSessionDetailPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
+import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 
 export function App() {
   useOfflineSync()
+  useBackgroundRefresh()
 
   return (
     <BrowserRouter>

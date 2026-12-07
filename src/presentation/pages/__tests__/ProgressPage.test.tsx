@@ -12,6 +12,9 @@ describe('ProgressPage', () => {
       loading: false,
       error: null,
       fetchSessions: vi.fn(),
+      revalidate: vi.fn().mockResolvedValue(undefined),
+      _hasHydrated: true,
+      lastFetchedAt: Date.now(),
     })
     useOfflineQueueStore.setState({ pendingSessions: [] })
   })

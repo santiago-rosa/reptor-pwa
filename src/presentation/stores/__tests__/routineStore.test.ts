@@ -128,3 +128,80 @@ describe('useRoutineStore', () => {
     expect(offlineStore.getState().error).toBeNull()
   })
 })
+
+describe('routine cache freshness (P22.2)', () => {
+  const routine: Routine = { id: 'r-1', name: 'Push', planId: null, exercises: [] }
+
+  const setup = (findAll: ReturnType<typeof vi.fn>, storage: StateStorage = createMemoryStorage()) => {
+    const repo = { findAll } as unknown as IRoutineRepository
+    return createRoutineStore(
+      {
+        getAllRoutines: new GetAllRoutines(repo),
+        createRoutine: new CreateRoutine(repo),
+        updateRoutine: new UpdateRoutine(repo),
+        deleteRoutine: new DeleteRoutine(repo),
+        assignRoutineToPlan: new AssignRoutineToPlan(repo),
+      },
+      storage
+    )
+  }
+
+  it('fetches a never-loaded cache, then skips while it is fresh', async () => {
+    const findAll = vi.fn().mockResolvedValue([routine])
+    const store = setup(findAll)
+    await store.getState().revalidate()
+    expect(findAll).toHaveBeenCalledTimes(1)
+    expect(store.getState().lastFetchedAt).toEqual(expect.any(Number))
+
+    await store.getState().revalidate()
+    expect(findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('refetches once the cache is older than the window', async () => {
+    const findAll = vi.fn().mockResolvedValue([routine])
+    const store = setup(findAll)
+    store.setState({ lastFetchedAt: Date.now() - 60_000 })
+    await store.getState().revalidate(30_000)
+    expect(findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares one request between a page and a focus refresh', async () => {
+    const findAll = vi.fn().mockResolvedValue([routine])
+    const store = setup(findAll)
+    await Promise.all([store.getState().revalidate(), store.getState().revalidate(0), store.getState().fetchRoutines(true)])
+    expect(findAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the last-fetched time with the cache, and a failed fetch does not mark it fresh', async () => {
+    const storage = createMemoryStorage()
+    const store = setup(vi.fn().mockResolvedValue([routine]), storage)
+    await store.getState().revalidate()
+    const saved = JSON.parse(String(storage.getItem('routines-cache'))).state
+    expect(saved.lastFetchedAt).toBe(store.getState().lastFetchedAt)
+
+    const failing = setup(vi.fn().mockRejectedValue(new Error('offline')))
+    await failing.getState().revalidate()
+    expect(failing.getState().lastFetchedAt).toBeNull()
+  })
+
+  it('waits for the cache before fetching, so the old cache never overwrites fresh data', async () => {
+    const stale = JSON.stringify({ state: { routines: [{ ...routine, name: 'Old' }], lastFetchedAt: 1 }, version: 0 })
+    let releaseCache: () => void = () => {}
+    const slowStorage: StateStorage = {
+      getItem: () => new Promise((r) => (releaseCache = () => r(stale))),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const findAll = vi.fn().mockResolvedValue([{ ...routine, name: 'Fresh' }])
+    const store = setup(findAll, slowStorage)
+    expect(store.getState()._hasHydrated).toBe(false)
+
+    const fetching = store.getState().fetchRoutines(true)
+    await Promise.resolve()
+    expect(findAll).not.toHaveBeenCalled()
+    releaseCache()
+    await fetching
+    expect(store.getState()._hasHydrated).toBe(true)
+    expect(store.getState().routines[0]?.name).toBe('Fresh')
+  })
+})
