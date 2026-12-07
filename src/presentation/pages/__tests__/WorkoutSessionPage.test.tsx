@@ -6,6 +6,7 @@ import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
 import { useDisplayPrefsStore, DISPLAY_PREFS_KEY } from '../../stores/displayPrefsStore'
+import { useInstallPromptStore } from '../../stores/installPromptStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -321,6 +322,23 @@ describe('WorkoutSessionPage', () => {
     })
   })
 
+  it('remembers a finished workout so the install prompt can appear (P22.1)', async () => {
+    useInstallPromptStore.setState({ hasFinishedWorkout: false })
+    useWorkoutSessionStore.setState({
+      activeSession: { ...baseSession, routineId: 'routine-123' },
+      finishSession: vi.fn().mockResolvedValue({ ...baseSession, routineId: 'routine-123' }),
+    })
+    render(
+      <MemoryRouter initialEntries={['/session']}>
+        <Routes>
+          <Route path="/session" element={<WorkoutSessionPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^finish$/i }))
+    await waitFor(() => expect(useInstallPromptStore.getState().hasFinishedWorkout).toBe(true))
+  })
+
   it('shows warning when incomplete sets exist, and finishes on confirm', async () => {
     const sessionWithIncomplete: WorkoutSession = {
       ...baseSession,
@@ -410,6 +428,7 @@ describe('WorkoutSessionPage', () => {
   })
 
   it('displays error message when finishSession fails', async () => {
+    useInstallPromptStore.setState({ hasFinishedWorkout: false })
     const mockFinish = vi.fn().mockRejectedValue(new Error('Network error saving session'))
     useWorkoutSessionStore.setState({
       activeSession: baseSession,
@@ -428,6 +447,7 @@ describe('WorkoutSessionPage', () => {
     fireEvent.click(finishBtn)
 
     expect(await screen.findByText('Network error saving session')).toBeInTheDocument()
+    expect(useInstallPromptStore.getState().hasFinishedWorkout).toBe(false)
   })
 
   it('displays previous set performance hints for matching sets and leaves extra sets empty', () => {

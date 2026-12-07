@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
 import { MyTrainersSection } from './MyTrainersSection'
+import { InstallCard } from './InstallBanner'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 
 interface ProfileMenuProps {
   isOpen: boolean
@@ -20,6 +22,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
   const enableTrainerMode = useProfileStore((s) => s.enableTrainerMode)
   const [enabling, setEnabling] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { platform: installPlatform } = useInstallPrompt()
 
   if (!isOpen || !user) return null
 
@@ -114,6 +117,12 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
         )}
 
         <MyTrainersSection />
+
+        {installPlatform && (
+          <div data-testid="profile-install" className="rounded-xl border border-gray-800 bg-gray-950/60 p-3">
+            <InstallCard platform={installPlatform} />
+          </div>
+        )}
 
         <button
           type="button"

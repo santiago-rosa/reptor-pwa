@@ -3,6 +3,8 @@ import { BottomNav } from '../components/BottomNav'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { InstallBanner } from '../components/InstallBanner'
 
 export function AppLayout() {
   const navigate = useNavigate()
@@ -12,6 +14,7 @@ export function AppLayout() {
   const isSyncing = useOfflineQueueStore((s) => s.isSyncing)
   const syncError = useOfflineQueueStore((s) => s.syncError)
   const syncPending = useOfflineQueueStore((s) => s.syncPending)
+  const install = useInstallPrompt()
 
   const showStatusBanner = !isOnline || isSyncing || pendingCount > 0 || syncError != null
 
@@ -107,6 +110,7 @@ export function AppLayout() {
             </button>
           </div>
         )}
+        {install.showBanner && install.platform && <InstallBanner platform={install.platform} />}
         <Outlet />
       </main>
       <BottomNav />
