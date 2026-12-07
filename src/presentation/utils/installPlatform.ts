@@ -2,12 +2,14 @@
  * How this browser can install the app (P22.1). Pure: callers pass the user agent and flags,
  * so every browser can be tested without a real one.
  * - 'prompt': Chromium (Chrome, Edge, Samsung Internet…) fired `beforeinstallprompt`; one tap installs.
- * - 'ios': iPhone/iPad, any browser: Share → Add to Home Screen.
+ * - 'ios-safari': iPhone/iPad Safari: ⋯ or Share → Add to Home Screen (iOS 26 hides Share behind ⋯).
+ * - 'ios-chrome': Chrome on iPhone/iPad: Share in the address bar (or ⋯ → Share) → Add to Home Screen.
+ * - 'ios': any other iPhone/iPad browser (Firefox, Edge…): generic Share → Add to Home Screen.
  * - 'firefox-android': menu → Install.
  * - 'mac-safari': File → Add to Dock (Safari 17+).
  * - null: no known way (e.g. desktop Firefox), so nothing is offered.
  */
-export type InstallPlatform = 'prompt' | 'ios' | 'firefox-android' | 'mac-safari'
+export type InstallPlatform = 'prompt' | 'ios-safari' | 'ios-chrome' | 'ios' | 'firefox-android' | 'mac-safari'
 
 export interface InstallEnvironment {
   userAgent: string
@@ -20,7 +22,12 @@ export interface InstallEnvironment {
 export function detectInstallPlatform({ userAgent: ua, maxTouchPoints, hasPrompt }: InstallEnvironment): InstallPlatform | null {
   if (hasPrompt) return 'prompt'
   const isMac = /Macintosh/.test(ua)
-  if (/iPhone|iPad|iPod/.test(ua) || (isMac && maxTouchPoints > 1)) return 'ios'
+  if (/iPhone|iPad|iPod/.test(ua) || (isMac && maxTouchPoints > 1)) {
+    if (/CriOS\//.test(ua)) return 'ios-chrome'
+    // Every other iOS browser brands itself (FxiOS, EdgiOS, OPiOS…); plain Safari doesn't
+    if (/Safari\//.test(ua) && !/FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Brave/.test(ua)) return 'ios-safari'
+    return 'ios'
+  }
   if (/Android/.test(ua) && /Firefox\//.test(ua)) return 'firefox-android'
   if (isMac && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|OPR/.test(ua)) return 'mac-safari'
   return null

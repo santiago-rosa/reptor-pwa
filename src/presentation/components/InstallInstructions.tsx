@@ -24,13 +24,34 @@ const MenuIcon = () => (
 /** Manual install steps for browsers without a one-tap prompt (P22.1). */
 export function InstallInstructions({ platform }: { platform: Exclude<InstallPlatform, 'prompt'> }) {
   const steps =
-    platform === 'ios' ? (
+    platform === 'ios-safari' ? (
+      <>
+        <li>
+          Tap <strong>⋯</strong> next to the address bar (or <strong>Share</strong> <ShareIcon />)
+        </li>
+        <li>
+          Scroll down and choose <strong>Add to Home Screen</strong> <AddIcon />
+        </li>
+        <li>
+          Keep <strong>Open as Web App</strong> on, then tap <strong>Add</strong>
+        </li>
+      </>
+    ) : platform === 'ios-chrome' ? (
+      <>
+        <li>
+          Tap <strong>Share</strong> <ShareIcon /> in the address bar (or <strong>⋯</strong> → <strong>Share</strong>)
+        </li>
+        <li>
+          Choose <strong>Add to Home Screen</strong> <AddIcon />
+        </li>
+      </>
+    ) : platform === 'ios' ? (
       <>
         <li>
           Tap <strong>Share</strong> <ShareIcon /> in the browser bar
         </li>
         <li>
-          Choose <strong>Add to Home Screen</strong> <AddIcon />
+          Scroll down and choose <strong>Add to Home Screen</strong> <AddIcon />
         </li>
       </>
     ) : platform === 'firefox-android' ? (

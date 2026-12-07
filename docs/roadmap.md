@@ -5,7 +5,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 **Current focus:** [Epic 22](epics/epic-22-native-app-feel.md) native app feel, P22.1 done, next **P22.2**; then [Epic 20](epics/epic-20-coaching-notes-feedback.md) to finish MVP 2. [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes is done (7/7). **P19.1** still closes with a manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Agreed order (2026-12-05):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-07):** `npm test` passes 87 files / 553 tests; `npm run test:integration` passes 7 files / 27 tests and `npm run test:db` passes 6 files / 144 pgTAP checks against the local stack.
+**Last verified (2026-12-07):** `npm test` passes 87 files / 554 tests; `npm run test:integration` passes 7 files / 27 tests and `npm run test:db` passes 6 files / 144 pgTAP checks against the local stack.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |

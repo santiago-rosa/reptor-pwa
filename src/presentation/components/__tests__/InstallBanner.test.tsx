@@ -13,6 +13,8 @@ import { INSTALL_SNOOZE_MS } from '../../utils/installPlatform'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
+const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1'
+
 const chromePrompt = (outcome: 'accepted' | 'dismissed' = 'accepted') =>
   ({ prompt: vi.fn().mockResolvedValue(undefined), userChoice: Promise.resolve({ outcome }) }) as never
 
@@ -59,8 +61,21 @@ describe('install prompt (P22.1)', () => {
   it('shows Share → Add to Home Screen steps on iPhone Safari', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
     renderLayout()
-    expect(screen.getByTestId('install-instructions')).toHaveTextContent(/share.*add to home screen/i)
+    const steps = screen.getByTestId('install-instructions')
+    // iOS 26 Safari hides Share behind ⋯, and the action is below the first row
+    expect(steps).toHaveTextContent(/⋯.*share/i)
+    expect(steps).toHaveTextContent(/scroll down and choose add to home screen/i)
+    expect(steps).toHaveTextContent(/open as web app/i)
     expect(screen.queryByRole('button', { name: 'Install Reptor' })).not.toBeInTheDocument()
+  })
+
+  it('points Chrome on iPhone to Share in the address bar', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_CHROME)
+    renderLayout()
+    const steps = screen.getByTestId('install-instructions')
+    expect(steps).toHaveTextContent(/share in the address bar/i)
+    expect(steps).toHaveTextContent(/add to home screen/i)
+    expect(steps).not.toHaveTextContent(/open as web app/i)
   })
 
   it('waits for the first finished workout', () => {
