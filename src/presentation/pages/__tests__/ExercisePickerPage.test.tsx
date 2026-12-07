@@ -214,4 +214,62 @@ describe('ExercisePickerPage', () => {
 
     expect(screen.getByText('Flat Barbell Bench Press')).toBeInTheDocument()
   })
+  describe('flexible search (P21.5)', () => {
+    const catalog: Exercise[] = [
+      { id: 'c-1', name: 'Incline Bench Press', nameEs: 'Press de banca inclinado', muscleGroups: ['chest'], equipment: 'barbell' },
+      { id: 'c-2', name: 'Lat Pulldown', nameEs: 'Jalón al pecho', muscleGroups: ['back'], equipment: 'cable' },
+      { id: 'c-3', name: 'Bench Press', nameEs: 'Press de banca', muscleGroups: ['triceps'], equipment: 'barbell' },
+      { id: 'c-4', name: 'Lateral Raise', nameEs: 'Elevación lateral', muscleGroups: ['shoulders'], equipment: 'dumbbell' },
+    ]
+    const renderPicker = () =>
+      render(
+        <MemoryRouter initialEntries={['/exercises/pick?mode=routine']}>
+          <Routes>
+            <Route path="/exercises/pick" element={<ExercisePickerPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    const search = (value: string) =>
+      fireEvent.change(screen.getByPlaceholderText('Search exercises by name...'), { target: { value } })
+    const resultNames = () =>
+      Array.from(
+        screen.getByRole('region', { name: 'Search results' }).querySelectorAll('[role="button"] > div > span:first-child')
+      ).map((el) => el.textContent)
+
+    beforeEach(() => {
+      useExerciseStore.setState({ exercises: catalog })
+    })
+
+    it('finds an exercise from words typed in any order', () => {
+      renderPicker()
+      search('press bench incline')
+      expect(resultNames()).toEqual(['Incline Bench Press'])
+    })
+
+    it('matches Spanish names without typing the accents', () => {
+      renderPicker()
+      search('lateral elevacion')
+      expect(resultNames()).toEqual(['Lateral Raise'])
+      search('jalon pecho')
+      expect(resultNames()).toEqual(['Lat Pulldown'])
+    })
+
+    it('lists the exact match first in one ranked list, across muscle groups', () => {
+      renderPicker()
+      search('bench press')
+      // "Bench Press" (triceps) is exact; "Incline Bench Press" (chest) comes first in the catalog
+      expect(resultNames()).toEqual(['Bench Press', 'Incline Bench Press'])
+      expect(screen.getByText('2 results')).toBeInTheDocument()
+      expect(screen.queryByText('Chest')).not.toBeInTheDocument()
+    })
+
+    it('goes back to muscle groups when the search is cleared', () => {
+      renderPicker()
+      search('bench')
+      fireEvent.click(screen.getByLabelText('Clear search'))
+      expect(screen.queryByRole('region', { name: 'Search results' })).not.toBeInTheDocument()
+      expect(screen.getByText('Chest')).toBeInTheDocument()
+      expect(screen.getByText('Shoulders')).toBeInTheDocument()
+    })
+  })
 })
