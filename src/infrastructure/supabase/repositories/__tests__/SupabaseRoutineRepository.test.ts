@@ -159,3 +159,43 @@ describe('SupabaseRoutineRepository — templates (P18.2)', () => {
     expect(rpc).toHaveBeenCalledWith('clone_routine_to_client', { p_routine_id: 'tr-1', p_client_id: 'client-1' })
   })
 })
+
+describe('SupabaseRoutineRepository — coaching notes (P20.1)', () => {
+  it('maps routine notes and exercise cues from the row', async () => {
+    const row: JoinedRoutineRow = {
+      id: 'r-1',
+      name: 'Heavy',
+      user_id: 'u-1',
+      notes: 'Rest 2 min',
+      routine_exercises: [
+        { id: 're-1', routine_id: 'r-1', exercise_id: 'e-1', order_index: 0, sets: 3, reps_min: 5, notes: 'Brace' },
+        { id: 're-2', routine_id: 'r-1', exercise_id: 'e-2', order_index: 1, sets: 3, reps_min: 8 },
+      ],
+    }
+    const mockOrder = vi.fn().mockResolvedValue({ data: [row], error: null })
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const client = { from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq }) }) } as unknown as SupabaseClient
+
+    const [routine] = await new SupabaseRoutineRepository(client).findAll('u-1')
+    expect(routine!.notes).toBe('Rest 2 min')
+    expect(routine!.exercises.map((e) => e.notes)).toEqual(['Brace', null])
+  })
+
+  it('only writes routine notes on update when they are given', async () => {
+    const updates: Record<string, unknown>[] = []
+    const chain = { eq: vi.fn((): unknown => chain), then: (r: (v: unknown) => void) => r({ error: null }) }
+    const from = vi.fn(() => ({
+      update: (payload: Record<string, unknown>) => {
+        updates.push(payload)
+        return chain
+      },
+    }))
+    const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
+    vi.spyOn(repo, 'findById').mockResolvedValue({ id: 'r-1', name: 'x', exercises: [] })
+
+    await repo.update({ id: 'r-1', name: 'Renamed', targetUserId: 'u-1' })
+    await repo.update({ id: 'r-1', notes: null, targetUserId: 'u-1' })
+    expect(updates[0]).not.toHaveProperty('notes')
+    expect(updates[1]).toMatchObject({ notes: null })
+  })
+})

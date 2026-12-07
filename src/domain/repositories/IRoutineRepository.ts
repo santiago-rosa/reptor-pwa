@@ -6,6 +6,7 @@ export interface CreateRoutineExerciseInput {
   sets: number
   repsMin: number
   repsMax?: number | null
+  notes?: string | null
 }
 
 export interface CreateRoutineInput {
@@ -15,6 +16,7 @@ export interface CreateRoutineInput {
   userId?: string | null
   /** Create it as one of the signed-in trainer's templates (always in their own account) */
   isTemplate?: boolean
+  notes?: string | null
   exercises: CreateRoutineExerciseInput[]
 }
 
@@ -22,6 +24,8 @@ export interface UpdateRoutineInput {
   id: string
   name?: string
   planId?: string | null
+  /** Omit to leave the routine's notes unchanged */
+  notes?: string | null
   exercises?: CreateRoutineExerciseInput[]
   /** Owner of the routine being updated; defaults to the authenticated user */
   targetUserId?: string

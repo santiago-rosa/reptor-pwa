@@ -53,7 +53,7 @@ describe('write use cases with a client target (trainer)', () => {
     const repo = routineRepo()
     const input = { name: 'Push', userId: 'client-1', planId: 'p1', exercises: [] }
     await new CreateRoutine(repo).execute(input)
-    expect(repo.save).toHaveBeenCalledWith(input)
+    expect(repo.save).toHaveBeenCalledWith({ ...input, notes: null })
     expect(repo.save).not.toHaveBeenCalledWith(expect.objectContaining({ createdBy: expect.anything() }))
   })
 

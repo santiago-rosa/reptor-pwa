@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useRoutineDraftStore } from '../stores/routineDraftStore'
+import { useRoutineDraftStore, draftExercisesToInput } from '../stores/routineDraftStore'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { SelectedExerciseRow } from '../components/SelectedExerciseRow'
+import { RoutineNotesField } from '../components/RoutineNotesField'
 import { isAssignedByCoach, trainerBadgeLabel } from '../utils/trainerFormat'
 
 export function EditRoutinePage() {
@@ -25,12 +26,15 @@ export function EditRoutinePage() {
 
   const routineId = useRoutineDraftStore((s) => s.routineId)
   const name = useRoutineDraftStore((s) => s.name)
+  const notes = useRoutineDraftStore((s) => s.notes)
   const planId = useRoutineDraftStore((s) => s.planId)
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const setName = useRoutineDraftStore((s) => s.setName)
   const setPlanId = useRoutineDraftStore((s) => s.setPlanId)
   const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
   const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
+  const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
+  const setNotes = useRoutineDraftStore((s) => s.setNotes)
   const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const loadFromRoutine = useRoutineDraftStore((s) => s.loadFromRoutine)
   const resetDraft = useRoutineDraftStore((s) => s.reset)
@@ -62,13 +66,8 @@ export function EditRoutinePage() {
         id,
         name: name.trim(),
         planId: planId || null,
-        exercises: exercises.map((e, index) => ({
-          exerciseId: e.exerciseId,
-          orderIndex: index,
-          sets: e.sets,
-          repsMin: e.repsMin,
-          repsMax: e.repsMax ?? null,
-        })),
+        notes,
+        exercises: draftExercisesToInput(exercises),
       })
 
       resetDraft()
@@ -199,6 +198,8 @@ export function EditRoutinePage() {
         </div>
       )}
 
+      <RoutineNotesField value={notes} onChange={setNotes} />
+
       {/* Exercises Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -219,6 +220,7 @@ export function EditRoutinePage() {
                 exercise={item}
                 onUpdateSets={(sets) => updateExerciseSets(item.exerciseId, sets)}
                 onUpdateReps={(min, max) => updateExerciseReps(item.exerciseId, min, max)}
+                onUpdateNotes={(notes) => updateExerciseNotes(item.exerciseId, notes)}
                 onRemove={() => removeExercise(item.exerciseId)}
               />
             ))}

@@ -104,6 +104,7 @@ describe('CreateRoutinePage', () => {
       expect(mockCreateRoutine).toHaveBeenCalledWith({
         name: 'Arm Blitz',
         planId: null,
+        notes: '',
         exercises: [
           expect.objectContaining({
             exerciseId: 'ex-curl',

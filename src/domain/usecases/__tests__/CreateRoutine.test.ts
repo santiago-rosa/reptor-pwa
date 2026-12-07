@@ -44,7 +44,12 @@ describe('CreateRoutine', () => {
     const result = await useCase.execute(input)
 
     expect(result).toEqual(mockRoutine)
-    expect(mockRepo.save).toHaveBeenCalledWith(input)
+    // Notes are cleaned: none given means none stored
+    expect(mockRepo.save).toHaveBeenCalledWith({
+      ...input,
+      notes: null,
+      exercises: input.exercises.map((ex) => ({ ...ex, notes: null })),
+    })
   })
 
   it('throws error when routine name is empty', async () => {

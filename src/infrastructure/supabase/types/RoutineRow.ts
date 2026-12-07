@@ -8,6 +8,7 @@ export interface RoutineExerciseRow {
   sets: number
   reps_min: number
   reps_max?: number | null
+  notes?: string | null
   exercises?: { name: string } | null
 }
 
@@ -18,6 +19,7 @@ export interface RoutineRow {
   user_id?: string | null
   created_by?: string | null
   is_template?: boolean | null
+  notes?: string | null
   creator?: CreatorEmbed | null
   created_at?: string | null
   updated_at?: string | null

@@ -5,7 +5,7 @@ import { RoutineBuilderForm } from '../../components/RoutineBuilderForm'
 import { useAuthStore } from '../../stores/authStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
-import { useRoutineDraftStore } from '../../stores/routineDraftStore'
+import { useRoutineDraftStore, draftExercisesToInput } from '../../stores/routineDraftStore'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { authorOf, clientPlansPath, isAuthoredBy } from '../../utils/clientDetail'
 
@@ -46,6 +46,7 @@ export function TrainerRoutineBuilderPage() {
   const draftRoutineId = useRoutineDraftStore((s) => s.routineId)
   const draftScope = useRoutineDraftStore((s) => s.scope)
   const name = useRoutineDraftStore((s) => s.name)
+  const notes = useRoutineDraftStore((s) => s.notes)
   const planId = useRoutineDraftStore((s) => s.planId)
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const loadFromRoutine = useRoutineDraftStore((s) => s.loadFromRoutine)
@@ -99,13 +100,8 @@ export function TrainerRoutineBuilderPage() {
     const payload = {
       name: name.trim(),
       planId: selectedPlanId,
-      exercises: exercises.map((e, index) => ({
-        exerciseId: e.exerciseId,
-        orderIndex: index,
-        sets: e.sets,
-        repsMin: e.repsMin,
-        repsMax: e.repsMax ?? null,
-      })),
+      notes,
+      exercises: draftExercisesToInput(exercises),
     }
     try {
       if (isEdit && routineId) await updateRoutine({ id: routineId, ...payload })

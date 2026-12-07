@@ -18,6 +18,8 @@ export interface SessionExercise {
   /** Rep target from the routine template, if started from one */
   repTargetMin?: number | null
   repTargetMax?: number | null
+  /** The routine's coaching cue for this exercise, copied at start (device only, not saved) */
+  routineNotes?: string | null
 }
 
 export interface WorkoutSession {
@@ -27,6 +29,8 @@ export interface WorkoutSession {
   userId?: string | null
   startedAt: string | Date
   finishedAt?: string | Date | null
+  /** The routine's coaching notes, copied at start (device only, not saved) */
+  routineNotes?: string | null
   exercises: SessionExercise[]
   createdAt?: string | Date
   updatedAt?: string | Date

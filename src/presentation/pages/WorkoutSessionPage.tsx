@@ -11,6 +11,7 @@ import { textScaleStyle } from '../utils/textSize'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { useInstallPromptStore } from '../stores/installPromptStore'
+import { CoachingNote } from '../components/CoachingNote'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export function formatTimer(totalSeconds: number): string {
@@ -218,6 +219,8 @@ export function WorkoutSessionPage() {
             </button>
           </div>
         )}
+
+        {currentSession.routineNotes && <CoachingNote notes={currentSession.routineNotes} label="Routine notes" />}
 
         {currentSession.exercises.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-800 p-8 text-center space-y-3 mt-6">

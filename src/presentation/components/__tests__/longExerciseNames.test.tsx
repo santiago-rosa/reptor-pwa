@@ -39,6 +39,7 @@ describe('long exercise names are readable (P21.4)', () => {
         exercise={{ exerciseId: 'e1', exerciseName: LONG, order: 0, sets: 3, repsMin: 8, repsMax: 12 }}
         onUpdateSets={vi.fn()}
         onUpdateReps={vi.fn()}
+        onUpdateNotes={vi.fn()}
         onRemove={vi.fn()}
       />
     )

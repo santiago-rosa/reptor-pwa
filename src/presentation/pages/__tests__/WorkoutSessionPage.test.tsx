@@ -536,6 +536,36 @@ describe('WorkoutSessionPage', () => {
 
     expect(screen.getByTestId('set-hint-1')).toHaveTextContent('Prev: 85kg × 5 @ RPE 8')
   })
+  describe('coaching notes (P20.1)', () => {
+    const renderSession = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it("shows the routine's notes at the top and each exercise's cue in its card", () => {
+      useWorkoutSessionStore.setState({
+        activeSession: {
+          ...baseSession,
+          routineNotes: 'Warm up 10 min',
+          exercises: baseSession.exercises.map((e) => ({ ...e, routineNotes: 'Elbows tucked' })),
+        },
+      })
+      renderSession()
+      expect(screen.getByRole('note', { name: 'Routine notes' })).toHaveTextContent('Warm up 10 min')
+      expect(screen.getByRole('note', { name: 'Coaching cue' })).toHaveTextContent('Elbows tucked')
+    })
+
+    it('shows no notes for a workout without them', () => {
+      useWorkoutSessionStore.setState({ activeSession: baseSession })
+      renderSession()
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    })
+  })
+
   describe('text size (P21.7)', () => {
     const renderPage = () =>
       render(

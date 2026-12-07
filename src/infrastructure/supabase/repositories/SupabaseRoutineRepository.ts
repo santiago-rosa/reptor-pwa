@@ -75,6 +75,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         name: input.name,
         plan_id: input.planId ?? null,
         user_id: userId,
+        notes: input.notes ?? null,
         ...(input.isTemplate ? { is_template: true } : {}),
       })
       .select('*')
@@ -92,6 +93,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         sets: ex.sets,
         reps_min: ex.repsMin,
         reps_max: ex.repsMax ?? null,
+        notes: ex.notes ?? null,
       }))
       const { error: exercisesError } = await this.client.from('routine_exercises').insert(exerciseInserts)
       if (exercisesError) {
@@ -114,6 +116,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     }
     if (input.name !== undefined) updatePayload.name = input.name
     if (input.planId !== undefined) updatePayload.plan_id = input.planId
+    if (input.notes !== undefined) updatePayload.notes = input.notes
 
     const { error: routineError } = await this.client
       .from('routines')
@@ -138,6 +141,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
           sets: ex.sets,
           reps_min: ex.repsMin,
           reps_max: ex.repsMax ?? null,
+          notes: ex.notes ?? null,
         }))
         const { error: insertError } = await this.client.from('routine_exercises').insert(exerciseInserts)
         if (insertError) {
@@ -190,6 +194,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         sets: re.sets,
         repsMin: re.reps_min,
         repsMax: re.reps_max ?? null,
+        notes: re.notes ?? null,
       }))
 
     return {
@@ -200,6 +205,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       createdBy: row.created_by ?? undefined,
       createdByName: creatorDisplayName(row.creator),
       isTemplate: row.is_template ?? false,
+      notes: row.notes ?? null,
       exercises,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,

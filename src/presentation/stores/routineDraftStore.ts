@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Routine } from '@/domain/entities/Routine'
+import type { CreateRoutineExerciseInput } from '@/domain/repositories/IRoutineRepository'
 
 export interface DraftExercise {
   exerciseId: string
@@ -8,6 +9,8 @@ export interface DraftExercise {
   sets: number
   repsMin: number
   repsMax?: number | null
+  /** Coaching cue for this exercise (P20.1); empty or missing when none */
+  notes?: string
 }
 
 /**
@@ -22,8 +25,12 @@ export interface RoutineDraftState {
   scope: DraftScope
   name: string
   planId: string | null
+  /** Coaching notes for the whole routine (P20.1); '' when none */
+  notes: string
   exercises: DraftExercise[]
   setName: (name: string) => void
+  setNotes: (notes: string) => void
+  updateExerciseNotes: (exerciseId: string, notes: string) => void
   setPlanId: (planId: string | null) => void
   addExercises: (exercises: Array<{ id: string; name: string }>) => void
   removeExercise: (exerciseId: string) => void
@@ -40,13 +47,33 @@ const initialState = {
   scope: null as DraftScope,
   name: '',
   planId: null,
+  notes: '',
   exercises: [] as DraftExercise[],
+}
+
+/** The draft's exercises as save input, in order (notes are cleaned by the use cases). */
+export function draftExercisesToInput(exercises: DraftExercise[]): CreateRoutineExerciseInput[] {
+  return exercises.map((e, index) => ({
+    exerciseId: e.exerciseId,
+    orderIndex: index,
+    sets: e.sets,
+    repsMin: e.repsMin,
+    repsMax: e.repsMax ?? null,
+    notes: e.notes ?? '',
+  }))
 }
 
 export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
   ...initialState,
 
   setName: (name: string) => set({ name }),
+
+  setNotes: (notes: string) => set({ notes }),
+
+  updateExerciseNotes: (exerciseId: string, notes: string) =>
+    set((state) => ({
+      exercises: state.exercises.map((e) => (e.exerciseId === exerciseId ? { ...e, notes } : e)),
+    })),
 
   setPlanId: (planId: string | null) => set({ planId }),
 
@@ -65,6 +92,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
         sets: 3,
         repsMin: 8,
         repsMax: 12,
+        notes: '',
       }))
 
       return {
@@ -103,6 +131,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
       scope,
       name: routine.name,
       planId: routine.planId ?? null,
+      notes: routine.notes ?? '',
       exercises: routine.exercises.map((re, index) => ({
         exerciseId: re.exerciseId,
         exerciseName: re.exerciseName ?? 'Exercise',
@@ -110,6 +139,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
         sets: re.sets,
         repsMin: re.repsMin,
         repsMax: re.repsMax ?? null,
+        notes: re.notes ?? '',
       })),
     }),
 
