@@ -130,3 +130,17 @@ describe('workoutHistoryStore', () => {
     expect(offlineStore.getState().error).toBeNull()
   })
 })
+
+describe('history cache freshness (P22.2)', () => {
+  it('puts a just-saved session into the list, newest first, replacing an older copy', () => {
+    const store = createWorkoutHistoryStore(
+      { getWorkoutHistory: { execute: vi.fn() } as never, getWorkoutSession: { execute: vi.fn() } as never },
+      { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+    )
+    const older = { id: 'a', title: 'Old', startedAt: '2026-12-01T10:00:00Z', finishedAt: null, exercises: [] }
+    store.setState({ sessions: [older] })
+    store.getState().upsertSession({ id: 'b', title: 'New', startedAt: '2026-12-07T10:00:00Z', finishedAt: null, exercises: [] })
+    store.getState().upsertSession({ ...older, title: 'Old, saved again' })
+    expect(store.getState().sessions.map((s) => s.title)).toEqual(['New', 'Old, saved again'])
+  })
+})

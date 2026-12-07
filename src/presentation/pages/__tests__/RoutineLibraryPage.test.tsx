@@ -20,6 +20,8 @@ vi.mock('react-router-dom', async () => {
 describe('RoutineLibraryPage', () => {
   const mockFetchRoutines = vi.fn().mockResolvedValue(undefined)
   const mockFetchPlans = vi.fn().mockResolvedValue(undefined)
+  const mockRevalidateRoutines = vi.fn().mockResolvedValue(undefined)
+  const mockRevalidatePlans = vi.fn().mockResolvedValue(undefined)
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -28,12 +30,18 @@ describe('RoutineLibraryPage', () => {
       loading: false,
       error: null,
       fetchRoutines: mockFetchRoutines,
+      revalidate: mockRevalidateRoutines,
+      _hasHydrated: true,
+      lastFetchedAt: Date.now(),
     })
     usePlanStore.setState({
       plans: [],
       loading: false,
       error: null,
       fetchPlans: mockFetchPlans,
+      revalidate: mockRevalidatePlans,
+      _hasHydrated: true,
+      lastFetchedAt: Date.now(),
     })
     useWorkoutSessionStore.getState().discard()
   })
@@ -361,10 +369,12 @@ describe('RoutineLibraryPage', () => {
         </BrowserRouter>
       )
 
-    it('always refreshes on visit so coach plans come and go with the link', () => {
+    it('asks for a quiet refresh on visit instead of a forced refetch (P22.2)', () => {
       renderLibrary()
-      expect(mockFetchRoutines).toHaveBeenCalledWith(true)
-      expect(mockFetchPlans).toHaveBeenCalledWith(true)
+      expect(mockRevalidateRoutines).toHaveBeenCalledWith()
+      expect(mockRevalidatePlans).toHaveBeenCalledWith()
+      expect(mockFetchRoutines).not.toHaveBeenCalled()
+      expect(mockFetchPlans).not.toHaveBeenCalled()
     })
 
     it("shows a coach's plan and routine as start-only, with a view-only note", () => {
@@ -391,6 +401,37 @@ describe('RoutineLibraryPage', () => {
       })
       renderLibrary()
       expect(screen.getByText('Orphan')).toBeInTheDocument()
+    })
+  })
+
+  describe('instant navigation (P22.2)', () => {
+    const renderPage = () =>
+      render(
+        <BrowserRouter>
+          <RoutineLibraryPage />
+        </BrowserRouter>
+      )
+
+    it('shows cached routines with no skeleton while a refresh runs', () => {
+      useRoutineStore.setState({ routines: [{ id: 'r-c', name: 'Cached Push', planId: null, exercises: [] }], loading: true })
+      usePlanStore.setState({ loading: true })
+      const { container } = renderPage()
+      expect(screen.getByText('Cached Push')).toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse')).toHaveLength(0)
+    })
+
+    it('does not flash "No routines yet" before the caches have loaded', () => {
+      usePlanStore.setState({ _hasHydrated: false })
+      const { container } = renderPage()
+      expect(screen.queryByText('No routines yet')).not.toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse')).toHaveLength(0)
+    })
+
+    it('shows the skeleton, not the empty state, until a never-loaded device hears back', () => {
+      useRoutineStore.setState({ lastFetchedAt: null })
+      const { container } = renderPage()
+      expect(screen.queryByText('No routines yet')).not.toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
     })
   })
 })

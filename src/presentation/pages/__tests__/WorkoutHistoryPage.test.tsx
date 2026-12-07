@@ -23,6 +23,9 @@ describe('WorkoutHistoryPage', () => {
       loading: false,
       error: null,
       fetchSessions: vi.fn(),
+      revalidate: vi.fn().mockResolvedValue(undefined),
+      _hasHydrated: true,
+      lastFetchedAt: Date.now(),
     })
     useOfflineQueueStore.setState({ pendingSessions: [] })
   })
@@ -186,5 +189,38 @@ describe('WorkoutHistoryPage', () => {
     expect(screen.getByText('Synced Pull')).toBeInTheDocument()
     expect(screen.getByText('2 workouts')).toBeInTheDocument()
     expect(screen.getAllByText('Pending sync')).toHaveLength(1)
+  })
+
+  describe('instant navigation (P22.2)', () => {
+    const cached: WorkoutSession = { id: 's-c', title: 'Cached Legs', startedAt: '2026-12-06T10:00:00Z', finishedAt: '2026-12-06T11:00:00Z', exercises: [] }
+    const renderPage = () =>
+      render(
+        <MemoryRouter>
+          <WorkoutHistoryPage />
+        </MemoryRouter>
+      )
+
+    it('shows cached workouts with no loading state while a refresh runs', () => {
+      useWorkoutHistoryStore.setState({ sessions: [cached], loading: true })
+      const { container } = renderPage()
+      expect(screen.getByText('Cached Legs')).toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse')).toHaveLength(0)
+      expect(useWorkoutHistoryStore.getState().revalidate).toHaveBeenCalledWith()
+      expect(useWorkoutHistoryStore.getState().fetchSessions).not.toHaveBeenCalled()
+    })
+
+    it('flashes neither a skeleton nor "No workouts" before the cache has loaded', () => {
+      useWorkoutHistoryStore.setState({ _hasHydrated: false })
+      const { container } = renderPage()
+      expect(screen.queryByText('No workouts logged yet')).not.toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse')).toHaveLength(0)
+    })
+
+    it('says "loading", not "empty", on a device that never loaded history', () => {
+      useWorkoutHistoryStore.setState({ lastFetchedAt: null })
+      const { container } = renderPage()
+      expect(screen.queryByText('No workouts logged yet')).not.toBeInTheDocument()
+      expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
+    })
   })
 })

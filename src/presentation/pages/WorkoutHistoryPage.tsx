@@ -5,10 +5,17 @@ import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { SessionSummaryCard } from '../components/SessionSummaryCard'
 import { EmptyState } from '../components/EmptyState'
+import { listView } from '../utils/listView'
 
 export function WorkoutHistoryPage() {
   const navigate = useNavigate()
-  const { sessions, loading, error, fetchSessions } = useWorkoutHistoryStore()
+  const sessions = useWorkoutHistoryStore((s) => s.sessions)
+  const loading = useWorkoutHistoryStore((s) => s.loading)
+  const error = useWorkoutHistoryStore((s) => s.error)
+  const hydrated = useWorkoutHistoryStore((s) => s._hasHydrated)
+  const lastFetchedAt = useWorkoutHistoryStore((s) => s.lastFetchedAt)
+  const fetchSessions = useWorkoutHistoryStore((s) => s.fetchSessions)
+  const revalidate = useWorkoutHistoryStore((s) => s.revalidate)
   const pendingSessions = useOfflineQueueStore((s) => s.pendingSessions)
 
   const mergedSessions = useMemo(
@@ -17,9 +24,12 @@ export function WorkoutHistoryPage() {
   )
   const pendingIds = useMemo(() => new Set(pendingSessions.map((s) => s.id)), [pendingSessions])
 
+  const view = listView({ hydrated, loading, lastFetchedAt, error, count: mergedSessions.length })
+
+  // Cached history shows at once; refetch quietly only when it's stale (P22.2)
   useEffect(() => {
-    fetchSessions(true)
-  }, [fetchSessions])
+    void revalidate()
+  }, [revalidate])
 
   return (
     <div className="space-y-6 pb-12">
@@ -51,7 +61,7 @@ export function WorkoutHistoryPage() {
       )}
 
       {/* Loading Skeleton */}
-      {loading && mergedSessions.length === 0 && (
+      {view === 'loading' && (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
             <div
@@ -73,7 +83,7 @@ export function WorkoutHistoryPage() {
       )}
 
       {/* Empty State */}
-      {!loading && mergedSessions.length === 0 && !error && (
+      {view === 'ready' && mergedSessions.length === 0 && !error && (
         <EmptyState
           title="No workouts logged yet"
           description="Complete a workout from your routines to see your session history here."

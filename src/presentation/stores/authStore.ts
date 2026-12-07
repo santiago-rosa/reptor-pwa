@@ -16,9 +16,9 @@ import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
   useWorkoutSessionStore.getState().discard();
-  useWorkoutHistoryStore.setState({ sessions: [], selectedSession: null, error: null, hasFetched: false });
-  useRoutineStore.setState({ routines: [], error: null, hasFetched: false });
-  usePlanStore.setState({ plans: [], error: null, hasFetched: false });
+  useWorkoutHistoryStore.setState({ sessions: [], selectedSession: null, error: null, hasFetched: false, lastFetchedAt: null });
+  useRoutineStore.setState({ routines: [], error: null, hasFetched: false, lastFetchedAt: null });
+  usePlanStore.setState({ plans: [], error: null, hasFetched: false, lastFetchedAt: null });
   useRoutineDraftStore.getState().reset();
   useOfflineQueueStore.getState().clear();
   useProfileStore.getState().reset();
