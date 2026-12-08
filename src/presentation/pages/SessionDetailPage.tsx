@@ -5,6 +5,7 @@ import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { usePlanStore } from '../stores/planStore'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import { SessionDetailView } from '../components/SessionDetailView'
+import { ReviewBadge, TrainerFeedbackCard } from '../components/SessionReview'
 
 export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -102,15 +103,19 @@ export function SessionDetailPage() {
       <SessionDetailView
         session={displaySession}
         badge={
-          pendingSession && (
+          pendingSession ? (
             <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
               Pending sync
             </span>
+          ) : (
+            <ReviewBadge session={displaySession} />
           )
         }
         actions={
-          // Copy a past workout into the athlete's own routines (allowed even from a coach's routine)
-          displaySession.exercises.length > 0 && (
+          <>
+          <TrainerFeedbackCard session={displaySession} />
+          {/* Copy a past workout into the athlete's own routines (allowed even from a coach's routine) */}
+          {displaySession.exercises.length > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/60 p-3">
               <p className="text-xs text-gray-400">
                 {savedName ? `Saved "${savedName}" to your routines.` : 'Liked this workout? Keep it as your own routine.'}
@@ -123,7 +128,8 @@ export function SessionDetailPage() {
                 Save as routine
               </button>
             </div>
-          )
+          )}
+          </>
         }
       />
 

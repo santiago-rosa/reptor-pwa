@@ -32,6 +32,24 @@ export interface WorkoutSession {
   /** The routine's coaching notes, copied at start (device only, not saved) */
   routineNotes?: string | null
   exercises: SessionExercise[]
+  /** A coach's written feedback on the finished workout (P20.2) */
+  trainerFeedback?: string | null
+  /** When a coach marked it reviewed (P20.2) */
+  reviewedAt?: string | Date | null
+  /** The coach who last reviewed or gave feedback */
+  reviewedBy?: string | null
+  /** That coach's display name, when visible */
+  reviewerName?: string
   createdAt?: string | Date
   updatedAt?: string | Date
 }
+
+/** A coach's review of one workout (P20.2) */
+export interface SessionReview {
+  trainerFeedback: string | null
+  reviewedAt: string | null
+  reviewedBy: string | null
+}
+
+/** Longest coach feedback on a workout; the database enforces the same cap (P20.2) */
+export const SESSION_FEEDBACK_MAX = 2000

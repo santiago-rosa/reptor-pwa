@@ -2,10 +2,10 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic 20](epics/epic-20-coaching-notes-feedback.md) coaching notes & feedback to finish MVP 2: P20.1 done, next **P20.2**. [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. **P19.1** still closes with a manual check of the client Progress tab.
+**Current focus:** [Epic 23](epics/epic-23-custom-exercises.md) custom exercises, next **P23.1**. [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Agreed order (2026-12-05):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-07):** `npm test` passes 91 files / 596 tests; `npm run test:integration` passes 8 files / 30 tests and `npm run test:db` passes 7 files / 155 pgTAP checks against the local stack.
+**Last verified (2026-12-08):** `npm test` passes 93 files / 615 tests; `npm run test:integration` passes 9 files / 32 tests and `npm run test:db` passes 8 files / 175 pgTAP checks against the local stack.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -13,7 +13,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP | Athlete core: library, sessions, history, auth | Done | 35 / 35 | [archive/mvp-0-athlete-core.md](archive/mvp-0-athlete-core.md) |
 | Security | RLS hardening before cross-user sharing | Done | 5 / 5 | [archive/epic-sec-security-hardening.md](archive/epic-sec-security-hardening.md) |
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
-| MVP 2 | Trainer side | In Progress | 13 / 15 | epics 16–20 below |
+| MVP 2 | Trainer side | In Progress | 14 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
 | MVP 3 | Polish, native feel, custom exercises, richer logging, Spanish, exercise demos | In Progress | 9 / 20 | epics 21–26 below |
 
@@ -33,7 +33,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 18 | Client Plan & Routine Management | MVP 2 | Done (4/4) | [archive/epic-18-client-plan-routine-management.md](archive/epic-18-client-plan-routine-management.md) |
 | 19 | Client Progress & Workout Monitoring | MVP 2 | In Progress (2/3; P19.1 needs a manual check) | [epics/epic-19-client-progress-monitoring.md](epics/epic-19-client-progress-monitoring.md) |
 | TEST | Test Infrastructure & Safe Deploys | Cross-cutting | Done (4/4) | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
-| 20 | Coaching Notes & Session Feedback | MVP 2 | In Progress (1/2) | [epics/epic-20-coaching-notes-feedback.md](epics/epic-20-coaching-notes-feedback.md) |
+| 20 | Coaching Notes & Session Feedback | MVP 2 | Done (2/2) | [archive/epic-20-coaching-notes-feedback.md](archive/epic-20-coaching-notes-feedback.md) |
 | 21 | Quick Fixes & Polish | MVP 3 | Done (7/7) | [archive/epic-21-quick-fixes-polish.md](archive/epic-21-quick-fixes-polish.md) |
 | 22 | Native App Feel (install prompt, instant navigation) | MVP 3 | Done (2/2) | [archive/epic-22-native-app-feel.md](archive/epic-22-native-app-feel.md) |
 | 23 | Custom Exercises (reopens Epic 11; coach + current clients) | MVP 3 | Not Started (0/2) | [epics/epic-23-custom-exercises.md](epics/epic-23-custom-exercises.md) |

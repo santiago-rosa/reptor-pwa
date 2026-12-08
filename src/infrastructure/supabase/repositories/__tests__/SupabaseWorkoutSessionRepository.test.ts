@@ -283,3 +283,62 @@ describe('SupabaseWorkoutSessionRepository — trainer support', () => {
     expect(getUser).not.toHaveBeenCalled()
   })
 })
+
+describe('SupabaseWorkoutSessionRepository — coach review (P20.2)', () => {
+  it('maps the review fields and the reviewing coach from the row', async () => {
+    const row: JoinedWorkoutSessionRow = {
+      id: 's-1', title: 'Legs', user_id: 'u-1', started_at: '2026-01-01T10:00:00Z', finished_at: '2026-01-01T11:00:00Z',
+      trainer_feedback: 'Brace', reviewed_at: '2026-01-02T09:00:00Z', reviewed_by: 't-1',
+      reviewer: { full_name: 'Coach Alex', email: 'alex@x.co' },
+      session_exercises: [],
+    }
+    const chain: any = { maybeSingle: vi.fn().mockResolvedValue({ data: row, error: null }) }
+    chain.eq = vi.fn().mockReturnValue(chain)
+    const select = vi.fn().mockReturnValue(chain)
+    const repo = new SupabaseWorkoutSessionRepository({ from: vi.fn(() => ({ select })) } as unknown as SupabaseClient)
+
+    const session = await repo.findById('s-1', 'u-1')
+    expect(select.mock.calls[0]![0]).toContain('reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email)')
+    expect(session).toMatchObject({ trainerFeedback: 'Brace', reviewedAt: '2026-01-02T09:00:00Z', reviewedBy: 't-1', reviewerName: 'Coach Alex' })
+  })
+
+  it('reviews through the RPC and returns only the review', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: { id: 's-1', title: 'Legs', started_at: 'x', trainer_feedback: 'Brace', reviewed_at: '2026-01-02T09:00:00Z', reviewed_by: 't-1' },
+      error: null,
+    })
+    const repo = new SupabaseWorkoutSessionRepository({ rpc } as unknown as SupabaseClient)
+    const review = await repo.review({ sessionId: 's-1', feedback: 'Brace', reviewed: true })
+    expect(rpc).toHaveBeenCalledWith('review_client_session', { p_session_id: 's-1', p_feedback: 'Brace', p_reviewed: true })
+    expect(review).toEqual({ trainerFeedback: 'Brace', reviewedAt: '2026-01-02T09:00:00Z', reviewedBy: 't-1' })
+  })
+
+  it('surfaces the RPC error', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'Workout not found' } })
+    const repo = new SupabaseWorkoutSessionRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.review({ sessionId: 's-1', feedback: null, reviewed: true })).rejects.toThrow('Workout not found')
+  })
+
+  it('never sends review fields when saving, even for a reviewed workout synced again', async () => {
+    const upserts: Record<string, unknown>[] = []
+    const chain: any = {
+      maybeSingle: vi.fn().mockResolvedValue({ data: { id: 's-1', title: 'Legs', started_at: 'x', session_exercises: [] }, error: null }),
+    }
+    chain.eq = vi.fn().mockReturnValue(chain)
+    const from = vi.fn(() => ({
+      upsert: (payload: Record<string, unknown>) => {
+        upserts.push(payload)
+        return Promise.resolve({ error: null })
+      },
+      select: vi.fn().mockReturnValue(chain),
+    }))
+    const repo = new SupabaseWorkoutSessionRepository({ from } as unknown as SupabaseClient)
+    await repo.save({
+      id: 's-1', title: 'Legs', startedAt: '2026-01-01T10:00:00Z', finishedAt: '2026-01-01T11:00:00Z', exercises: [],
+      trainerFeedback: 'Brace', reviewedAt: '2026-01-02T09:00:00Z', reviewedBy: 't-1',
+    })
+    expect(upserts[0]).not.toHaveProperty('trainer_feedback')
+    expect(upserts[0]).not.toHaveProperty('reviewed_at')
+    expect(upserts[0]).not.toHaveProperty('reviewed_by')
+  })
+})

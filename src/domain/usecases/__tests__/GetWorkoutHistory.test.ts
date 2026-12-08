@@ -24,6 +24,7 @@ describe('GetWorkoutHistory', () => {
 
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
+      review: vi.fn(),
       findById: vi.fn(),
       findAll: vi.fn().mockResolvedValue(mockSessions),
     }
@@ -38,6 +39,7 @@ describe('GetWorkoutHistory', () => {
   it('propagates errors thrown by the repository', async () => {
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
+      review: vi.fn(),
       findById: vi.fn(),
       findAll: vi.fn().mockRejectedValue(new Error('Database connection failed')),
     }

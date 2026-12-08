@@ -24,6 +24,7 @@ const make = (overrides: { plans?: ReturnType<typeof vi.fn>; routines?: ReturnTy
     deleteRoutine: { execute: vi.fn().mockResolvedValue(undefined) },
     assignRoutineToPlan: { execute: vi.fn().mockResolvedValue(undefined) },
     getWorkoutSession: { execute: vi.fn().mockResolvedValue({ id: 'remote', title: 'Fetched', startedAt: '2026-12-02T10:00:00Z', exercises: [] }) },
+    reviewSession: { execute: vi.fn().mockResolvedValue({ trainerFeedback: 'Nice', reviewedAt: '2026-12-02T12:00:00Z', reviewedBy: 't' }) },
   }
   const store = createClientDetailStore({
     getAllPlans: getAllPlans as unknown as GetAllPlans,
@@ -35,6 +36,15 @@ const make = (overrides: { plans?: ReturnType<typeof vi.fn>; routines?: ReturnTy
 }
 
 describe('clientDetailStore', () => {
+  it('reviews a workout and updates it in the loaded history (P20.2)', async () => {
+    const { store, writes } = make()
+    await store.getState().loadClient('c-1')
+    const review = await store.getState().reviewSession('a', { feedback: 'Nice', reviewed: true })
+    expect(writes.reviewSession.execute).toHaveBeenCalledWith({ sessionId: 'a', feedback: 'Nice', reviewed: true })
+    expect(review.trainerFeedback).toBe('Nice')
+    expect(store.getState().sessions.find((s) => s.id === 'a')).toMatchObject({ trainerFeedback: 'Nice', reviewedAt: '2026-12-02T12:00:00Z' })
+  })
+
   it('fetchSession serves a loaded session without a request', async () => {
     const { store, writes } = make()
     await store.getState().loadClient('c-1')

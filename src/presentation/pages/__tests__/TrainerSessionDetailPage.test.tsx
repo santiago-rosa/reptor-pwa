@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TrainerSessionDetailPage } from '../trainer/TrainerSessionDetailPage'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
@@ -57,8 +57,9 @@ describe('TrainerSessionDetailPage', () => {
     expect(screen.getByText('1h 5m')).toBeInTheDocument() // duration
     expect(screen.getAllByText('1,880 kg')).toHaveLength(2) // completed sets only: 100×10 + 110×8 (total + exercise)
     expect(screen.getByText('Skipped')).toBeInTheDocument()
-    // Nothing editable: no buttons on the page, only the back link
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    // The sets stay read-only: the only action is the coach's review (P20.2)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mark as reviewed'])
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: "Back to Maria Lopez's history" })).toHaveAttribute('href', '/trainer/clients/c-1?tab=history')
   })
 
@@ -82,5 +83,55 @@ describe('TrainerSessionDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Leg Day' })).toBeInTheDocument()
     expect(useTrainerClientsStore.getState().fetchClients).toHaveBeenCalled()
     expect(screen.getByRole('link', { name: 'Back to history' })).toBeInTheDocument()
+  })
+
+  describe('review (P20.2)', () => {
+    it('saves feedback, marks the workout reviewed and shows it', async () => {
+      useClientDetailStore.setState({ fetchSession: vi.fn().mockResolvedValue(session) })
+      const reviewSession = vi.fn().mockResolvedValue({ trainerFeedback: 'Great depth', reviewedAt: '2026-11-21T09:00:00Z', reviewedBy: 't' })
+      useClientDetailStore.setState({ reviewSession })
+      renderPage()
+
+      fireEvent.change(await screen.findByLabelText('Feedback for Maria Lopez'), { target: { value: 'Great depth' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save & mark reviewed' }))
+
+      await waitFor(() => expect(reviewSession).toHaveBeenCalledWith('s-1', { feedback: 'Great depth', reviewed: true }))
+      expect(await screen.findByRole('status')).toHaveTextContent('Feedback saved and marked as reviewed.')
+      expect(screen.getByTestId('review-badge')).toHaveTextContent('Reviewed')
+      expect(screen.getByRole('button', { name: 'Unmark reviewed' })).toBeInTheDocument()
+    })
+
+    it('can unmark a review and keeps the feedback', async () => {
+      useClientDetailStore.setState({
+        fetchSession: vi.fn().mockResolvedValue({ ...session, trainerFeedback: 'Brace', reviewedAt: '2026-11-21T09:00:00Z' }),
+        reviewSession: vi.fn().mockResolvedValue({ trainerFeedback: 'Brace', reviewedAt: null, reviewedBy: 't' }),
+      })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Unmark reviewed' }))
+      await waitFor(() =>
+        expect(useClientDetailStore.getState().reviewSession).toHaveBeenCalledWith('s-1', { feedback: 'Brace', reviewed: false })
+      )
+      expect(await screen.findByTestId('review-badge')).toHaveTextContent('Coach feedback')
+    })
+
+    it('shows the server error', async () => {
+      useClientDetailStore.setState({
+        fetchSession: vi.fn().mockResolvedValue(session),
+        reviewSession: vi.fn().mockRejectedValue(new Error('Workout not found')),
+      })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark as reviewed' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Workout not found')
+    })
+
+    it('an ex-coach reads the feedback but cannot review', async () => {
+      useTrainerClientsStore.setState({ clients: [{ ...link, status: 'archived' }] })
+      useClientDetailStore.setState({
+        fetchSession: vi.fn().mockResolvedValue({ ...session, trainerFeedback: 'Brace', reviewerName: 'Coach Alex' }),
+      })
+      renderPage()
+      expect(await screen.findByRole('region', { name: 'Coach feedback' })).toHaveTextContent('Feedback from Coach Alex')
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    })
   })
 })
