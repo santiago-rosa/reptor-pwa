@@ -69,9 +69,17 @@ language sql stable security definer set search_path = '' as $$
   select id from public.trainer_clients
    where trainer_id = tests.uid(p_trainer) and client_id = tests.uid(p_client)
 $$;
+-- The n-th catalog exercise
 create function tests.exercise(p_n int default 1) returns uuid
 language sql stable security definer set search_path = '' as $$
-  select id from public.exercises order by id offset greatest(p_n - 1, 0) limit 1
+  select id from public.exercises where created_by is null order by id offset greatest(p_n - 1, 0) limit 1
+$$;
+-- A custom exercise (P23.1) created by one of this file's users
+create function tests.custom_exercise(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select tests.one(array(
+    select e.id from public.exercises e join tests.users u on u.id = e.created_by
+     where e.name = p_name), 'exercise ' || p_name)
 $$;
 
 -- Act as a signed-in user, as PostgREST does (claims + role), for the rest of the transaction
