@@ -6,6 +6,8 @@ export interface ExerciseRow {
   muscle_groups: string[] | null
   equipment: string
   category?: string | null
-  user_id?: string | null
+  /** null for catalog rows (P23.1) */
+  created_by?: string | null
+  archived_at?: string | null
   created_at?: string | null
 }

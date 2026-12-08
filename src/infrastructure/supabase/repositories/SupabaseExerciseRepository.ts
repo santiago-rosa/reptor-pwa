@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Exercise, MuscleGroup, Equipment, ExerciseCategory } from '@/domain/entities/Exercise'
-import type { IExerciseRepository } from '@/domain/repositories/IExerciseRepository'
+import type { IExerciseRepository, NewExerciseInput } from '@/domain/repositories/IExerciseRepository'
 import type { ExerciseRow } from '../types/ExerciseRow'
 
 export class SupabaseExerciseRepository implements IExerciseRepository {
@@ -23,6 +23,26 @@ export class SupabaseExerciseRepository implements IExerciseRepository {
     return ((data ?? []) as ExerciseRow[]).map((row) => this.toDomain(row))
   }
 
+  async create(input: NewExerciseInput): Promise<Exercise> {
+    // created_by is never sent: the database makes the caller the owner
+    const { data, error } = await this.client
+      .from('exercises')
+      .insert({
+        name: input.name,
+        muscle_groups: input.muscleGroups,
+        equipment: input.equipment,
+        category: input.category,
+      })
+      .select('*')
+      .single()
+
+    if (error) {
+      if (error.code === '23505') throw new Error(`You already have an exercise called "${input.name}"`)
+      throw new Error(`Failed to create exercise: ${error.message}`)
+    }
+    return this.toDomain(data as ExerciseRow)
+  }
+
   private toDomain(row: ExerciseRow): Exercise {
     return {
       id: row.id,
@@ -32,7 +52,8 @@ export class SupabaseExerciseRepository implements IExerciseRepository {
       muscleGroups: (row.muscle_groups ?? []) as MuscleGroup[],
       equipment: row.equipment as Equipment,
       category: (row.category ?? undefined) as ExerciseCategory | undefined,
-      userId: row.user_id ?? null,
+      createdBy: row.created_by ?? null,
+      archivedAt: row.archived_at ?? null,
     }
   }
 }

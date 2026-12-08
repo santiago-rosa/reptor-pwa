@@ -4,8 +4,11 @@ import type { Exercise } from '@/domain/entities/Exercise'
 import { useExerciseStore } from '@/presentation/stores/exerciseStore'
 import { useRoutineDraftStore } from '@/presentation/stores/routineDraftStore'
 import { useWorkoutSessionStore } from '@/presentation/stores/workoutSessionStore'
+import { useAuthStore } from '@/presentation/stores/authStore'
 import { ExerciseListItem } from '@/presentation/components/ExerciseListItem'
+import { CreateExerciseModal } from '@/presentation/components/CreateExerciseModal'
 import { normalizeSearchText, searchByName } from '@/presentation/utils/exerciseSearch'
+import { pickableExercises, pickScopeFromDraft, type PickScope } from '@/presentation/utils/pickableExercises'
 
 export function ExercisePickerPage() {
   const navigate = useNavigate()
@@ -14,12 +17,26 @@ export function ExercisePickerPage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [creating, setCreating] = useState(false)
 
-  const { exercises, loading, error, fetchExercises } = useExerciseStore()
+  const allExercises = useExerciseStore((s) => s.exercises)
+  const loading = useExerciseStore((s) => s.loading)
+  const error = useExerciseStore((s) => s.error)
+  const revalidate = useExerciseStore((s) => s.revalidate)
+  const createExercise = useExerciseStore((s) => s.createExercise)
+  const userId = useAuthStore((s) => s.user?.id ?? null)
+  const draftScope = useRoutineDraftStore((s) => s.scope)
 
   useEffect(() => {
-    fetchExercises()
-  }, [fetchExercises])
+    void revalidate()
+  }, [revalidate])
+
+  // Workouts are always the user's own; routines follow the builder's scope (P23.2)
+  const pickScope = useMemo<PickScope>(
+    () => (mode === 'session' ? { kind: 'own' } : pickScopeFromDraft(draftScope)),
+    [mode, draftScope]
+  )
+  const exercises = useMemo(() => pickableExercises(allExercises, userId, pickScope), [allExercises, userId, pickScope])
 
   // Subscribed states from stores
   const routineDraftExercises = useRoutineDraftStore((s) => s.exercises)
@@ -90,6 +107,25 @@ export function ExercisePickerPage() {
     }
     navigate(-1)
   }
+
+  const handleCreated = (exercise: Exercise) => {
+    setCreating(false)
+    setSearchQuery(exercise.name)
+    setSelectedIds((prev) => new Set(prev).add(exercise.id))
+  }
+
+  const createButton = (
+    <button
+      type="button"
+      onClick={() => setCreating(true)}
+      className="w-full flex items-center justify-center gap-2 p-3.5 rounded-xl border border-dashed border-gray-700 text-sm font-medium text-blue-400 hover:border-blue-600 hover:text-blue-300 transition-colors"
+    >
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+      </svg>
+      {searchQuery.trim() ? `Create "${searchQuery.trim()}"` : 'Create exercise'}
+    </button>
+  )
 
   const renderItem = (exercise: Exercise) => (
     <ExerciseListItem
@@ -172,11 +208,14 @@ export function ExercisePickerPage() {
             {error}
           </div>
         ) : filteredExercises.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-400 text-sm">No exercises found.</p>
-            {searchQuery && (
-              <p className="text-xs text-gray-600 mt-1">Try a different search term</p>
-            )}
+          <div className="text-center py-12 space-y-4">
+            <div>
+              <p className="text-gray-400 text-sm">No exercises found.</p>
+              {searchQuery && (
+                <p className="text-xs text-gray-600 mt-1">Try a different search term, or create it</p>
+              )}
+            </div>
+            {createButton}
           </div>
         ) : isSearching ? (
           // Search results stay one ranked list: grouping by muscle would put loose matches
@@ -186,6 +225,7 @@ export function ExercisePickerPage() {
               {filteredExercises.length} {filteredExercises.length === 1 ? 'result' : 'results'}
             </h2>
             <div className="space-y-2">{filteredExercises.map(renderItem)}</div>
+            <div className="pt-2">{createButton}</div>
           </section>
         ) : (
           <div className="space-y-6">
@@ -200,6 +240,15 @@ export function ExercisePickerPage() {
           </div>
         )}
       </main>
+
+      {creating && (
+        <CreateExerciseModal
+          initialName={searchQuery}
+          onCreate={createExercise}
+          onCreated={handleCreated}
+          onClose={() => setCreating(false)}
+        />
+      )}
 
       {/* Floating Bottom Button */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-gray-950/90 backdrop-blur border-t border-gray-800 z-20">

@@ -101,12 +101,14 @@ function matchExercise(
 
   if (requestedName) {
     const targetLower = requestedName.trim().toLowerCase()
-    const byExactName = catalog.find(
+    const exactMatches = catalog.filter(
       (ex) =>
         ex.name.trim().toLowerCase() === targetLower ||
         ex.nameEn?.trim().toLowerCase() === targetLower ||
         ex.nameEs?.trim().toLowerCase() === targetLower,
     )
+    // A custom exercise with the exact name was made on purpose, so it beats a catalog namesake (P23.2)
+    const byExactName = exactMatches.find((ex) => ex.createdBy) ?? exactMatches[0]
     if (byExactName) {
       return { exercise: byExactName, matchKind: 'exact_name' }
     }

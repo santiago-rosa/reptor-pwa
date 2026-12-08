@@ -12,6 +12,7 @@ import { useTrainerConnectionsStore } from './trainerConnectionsStore';
 import { useTrainerClientsStore } from './trainerClientsStore';
 import { useClientDetailStore } from './clientDetailStore';
 import { useTemplateStore } from './templateStore';
+import { useExerciseStore } from './exerciseStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -26,6 +27,8 @@ export const resetUserStores = () => {
   useTrainerClientsStore.getState().reset();
   useClientDetailStore.getState().reset();
   useTemplateStore.getState().reset();
+  // Holds the user's (and their coaches' and clients') custom exercises since P23.2
+  useExerciseStore.getState().reset();
 };
 
 export interface AuthState {

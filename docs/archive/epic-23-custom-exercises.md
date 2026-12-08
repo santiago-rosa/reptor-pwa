@@ -1,6 +1,6 @@
 # Epic 23 — Custom Exercises
 
-MVP 3 · Status: **In Progress** (1/2) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#security--rls-model)
+MVP 3 · Status: **Done** (2/2, 2026-12-08) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#security--rls-model)
 
 Reopens the parked [Epic 11](../archive/mvp-1-progress-offline-import.md#epic-11--custom-exercises-cancelled), now focused on trainers who can't find an exercise in the 826-exercise catalog.
 
@@ -18,7 +18,7 @@ A coach (or an athlete) can create an exercise that isn't in the catalog and use
 
 ## Stories
 - [x] **P23.1 — Database: user-created exercises and access rules**
-- [ ] **P23.2 — Create and use custom exercises in the app**
+- [x] **P23.2 — Create and use custom exercises in the app**
 
 ---
 
@@ -37,4 +37,12 @@ A coach (or an athlete) can create an exercise that isn't in the catalog and use
 ### P23.2 — Create and use custom exercises in the app
 **Scope:** a "Create exercise" action in the exercise picker and the builders when the search finds nothing (name, muscle group, equipment). Custom exercises show a small badge, appear in progress charts and history, and are matched by the AI JSON import (exact name).
 #### Acceptance Criteria
-- [ ] A coach creates an exercise, adds it to a client's routine, and the client logs it and sees it in history and progress.
+- [x] A coach creates an exercise, adds it to a client's routine, and the client logs it and sees it in history and progress.
+
+**Implementation notes (2026-12-08):** proven end to end by `customExercises.int.test.ts` (create, the coach's picker for the client, client routine, logged workout, history, progress data, archive, unlink). Decisions in [ADR 30](../architecture.md#key-decisions-adrs):
+- Domain: `Exercise.createdBy` / `archivedAt` replace Epic 11's unused `userId`. `CreateExercise` tidies the name (1–100 characters) and validates the muscle group and equipment against `MUSCLE_GROUP_OPTIONS` / `EQUIPMENT_OPTIONS`. It stores the slug plus the catalog's bilingual label, so a custom exercise groups under the same picker heading. The category is derived (cardio for full body, else strength). The repository never sends `created_by` and turns a duplicate (23505) into "You already have an exercise called …".
+- Picker (`/exercises/pick`, shared by the athlete, client and template builders and the workout screen): a dashed **Create "<search>"** button in the empty state and under search results opens `CreateExerciseModal` (name prefilled from the search, muscle group, equipment). The new exercise is added to the cache and selected. Custom exercises carry a violet **Custom** badge. Creating needs a connection, and offline gets a clear message.
+- **What the picker offers** (`pickableExercises`): the catalog and your own live exercises, plus, in a client's builder, that client's. Archived exercises, and exercises you can only read (a coach's, a co-coach's, one from an old routine), are not offered. So nothing offered can be refused by the database, and a coach doesn't see every client's exercises in their own picker. A coach's exercises reach clients through the routines the coach assigns.
+- AI import receives the same scoped list (`usePickableExercises`) on the library, client and template pages. An exact name match prefers a custom exercise over a catalog namesake.
+- `exerciseStore` is user-scoped now: cleared by `resetUserStores()`, hydration-gated, and the picker refreshes a cache older than 10 minutes (`revalidate`). History and progress needed no change: they read names from the routine and session embeds, which P23.1's "used by" rule keeps readable.
+- Not in scope (follow-ups): managing (renaming or archiving) custom exercises from the UI; offering your coaches' exercises in your own picker; the `ai-exercise-catalog` Edge Function reads as anon, so the AI prompt's catalog lacks custom exercises (and is likely empty, to check).

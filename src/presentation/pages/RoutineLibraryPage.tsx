@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { useExerciseStore } from '../stores/exerciseStore'
+import { usePickableExercises } from '../hooks/usePickableExercises'
+import type { PickScope } from '../utils/pickableExercises'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { RoutineCard } from '../components/RoutineCard'
 import { PlanFolderCard } from '../components/PlanFolderCard'
@@ -17,6 +19,8 @@ import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepositor
 import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
 import { listView } from '../utils/listView'
 import { isAssignedByCoach } from '../utils/trainerFormat'
+
+const OWN_SCOPE: PickScope = { kind: 'own' }
 
 export function RoutineLibraryPage() {
   const navigate = useNavigate()
@@ -50,7 +54,8 @@ export function RoutineLibraryPage() {
   const renamePlan = usePlanStore((s) => s.renamePlan)
   const deletePlan = usePlanStore((s) => s.deletePlan)
 
-  const exercises = useExerciseStore((s) => s.exercises)
+  // AI import only matches exercises this library may use (P23.2)
+  const exercises = usePickableExercises(OWN_SCOPE)
   const exercisesLoading = useExerciseStore((s) => s.loading)
   const fetchExercises = useExerciseStore((s) => s.fetchExercises)
 

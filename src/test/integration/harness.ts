@@ -19,6 +19,7 @@ import { AcceptTrainerInvite } from '@/domain/usecases/AcceptTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
 import { ClonePlanToClients, CloneRoutineToClients } from '@/domain/usecases/CloneTemplateToClients'
+import { CreateExercise } from '@/domain/usecases/CreateExercise'
 import { CreatePlan } from '@/domain/usecases/CreatePlan'
 import { CreateRoutine } from '@/domain/usecases/CreateRoutine'
 import { DeclineTrainerInvite } from '@/domain/usecases/DeclineTrainerInvite'
@@ -85,6 +86,7 @@ type Repos = ReturnType<typeof buildRepos>
 
 const buildUseCases = (r: Repos) => ({
   getAllExercises: new GetAllExercises(r.exercises),
+  createExercise: new CreateExercise(r.exercises),
   getCurrentProfile: new GetCurrentProfile(r.profiles),
   updateProfile: new UpdateProfile(r.profiles),
   enableTrainerMode: new EnableTrainerMode(r.profiles),
@@ -180,7 +182,7 @@ let catalogCache: string[] | undefined
 
 /** `n` real exercise ids from the seeded catalog. */
 export async function exerciseIds(user: TestUser, n: number): Promise<string[]> {
-  catalogCache ??= (await user.uc.getAllExercises.execute()).map((e) => e.id)
+  catalogCache ??= (await user.uc.getAllExercises.execute()).filter((e) => !e.createdBy).map((e) => e.id)
   if (catalogCache.length < n) throw new Error('Exercise catalog is too small; run `npm run db:reset`')
   return catalogCache.slice(0, n)
 }

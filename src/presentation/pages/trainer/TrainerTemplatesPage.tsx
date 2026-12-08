@@ -7,6 +7,8 @@ import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { AssignToClientsModal, type TemplateRef } from '../../components/AssignToClientsModal'
 import { ImportRoutineModal } from '../../components/ImportRoutineModal'
 import { useExerciseStore } from '../../stores/exerciseStore'
+import { usePickableExercises } from '../../hooks/usePickableExercises'
+import type { PickScope } from '../../utils/pickableExercises'
 import { useTemplateStore } from '../../stores/templateStore'
 import { groupByPlan } from '../../utils/clientDetail'
 import { editTemplateRoutinePath, newTemplateRoutinePath } from '../../utils/templates'
@@ -23,6 +25,8 @@ const assignButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-blue-400 h
  * Trainer: reusable template plans and routines (P18.2). They live in the trainer's own
  * account but never show in their athlete library. "Assign" copies one to clients.
  */
+const TEMPLATES_SCOPE: PickScope = { kind: 'templates' }
+
 export function TrainerTemplatesPage() {
   const navigate = useNavigate()
   const plans = useTemplateStore((s) => s.plans)
@@ -38,7 +42,8 @@ export function TrainerTemplatesPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [assigning, setAssigning] = useState<TemplateRef | null>(null)
   const [importing, setImporting] = useState(false)
-  const exercises = useExerciseStore((s) => s.exercises)
+  // AI import only matches exercises templates may use (P23.2)
+  const exercises = usePickableExercises(TEMPLATES_SCOPE)
   const exercisesLoading = useExerciseStore((s) => s.loading)
 
   useEffect(() => {
