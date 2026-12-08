@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import type { SessionReview, WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
+import { ReviewClientSession } from '@/domain/usecases/ReviewClientSession'
 import { CreatePlan } from '@/domain/usecases/CreatePlan'
 import { UpdatePlan } from '@/domain/usecases/UpdatePlan'
 import { DeletePlan } from '@/domain/usecases/DeletePlan'
@@ -46,6 +47,11 @@ export interface ClientDetailState {
    * archived coach may not see. Doesn't change the store's state.
    */
   fetchSession: (clientId: string, sessionId: string) => Promise<WorkoutSession | null>
+  /**
+   * Leave feedback on / mark reviewed one of a client's finished workouts (P20.2). The loaded
+   * history, if it holds that workout, is updated in place.
+   */
+  reviewSession: (sessionId: string, review: { feedback: string | null; reviewed: boolean }) => Promise<SessionReview>
   createPlan: (name: string) => Promise<Plan>
   renamePlan: (id: string, name: string) => Promise<Plan>
   deletePlan: (id: string) => Promise<void>
@@ -61,6 +67,7 @@ export interface ClientDetailUseCases {
   getAllRoutines: GetAllRoutines
   getWorkoutHistory: GetWorkoutHistory
   getWorkoutSession: GetWorkoutSession
+  reviewSession: ReviewClientSession
   createPlan: CreatePlan
   updatePlan: UpdatePlan
   deletePlan: DeletePlan
@@ -120,6 +127,12 @@ export const createClientDetailStore = (usecases: ClientDetailUseCases) =>
         const cached = loaded === clientId ? sessions.find((s) => s.id === sessionId) : undefined
         if (cached) return cached
         return usecases.getWorkoutSession.execute(sessionId, clientId)
+      },
+
+      reviewSession: async (sessionId, review) => {
+        const result = await usecases.reviewSession.execute({ sessionId, ...review })
+        set((s) => ({ sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, ...result } : x)) }))
+        return result
       },
 
       createPlan: async (name) => {
@@ -184,6 +197,7 @@ export const useClientDetailStore = createClientDetailStore({
   getAllRoutines: new GetAllRoutines(routineRepo),
   getWorkoutHistory: new GetWorkoutHistory(sessionRepo),
   getWorkoutSession: new GetWorkoutSession(sessionRepo),
+  reviewSession: new ReviewClientSession(sessionRepo),
   createPlan: new CreatePlan(planRepo),
   updatePlan: new UpdatePlan(planRepo),
   deletePlan: new DeletePlan(planRepo),

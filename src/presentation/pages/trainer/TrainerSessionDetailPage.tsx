@@ -4,6 +4,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { SessionDetailView } from '../../components/SessionDetailView'
+import { ReviewBadge, SessionReviewPanel, TrainerFeedbackCard } from '../../components/SessionReview'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { clientHistoryPath } from '../../utils/clientDetail'
 
@@ -27,6 +28,8 @@ export function TrainerSessionDetailPage() {
     s.clients.find((c) => c.clientId === clientId && c.status === 'archived')
   )
   const name = link ? clientDisplayName(link) : 'this client'
+  // Only an active coach may review (the database checks it too); an ex-coach reads the feedback
+  const canReview = link?.status === 'active'
   const key = `${clientId}/${sessionId}`
   const [result, setResult] = useState<LoadResult | null>(null)
   // Until the result for *this* session arrives (first load or navigating to another one), show loading
@@ -95,9 +98,28 @@ export function TrainerSessionDetailPage() {
         <SessionDetailView
           session={state.session}
           badge={
-            <span className="inline-flex items-center rounded-full border border-gray-700 bg-gray-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-gray-300">
-              Logged by {name} · read-only
+            <span className="flex flex-wrap items-center justify-end gap-1.5">
+              <ReviewBadge session={state.session} />
+              <span className="inline-flex items-center rounded-full border border-gray-700 bg-gray-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-gray-300">
+                Logged by {name} · read-only
+              </span>
             </span>
+          }
+          actions={
+            canReview ? (
+              <SessionReviewPanel
+                key={state.session.id}
+                session={state.session}
+                clientName={name}
+                onReview={async (review) => {
+                  const result = await useClientDetailStore.getState().reviewSession(state.session.id, review)
+                  setResult({ key, status: 'ready', session: { ...state.session, ...result } })
+                  return result
+                }}
+              />
+            ) : (
+              <TrainerFeedbackCard session={state.session} />
+            )
           }
         />
       )}

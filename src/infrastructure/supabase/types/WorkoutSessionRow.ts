@@ -1,3 +1,5 @@
+import type { CreatorEmbed } from '../currentUser'
+
 export interface SessionSetRow {
   id: string
   session_exercise_id: string
@@ -26,10 +28,15 @@ export interface WorkoutSessionRow {
   user_id?: string | null
   started_at: string
   finished_at?: string | null
+  trainer_feedback?: string | null
+  reviewed_at?: string | null
+  reviewed_by?: string | null
   created_at?: string | null
   updated_at?: string | null
 }
 
 export interface JoinedWorkoutSessionRow extends WorkoutSessionRow {
   session_exercises?: SessionExerciseRow[] | null
+  /** The reviewing coach's profile (P20.2), when the reader may see it */
+  reviewer?: CreatorEmbed | null
 }

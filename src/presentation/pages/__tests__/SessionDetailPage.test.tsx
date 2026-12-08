@@ -209,4 +209,32 @@ describe('SessionDetailPage', () => {
     )
     expect(await screen.findByText('Saved "Leg Day Annihilation" to your routines.')).toBeInTheDocument()
   })
+
+  describe('coach review (P20.2)', () => {
+    const renderAt = () =>
+      render(
+        <MemoryRouter initialEntries={['/history/session-123']}>
+          <Routes>
+            <Route path="/history/:id" element={<SessionDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it("shows the coach's feedback, attributed, and the Reviewed badge", () => {
+      useWorkoutHistoryStore.setState({
+        selectedSession: { ...sampleSession, trainerFeedback: 'Great depth on squats', reviewedAt: '2026-11-21T09:00:00Z', reviewerName: 'Coach Alex' },
+      })
+      renderAt()
+      expect(screen.getByRole('region', { name: 'Coach feedback' })).toHaveTextContent('Feedback from Coach Alex')
+      expect(screen.getByText('Great depth on squats')).toBeInTheDocument()
+      expect(screen.getByTestId('review-badge')).toHaveTextContent('Reviewed')
+    })
+
+    it('shows neither without a review', () => {
+      useWorkoutHistoryStore.setState({ selectedSession: sampleSession })
+      renderAt()
+      expect(screen.queryByRole('region', { name: 'Coach feedback' })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('review-badge')).not.toBeInTheDocument()
+    })
+  })
 })

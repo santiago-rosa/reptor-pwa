@@ -1,8 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { WorkoutSession, SessionExercise, SessionSet } from '@/domain/entities/WorkoutSession';
+import type { WorkoutSession, SessionExercise, SessionSet, SessionReview } from '@/domain/entities/WorkoutSession';
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository';
-import type { JoinedWorkoutSessionRow } from '../types/WorkoutSessionRow';
-import { getCurrentUserId } from '../currentUser';
+import type { JoinedWorkoutSessionRow, WorkoutSessionRow } from '../types/WorkoutSessionRow';
+import { creatorDisplayName, getCurrentUserId } from '../currentUser';
+import type { ReviewSessionInput } from '@/domain/repositories/IWorkoutSessionRepository';
+
+export const SESSION_SELECT =
+  '*, reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email), session_exercises(*, exercises(name), session_sets(*))';
 
 export class SupabaseWorkoutSessionRepository implements IWorkoutSessionRepository {
   private readonly client: SupabaseClient;
@@ -19,7 +23,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     const userId = targetUserId ?? (await this.getUserId());
     const { data, error } = await this.client
       .from('workout_sessions')
-      .select('*, session_exercises(*, exercises(name), session_sets(*))')
+      .select(SESSION_SELECT)
       .eq('user_id', userId)
       .order('started_at', { ascending: false });
 
@@ -34,7 +38,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     const userId = targetUserId ?? (await this.getUserId());
     const { data, error } = await this.client
       .from('workout_sessions')
-      .select('*, session_exercises(*, exercises(name), session_sets(*))')
+      .select(SESSION_SELECT)
       .eq('id', id)
       .eq('user_id', userId)
       .maybeSingle();
@@ -120,6 +124,23 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     return saved;
   }
 
+  async review(input: ReviewSessionInput): Promise<SessionReview> {
+    const { data, error } = await this.client.rpc('review_client_session', {
+      p_session_id: input.sessionId,
+      p_feedback: input.feedback,
+      p_reviewed: input.reviewed,
+    });
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Failed to save the review');
+    }
+    const row = data as WorkoutSessionRow;
+    return {
+      trainerFeedback: row.trainer_feedback ?? null,
+      reviewedAt: row.reviewed_at ?? null,
+      reviewedBy: row.reviewed_by ?? null,
+    };
+  }
+
   private toDomain(row: JoinedWorkoutSessionRow): WorkoutSession {
     const exercises: SessionExercise[] = (row.session_exercises ?? [])
       .slice()
@@ -155,6 +176,10 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       startedAt: row.started_at,
       finishedAt: row.finished_at ?? null,
       exercises,
+      trainerFeedback: row.trainer_feedback ?? null,
+      reviewedAt: row.reviewed_at ?? null,
+      reviewedBy: row.reviewed_by ?? null,
+      reviewerName: creatorDisplayName(row.reviewer),
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };

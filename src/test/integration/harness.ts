@@ -38,6 +38,7 @@ import { GetTemplates } from '@/domain/usecases/GetTemplates'
 import { GetTrainerInviteByCode } from '@/domain/usecases/GetTrainerInviteByCode'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
+import { ReviewClientSession } from '@/domain/usecases/ReviewClientSession'
 import { InviteClient } from '@/domain/usecases/InviteClient'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { UpdatePlan } from '@/domain/usecases/UpdatePlan'
@@ -103,6 +104,7 @@ const buildUseCases = (r: Repos) => ({
   finishSession: new FinishSession(r.sessions),
   getWorkoutHistory: new GetWorkoutHistory(r.sessions),
   getWorkoutSession: new GetWorkoutSession(r.sessions),
+  reviewClientSession: new ReviewClientSession(r.sessions),
   inviteClient: new InviteClient(r.links),
   getInviteByCode: new GetTrainerInviteByCode(r.links),
   getPendingInvites: new GetPendingTrainerInvites(r.links),
