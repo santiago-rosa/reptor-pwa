@@ -55,7 +55,7 @@ select is_empty($$ update public.profiles set full_name = 'Hacked' where id = te
 
 -- Exercises: readable, not writable
 select isnt_empty($$ select 1 from public.exercises limit 1 $$, 'the exercise catalog is readable');
-select is_empty($$ delete from public.exercises where id = tests.exercise() returning id $$, 'the exercise catalog is not deletable');
+select throws_ok($$ delete from public.exercises where id = tests.exercise() $$, '42501', null, 'the exercise catalog is not deletable (P23.1: no delete privilege)');
 
 -- trainer_clients: read-only for participants; writes only through the RPCs
 select throws_ok($$ insert into public.trainer_clients (trainer_id, client_id, status) values (tests.uid('p16_u'), tests.uid('p16_c'), 'active') $$,
