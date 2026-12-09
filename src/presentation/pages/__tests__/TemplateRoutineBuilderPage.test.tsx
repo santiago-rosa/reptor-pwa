@@ -52,7 +52,7 @@ describe('TemplateRoutineBuilderPage', () => {
         name: 'Pull A',
         planId: 'tp',
         notes: '',
-        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '' }],
+        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null }],
       })
     )
     expect(await screen.findByText('Templates page')).toBeInTheDocument()
@@ -82,7 +82,7 @@ describe('TemplateRoutineBuilderPage', () => {
         name: 'Upper B',
         planId: 'tp',
         notes: '',
-        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 6, repsMax: 8, notes: '' }],
+        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 6, repsMax: 8, notes: '', supersetGroup: null }],
       })
     )
   })

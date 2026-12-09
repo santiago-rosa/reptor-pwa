@@ -1,4 +1,5 @@
 import type { WorkoutSession } from '../entities/WorkoutSession'
+import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IWorkoutSessionRepository } from '../repositories/IWorkoutSessionRepository'
 
 export class FinishSession {
@@ -16,6 +17,7 @@ export class FinishSession {
     const finishedSession: WorkoutSession = {
       ...session,
       finishedAt: session.finishedAt ?? new Date(),
+      exercises: normalizeSupersetGroups(session.exercises),
     }
 
     return this.workoutSessionRepository.save(finishedSession)

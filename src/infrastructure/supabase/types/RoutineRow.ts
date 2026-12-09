@@ -9,6 +9,7 @@ export interface RoutineExerciseRow {
   reps_min: number
   reps_max?: number | null
   notes?: string | null
+  superset_group?: number | null
   exercises?: { name: string } | null
 }
 

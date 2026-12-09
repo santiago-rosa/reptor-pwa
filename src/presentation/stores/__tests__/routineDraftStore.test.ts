@@ -174,11 +174,28 @@ describe('routine draft notes (P20.1)', () => {
     store.getState().updateExerciseNotes('e-1', 'Brace hard')
     store.getState().addExercises([{ id: 'e-2', name: 'Lunge' }])
     expect(draftExercisesToInput(store.getState().exercises)).toEqual([
-      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: null, notes: 'Brace hard' },
-      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8, repsMax: 12, notes: '' },
+      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: null, notes: 'Brace hard', supersetGroup: null },
+      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null },
     ])
 
     store.getState().startNewDraft(null)
     expect(store.getState().notes).toBe('')
+  })
+})
+
+describe('routine draft supersets (P24.2)', () => {
+  it('keeps a routine\'s grouping through load and save', async () => {
+    const { useRoutineDraftStore, draftExercisesToInput } = await import('../routineDraftStore')
+    useRoutineDraftStore.getState().loadFromRoutine({
+      id: 'r-1',
+      name: 'Upper',
+      exercises: [
+        { exerciseId: 'bench', exerciseName: 'Bench', orderIndex: 0, sets: 3, repsMin: 8, supersetGroup: 1 },
+        { exerciseId: 'row', exerciseName: 'Row', orderIndex: 1, sets: 3, repsMin: 8, supersetGroup: 1 },
+        { exerciseId: 'curl', exerciseName: 'Curl', orderIndex: 2, sets: 3, repsMin: 12 },
+      ],
+    })
+    expect(draftExercisesToInput(useRoutineDraftStore.getState().exercises).map((e) => e.supersetGroup)).toEqual([1, 1, null])
+    useRoutineDraftStore.getState().reset()
   })
 })

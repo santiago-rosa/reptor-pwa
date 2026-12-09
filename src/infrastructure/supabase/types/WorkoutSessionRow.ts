@@ -18,6 +18,8 @@ export interface SessionExerciseRow {
   session_id: string
   exercise_id: string
   order_index: number
+  /** P24.2; null = standalone */
+  superset_group?: number | null
   created_at?: string | null
   exercises?: { name: string } | null
   session_sets?: SessionSetRow[] | null

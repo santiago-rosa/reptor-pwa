@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (1/5) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (2/6) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -12,7 +12,8 @@ Log workouts the way people actually train: set types, supersets, personal notes
 
 ## Stories
 - [x] **P24.1 — Set types (normal, warm-up, failure, drop set)**
-- [ ] **P24.2 — Supersets**
+- [x] **P24.2a — Supersets: data layer**
+- [ ] **P24.2b — Supersets: builder, workout and history UI**
 - [ ] **P24.3 — Athlete comments per exercise during a session**
 - [ ] **P24.4 — "How did you feel?" at the end of a session**
 - [ ] **P24.5 — Edit a finished workout**
@@ -28,8 +29,17 @@ Log workouts the way people actually train: set types, supersets, personal notes
 
 ### P24.2 — Supersets
 **Scope:** group two or more exercises in a routine (and in an ad-hoc session) so they're performed alternately. Model: a group id plus order on `routine_exercises` and `session_exercises`. The session UI shows grouped exercises together and guides the alternation. Templates, clone-to-client and AI import carry the grouping.
-#### Acceptance Criteria
+
+**Agreed 2026-12-09:** shipped as two PRs, like P23.1/P23.2. In the builder, a **"link with next"** button between two adjacent exercises joins them (chain 3+ for a giant set; tap again to unlink), so groups are always contiguous. In the workout, a superset is **one bracketed card labelled A1/A2…**, and after a set is logged an **"Up next: Row, set 2"** hint points to the next exercise. There's no auto-scrolling.
+
+#### P24.2a — Data layer
+- [x] `superset_group` on `routine_exercises` and `session_exercises`. It's saved and read by the repositories, copied by the clone-to-client RPCs and by starting a workout, and kept by offline re-syncs and routine edits.
+
+**Implementation notes (2026-12-09):** migration `20261209215124_p24_2a_supersets` adds nullable `superset_group smallint` (check 1..100) to both tables and replaces `clone_routine_to_client` / `clone_plan_to_client` to copy it. Rollback in `supabase/rollbacks/p24_2a_rollback.sql`. Domain: `normalizeSupersetGroups` (`entities/Superset.ts`) is the one canonical rule (ADR 32). `CreateRoutine`, `UpdateRoutine` and `FinishSession` apply it, and `StartSession` copies the routine's groups. The routine draft carries `supersetGroup`, so editing never drops it. Nothing is visible yet. Known edge: an **older app** editing a grouped routine re-inserts its exercises without the column, so the grouping is lost (acceptable; the coach can re-link). Tests: pgTAP `11_supersets_test.sql`, integration `supersets.int.test.ts`, plus unit tests for the rule, the use cases, both repositories and the draft store.
+
+#### P24.2b — Builder, workout and history UI
 - [ ] A routine with a superset starts a session that shows the grouped exercises together, and history keeps the grouping.
+- [ ] The builder links and unlinks adjacent exercises. An ad-hoc session can group its exercises. The workout card guides the alternation with an "Up next" hint. History and the coach's view show the groups. Save-as-routine and AI import carry the grouping.
 
 ### P24.3 — Athlete comments per exercise during a session
 **Scope:** a free-text note per exercise in the session (the athlete's own, distinct from P20.1 coach cues). Saved with the session, shown in history, visible to coaches.

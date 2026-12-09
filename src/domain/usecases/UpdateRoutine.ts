@@ -1,4 +1,5 @@
 import { normalizeRoutineNotes, type Routine } from '../entities/Routine'
+import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IRoutineRepository, UpdateRoutineInput } from '../repositories/IRoutineRepository'
 
 export class UpdateRoutine {
@@ -17,7 +18,7 @@ export class UpdateRoutine {
       // undefined keeps the stored notes; anything else is cleaned (blank clears them)
       ...(input.notes !== undefined ? { notes: normalizeRoutineNotes(input.notes) } : {}),
       ...(input.exercises
-        ? { exercises: input.exercises.map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })) }
+        ? { exercises: normalizeSupersetGroups(input.exercises).map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })) }
         : {}),
     })
   }

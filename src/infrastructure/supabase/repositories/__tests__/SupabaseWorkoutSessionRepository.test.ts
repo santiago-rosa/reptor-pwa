@@ -96,6 +96,41 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(saved.exercises[0]!.sets.map((s) => s.setType)).toEqual(['warmup', 'drop'])
   })
 
+  it('maps superset_group both ways; a workout without grouping saves standalone exercises (P24.2)', async () => {
+    const mockUpsert = vi.fn().mockResolvedValue({ error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 's-g', title: 'Upper', started_at: '2026-01-01T12:00:00Z', finished_at: '2026-01-01T13:00:00Z',
+        session_exercises: [
+          { id: 'se-a', session_id: 's-g', exercise_id: 'bench', order_index: 0, superset_group: 1, session_sets: [] },
+          { id: 'se-b', session_id: 's-g', exercise_id: 'row', order_index: 1, superset_group: 1, session_sets: [] },
+          { id: 'se-c', session_id: 's-g', exercise_id: 'curl', order_index: 2, session_sets: [] },
+        ],
+      },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockFrom = vi.fn(() => ({ upsert: mockUpsert, select: vi.fn().mockReturnValue(mockChain) }))
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom } as unknown as SupabaseClient)
+
+    const saved = await repo.save({
+      id: 's-g', title: 'Upper', startedAt: '2026-01-01T12:00:00Z', finishedAt: '2026-01-01T13:00:00Z',
+      exercises: [
+        { id: 'se-a', exerciseId: 'bench', orderIndex: 0, supersetGroup: 1, sets: [] },
+        { id: 'se-b', exerciseId: 'row', orderIndex: 1, supersetGroup: 1, sets: [] },
+        { id: 'se-c', exerciseId: 'curl', orderIndex: 2, sets: [] },
+      ],
+    })
+
+    expect(mockUpsert).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'se-a', superset_group: 1 }),
+      expect.objectContaining({ id: 'se-b', superset_group: 1 }),
+      expect.objectContaining({ id: 'se-c', superset_group: null }),
+    ])
+    expect(saved.exercises.map((e) => e.supersetGroup)).toEqual([1, 1, null])
+  })
+
   it('saves session, exercises, and sets via upsert with correct column names', async () => {
     const sessionToSave: WorkoutSession = {
       id: 'session-2',

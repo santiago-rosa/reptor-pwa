@@ -199,3 +199,51 @@ describe('SupabaseRoutineRepository — coaching notes (P20.1)', () => {
     expect(updates[1]).toMatchObject({ notes: null })
   })
 })
+
+describe('SupabaseRoutineRepository — supersets (P24.2)', () => {
+  it('maps superset_group from the row (missing = standalone)', async () => {
+    const row: JoinedRoutineRow = {
+      id: 'r-1',
+      name: 'Upper',
+      user_id: 'u-1',
+      routine_exercises: [
+        { id: 're-1', routine_id: 'r-1', exercise_id: 'e-1', order_index: 0, sets: 3, reps_min: 8, superset_group: 1 },
+        { id: 're-2', routine_id: 'r-1', exercise_id: 'e-2', order_index: 1, sets: 3, reps_min: 8, superset_group: 1 },
+        { id: 're-3', routine_id: 'r-1', exercise_id: 'e-3', order_index: 2, sets: 3, reps_min: 8 },
+      ],
+    }
+    const mockOrder = vi.fn().mockResolvedValue({ data: [row], error: null })
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const client = { from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq }) }) } as unknown as SupabaseClient
+
+    const [routine] = await new SupabaseRoutineRepository(client).findAll('u-1')
+    expect(routine!.exercises.map((e) => e.supersetGroup)).toEqual([1, 1, null])
+  })
+
+  it('writes superset_group on create and on update', async () => {
+    const inserts: Record<string, unknown>[][] = []
+    const chain = { eq: vi.fn((): unknown => chain), then: (r: (v: unknown) => void) => r({ error: null }) }
+    const from = vi.fn((table: string) => ({
+      insert: (rows: Record<string, unknown> | Record<string, unknown>[]) => {
+        if (table === 'routine_exercises') {
+          inserts.push(rows as Record<string, unknown>[])
+          return Promise.resolve({ error: null })
+        }
+        return { select: () => ({ single: () => Promise.resolve({ data: { id: 'r-1', name: 'Upper' }, error: null }) }) }
+      },
+      update: () => chain,
+      delete: () => chain,
+    }))
+    const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
+    vi.spyOn(repo, 'findById').mockResolvedValue({ id: 'r-1', name: 'Upper', exercises: [] })
+    const exercises = [
+      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 8, supersetGroup: 1 },
+      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8 },
+    ]
+
+    await repo.save({ name: 'Upper', userId: 'u-1', exercises })
+    await repo.update({ id: 'r-1', targetUserId: 'u-1', exercises })
+    for (const rows of inserts) expect(rows.map((r) => r.superset_group)).toEqual([1, null])
+    expect(inserts).toHaveLength(2)
+  })
+})
