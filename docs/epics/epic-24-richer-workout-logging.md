@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (3/6) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (4/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -14,6 +14,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - [x] **P24.1 — Set types (normal, warm-up, failure, drop set)**
 - [x] **P24.2a — Supersets: data layer**
 - [x] **P24.2b — Supersets: builder, workout and history UI**
+- [x] **P24.2c — Reorder exercises (long press)**
 - [ ] **P24.3 — Athlete comments per exercise during a session**
 - [ ] **P24.4 — "How did you feel?" at the end of a session**
 - [ ] **P24.5 — Edit a finished workout**
@@ -42,6 +43,13 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - [x] The builder links and unlinks adjacent exercises. An ad-hoc session can group its exercises. The workout card guides the alternation with an "Up next" hint. History and the coach's view show the groups. Save-as-routine and AI import carry the grouping.
 
 **Implementation notes (2026-12-09):** pure helpers in `entities/Superset.ts`: `toggleLinkWithNext`, `isLinkedToNext`, `supersetSegments` / `supersetLabels` (A, B… with A1/A2 member labels) and `nextSupersetSet` (round by round, the first set not logged). Shared components in `components/Superset.tsx` (`SupersetGroup` bracket, `SupersetLinkButton`, `SupersetBadge`). The three builders (athlete create/edit, trainer client routine, template) now share `RoutineExerciseList`. The draft store and the workout store each gained `toggleSupersetWithNext`, so ad-hoc workouts can group too. The workout card shows "Up next: <exercise> · set N" until every set in the superset is logged. `SessionDetailView` (athlete history + coach view) brackets supersets. Save-as-routine copies the workout's groups. AI import accepts an optional `"superset"` label per exercise (adjacent exercises with the same label are grouped; same label after a gap = a new group; non-label values are rejected), previews it, and has a one-line hint under the JSON box. Tests: helpers, parser, both stores, builder list, workout page, detail view, both modals, plus an AI-import flow in `supersets.int.test.ts`.
+
+#### P24.2c — Reorder exercises (added 2026-12-09)
+Supersets only join neighbours, and until now exercises kept the order they were added in, so you had to remove and re-add one to move it.
+- [x] Long-press an exercise (or tap "Reorder") in any routine builder or the live workout to reorder. The list collapses to compact rows you drag by a handle, or move with ↑/↓ (keyboard and screen readers too). "Done" returns to the full cards.
+- [x] Dropping between two members of a superset joins it. Moving within your own superset keeps you in it (A1↔A2). Anywhere else you become standalone, and the superset you left keeps its other members or dissolves.
+
+**Implementation notes (2026-12-09):** agreed with the user: `@dnd-kit/core` + `sortable` + `utilities` (ADR 33). The rule is `moveWithSupersets` in `entities/Superset.ts`. Both stores gained `moveExercise` (the draft renumbers `order`, the workout renumbers `orderIndex`, which is what gets saved). New `useLongPress` hook: 450 ms, cancelled by moving more than 10 px (scrolling), ignored on inputs and buttons, short vibration. New `ExerciseReorderList` + `ReorderHint` components. No database change: order is already stored, and re-syncs upsert `order_index`. Bundle +55 KiB raw. Tests: the move rule, the hook, the reorder list, both stores, the builder list, the workout page, and a reordered-workout flow in `supersets.int.test.ts`. Dragging itself (pointer and keyboard) can't be exercised in jsdom; it's covered by the manual check.
 
 ### P24.3 — Athlete comments per exercise during a session
 **Scope:** a free-text note per exercise in the session (the athlete's own, distinct from P20.1 coach cues). Saved with the session, shown in history, visible to coaches.

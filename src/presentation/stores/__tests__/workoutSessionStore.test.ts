@@ -121,6 +121,20 @@ describe('useWorkoutSessionStore', () => {
     expect(groups()).toEqual([1, 1, null])
   })
 
+  it('moves an exercise mid-workout, renumbering orderIndex and keeping its sets (P24.2c)', () => {
+    store.getState().startEmpty()
+    store.getState().addExercise({ id: 'ex-1', name: 'Bench' })
+    store.getState().addExercise({ id: 'ex-2', name: 'Row' })
+    store.getState().addExercise({ id: 'ex-3', name: 'Curl' })
+    store.getState().updateSet('ex-3', 1, { weightKg: 20 })
+    store.getState().toggleSupersetWithNext(0)
+
+    store.getState().moveExercise(2, 1) // Curl between Bench and Row joins their superset
+    const exercises = store.getState().activeSession!.exercises
+    expect(exercises.map((e) => [e.exerciseId, e.orderIndex, e.supersetGroup])).toEqual([['ex-1', 0, 1], ['ex-3', 1, 1], ['ex-2', 2, 1]])
+    expect(exercises[1]!.sets[0]!.weightKg).toBe(20)
+  })
+
   it('toggles set logged completion', () => {
     store.getState().startEmpty()
     store.getState().addExercise({ id: 'ex-1', name: 'Bench Press' })

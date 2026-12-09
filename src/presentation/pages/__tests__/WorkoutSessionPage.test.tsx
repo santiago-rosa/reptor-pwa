@@ -682,6 +682,18 @@ describe('WorkoutSessionPage', () => {
       expect(screen.getByTestId('superset-up-next')).toHaveTextContent('Up next: Bench Press · set 2')
     })
 
+    it('reorders exercises mid-workout from the Reorder button (P24.2c)', () => {
+      useWorkoutSessionStore.setState({ activeSession: supersetSession })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Reorder' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Move Curl up' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises.map((e) => [e.exerciseName, e.orderIndex, e.supersetGroup])).toEqual([
+        ['Bench Press', 0, 1], ['Curl', 1, 1], ['Barbell Row', 2, 1],
+      ])
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+      expect(within(screen.getByRole('region', { name: 'Superset A' })).getAllByTestId('superset-badge').map((b) => b.textContent)).toEqual(['A1', 'A2', 'A3'])
+    })
+
     it('links and unlinks exercises mid-workout', () => {
       useWorkoutSessionStore.setState({ activeSession: supersetSession })
       renderPage()

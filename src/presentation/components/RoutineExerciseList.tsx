@@ -1,13 +1,15 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { isLinkedToNext, supersetSegments } from '@/domain/entities/Superset'
 import { SelectedExerciseRow } from './SelectedExerciseRow'
 import { SupersetGroup, SupersetLinkButton } from './Superset'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
+import { ExerciseReorderList, ReorderHint } from './ExerciseReorderList'
+import { useLongPress } from '../hooks/useLongPress'
 
 /**
  * The routine draft's exercises, as the athlete and trainer builders show them: each row's
  * targets and cue, supersets bracketed with A1/A2 labels, and a "link" button between every two
- * adjacent exercises (P24.2b).
+ * adjacent exercises (P24.2b). Holding an exercise (or "Reorder") switches to reorder mode (P24.2c).
  */
 export function RoutineExerciseList() {
   const exercises = useRoutineDraftStore((s) => s.exercises)
@@ -16,10 +18,14 @@ export function RoutineExerciseList() {
   const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
   const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const toggleSupersetWithNext = useRoutineDraftStore((s) => s.toggleSupersetWithNext)
+  const moveExercise = useRoutineDraftStore((s) => s.moveExercise)
+  const [reordering, setReordering] = useState(false)
+  const longPress = useLongPress(() => setReordering(true))
 
   const row = (index: number, label?: string) => {
     const ex = exercises[index]!
     return (
+      <div {...(exercises.length > 1 ? longPress : {})} className="select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text">
       <SelectedExerciseRow
         exercise={ex}
         supersetLabel={label}
@@ -28,6 +34,7 @@ export function RoutineExerciseList() {
         onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
         onRemove={() => removeExercise(ex.exerciseId)}
       />
+      </div>
     )
   }
 
@@ -41,8 +48,19 @@ export function RoutineExerciseList() {
       />
     ) : null
 
+  if (reordering && exercises.length > 1) {
+    return (
+      <ExerciseReorderList
+        items={exercises.map((e) => ({ id: e.exerciseId, name: e.exerciseName, supersetGroup: e.supersetGroup }))}
+        onMove={moveExercise}
+        onDone={() => setReordering(false)}
+      />
+    )
+  }
+
   return (
     <div className="space-y-1">
+      {exercises.length > 1 && <ReorderHint onReorder={() => setReordering(true)} />}
       {supersetSegments(exercises).map((segment) =>
         segment.kind === 'single' ? (
           <Fragment key={exercises[segment.index]!.exerciseId}>

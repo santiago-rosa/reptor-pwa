@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { isLinkedToNext, nextSupersetSet, normalizeSupersetGroups, supersetSegments, toggleLinkWithNext, type Groupable } from '../../entities/Superset'
+import { isLinkedToNext, moveWithSupersets, nextSupersetSet, normalizeSupersetGroups, supersetSegments, toggleLinkWithNext, type Groupable } from '../../entities/Superset'
 import type { Routine } from '../../entities/Routine'
 import type { IRoutineRepository } from '../../repositories/IRoutineRepository'
 import type { IWorkoutSessionRepository } from '../../repositories/IWorkoutSessionRepository'
@@ -140,5 +140,42 @@ describe('superset helpers for the builder and workout (P24.2b)', () => {
     expect(nextSupersetSet([{ sets: sets(true, false) }, { sets: sets(true, false) }])).toEqual({ position: 0, setNumber: 2 })
     expect(nextSupersetSet([{ sets: sets(true) }, { sets: sets(true, false, false) }])).toEqual({ position: 1, setNumber: 2 })
     expect(nextSupersetSet([{ sets: sets(true) }, { sets: sets(true) }])).toBeNull()
+  })
+})
+
+describe('moveWithSupersets (P24.2c)', () => {
+  const list = (...g: (number | null)[]) => g.map((supersetGroup, i) => ({ id: `e${i}`, supersetGroup }))
+  const view = (items: { id: string; supersetGroup?: number | null }[]) => items.map((i) => `${i.id}:${i.supersetGroup ?? '-'}`)
+
+  it('moves a standalone exercise without touching groups', () => {
+    expect(view(moveWithSupersets(list(null, null, null), 0, 2))).toEqual(['e1:-', 'e2:-', 'e0:-'])
+  })
+
+  it('joins a superset when dropped between two of its members', () => {
+    expect(view(moveWithSupersets(list(1, 1, null), 2, 1))).toEqual(['e0:1', 'e2:1', 'e1:1'])
+  })
+
+  it('stays in its superset when moved within it (swap A1 and A2)', () => {
+    expect(view(moveWithSupersets(list(1, 1, null), 0, 1))).toEqual(['e1:1', 'e0:1', 'e2:-'])
+    expect(view(moveWithSupersets(list(null, 1, 1, 1), 3, 1))).toEqual(['e0:-', 'e3:1', 'e1:1', 'e2:1'])
+  })
+
+  it('becomes standalone when dropped next to (not inside) a superset or elsewhere', () => {
+    expect(view(moveWithSupersets(list(null, 1, 1, null), 0, 3))).toEqual(['e1:1', 'e2:1', 'e3:-', 'e0:-'])
+    expect(view(moveWithSupersets(list(null, null, 1, 1), 0, 1))).toEqual(['e1:-', 'e0:-', 'e2:1', 'e3:1'])
+  })
+
+  it('leaving a superset keeps the rest grouped, or dissolves a pair', () => {
+    expect(view(moveWithSupersets(list(1, 1, 1, null), 0, 3))).toEqual(['e1:1', 'e2:1', 'e3:-', 'e0:-'])
+    expect(view(moveWithSupersets(list(1, 1, null), 0, 2))).toEqual(['e1:-', 'e2:-', 'e0:-'])
+  })
+
+  it('moving an exercise out from between two supersets keeps them separate', () => {
+    expect(view(moveWithSupersets(list(1, 1, null, 2, 2), 2, 0))).toEqual(['e2:-', 'e0:1', 'e1:1', 'e3:2', 'e4:2'])
+  })
+
+  it('ignores out-of-range or no-op moves', () => {
+    expect(view(moveWithSupersets(list(1, 1), 0, 0))).toEqual(['e0:1', 'e1:1'])
+    expect(view(moveWithSupersets(list(1, 1), 0, 5))).toEqual(['e0:1', 'e1:1'])
   })
 })

@@ -138,3 +138,29 @@ export function supersetLabels(items: readonly Grouped[]): (string | null)[] {
   }
   return labels
 }
+
+/**
+ * Moves the exercise at `from` to `to` (array order, P24.2c) and settles its superset:
+ * - dropped between two members of the same superset, it joins that superset;
+ * - moved within its own superset (e.g. swapping A1 and A2), it stays in it;
+ * - anywhere else it becomes standalone (re-link it with the button).
+ * The superset it left keeps its other members, or dissolves when only one remains.
+ */
+export function moveWithSupersets<T extends Grouped>(items: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items.slice()
+  const values = canonicalGroups(items.map((i) => i.supersetGroup ?? null))
+  const own = values[from]!
+  const order = items.map((_, i) => i)
+  order.splice(to, 0, order.splice(from, 1)[0]!)
+  const moved: (number | null)[] = order.map((i) => values[i]!)
+  const before = to > 0 ? moved[to - 1]! : null
+  const after = to < moved.length - 1 ? moved[to + 1]! : null
+  moved[to] =
+    before !== null && before === after
+      ? before
+      : own !== null && (before === own || after === own)
+        ? own
+        : null
+  const canonical = canonicalGroups(moved)
+  return order.map((i, k) => ({ ...items[i]!, supersetGroup: canonical[k]! }))
+}

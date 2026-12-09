@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
+import { LONG_PRESS_MS } from '../../hooks/useLongPress'
 import { RoutineExerciseList } from '../RoutineExerciseList'
 import { useRoutineDraftStore, draftExercisesToInput } from '../../stores/routineDraftStore'
 
@@ -42,5 +43,32 @@ describe('RoutineExerciseList supersets (P24.2b)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Barbell Row' }))
     expect(screen.queryByRole('region', { name: /superset/i })).not.toBeInTheDocument()
     expect(screen.queryByTestId('superset-badge')).not.toBeInTheDocument()
+  })
+
+  it('holding an exercise opens reorder mode; moves keep supersets consistent (P24.2c)', () => {
+    vi.useFakeTimers()
+    render(<RoutineExerciseList />)
+    fireEvent.pointerDown(screen.getByText('Curl'), { button: 0, clientX: 5, clientY: 5 })
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS))
+    vi.useRealTimers()
+
+    expect(screen.getByRole('region', { name: 'Reorder exercises' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Move Curl up' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Curl up' }))
+    const names = () => useRoutineDraftStore.getState().exercises.map((e) => e.exerciseName)
+    expect(names()).toEqual(['Curl', 'Bench Press', 'Barbell Row'])
+    expect(draftExercisesToInput(useRoutineDraftStore.getState().exercises).map((e) => e.orderIndex)).toEqual([0, 1, 2])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('region', { name: 'Reorder exercises' })).not.toBeInTheDocument()
+  })
+
+  it('the Reorder button opens the same mode, and dropping between superset members joins them', () => {
+    useRoutineDraftStore.getState().toggleSupersetWithNext(0) // Bench + Row = A
+    render(<RoutineExerciseList />)
+    fireEvent.click(screen.getByRole('button', { name: 'Reorder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move Curl up' })) // between Bench and Row
+    expect(groups()).toEqual([1, 1, 1])
+    expect(useRoutineDraftStore.getState().exercises.map((e) => e.exerciseName)).toEqual(['Bench Press', 'Curl', 'Barbell Row'])
   })
 })

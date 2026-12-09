@@ -13,6 +13,8 @@ import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { useInstallPromptStore } from '../stores/installPromptStore'
 import { CoachingNote } from '../components/CoachingNote'
 import { SupersetGroup, SupersetLinkButton } from '../components/Superset'
+import { ExerciseReorderList, ReorderHint } from '../components/ExerciseReorderList'
+import { useLongPress } from '../hooks/useLongPress'
 import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -41,6 +43,9 @@ export function WorkoutSessionPage() {
   const addSet = useWorkoutSessionStore((s) => s.addSet)
   const removeLastSet = useWorkoutSessionStore((s) => s.removeLastSet)
   const toggleSupersetWithNext = useWorkoutSessionStore((s) => s.toggleSupersetWithNext)
+  const moveExercise = useWorkoutSessionStore((s) => s.moveExercise)
+  const [reordering, setReordering] = useState(false)
+  const longPress = useLongPress(() => setReordering(true))
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
   const isSaving = useWorkoutSessionStore((s) => s.isSaving)
   const sessionError = useWorkoutSessionStore((s) => s.error)
@@ -150,6 +155,7 @@ export function WorkoutSessionPage() {
   const exerciseCard = (index: number, supersetLabel?: string) => {
     const ex = exercises[index]!
     return (
+      <div {...(exercises.length > 1 ? longPress : {})} className="select-none [-webkit-touch-callout:none] [&_input]:select-text [&_textarea]:select-text">
       <SessionExerciseCard
         exercise={ex}
         supersetLabel={supersetLabel}
@@ -159,6 +165,7 @@ export function WorkoutSessionPage() {
         onAddSet={() => addSet(ex.exerciseId)}
         onRemoveLastSet={() => removeLastSet(ex.exerciseId)}
       />
+      </div>
     )
   }
 
@@ -264,6 +271,16 @@ export function WorkoutSessionPage() {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Hold an exercise (or "Reorder") to reorder (P24.2c) */}
+            {reordering && exercises.length > 1 ? (
+              <ExerciseReorderList
+                items={exercises.map((e, i) => ({ id: e.id ?? `idx-${i}`, name: e.exerciseName || 'Exercise', supersetGroup: e.supersetGroup }))}
+                onMove={moveExercise}
+                onDone={() => setReordering(false)}
+              />
+            ) : (
+            <>
+            {exercises.length > 1 && <ReorderHint onReorder={() => setReordering(true)} />}
             {/* Standalone exercises and bracketed supersets, with a link toggle between neighbours (P24.2b) */}
             <div className="space-y-1.5">
               {supersetSegments(exercises).map((segment) => {
@@ -301,6 +318,8 @@ export function WorkoutSessionPage() {
                 )
               })}
             </div>
+            </>
+            )}
 
             <button
               type="button"
