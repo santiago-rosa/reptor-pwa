@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createUser, exerciseIds, linkByEmail } from './harness'
 import { ParseWorkoutImportJson } from '@/domain/usecases/ParseWorkoutImportJson'
+import { moveWithSupersets } from '@/domain/entities/Superset'
 
 const groupsOf = (exercises: { supersetGroup?: number | null }[]) => exercises.map((e) => e.supersetGroup ?? null)
 
@@ -83,5 +84,21 @@ describe('supersets (P24.2a/b)', () => {
       })),
     })
     expect(groupsOf((await athlete.uc.getAllRoutines.execute()).find((r) => r.id === routine.id)!.exercises)).toEqual([1, 1, null])
+  })
+
+  it('a reordered workout saves its new order and supersets (P24.2c)', async () => {
+    const athlete = await createUser('Athlete')
+    const [a, b, c] = await exerciseIds(athlete, 3)
+    const routine = await athlete.uc.createRoutine.execute({
+      name: 'Upper',
+      exercises: [a!, b!, c!].map((exerciseId, orderIndex) => ({ exerciseId, orderIndex, sets: 1, repsMin: 8, supersetGroup: orderIndex < 2 ? 1 : null })),
+    })
+    const session = athlete.uc.startSession.execute({ routine, userId: athlete.id })
+    // What the workout store does on a move: c drops between a and b and joins their superset
+    session.exercises = moveWithSupersets(session.exercises, 2, 1).map((e, orderIndex) => ({ ...e, orderIndex }))
+    const saved = await athlete.uc.finishSession.execute(session)
+
+    const fromServer = await athlete.uc.getWorkoutSession.execute(saved.id)
+    expect(fromServer!.exercises.map((e) => [e.exerciseId, e.supersetGroup])).toEqual([[a, 1], [c, 1], [b, 1]])
   })
 })

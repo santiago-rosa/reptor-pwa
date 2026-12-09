@@ -9,7 +9,7 @@ Mobile-first, **offline-capable PWA for gym workout tracking** (routines, live s
 - [docs/archive/](docs/archive/): shipped MVPs and finished epics, with implementation notes.
 
 ## Tech stack
-Vite + React 19 + TypeScript (strict, `@/*` alias) + Tailwind v3 (dark theme, `#030712` base) + React Router v7 + Zustand v5 + Supabase (Postgres, Auth, Edge Functions) + `vite-plugin-pwa` (Workbox) + `idb-keyval` (IndexedDB) + Recharts + Vitest/RTL + oxlint.
+Vite + React 19 + TypeScript (strict, `@/*` alias) + Tailwind v3 (dark theme, `#030712` base) + React Router v7 + Zustand v5 + Supabase (Postgres, Auth, Edge Functions) + `vite-plugin-pwa` (Workbox) + `idb-keyval` (IndexedDB) + Recharts + `@dnd-kit` (sortable lists) + Vitest/RTL + oxlint.
 
 ## Commands
 ```bash
