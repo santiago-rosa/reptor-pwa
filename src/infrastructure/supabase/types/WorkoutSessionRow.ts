@@ -20,6 +20,8 @@ export interface SessionExerciseRow {
   order_index: number
   /** P24.2; null = standalone */
   superset_group?: number | null
+  /** The athlete's note (P24.3) */
+  notes?: string | null
   created_at?: string | null
   exercises?: { name: string } | null
   session_sets?: SessionSetRow[] | null

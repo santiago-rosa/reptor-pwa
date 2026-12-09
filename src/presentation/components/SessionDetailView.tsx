@@ -15,7 +15,8 @@ interface SessionDetailViewProps {
 
 /**
  * Read-only breakdown of one logged workout: title, duration / sets / volume, and every
- * set's type, weight, reps, RPE and status (warm-ups don't count toward volume). Shared by the athlete's /history/:id and the
+ * set's type, weight, reps, RPE and status (warm-ups don't count toward volume), plus the
+ * athlete's note on each exercise (P24.3). Shared by the athlete's /history/:id and the
  * trainer's client session view (P19.2), so both always show the same numbers.
  */
 export function SessionDetailView({ session, badge, actions }: SessionDetailViewProps) {
@@ -41,6 +42,16 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
             <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
           )}
         </div>
+
+        {/* The athlete's own note (P24.3), shown to them and to their coach */}
+        {exercise.athleteNotes && (
+          <div role="note" aria-label="Athlete note" className="mx-3 mt-3 flex gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
+            <svg aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <p className="min-w-0 whitespace-pre-line break-words">{exercise.athleteNotes}</p>
+          </div>
+        )}
 
         {/* Sets Table */}
         <div className="p-3">

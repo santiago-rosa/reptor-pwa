@@ -29,6 +29,8 @@ export interface SessionExercise {
   routineNotes?: string | null
   /** Superset this exercise belongs to (P24.2); null or absent = standalone */
   supersetGroup?: number | null
+  /** The athlete's own note on this exercise (P24.3); saved, unlike routineNotes */
+  athleteNotes?: string | null
 }
 
 export interface WorkoutSession {
@@ -62,6 +64,18 @@ export interface SessionReview {
 
 /** Longest coach feedback on a workout; the database enforces the same cap (P20.2) */
 export const SESSION_FEEDBACK_MAX = 2000
+
+/** Longest athlete note on a workout exercise; the database enforces the same cap (P24.3) */
+export const ATHLETE_NOTES_MAX = 2000
+
+/**
+ * Cleans an athlete note for saving: trimmed, blank = none, and cut to ATHLETE_NOTES_MAX.
+ * Never throws: a workout (maybe queued offline for days) must not fail to save over a note.
+ */
+export function normalizeAthleteNotes(notes: string | null | undefined): string | null {
+  const trimmed = notes?.trim() ?? ''
+  return trimmed ? trimmed.slice(0, ATHLETE_NOTES_MAX) : null
+}
 
 /** A set's type, treating a missing or unknown value as 'normal' (older sessions, other clients) */
 export function setTypeOf(set: Pick<SessionSet, 'setType'>): SetType {

@@ -54,6 +54,8 @@ export interface WorkoutSessionState {
   toggleSupersetWithNext: (index: number) => void
   /** Moves an exercise to a new position, settling its superset (P24.2c) */
   moveExercise: (from: number, to: number) => void
+  /** The athlete's own note on an exercise (P24.3); cleaned when the workout is finished */
+  updateExerciseNotes: (exerciseId: string, notes: string) => void
   finishSession: () => Promise<WorkoutSession>
   discard: () => void
 }
@@ -186,6 +188,19 @@ export const createWorkoutSessionStore = (
           set((state) =>
             state.activeSession
               ? { activeSession: { ...state.activeSession, exercises: toggleLinkWithNext(state.activeSession.exercises, index) } }
+              : state
+          )
+        },
+
+        updateExerciseNotes: (exerciseId: string, notes: string) => {
+          set((state) =>
+            state.activeSession
+              ? {
+                  activeSession: {
+                    ...state.activeSession,
+                    exercises: state.activeSession.exercises.map((ex) => (ex.exerciseId === exerciseId ? { ...ex, athleteNotes: notes } : ex)),
+                  },
+                }
               : state
           )
         },
