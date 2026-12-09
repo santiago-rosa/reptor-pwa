@@ -89,6 +89,23 @@ describe('useWorkoutSessionStore', () => {
     expect(session.exercises[0]!.sets[0]!.rpe).toBe(8.5)
   })
 
+  it('marks a set type without touching weight, reps or RPE, and new sets start normal (P24.1)', () => {
+    store.getState().startEmpty()
+    store.getState().addExercise({ id: 'ex-1', name: 'Squat' })
+    store.getState().updateSet('ex-1', 1, { weightKg: 60, reps: 10, rpe: 6 })
+
+    store.getState().updateSet('ex-1', 1, { setType: 'warmup' })
+    let sets = store.getState().activeSession!.exercises[0]!.sets
+    expect(sets[0]).toMatchObject({ setType: 'warmup', weightKg: 60, reps: 10, rpe: 6 })
+
+    store.getState().updateSet('ex-1', 1, { weightKg: 65 })
+    expect(store.getState().activeSession!.exercises[0]!.sets[0]!.setType).toBe('warmup')
+
+    store.getState().addSet('ex-1')
+    sets = store.getState().activeSession!.exercises[0]!.sets
+    expect(sets[1]!.setType).toBeUndefined()
+  })
+
   it('toggles set logged completion', () => {
     store.getState().startEmpty()
     store.getState().addExercise({ id: 'ex-1', name: 'Bench Press' })

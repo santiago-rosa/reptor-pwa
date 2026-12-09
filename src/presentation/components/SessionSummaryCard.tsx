@@ -1,6 +1,6 @@
 import type React from 'react'
 import { ReviewBadge } from './SessionReview'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 interface SessionSummaryCardProps {
   session: WorkoutSession
@@ -55,11 +55,10 @@ export function calculateSessionMetrics(session: WorkoutSession): {
   for (const ex of session.exercises) {
     for (const set of ex.sets) {
       totalSetsCount++
-      if (set.isCompleted) {
-        completedSetsCount++
-        totalVolumeKg += (set.weightKg ?? 0) * (set.reps ?? 0)
-      }
+      if (set.isCompleted) completedSetsCount++
     }
+    // Warm-ups are sets you did, but they don't count toward volume (P24.1)
+    totalVolumeKg += workingVolume(ex.sets)
   }
 
   // If user didn't mark sets as completed, fallback to all sets count

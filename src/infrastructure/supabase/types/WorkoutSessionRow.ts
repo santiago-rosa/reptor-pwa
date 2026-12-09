@@ -7,6 +7,8 @@ export interface SessionSetRow {
   weight_kg: number
   reps: number
   rpe?: number | null
+  /** 'normal' | 'warmup' | 'failure' | 'drop' (P24.1) */
+  set_type?: string | null
   is_completed: boolean
   created_at?: string | null
 }

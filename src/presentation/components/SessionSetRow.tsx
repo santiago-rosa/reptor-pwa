@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import type { SessionSet } from '@/domain/entities/WorkoutSession'
+import { setTypeOf, type SessionSet } from '@/domain/entities/WorkoutSession'
 import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { formatPreviousSetHint } from '@/presentation/utils/previousPerformance'
 import { RpePickerModal } from './RpePickerModal'
+import { SetTypePickerModal } from './SetTypePickerModal'
+import { setTypeOption } from '../utils/setType'
 import { selectOnFocus } from '../utils/selectOnFocus'
 import { rpeBadgeColor } from '../utils/rpe'
 
@@ -16,6 +18,9 @@ interface SessionSetRowProps {
 export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: SessionSetRowProps) {
   const isLogged = set.isCompleted
   const [showRpePicker, setShowRpePicker] = useState(false)
+  const [showTypePicker, setShowTypePicker] = useState(false)
+  const setType = setTypeOf(set)
+  const typeOption = setTypeOption(setType)
   const previousHint = formatPreviousSetHint(previousSet)
 
   return (
@@ -29,10 +34,19 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
         }`}
       >
         <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] items-center gap-1.5">
-          {/* Set Number */}
-          <span className="text-center ts-xs font-bold text-gray-400">
-            {set.setNumber}
-          </span>
+          {/* Set Number, or W / F / D: tap to pick the set type */}
+          <button
+            type="button"
+            aria-label={`Set ${set.setNumber} type: ${typeOption.label}`}
+            onClick={() => setShowTypePicker(true)}
+            className={`h-7 w-full rounded-lg text-center ts-xs font-bold transition ${
+              setType === 'normal'
+                ? 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                : `border ${typeOption.badgeColor} hover:brightness-125`
+            }`}
+          >
+            {typeOption.short || set.setNumber}
+          </button>
 
           {/* Weight Input */}
           <div>
@@ -124,6 +138,14 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
           </div>
         )}
       </div>
+
+      <SetTypePickerModal
+        isOpen={showTypePicker}
+        setNumber={set.setNumber}
+        currentType={setType}
+        onSelect={(type) => onUpdate({ setType: type })}
+        onClose={() => setShowTypePicker(false)}
+      />
 
       <RpePickerModal
         isOpen={showRpePicker}

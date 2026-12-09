@@ -54,6 +54,46 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(result[0]!.exercises[0]!.sets[0]!.weightKg).toBe(100)
     expect(result[0]!.exercises[0]!.sets[0]!.rpe).toBe(8)
     expect(result[0]!.exercises[0]!.sets[0]!.isCompleted).toBe(true)
+    // A row from before P24.1 (or without the column) reads as a normal set
+    expect(result[0]!.exercises[0]!.sets[0]!.setType).toBe('normal')
+  })
+
+  it('maps set_type both ways; a set without a type (queued by an older app) saves as normal (P24.1)', async () => {
+    const mockUpsert = vi.fn().mockResolvedValue({ error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 's-t', title: 'Legs', started_at: '2026-01-01T12:00:00Z', finished_at: '2026-01-01T13:00:00Z',
+        session_exercises: [{
+          id: 'se-t', session_id: 's-t', exercise_id: 'ex-squat', order_index: 0,
+          session_sets: [
+            { id: 'a', session_exercise_id: 'se-t', set_number: 1, weight_kg: 60, reps: 10, is_completed: true, set_type: 'warmup' },
+            { id: 'b', session_exercise_id: 'se-t', set_number: 2, weight_kg: 100, reps: 5, is_completed: true, set_type: 'drop' },
+          ],
+        }],
+      },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockFrom = vi.fn(() => ({ upsert: mockUpsert, select: vi.fn().mockReturnValue(mockChain) }))
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom } as unknown as SupabaseClient)
+
+    const saved = await repo.save({
+      id: 's-t', title: 'Legs', startedAt: '2026-01-01T12:00:00Z', finishedAt: '2026-01-01T13:00:00Z',
+      exercises: [{
+        id: 'se-t', exerciseId: 'ex-squat', orderIndex: 0,
+        sets: [
+          { id: 'a', setNumber: 1, weightKg: 60, reps: 10, isCompleted: true, setType: 'warmup' },
+          { id: 'b', setNumber: 2, weightKg: 100, reps: 5, isCompleted: true },
+        ],
+      }],
+    })
+
+    expect(mockUpsert).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'a', set_type: 'warmup' }),
+      expect.objectContaining({ id: 'b', set_type: 'normal' }),
+    ])
+    expect(saved.exercises[0]!.sets.map((s) => s.setType)).toEqual(['warmup', 'drop'])
   })
 
   it('saves session, exercises, and sets via upsert with correct column names', async () => {

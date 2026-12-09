@@ -1,4 +1,4 @@
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { isWorkingSet, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export interface LoggedExercise {
   id: string
@@ -12,7 +12,7 @@ export interface ExerciseProgressPoint {
 }
 
 /**
- * Unique exercises with at least one completed set across finished sessions,
+ * Unique exercises with at least one working set (completed, not a warm-up) across finished sessions,
  * sorted alphabetically by name.
  */
 export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[] {
@@ -22,8 +22,7 @@ export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[]
     if (!session.finishedAt) continue
     for (const exercise of session.exercises) {
       if (byId.has(exercise.exerciseId)) continue
-      const hasCompletedSet = exercise.sets.some((s) => s.isCompleted)
-      if (!hasCompletedSet) continue
+      if (!exercise.sets.some(isWorkingSet)) continue
       byId.set(exercise.exerciseId, exercise.exerciseName ?? 'Unknown exercise')
     }
   }
@@ -34,8 +33,8 @@ export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[]
 }
 
 /**
- * Per-session max weight and total volume (Σ weight × reps) for completed sets
- * of the given exercise, sorted oldest-first (chart-friendly order).
+ * Per-session max weight and total volume (Σ weight × reps) for the working sets
+ * (completed, warm-ups left out, P24.1) of the given exercise, sorted oldest-first (chart-friendly order).
  */
 export function getExerciseProgressData(
   sessions: WorkoutSession[],
@@ -49,12 +48,12 @@ export function getExerciseProgressData(
     const completedSets = session.exercises
       .filter((ex) => ex.exerciseId === exerciseId)
       .flatMap((ex) => ex.sets)
-      .filter((s) => s.isCompleted)
+      .filter(isWorkingSet)
 
     if (completedSets.length === 0) continue
 
     const maxWeight = Math.max(...completedSets.map((s) => s.weightKg))
-    const totalVolume = completedSets.reduce((sum, s) => sum + s.weightKg * s.reps, 0)
+    const totalVolume = workingVolume(completedSets)
     const date = typeof session.startedAt === 'string' ? session.startedAt : session.startedAt.toISOString()
 
     points.push({ date, maxWeight, totalVolume })

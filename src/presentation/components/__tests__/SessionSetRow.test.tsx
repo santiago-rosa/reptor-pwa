@@ -28,6 +28,24 @@ describe('SessionSetRow', () => {
     expect(screen.getByLabelText(/set 1 reps/i)).toHaveValue(10)
   })
 
+  it('picks a set type from the set number and shows W / F / D (P24.1)', () => {
+    const mockUpdate = vi.fn()
+    const { rerender } = render(<SessionSetRow set={baseSet} onUpdate={mockUpdate} onToggleLogged={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /set 1 type: normal/i }))
+    const dialog = screen.getByRole('dialog', { name: /select type for set 1/i })
+    expect(dialog).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /warm-up/i }))
+    expect(mockUpdate).toHaveBeenCalledWith({ setType: 'warmup' })
+    expect(screen.queryByRole('dialog', { name: /select type for set 1/i })).not.toBeInTheDocument()
+
+    rerender(<SessionSetRow set={{ ...baseSet, setType: 'warmup' }} onUpdate={mockUpdate} onToggleLogged={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /set 1 type: warm-up/i })).toHaveTextContent('W')
+
+    rerender(<SessionSetRow set={{ ...baseSet, setType: 'drop' }} onUpdate={mockUpdate} onToggleLogged={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /set 1 type: drop set/i })).toHaveTextContent('D')
+  })
+
   it('triggers onUpdate when weight changes', () => {
     const mockUpdate = vi.fn()
     render(

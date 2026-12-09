@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { WorkoutSession, SessionExercise, SessionSet, SessionReview } from '@/domain/entities/WorkoutSession';
+import { setTypeOf, type WorkoutSession, type SessionExercise, type SessionSet, type SessionReview, type SetType } from '@/domain/entities/WorkoutSession';
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository';
 import type { JoinedWorkoutSessionRow, WorkoutSessionRow } from '../types/WorkoutSessionRow';
 import { creatorDisplayName, getCurrentUserId } from '../currentUser';
@@ -101,6 +101,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
           weight_kg: set.weightKg,
           reps: set.reps,
           rpe: set.rpe ?? null,
+          set_type: setTypeOf(set),
           is_completed: set.isCompleted,
           set_number: set.setNumber,
         }));
@@ -156,6 +157,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
             weightKg: s.weight_kg,
             reps: s.reps,
             rpe: s.rpe ?? null,
+            setType: setTypeOf({ setType: (s.set_type ?? undefined) as SetType | undefined }),
             isCompleted: s.is_completed,
           }));
         return {

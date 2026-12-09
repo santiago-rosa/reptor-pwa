@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **Not Started** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (1/5) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -11,7 +11,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - The offline queue, resume and sync keep working with the new fields, including sessions queued by an older app version.
 
 ## Stories
-- [ ] **P24.1 — Set types (normal, warm-up, failure, drop set)**
+- [x] **P24.1 — Set types (normal, warm-up, failure, drop set)**
 - [ ] **P24.2 — Supersets**
 - [ ] **P24.3 — Athlete comments per exercise during a session**
 - [ ] **P24.4 — "How did you feel?" at the end of a session**
@@ -22,7 +22,9 @@ Log workouts the way people actually train: set types, supersets, personal notes
 ### P24.1 — Set types
 **Scope:** a `set_type` on `session_sets` (default `normal`), chosen per set during the session and shown in history. **Decide:** warm-up sets are excluded from volume and progress maxima (recommended).
 #### Acceptance Criteria
-- [ ] The user marks sets as warm-up/failure/drop and sees them in history; warm-ups don't inflate volume.
+- [x] The user marks sets as warm-up/failure/drop and sees them in history; warm-ups don't inflate volume.
+
+**Implementation notes (2026-12-09):** migration `20261209025703_p24_1_set_types` adds `session_sets.set_type` (`normal` / `warmup` / `failure` / `drop`, default `normal`, check constraint). It also replaces `get_trainer_client_stats()` in place so weekly volume leaves warm-ups out. Rollback in `supabase/rollbacks/p24_1_rollback.sql`. **Decided:** warm-ups are excluded from volume and progress maxima but still count as sets done (ADR 31). Domain: optional `SessionSet.setType`, with `setTypeOf` / `isWorkingSet` / `workingVolume` shared by history, summary cards, progress and client detail. UI: tap the set number in a live session to open `SetTypePickerModal`. The set shows W / F / D. History (athlete and coach) labels typed sets. Older queued or persisted sessions without a type save as `normal`. Tests: pgTAP `10_set_types_test.sql`, integration `setTypes.int.test.ts`, plus unit tests for the domain helpers, repository mapping, store, set row, detail view and volume utilities.
 
 ### P24.2 — Supersets
 **Scope:** group two or more exercises in a routine (and in an ad-hoc session) so they're performed alternately. Model: a group id plus order on `routine_exercises` and `session_exercises`. The session UI shows grouped exercises together and guides the alternation. Templates, clone-to-client and AI import carry the grouping.

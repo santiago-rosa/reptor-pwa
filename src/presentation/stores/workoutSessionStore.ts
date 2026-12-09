@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import type { WorkoutSession, SessionExercise, SessionSet } from '@/domain/entities/WorkoutSession'
+import type { WorkoutSession, SessionExercise, SessionSet, SetType } from '@/domain/entities/WorkoutSession'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { FinishSession } from '@/domain/usecases/FinishSession'
@@ -32,6 +32,7 @@ export interface SetUpdateData {
   weightKg?: number
   reps?: number
   rpe?: number | null
+  setType?: SetType
 }
 
 export interface WorkoutSessionState {
@@ -101,6 +102,7 @@ export const createWorkoutSessionStore = (
                   weightKg: data.weightKg !== undefined ? Math.max(0, data.weightKg) : s.weightKg,
                   reps: data.reps !== undefined ? Math.max(0, data.reps) : s.reps,
                   rpe: data.rpe !== undefined ? data.rpe : s.rpe,
+                  ...(data.setType !== undefined ? { setType: data.setType } : {}),
                 }
               })
 
