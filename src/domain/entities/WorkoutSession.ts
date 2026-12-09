@@ -1,3 +1,8 @@
+/** How a set was performed (P24.1). Stored as session_sets.set_type. */
+export type SetType = 'normal' | 'warmup' | 'failure' | 'drop'
+
+export const SET_TYPES: readonly SetType[] = ['normal', 'warmup', 'failure', 'drop']
+
 export interface SessionSet {
   id?: string
   sessionExerciseId?: string
@@ -5,6 +10,8 @@ export interface SessionSet {
   weightKg: number
   reps: number
   rpe?: number | null
+  /** Absent means 'normal': sessions saved or queued before P24.1 have no type */
+  setType?: SetType
   isCompleted: boolean
 }
 
@@ -53,3 +60,23 @@ export interface SessionReview {
 
 /** Longest coach feedback on a workout; the database enforces the same cap (P20.2) */
 export const SESSION_FEEDBACK_MAX = 2000
+
+/** A set's type, treating a missing or unknown value as 'normal' (older sessions, other clients) */
+export function setTypeOf(set: Pick<SessionSet, 'setType'>): SetType {
+  return set.setType && SET_TYPES.includes(set.setType) ? set.setType : 'normal'
+}
+
+/**
+ * Whether a set counts toward volume and progress maxima: completed and not a warm-up.
+ * get_trainer_client_stats() applies the same rule on the server (P24.1).
+ */
+export function isWorkingSet(set: Pick<SessionSet, 'isCompleted' | 'setType'>): boolean {
+  return set.isCompleted && setTypeOf(set) !== 'warmup'
+}
+
+/** Σ weight × reps of the working sets (completed, no warm-ups) */
+export function workingVolume(sets: readonly SessionSet[]): number {
+  let total = 0
+  for (const set of sets) if (isWorkingSet(set)) total += (set.weightKg ?? 0) * (set.reps ?? 0)
+  return total
+}

@@ -56,6 +56,24 @@ describe('SessionSummaryCard Helper Functions', () => {
     // 80*10 + 85*8 = 800 + 680 = 1480
     expect(metrics.totalVolumeKg).toBe(1480)
   })
+
+  it('counts warm-ups as sets but not toward volume (P24.1)', () => {
+    const session: WorkoutSession = {
+      id: 's-w',
+      title: 'Squat Day',
+      startedAt: '2026-11-20T10:00:00Z',
+      exercises: [{
+        exerciseId: 'ex-squat',
+        orderIndex: 0,
+        sets: [
+          { setNumber: 1, weightKg: 60, reps: 10, isCompleted: true, setType: 'warmup' },
+          { setNumber: 2, weightKg: 100, reps: 5, isCompleted: true },
+          { setNumber: 3, weightKg: 100, reps: 3, isCompleted: true, setType: 'failure' },
+        ],
+      }],
+    }
+    expect(calculateSessionMetrics(session)).toEqual({ totalSets: 3, totalVolumeKg: 800 })
+  })
 })
 
 describe('SessionSummaryCard Component', () => {

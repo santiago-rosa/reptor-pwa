@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { setTypeOf, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { setTypeOption } from '../utils/setType'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
 
 interface SessionDetailViewProps {
@@ -12,7 +13,7 @@ interface SessionDetailViewProps {
 
 /**
  * Read-only breakdown of one logged workout: title, duration / sets / volume, and every
- * set's weight, reps, RPE and status. Shared by the athlete's /history/:id and the
+ * set's type, weight, reps, RPE and status (warm-ups don't count toward volume). Shared by the athlete's /history/:id and the
  * trainer's client session view (P19.2), so both always show the same numbers.
  */
 export function SessionDetailView({ session, badge, actions }: SessionDetailViewProps) {
@@ -61,9 +62,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           </div>
         ) : (
           session.exercises.map((exercise, exIndex) => {
-            const exerciseVolume = exercise.sets.reduce((sum, s) => {
-              return s.isCompleted ? sum + (s.weightKg ?? 0) * (s.reps ?? 0) : sum
-            }, 0)
+            const exerciseVolume = workingVolume(exercise.sets)
 
             return (
               <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/60">
@@ -91,14 +90,28 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                   </div>
 
                   <div className="space-y-1.5">
-                    {exercise.sets.map((set) => (
+                    {exercise.sets.map((set) => {
+                      const type = setTypeOption(setTypeOf(set))
+                      return (
                       <div
                         key={set.id}
                         className={`grid grid-cols-12 items-center gap-2 rounded-xl px-2 py-2 text-xs transition-colors ${
                           set.isCompleted ? 'bg-gray-950/60 text-white' : 'bg-gray-950/20 text-gray-500'
                         }`}
                       >
-                        <div className="col-span-2 font-bold text-gray-400">#{set.setNumber}</div>
+                        <div className="col-span-2 flex items-center gap-1 font-bold text-gray-400">
+                          <span>#{set.setNumber}</span>
+                          {type.short && (
+                            <span
+                              data-testid={`set-type-${set.setNumber}`}
+                              title={type.label}
+                              className={`inline-flex items-center rounded-md border px-1 text-[10px] font-bold ${type.badgeColor}`}
+                            >
+                              {type.short}
+                              <span className="sr-only"> {type.label}</span>
+                            </span>
+                          )}
+                        </div>
                         <div className="col-span-3 text-center font-semibold text-white">
                           {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">kg</span>
                         </div>
@@ -129,7 +142,8 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                           )}
                         </div>
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               </div>

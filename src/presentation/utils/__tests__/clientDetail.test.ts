@@ -73,4 +73,17 @@ describe('isAuthoredBy', () => {
     expect(volumeSince(sessions, 30, now)).toBe(6300)
     expect(volumeSince([], 7, now)).toBe(0)
   })
+
+  it('volumeSince leaves warm-up sets out (P24.1, same rule as the roster stats)', () => {
+    const now = new Date('2026-12-10T12:00:00Z')
+    const sessions = [
+      session({ id: 'today', startedAt: '2026-12-10T08:00:00Z', finishedAt: '2026-12-10T09:00:00Z',
+        exercises: [{ exerciseId: 'e', orderIndex: 0, sets: [
+          { setNumber: 1, weightKg: 60, reps: 10, isCompleted: true, setType: 'warmup' },
+          { setNumber: 2, weightKg: 100, reps: 5, isCompleted: true },
+          { setNumber: 3, weightKg: 70, reps: 8, isCompleted: true, setType: 'drop' },
+        ] }] }),
+    ]
+    expect(volumeSince(sessions, 7, now)).toBe(100 * 5 + 70 * 8)
+  })
 })

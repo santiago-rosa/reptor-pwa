@@ -3,6 +3,26 @@ import { getLoggedExercises, getExerciseProgressData } from '../exerciseProgress
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 describe('exerciseProgress', () => {
+  it('leaves warm-up sets out of max weight and volume (P24.1)', () => {
+    const squat = (id: string, startedAt: string, sets: WorkoutSession['exercises'][number]['sets']): WorkoutSession => ({
+      id, title: 'Legs', startedAt, finishedAt: startedAt,
+      exercises: [{ exerciseId: 'ex-squat', exerciseName: 'Squat', orderIndex: 0, sets }],
+    })
+    const sessions = [
+      squat('s-1', '2026-11-10T10:00:00Z', [
+        { setNumber: 1, weightKg: 120, reps: 3, isCompleted: true, setType: 'warmup' },
+        { setNumber: 2, weightKg: 100, reps: 5, isCompleted: true },
+        { setNumber: 3, weightKg: 80, reps: 8, isCompleted: true, setType: 'drop' },
+      ]),
+      // Only warm-ups: no progress point, and the exercise isn't listed for it
+      squat('s-2', '2026-11-12T10:00:00Z', [{ setNumber: 1, weightKg: 60, reps: 10, isCompleted: true, setType: 'warmup' }]),
+    ]
+    expect(getExerciseProgressData(sessions, 'ex-squat')).toEqual([
+      { date: '2026-11-10T10:00:00Z', maxWeight: 100, totalVolume: 100 * 5 + 80 * 8 },
+    ])
+    expect(getLoggedExercises([sessions[1]!])).toEqual([])
+  })
+
   const benchOlder: WorkoutSession = {
     id: 's-old',
     title: 'Older Push',

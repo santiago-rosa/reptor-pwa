@@ -1,6 +1,6 @@
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export type ClientDetailTab = 'overview' | 'plans' | 'history' | 'progress'
 
@@ -64,15 +64,15 @@ export function countWorkoutsSince(sessions: WorkoutSession[], days: number, now
 }
 
 /**
- * Total kg (Σ weight × reps of completed sets) in finished sessions started within the last
- * `days` days. Same rule as get_trainer_client_stats().volume_last_7_days (P19.3).
+ * Total kg (Σ weight × reps of completed, non-warm-up sets) in finished sessions started within
+ * the last `days` days. Same rule as get_trainer_client_stats().volume_last_7_days (P19.3, P24.1).
  */
 export function volumeSince(sessions: WorkoutSession[], days: number, now = new Date()): number {
   const since = now.getTime() - days * 86_400_000
   let total = 0
   for (const s of sessions) {
     if (!s.finishedAt || new Date(s.startedAt).getTime() < since) continue
-    for (const ex of s.exercises) for (const set of ex.sets) if (set.isCompleted) total += (set.weightKg ?? 0) * (set.reps ?? 0)
+    for (const ex of s.exercises) total += workingVolume(ex.sets)
   }
   return total
 }
