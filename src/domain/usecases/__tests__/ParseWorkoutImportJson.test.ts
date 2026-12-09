@@ -164,4 +164,29 @@ describe('ParseWorkoutImportJson', () => {
     expect(result.errors[0]).toContain('Unknown exercise')
     expect(result.errors[1]).toContain('cannot be less than "repsMin"')
   })
+
+  describe('custom exercises (P23.2)', () => {
+    const custom: Exercise = {
+      id: '00000000-0000-4000-8000-0000000000c1',
+      name: 'Landmine Press',
+      muscleGroups: ['shoulders'],
+      equipment: 'barbell',
+      category: 'strength',
+      createdBy: 'coach-1',
+      archivedAt: null,
+    }
+    const routineWith = (exerciseName: string) =>
+      JSON.stringify({ name: 'Day', exercises: [{ exerciseName, sets: 3, repsMin: 8 }] })
+
+    it('matches a custom exercise by its exact name', () => {
+      const result = parser.execute(routineWith('landmine press'), [...catalog, custom])
+      expect(result.routines[0]?.exercises[0]).toMatchObject({ exerciseId: custom.id, matchKind: 'exact_name' })
+    })
+
+    it('prefers the custom exercise over a catalog exercise with the same name', () => {
+      const namesake = { ...custom, id: 'catalog-landmine', createdBy: null }
+      const result = parser.execute(routineWith('Landmine Press'), [namesake, ...catalog, custom])
+      expect(result.routines[0]?.exercises[0]).toMatchObject({ exerciseId: custom.id, matchKind: 'exact_name' })
+    })
+  })
 })

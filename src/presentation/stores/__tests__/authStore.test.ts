@@ -6,6 +6,7 @@ import { usePlanStore } from '../planStore'
 import { useWorkoutSessionStore } from '../workoutSessionStore'
 import { useProfileStore } from '../profileStore'
 import { useTemplateStore } from '../templateStore'
+import { useExerciseStore } from '../exerciseStore'
 import { supabase } from '@/infrastructure/supabase/client'
 
 describe('authStore user isolation & store reset', () => {
@@ -68,6 +69,16 @@ describe('authStore user isolation & store reset', () => {
     resetUserStores()
     expect(useTemplateStore.getState().plans).toEqual([])
     expect(useTemplateStore.getState().hasFetched).toBe(false)
+  })
+
+  it("resetUserStores clears the exercise cache, which holds the user's custom exercises (P23.2)", () => {
+    useExerciseStore.setState({
+      exercises: [{ id: 'c1', name: 'My Press', muscleGroups: [], equipment: 'other', createdBy: 'user-1' }],
+      hasFetched: true,
+      lastFetchedAt: Date.now(),
+    })
+    resetUserStores()
+    expect(useExerciseStore.getState()).toMatchObject({ exercises: [], hasFetched: false, lastFetchedAt: null })
   })
 
   it('resetUserStores clears the cached profile', () => {

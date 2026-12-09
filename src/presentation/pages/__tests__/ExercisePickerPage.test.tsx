@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ExercisePickerPage } from '../ExercisePickerPage'
 import { useExerciseStore } from '@/presentation/stores/exerciseStore'
 import { useRoutineDraftStore } from '@/presentation/stores/routineDraftStore'
 import { useWorkoutSessionStore } from '@/presentation/stores/workoutSessionStore'
+import { useAuthStore } from '@/presentation/stores/authStore'
 import type { Exercise } from '@/domain/entities/Exercise'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -49,6 +50,7 @@ describe('ExercisePickerPage', () => {
       loading: false,
       error: null,
       fetchExercises: vi.fn().mockResolvedValue(undefined),
+      revalidate: vi.fn().mockResolvedValue(undefined),
     })
   })
 
@@ -270,6 +272,111 @@ describe('ExercisePickerPage', () => {
       expect(screen.queryByRole('region', { name: 'Search results' })).not.toBeInTheDocument()
       expect(screen.getByText('Chest')).toBeInTheDocument()
       expect(screen.getByText('Shoulders')).toBeInTheDocument()
+    })
+  })
+
+  describe('custom exercises (P23.2)', () => {
+    const custom = (id: string, name: string, createdBy: string, archivedAt: string | null = null): Exercise => ({
+      id,
+      name,
+      muscleGroups: ['shoulders', 'Hombros / Shoulders'],
+      equipment: 'barbell',
+      createdBy,
+      archivedAt,
+    })
+
+    const renderPicker = (mode: 'routine' | 'session' = 'routine') =>
+      render(
+        <MemoryRouter initialEntries={[`/exercises/pick?mode=${mode}`]}>
+          <Routes>
+            <Route path="/exercises/pick" element={<ExercisePickerPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    beforeEach(() => {
+      useAuthStore.setState({ user: { id: 'me' } })
+      useExerciseStore.setState({
+        exercises: [
+          ...mockExercises,
+          custom('c-mine', 'My Landmine Press', 'me'),
+          custom('c-old', 'Old Cable Thing', 'me', '2026-12-01T00:00:00Z'),
+          custom('c-client', 'Client Band Pull', 'client-a'),
+          custom('c-coach', 'Coach Special', 'coach-1'),
+        ],
+      })
+    })
+
+    it('refreshes a stale exercise cache on open', () => {
+      renderPicker()
+      expect(useExerciseStore.getState().revalidate).toHaveBeenCalled()
+    })
+
+    it('badges my custom exercises and hides archived ones and ones I may not use', () => {
+      renderPicker()
+      expect(screen.getByText('My Landmine Press')).toBeInTheDocument()
+      expect(screen.getAllByText('Custom')).toHaveLength(1)
+      expect(screen.queryByText('Old Cable Thing')).not.toBeInTheDocument()
+      expect(screen.queryByText('Client Band Pull')).not.toBeInTheDocument()
+      expect(screen.queryByText('Coach Special')).not.toBeInTheDocument()
+    })
+
+    it("offers a client's own exercises when building that client's routine", () => {
+      useRoutineDraftStore.setState({ scope: 'client-a' })
+      renderPicker()
+      expect(screen.getByText('Client Band Pull')).toBeInTheDocument()
+      expect(screen.queryByText('Coach Special')).not.toBeInTheDocument()
+    })
+
+    it('workouts only offer my own custom exercises, whatever the draft scope', () => {
+      useRoutineDraftStore.setState({ scope: 'client-a' })
+      renderPicker('session')
+      expect(screen.getByText('My Landmine Press')).toBeInTheDocument()
+      expect(screen.queryByText('Client Band Pull')).not.toBeInTheDocument()
+    })
+
+    it('creates an exercise from a search with no results and selects it', async () => {
+      const created = custom('c-new', 'Viking Press', 'me')
+      const createExercise = vi.fn(async () => {
+        useExerciseStore.setState((s) => ({ exercises: [...s.exercises, created] }))
+        return created
+      })
+      useExerciseStore.setState({ createExercise })
+      renderPicker()
+
+      fireEvent.change(screen.getByPlaceholderText('Search exercises by name...'), { target: { value: 'viking press' } })
+      expect(screen.getByText('No exercises found.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Create "viking press"' }))
+
+      const dialog = screen.getByRole('dialog', { name: 'Create exercise' })
+      expect(screen.getByLabelText('Name')).toHaveValue('viking press')
+      const submit = screen.getByRole('button', { name: 'Create and select' })
+      expect(submit).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('Muscle group'), { target: { value: 'shoulders' } })
+      fireEvent.change(screen.getByLabelText('Equipment'), { target: { value: 'barbell' } })
+      fireEvent.click(submit)
+
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      expect(createExercise).toHaveBeenCalledWith({ name: 'viking press', muscleGroup: 'shoulders', equipment: 'barbell' })
+      expect(screen.getByText('Viking Press')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 exercise' }))
+      expect(useRoutineDraftStore.getState().exercises).toEqual([
+        expect.objectContaining({ exerciseId: 'c-new', exerciseName: 'Viking Press' }),
+      ])
+    })
+
+    it('offers to create one below search results too, and shows why creating failed', async () => {
+      useExerciseStore.setState({ createExercise: vi.fn().mockRejectedValue(new Error('You already have an exercise called "Press"')) })
+      renderPicker()
+
+      fireEvent.change(screen.getByPlaceholderText('Search exercises by name...'), { target: { value: 'press' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create "press"' }))
+      fireEvent.change(screen.getByLabelText('Muscle group'), { target: { value: 'chest' } })
+      fireEvent.change(screen.getByLabelText('Equipment'), { target: { value: 'barbell' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create and select' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('You already have an exercise called "Press"')
+      expect(screen.getByRole('dialog', { name: 'Create exercise' })).toBeInTheDocument()
     })
   })
 })

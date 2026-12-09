@@ -1,4 +1,4 @@
-import type { Exercise } from '@/domain/entities/Exercise'
+import { isCustomExercise, type Exercise } from '@/domain/entities/Exercise'
 
 interface ExerciseListItemProps {
   exercise: Exercise
@@ -52,6 +52,11 @@ export function ExerciseListItem({
           <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-gray-800 text-gray-400 capitalize">
             {formattedEquipment}
           </span>
+          {isCustomExercise(exercise) && (
+            <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-violet-950/60 text-violet-300 border border-violet-800/60">
+              Custom
+            </span>
+          )}
         </div>
       </div>
 

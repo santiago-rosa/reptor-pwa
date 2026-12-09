@@ -7,6 +7,8 @@ import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { AssignTemplateModal } from '../../components/AssignTemplateModal'
 import { ImportRoutineModal } from '../../components/ImportRoutineModal'
 import { useExerciseStore } from '../../stores/exerciseStore'
+import { usePickableExercises } from '../../hooks/usePickableExercises'
+import type { PickScope } from '../../utils/pickableExercises'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { useAuthStore } from '../../stores/authStore'
@@ -100,7 +102,9 @@ export function TrainerClientDetailPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [assigningTemplate, setAssigningTemplate] = useState(false)
   const [importing, setImporting] = useState(false)
-  const exercises = useExerciseStore((s) => s.exercises)
+  // AI import only matches exercises this client's routines may use (P23.2)
+  const pickScope = useMemo<PickScope>(() => ({ kind: 'client', clientId }), [clientId])
+  const exercises = usePickableExercises(pickScope)
   const exercisesLoading = useExerciseStore((s) => s.loading)
 
   // Active link: full workspace. Archived link: read-only history up to the unlink date,

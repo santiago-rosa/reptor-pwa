@@ -24,6 +24,7 @@ describe('GetAllExercises', () => {
   it('returns exercise list from repository', async () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn().mockResolvedValue(mockExercises),
+      create: vi.fn(),
     }
 
     const useCase = new GetAllExercises(mockRepo)
@@ -36,6 +37,7 @@ describe('GetAllExercises', () => {
   it('propagates repository rejection', async () => {
     const mockRepo: IExerciseRepository = {
       findAll: vi.fn().mockRejectedValue(new Error('Database error')),
+      create: vi.fn(),
     }
 
     const useCase = new GetAllExercises(mockRepo)
