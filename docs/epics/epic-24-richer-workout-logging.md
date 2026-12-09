@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (2/6) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (3/6) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -13,7 +13,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 ## Stories
 - [x] **P24.1 — Set types (normal, warm-up, failure, drop set)**
 - [x] **P24.2a — Supersets: data layer**
-- [ ] **P24.2b — Supersets: builder, workout and history UI**
+- [x] **P24.2b — Supersets: builder, workout and history UI**
 - [ ] **P24.3 — Athlete comments per exercise during a session**
 - [ ] **P24.4 — "How did you feel?" at the end of a session**
 - [ ] **P24.5 — Edit a finished workout**
@@ -38,8 +38,10 @@ Log workouts the way people actually train: set types, supersets, personal notes
 **Implementation notes (2026-12-09):** migration `20261209215124_p24_2a_supersets` adds nullable `superset_group smallint` (check 1..100) to both tables and replaces `clone_routine_to_client` / `clone_plan_to_client` to copy it. Rollback in `supabase/rollbacks/p24_2a_rollback.sql`. Domain: `normalizeSupersetGroups` (`entities/Superset.ts`) is the one canonical rule (ADR 32). `CreateRoutine`, `UpdateRoutine` and `FinishSession` apply it, and `StartSession` copies the routine's groups. The routine draft carries `supersetGroup`, so editing never drops it. Nothing is visible yet. Known edge: an **older app** editing a grouped routine re-inserts its exercises without the column, so the grouping is lost (acceptable; the coach can re-link). Tests: pgTAP `11_supersets_test.sql`, integration `supersets.int.test.ts`, plus unit tests for the rule, the use cases, both repositories and the draft store.
 
 #### P24.2b — Builder, workout and history UI
-- [ ] A routine with a superset starts a session that shows the grouped exercises together, and history keeps the grouping.
-- [ ] The builder links and unlinks adjacent exercises. An ad-hoc session can group its exercises. The workout card guides the alternation with an "Up next" hint. History and the coach's view show the groups. Save-as-routine and AI import carry the grouping.
+- [x] A routine with a superset starts a session that shows the grouped exercises together, and history keeps the grouping.
+- [x] The builder links and unlinks adjacent exercises. An ad-hoc session can group its exercises. The workout card guides the alternation with an "Up next" hint. History and the coach's view show the groups. Save-as-routine and AI import carry the grouping.
+
+**Implementation notes (2026-12-09):** pure helpers in `entities/Superset.ts`: `toggleLinkWithNext`, `isLinkedToNext`, `supersetSegments` / `supersetLabels` (A, B… with A1/A2 member labels) and `nextSupersetSet` (round by round, the first set not logged). Shared components in `components/Superset.tsx` (`SupersetGroup` bracket, `SupersetLinkButton`, `SupersetBadge`). The three builders (athlete create/edit, trainer client routine, template) now share `RoutineExerciseList`. The draft store and the workout store each gained `toggleSupersetWithNext`, so ad-hoc workouts can group too. The workout card shows "Up next: <exercise> · set N" until every set in the superset is logged. `SessionDetailView` (athlete history + coach view) brackets supersets. Save-as-routine copies the workout's groups. AI import accepts an optional `"superset"` label per exercise (adjacent exercises with the same label are grouped; same label after a gap = a new group; non-label values are rejected), previews it, and has a one-line hint under the JSON box. Tests: helpers, parser, both stores, builder list, workout page, detail view, both modals, plus an AI-import flow in `supersets.int.test.ts`.
 
 ### P24.3 — Athlete comments per exercise during a session
 **Scope:** a free-text note per exercise in the session (the athlete's own, distinct from P20.1 coach cues). Saved with the session, shown in history, visible to coaches.

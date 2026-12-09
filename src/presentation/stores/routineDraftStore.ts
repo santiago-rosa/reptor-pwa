@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Routine } from '@/domain/entities/Routine'
+import { toggleLinkWithNext } from '@/domain/entities/Superset'
 import type { CreateRoutineExerciseInput } from '@/domain/repositories/IRoutineRepository'
 
 export interface DraftExercise {
@@ -38,6 +39,8 @@ export interface RoutineDraftState {
   removeExercise: (exerciseId: string) => void
   updateExerciseSets: (exerciseId: string, sets: number) => void
   updateExerciseReps: (exerciseId: string, repsMin: number, repsMax?: number | null) => void
+  /** Links the exercise at `index` with the next one into a superset, or splits them (P24.2b) */
+  toggleSupersetWithNext: (index: number) => void
   loadFromRoutine: (routine: Routine, scope?: DraftScope) => void
   /** Keep an in-progress new draft for `scope` (e.g. returning from the picker), else start a clean one. */
   startNewDraft: (scope: DraftScope, defaults?: { planId?: string | null }) => void
@@ -127,6 +130,9 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
           : e
       ),
     })),
+
+  toggleSupersetWithNext: (index: number) =>
+    set((state) => ({ exercises: toggleLinkWithNext(state.exercises, index) })),
 
   loadFromRoutine: (routine: Routine, scope: DraftScope = null) =>
     set({

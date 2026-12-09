@@ -5,6 +5,8 @@ import {
   ParseWorkoutImportJson,
   type ParsedImportRoutine,
 } from '@/domain/usecases/ParseWorkoutImportJson'
+import { supersetLabels } from '@/domain/entities/Superset'
+import { SupersetBadge } from './Superset'
 
 interface ImportRoutineModalProps {
   isOpen: boolean
@@ -32,6 +34,7 @@ function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutineInput 
       sets: ex.sets,
       repsMin: ex.repsMin,
       repsMax: ex.repsMax,
+      supersetGroup: ex.supersetGroup,
     })),
   }
 }
@@ -219,6 +222,10 @@ export function ImportRoutineModal({
               placeholder='{"name":"Push Day","exercises":[{"exerciseId":"...","sets":3,"repsMin":8,"repsMax":12}]}'
               className="w-full rounded-xl border border-gray-800 bg-gray-950 p-3 font-mono text-xs text-gray-100 placeholder-gray-600 focus:border-blue-500 focus:outline-none"
             />
+            <p className="text-[11px] text-gray-500">
+              Supersets: give adjacent exercises the same optional <code className="text-gray-400">"superset"</code> label, e.g.{' '}
+              <code className="text-gray-400">"superset": "A"</code>.
+            </p>
           </div>
 
           {/* Submit Error */}
@@ -276,13 +283,16 @@ export function ImportRoutineModal({
                     </span>
                   </div>
                   <ul className="divide-y divide-gray-800/80">
-                    {routine.exercises.map((ex, eIdx) => (
+                    {routine.exercises.map((ex, eIdx) => {
+                      const label = supersetLabels(routine.exercises)[eIdx]
+                      return (
                       <li
                         key={`${ex.exerciseId}-${eIdx}`}
                         className="py-1.5 flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0 flex items-center gap-1.5">
                           <span className="text-gray-500">{eIdx + 1}.</span>
+                          {label && <SupersetBadge label={label} />}
                           <span className="truncate text-gray-200 font-medium">
                             {ex.exerciseName}
                           </span>
@@ -296,7 +306,8 @@ export function ImportRoutineModal({
                           {ex.sets} × {formatReps(ex.repsMin, ex.repsMax)}
                         </span>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
                 </div>
               ))}

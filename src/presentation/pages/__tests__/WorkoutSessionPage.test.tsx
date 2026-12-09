@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, cleanup, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { WorkoutSessionPage, formatTimer } from '../WorkoutSessionPage'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
@@ -643,4 +643,56 @@ describe('WorkoutSessionPage', () => {
       expect(useDisplayPrefsStore.getState().workoutTextSize).toBe('normal')
     })
   })
+
+  describe('supersets (P24.2b)', () => {
+    const set = (id: string, setNumber: number, isCompleted = false) => ({ id, setNumber, weightKg: 50, reps: 10, isCompleted })
+    const supersetSession: WorkoutSession = {
+      id: 'session-ss',
+      title: 'Upper',
+      startedAt: new Date().toISOString(),
+      exercises: [
+        { id: 'se-a', exerciseId: 'ex-bench', exerciseName: 'Bench Press', orderIndex: 0, supersetGroup: 1, sets: [set('a1', 1), set('a2', 2)] },
+        { id: 'se-b', exerciseId: 'ex-row', exerciseName: 'Barbell Row', orderIndex: 1, supersetGroup: 1, sets: [set('b1', 1), set('b2', 2)] },
+        { id: 'se-c', exerciseId: 'ex-curl', exerciseName: 'Curl', orderIndex: 2, sets: [set('c1', 1)] },
+      ],
+    }
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it('brackets a superset with A1/A2 labels and points to the next set as sets are logged', () => {
+      useWorkoutSessionStore.setState({ activeSession: supersetSession })
+      renderPage()
+
+      const group = screen.getByRole('region', { name: 'Superset A' })
+      expect(within(group).getByText('Bench Press')).toBeInTheDocument()
+      expect(within(group).getByText('Barbell Row')).toBeInTheDocument()
+      expect(within(group).queryByText('Curl')).not.toBeInTheDocument()
+      expect(within(group).getAllByTestId('superset-badge').map((b) => b.textContent)).toEqual(['A1', 'A2'])
+      expect(screen.getByTestId('superset-up-next')).toHaveTextContent('Up next: Bench Press · set 1')
+
+      fireEvent.click(within(group).getAllByRole('button', { name: /toggle set 1 logged/i })[0]!)
+      expect(screen.getByTestId('superset-up-next')).toHaveTextContent('Up next: Barbell Row · set 1')
+      fireEvent.click(within(group).getAllByRole('button', { name: /toggle set 1 logged/i })[1]!)
+      expect(screen.getByTestId('superset-up-next')).toHaveTextContent('Up next: Bench Press · set 2')
+    })
+
+    it('links and unlinks exercises mid-workout', () => {
+      useWorkoutSessionStore.setState({ activeSession: supersetSession })
+      renderPage()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Link Barbell Row with Curl as a superset' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises.map((e) => e.supersetGroup)).toEqual([1, 1, 1])
+      expect(within(screen.getByRole('region', { name: 'Superset A' })).getByText('Curl')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Unlink Bench Press and Barbell Row' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises.map((e) => e.supersetGroup)).toEqual([null, 1, 1])
+    })
+  })
+
 })

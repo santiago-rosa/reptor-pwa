@@ -3,6 +3,7 @@ import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
+import { SupersetBadge } from './Superset'
 
 interface SessionExerciseCardProps {
   exercise: SessionExercise
@@ -11,6 +12,8 @@ interface SessionExerciseCardProps {
   onToggleSetLogged: (setNumber: number) => void
   onAddSet: () => void
   onRemoveLastSet: () => void
+  /** "A1" when the exercise is part of a superset (P24.2) */
+  supersetLabel?: string
 }
 
 export function SessionExerciseCard({
@@ -20,6 +23,7 @@ export function SessionExerciseCard({
   onToggleSetLogged,
   onAddSet,
   onRemoveLastSet,
+  supersetLabel,
 }: SessionExerciseCardProps) {
   const completedCount = exercise.sets.filter((s) => s.isCompleted).length
   const totalCount = exercise.sets.length
@@ -29,9 +33,12 @@ export function SessionExerciseCard({
       {/* Exercise Card Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold ts-sm text-white break-words">
-            {exercise.exerciseName || 'Exercise'}
-          </h3>
+          <div className="flex items-start gap-2">
+            {supersetLabel && <SupersetBadge label={supersetLabel} />}
+            <h3 className="min-w-0 font-bold ts-sm text-white break-words">
+              {exercise.exerciseName || 'Exercise'}
+            </h3>
+          </div>
           {exercise.repTargetMin != null && (
             <p className="ts-2xs text-gray-500 mt-0.5">
               Target: {formatReps(exercise.repTargetMin, exercise.repTargetMax)}

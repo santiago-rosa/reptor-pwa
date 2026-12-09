@@ -11,6 +11,11 @@ export interface ParsedImportExercise {
   sets: number
   repsMin: number
   repsMax: number | null
+  /**
+   * Superset (P24.2b): adjacent exercises given the same optional "superset" label (e.g. "A" or 1)
+   * share a group number. CreateRoutine normalizes it (a lone label is standalone).
+   */
+  supersetGroup: number | null
 }
 
 export interface ParsedImportRoutine {
@@ -214,6 +219,8 @@ export class ParseWorkoutImportJson {
       }
 
       const parsedExercises: ParsedImportExercise[] = []
+      let previousSupersetLabel: string | null = null
+      let supersetCounter = 0
 
       rawExercises.forEach((rawEx, exIdx) => {
         const exLabel = `${routineName} → Exercise #${exIdx + 1}`
@@ -265,6 +272,21 @@ export class ParseWorkoutImportJson {
           repsMax = rawRepsMax === repsMin ? null : rawRepsMax
         }
 
+        const rawSuperset = rawEx.superset
+        let supersetGroup: number | null = null
+        if (rawSuperset !== undefined && rawSuperset !== null && rawSuperset !== '') {
+          if ((typeof rawSuperset !== 'string' || !rawSuperset.trim()) && typeof rawSuperset !== 'number') {
+            errors.push(`${exLabel}: "superset" must be a label like "A" or 1, or left out.`)
+            return
+          }
+          const label = String(rawSuperset).trim().toLowerCase()
+          if (label !== previousSupersetLabel) supersetCounter++
+          supersetGroup = supersetCounter
+          previousSupersetLabel = label
+        } else {
+          previousSupersetLabel = null
+        }
+
         const matched = matchExercise(requestedId, requestedName, catalog)
         if (!matched) {
           const ref = requestedName ?? requestedId ?? 'unknown'
@@ -293,6 +315,7 @@ export class ParseWorkoutImportJson {
           sets,
           repsMin,
           repsMax,
+          supersetGroup,
         })
       })
 

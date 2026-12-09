@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { DraftExercise } from '../stores/routineDraftStore'
 import { selectOnFocus } from '../utils/selectOnFocus'
 import { ROUTINE_NOTES_MAX } from '@/domain/entities/Routine'
+import { SupersetBadge } from './Superset'
 
 interface SelectedExerciseRowProps {
   exercise: DraftExercise
@@ -10,6 +11,8 @@ interface SelectedExerciseRowProps {
   /** Coaching cue for this exercise (P20.1) */
   onUpdateNotes: (notes: string) => void
   onRemove: () => void
+  /** "A1" when the exercise is part of a superset (P24.2) */
+  supersetLabel?: string
 }
 
 export function SelectedExerciseRow({
@@ -18,6 +21,7 @@ export function SelectedExerciseRow({
   onUpdateReps,
   onUpdateNotes,
   onRemove,
+  supersetLabel,
 }: SelectedExerciseRowProps) {
   // The cue box stays folded away until there's a note or the user asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.notes))
@@ -61,7 +65,10 @@ export function SelectedExerciseRow({
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-4 transition-colors">
       <div className="flex items-start justify-between gap-3">
-        <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exercise.exerciseName}</h4>
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          {supersetLabel && <SupersetBadge label={supersetLabel} />}
+          <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exercise.exerciseName}</h4>
+        </div>
         <button
           type="button"
           aria-label={`Remove ${exercise.exerciseName}`}

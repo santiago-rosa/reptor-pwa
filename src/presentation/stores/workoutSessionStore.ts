@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { WorkoutSession, SessionExercise, SessionSet, SetType } from '@/domain/entities/WorkoutSession'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
+import { toggleLinkWithNext } from '@/domain/entities/Superset'
 import { FinishSession } from '@/domain/usecases/FinishSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
@@ -49,6 +50,8 @@ export interface WorkoutSessionState {
   addSet: (exerciseId: string) => void
   removeLastSet: (exerciseId: string) => void
   addExercise: (exercise: { id: string; name: string }) => void
+  /** Links the exercise at `index` with the next one into a superset, or splits them (P24.2b) */
+  toggleSupersetWithNext: (index: number) => void
   finishSession: () => Promise<WorkoutSession>
   discard: () => void
 }
@@ -175,6 +178,14 @@ export const createWorkoutSessionStore = (
               activeSession: { ...state.activeSession, exercises },
             }
           })
+        },
+
+        toggleSupersetWithNext: (index: number) => {
+          set((state) =>
+            state.activeSession
+              ? { activeSession: { ...state.activeSession, exercises: toggleLinkWithNext(state.activeSession.exercises, index) } }
+              : state
+          )
         },
 
         addExercise: (exercise: { id: string; name: string }) => {

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useRoutineDraftStore, draftExercisesToInput } from '../stores/routineDraftStore'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
-import { SelectedExerciseRow } from '../components/SelectedExerciseRow'
+import { RoutineExerciseList } from '../components/RoutineExerciseList'
 import { RoutineNotesField } from '../components/RoutineNotesField'
 import { isAssignedByCoach, trainerBadgeLabel } from '../utils/trainerFormat'
 
@@ -31,11 +31,7 @@ export function EditRoutinePage() {
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const setName = useRoutineDraftStore((s) => s.setName)
   const setPlanId = useRoutineDraftStore((s) => s.setPlanId)
-  const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
-  const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
-  const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
   const setNotes = useRoutineDraftStore((s) => s.setNotes)
-  const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const loadFromRoutine = useRoutineDraftStore((s) => s.loadFromRoutine)
   const resetDraft = useRoutineDraftStore((s) => s.reset)
 
@@ -213,18 +209,7 @@ export function EditRoutinePage() {
             <p className="text-xs text-gray-500">No exercises added yet.</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {exercises.map((item) => (
-              <SelectedExerciseRow
-                key={item.exerciseId}
-                exercise={item}
-                onUpdateSets={(sets) => updateExerciseSets(item.exerciseId, sets)}
-                onUpdateReps={(min, max) => updateExerciseReps(item.exerciseId, min, max)}
-                onUpdateNotes={(notes) => updateExerciseNotes(item.exerciseId, notes)}
-                onRemove={() => removeExercise(item.exerciseId)}
-              />
-            ))}
-          </div>
+          <RoutineExerciseList />
         )}
 
         {/* Add Exercise Button */}
