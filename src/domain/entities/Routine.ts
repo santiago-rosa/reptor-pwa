@@ -9,6 +9,8 @@ export interface RoutineExercise {
   repsMax?: number | null
   /** Coaching cue for this exercise (P20.1), shown while logging it */
   notes?: string | null
+  /** Superset this exercise belongs to (P24.2); null = standalone. See normalizeSupersetGroups */
+  supersetGroup?: number | null
 }
 
 export interface Routine {

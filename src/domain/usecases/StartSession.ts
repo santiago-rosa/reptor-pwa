@@ -35,6 +35,7 @@ export class StartSession {
         repTargetMax: re.repsMax ?? null,
         // Copied so the cues work offline and survive a resume, even if the routine changes
         routineNotes: re.notes ?? null,
+        supersetGroup: re.supersetGroup ?? null,
       }
     })
 

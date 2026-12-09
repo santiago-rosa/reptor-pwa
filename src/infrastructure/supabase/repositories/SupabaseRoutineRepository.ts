@@ -94,6 +94,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         reps_min: ex.repsMin,
         reps_max: ex.repsMax ?? null,
         notes: ex.notes ?? null,
+        superset_group: ex.supersetGroup ?? null,
       }))
       const { error: exercisesError } = await this.client.from('routine_exercises').insert(exerciseInserts)
       if (exercisesError) {
@@ -142,6 +143,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
           reps_min: ex.repsMin,
           reps_max: ex.repsMax ?? null,
           notes: ex.notes ?? null,
+          superset_group: ex.supersetGroup ?? null,
         }))
         const { error: insertError } = await this.client.from('routine_exercises').insert(exerciseInserts)
         if (insertError) {
@@ -195,6 +197,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         repsMin: re.reps_min,
         repsMax: re.reps_max ?? null,
         notes: re.notes ?? null,
+        supersetGroup: re.superset_group ?? null,
       }))
 
     return {

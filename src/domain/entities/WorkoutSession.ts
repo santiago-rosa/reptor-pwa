@@ -27,6 +27,8 @@ export interface SessionExercise {
   repTargetMax?: number | null
   /** The routine's coaching cue for this exercise, copied at start (device only, not saved) */
   routineNotes?: string | null
+  /** Superset this exercise belongs to (P24.2); null or absent = standalone */
+  supersetGroup?: number | null
 }
 
 export interface WorkoutSession {

@@ -7,6 +7,8 @@ export interface CreateRoutineExerciseInput {
   repsMin: number
   repsMax?: number | null
   notes?: string | null
+  /** P24.2; the use cases normalize it (normalizeSupersetGroups) */
+  supersetGroup?: number | null
 }
 
 export interface CreateRoutineInput {

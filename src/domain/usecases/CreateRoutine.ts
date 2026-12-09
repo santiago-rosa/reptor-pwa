@@ -1,4 +1,5 @@
 import { normalizeRoutineNotes, type Routine } from '../entities/Routine'
+import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IRoutineRepository, CreateRoutineInput } from '../repositories/IRoutineRepository'
 
 export class CreateRoutine {
@@ -15,7 +16,7 @@ export class CreateRoutine {
     return this.routineRepository.save({
       ...input,
       notes: normalizeRoutineNotes(input.notes),
-      exercises: input.exercises.map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })),
+      exercises: normalizeSupersetGroups(input.exercises).map((ex) => ({ ...ex, notes: normalizeRoutineNotes(ex.notes) })),
     })
   }
 }

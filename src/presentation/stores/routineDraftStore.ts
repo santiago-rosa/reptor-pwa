@@ -11,6 +11,8 @@ export interface DraftExercise {
   repsMax?: number | null
   /** Coaching cue for this exercise (P20.1); empty or missing when none */
   notes?: string
+  /** Superset group (P24.2); kept so editing a routine never drops its grouping */
+  supersetGroup?: number | null
 }
 
 /**
@@ -60,6 +62,7 @@ export function draftExercisesToInput(exercises: DraftExercise[]): CreateRoutine
     repsMin: e.repsMin,
     repsMax: e.repsMax ?? null,
     notes: e.notes ?? '',
+    supersetGroup: e.supersetGroup ?? null,
   }))
 }
 
@@ -140,6 +143,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
         repsMin: re.repsMin,
         repsMax: re.repsMax ?? null,
         notes: re.notes ?? '',
+        supersetGroup: re.supersetGroup ?? null,
       })),
     }),
 

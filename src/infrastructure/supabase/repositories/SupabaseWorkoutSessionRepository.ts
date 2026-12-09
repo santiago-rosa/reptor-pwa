@@ -82,6 +82,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
         exercise_id: ex.exerciseId,
         order: ex.orderIndex ?? idx,
         order_index: ex.orderIndex ?? idx,
+        superset_group: ex.supersetGroup ?? null,
       }));
       const { error: exError } = await this.client.from('session_exercises').upsert(exerciseRows);
       if (exError) {
@@ -166,6 +167,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
           exerciseId: se.exercise_id,
           exerciseName: se.exercises?.name ?? undefined,
           orderIndex: se.order_index,
+          supersetGroup: se.superset_group ?? null,
           sets,
         };
       });
