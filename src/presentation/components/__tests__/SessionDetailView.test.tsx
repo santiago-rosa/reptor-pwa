@@ -53,4 +53,19 @@ describe('SessionDetailView set types (P24.1)', () => {
     expect(within(group).getByText('Barbell Row')).toBeInTheDocument()
     expect(within(group).queryByText('Curl')).not.toBeInTheDocument()
   })
+
+  it("shows the athlete's note on an exercise, and nothing for exercises without one (P24.3)", () => {
+    const noted: WorkoutSession = {
+      ...session,
+      id: 's-3',
+      exercises: [
+        { id: 'x', exerciseId: 'press', exerciseName: 'Leg Press', orderIndex: 0, athleteNotes: 'Seat on 4\nLeft knee felt off', sets: [] },
+        { id: 'y', exerciseId: 'curl', exerciseName: 'Curl', orderIndex: 1, sets: [] },
+      ],
+    }
+    render(<SessionDetailView session={noted} />)
+    const notes = screen.getAllByRole('note', { name: 'Athlete note' })
+    expect(notes).toHaveLength(1)
+    expect(notes[0]).toHaveTextContent('Seat on 4 Left knee felt off')
+  })
 })

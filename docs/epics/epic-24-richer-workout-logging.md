@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (4/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (5/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -15,7 +15,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - [x] **P24.2a — Supersets: data layer**
 - [x] **P24.2b — Supersets: builder, workout and history UI**
 - [x] **P24.2c — Reorder exercises (long press)**
-- [ ] **P24.3 — Athlete comments per exercise during a session**
+- [x] **P24.3 — Athlete comments per exercise during a session**
 - [ ] **P24.4 — "How did you feel?" at the end of a session**
 - [ ] **P24.5 — Edit a finished workout**
 
@@ -54,7 +54,9 @@ Supersets only join neighbours, and until now exercises kept the order they were
 ### P24.3 — Athlete comments per exercise during a session
 **Scope:** a free-text note per exercise in the session (the athlete's own, distinct from P20.1 coach cues). Saved with the session, shown in history, visible to coaches.
 #### Acceptance Criteria
-- [ ] The athlete writes a note on an exercise mid-session and sees it later in history; their coach sees it too.
+- [x] The athlete writes a note on an exercise mid-session and sees it later in history; their coach sees it too.
+
+**Implementation notes (2026-12-09):** migration `20261209232815_p24_3_session_exercise_notes` adds nullable `session_exercises.notes` (≤ 2000 characters). No policy change: writes stay owner-only and coaches read through the existing policy, including ex-coaches for workouts from before the unlink (ADR 15). Rollback in `supabase/rollbacks/p24_3_rollback.sql`. Domain: `SessionExercise.athleteNotes`, kept separate from the coach's device-only `routineNotes` (ADR 34). `normalizeAthleteNotes` trims, makes blank mean none and *cuts* to 2000 instead of throwing, so a queued offline workout never fails over a note. `FinishSession` applies it. UI: "+ Add note" on each workout card opens a textarea (scales with the workout text size), and `SessionDetailView` shows the note in a blue "Athlete note" box for the athlete and the coach. Save-as-routine doesn't copy it into coach cues, because they mean different things. Tests: pgTAP `12_session_exercise_notes_test.sql`, integration `athleteNotes.int.test.ts`, plus unit tests for the rule, `FinishSession`, the repository, the store, the card and the detail view.
 
 ### P24.4 — "How did you feel?" at the end of a session
 **Scope:** a 5-face emoji rating (optionally with a short note) when finishing. Stored on `workout_sessions`, shown in history and in the coach's session view (pairs with P20.2 feedback).

@@ -121,3 +121,34 @@ describe('SessionExerciseCard coaching cue (P20.1)', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 })
+
+const notedExercise: SessionExercise = {
+  id: 'se-1',
+  exerciseId: 'ex-press',
+  exerciseName: 'Leg Press',
+  orderIndex: 0,
+  sets: [{ id: 's1', setNumber: 1, weightKg: 100, reps: 10, isCompleted: false }],
+}
+const noteHandlers = { onUpdateSet: vi.fn(), onToggleSetLogged: vi.fn(), onAddSet: vi.fn(), onRemoveLastSet: vi.fn() }
+
+describe('SessionExerciseCard athlete note (P24.3)', () => {
+  it('keeps the note folded until asked, then edits it', () => {
+    const onUpdateNotes = vi.fn()
+    render(<SessionExerciseCard exercise={notedExercise} {...noteHandlers} onUpdateNotes={onUpdateNotes} />)
+    expect(screen.queryByLabelText('Your note on Leg Press')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add note' }))
+    fireEvent.change(screen.getByLabelText('Your note on Leg Press'), { target: { value: 'Seat on 4' } })
+    expect(onUpdateNotes).toHaveBeenCalledWith('Seat on 4')
+    expect(screen.getByLabelText('Your note on Leg Press')).toHaveAttribute('maxlength', '2000')
+  })
+
+  it('opens with an existing note, and has no note field without a handler', () => {
+    const { unmount } = render(<SessionExerciseCard exercise={{ ...notedExercise, athleteNotes: 'Seat on 4' }} {...noteHandlers} onUpdateNotes={vi.fn()} />)
+    expect(screen.getByLabelText('Your note on Leg Press')).toHaveValue('Seat on 4')
+    unmount()
+
+    render(<SessionExerciseCard exercise={notedExercise} {...noteHandlers} />)
+    expect(screen.queryByRole('button', { name: '+ Add note' })).not.toBeInTheDocument()
+  })
+})

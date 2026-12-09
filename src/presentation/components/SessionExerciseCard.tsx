@@ -1,4 +1,5 @@
-import type { SessionExercise, SessionSet } from '@/domain/entities/WorkoutSession'
+import { useState } from 'react'
+import { ATHLETE_NOTES_MAX, type SessionExercise, type SessionSet } from '@/domain/entities/WorkoutSession'
 import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
@@ -14,6 +15,8 @@ interface SessionExerciseCardProps {
   onRemoveLastSet: () => void
   /** "A1" when the exercise is part of a superset (P24.2) */
   supersetLabel?: string
+  /** The athlete's own note on this exercise (P24.3); no note field without it */
+  onUpdateNotes?: (notes: string) => void
 }
 
 export function SessionExerciseCard({
@@ -24,7 +27,11 @@ export function SessionExerciseCard({
   onAddSet,
   onRemoveLastSet,
   supersetLabel,
+  onUpdateNotes,
 }: SessionExerciseCardProps) {
+  // The note box stays folded away until there's a note or the athlete asks for one
+  const [showNotes, setShowNotes] = useState(Boolean(exercise.athleteNotes))
+  const exerciseName = exercise.exerciseName || 'Exercise'
   const completedCount = exercise.sets.filter((s) => s.isCompleted).length
   const totalCount = exercise.sets.length
 
@@ -97,6 +104,28 @@ export function SessionExerciseCard({
           </button>
         )}
       </div>
+
+      {/* The athlete's own note (P24.3): saved with the workout, visible to their coach */}
+      {onUpdateNotes &&
+        (showNotes ? (
+          <textarea
+            rows={2}
+            maxLength={ATHLETE_NOTES_MAX}
+            aria-label={`Your note on ${exerciseName}`}
+            placeholder="Your note, e.g. Seat on 4, left knee felt off"
+            value={exercise.athleteNotes ?? ''}
+            onChange={(e) => onUpdateNotes(e.target.value)}
+            className="w-full resize-y rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 ts-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowNotes(true)}
+            className="ts-xs font-medium text-blue-400 hover:text-blue-300"
+          >
+            + Add note
+          </button>
+        ))}
     </div>
   )
 }

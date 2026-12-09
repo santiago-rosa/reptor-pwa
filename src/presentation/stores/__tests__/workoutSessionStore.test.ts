@@ -135,6 +135,13 @@ describe('useWorkoutSessionStore', () => {
     expect(exercises[1]!.sets[0]!.weightKg).toBe(20)
   })
 
+  it("keeps the athlete's note on an exercise as typed (cleaned on finish) (P24.3)", () => {
+    store.getState().startEmpty()
+    store.getState().addExercise({ id: 'ex-1', name: 'Leg Press' })
+    store.getState().updateExerciseNotes('ex-1', 'Seat on 4 ')
+    expect(store.getState().activeSession!.exercises[0]!.athleteNotes).toBe('Seat on 4 ')
+  })
+
   it('toggles set logged completion', () => {
     store.getState().startEmpty()
     store.getState().addExercise({ id: 'ex-1', name: 'Bench Press' })

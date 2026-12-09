@@ -131,6 +131,37 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(saved.exercises.map((e) => e.supersetGroup)).toEqual([1, 1, null])
   })
 
+  it("maps the athlete's note both ways (P24.3)", async () => {
+    const mockUpsert = vi.fn().mockResolvedValue({ error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 's-n', title: 'Legs', started_at: '2026-01-01T12:00:00Z', finished_at: '2026-01-01T13:00:00Z',
+        session_exercises: [
+          { id: 'se-a', session_id: 's-n', exercise_id: 'press', order_index: 0, notes: 'Seat on 4', session_sets: [] },
+          { id: 'se-b', session_id: 's-n', exercise_id: 'curl', order_index: 1, session_sets: [] },
+        ],
+      },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockFrom = vi.fn(() => ({ upsert: mockUpsert, select: vi.fn().mockReturnValue(mockChain) }))
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom } as unknown as SupabaseClient)
+
+    const saved = await repo.save({
+      id: 's-n', title: 'Legs', startedAt: '2026-01-01T12:00:00Z', finishedAt: '2026-01-01T13:00:00Z',
+      exercises: [
+        { id: 'se-a', exerciseId: 'press', orderIndex: 0, athleteNotes: 'Seat on 4', sets: [] },
+        { id: 'se-b', exerciseId: 'curl', orderIndex: 1, sets: [] },
+      ],
+    })
+    expect(mockUpsert).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'se-a', notes: 'Seat on 4' }),
+      expect.objectContaining({ id: 'se-b', notes: null }),
+    ])
+    expect(saved.exercises.map((e) => e.athleteNotes)).toEqual(['Seat on 4', null])
+  })
+
   it('saves session, exercises, and sets via upsert with correct column names', async () => {
     const sessionToSave: WorkoutSession = {
       id: 'session-2',
