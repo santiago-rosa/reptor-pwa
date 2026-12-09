@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { normalizeSupersetGroups, type Groupable } from '../../entities/Superset'
+import { isLinkedToNext, nextSupersetSet, normalizeSupersetGroups, supersetSegments, toggleLinkWithNext, type Groupable } from '../../entities/Superset'
 import type { Routine } from '../../entities/Routine'
 import type { IRoutineRepository } from '../../repositories/IRoutineRepository'
 import type { IWorkoutSessionRepository } from '../../repositories/IWorkoutSessionRepository'
@@ -90,5 +90,55 @@ describe('use cases keep the grouping canonical (P24.2)', () => {
 
     const old = await finish.execute({ ...base, exercises: [{ exerciseId: 'a', orderIndex: 0, sets }] })
     expect(old.exercises[0]!.supersetGroup).toBeNull()
+  })
+})
+
+describe('superset helpers for the builder and workout (P24.2b)', () => {
+  const list = (...g: (number | null)[]) => g.map((supersetGroup, i) => ({ id: `e${i}`, supersetGroup }))
+  const g = (items: { supersetGroup?: number | null }[]) => items.map((i) => i.supersetGroup ?? null)
+
+  it('links two standalone exercises, then extends the superset, then joins two supersets', () => {
+    let items = toggleLinkWithNext(list(null, null, null, null, null), 0)
+    expect(g(items)).toEqual([1, 1, null, null, null])
+    items = toggleLinkWithNext(items, 1)
+    expect(g(items)).toEqual([1, 1, 1, null, null])
+    items = toggleLinkWithNext(items, 3)
+    expect(g(items)).toEqual([1, 1, 1, 2, 2])
+    items = toggleLinkWithNext(items, 2)
+    expect(g(items)).toEqual([1, 1, 1, 1, 1])
+    expect(items.map((i) => i.id)).toEqual(['e0', 'e1', 'e2', 'e3', 'e4'])
+  })
+
+  it('unlinks in the middle (two supersets), at the edge (one leaves) and a pair (both standalone)', () => {
+    expect(g(toggleLinkWithNext(list(1, 1, 1, 1), 1))).toEqual([1, 1, 2, 2])
+    expect(g(toggleLinkWithNext(list(1, 1, 1), 1))).toEqual([1, 1, null])
+    expect(g(toggleLinkWithNext(list(1, 1, 1), 0))).toEqual([null, 1, 1])
+    expect(g(toggleLinkWithNext(list(1, 1), 0))).toEqual([null, null])
+  })
+
+  it('ignores the last exercise (nothing after it) and reports links', () => {
+    expect(g(toggleLinkWithNext(list(null, null), 1))).toEqual([null, null])
+    const items = list(1, 1, null)
+    expect([0, 1, 2].map((i) => isLinkedToNext(items, i))).toEqual([true, false, false])
+  })
+
+  it('splits a list into lettered supersets and standalone exercises', () => {
+    expect(supersetSegments(list(null, 4, 4, null, 2, 2, 2))).toEqual([
+      { kind: 'single', index: 0 },
+      { kind: 'superset', letter: 'A', indices: [1, 2] },
+      { kind: 'single', index: 3 },
+      { kind: 'superset', letter: 'B', indices: [4, 5, 6] },
+    ])
+    expect(supersetSegments(list(1, null))).toEqual([{ kind: 'single', index: 0 }, { kind: 'single', index: 1 }])
+    expect(supersetSegments([])).toEqual([])
+  })
+
+  it('finds the next set round by round, skipping logged sets and shorter exercises', () => {
+    const sets = (...done: boolean[]) => done.map((isCompleted, i) => ({ setNumber: i + 1, isCompleted }))
+    expect(nextSupersetSet([{ sets: sets(false, false) }, { sets: sets(false, false) }])).toEqual({ position: 0, setNumber: 1 })
+    expect(nextSupersetSet([{ sets: sets(true, false) }, { sets: sets(false, false) }])).toEqual({ position: 1, setNumber: 1 })
+    expect(nextSupersetSet([{ sets: sets(true, false) }, { sets: sets(true, false) }])).toEqual({ position: 0, setNumber: 2 })
+    expect(nextSupersetSet([{ sets: sets(true) }, { sets: sets(true, false, false) }])).toEqual({ position: 1, setNumber: 2 })
+    expect(nextSupersetSet([{ sets: sets(true) }, { sets: sets(true) }])).toBeNull()
   })
 })

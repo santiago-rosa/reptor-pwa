@@ -106,6 +106,21 @@ describe('useWorkoutSessionStore', () => {
     expect(sets[1]!.setType).toBeUndefined()
   })
 
+  it('links and unlinks exercises into a superset mid-workout (P24.2b)', () => {
+    store.getState().startEmpty()
+    store.getState().addExercise({ id: 'ex-1', name: 'Bench' })
+    store.getState().addExercise({ id: 'ex-2', name: 'Row' })
+    store.getState().addExercise({ id: 'ex-3', name: 'Curl' })
+    const groups = () => store.getState().activeSession!.exercises.map((e) => e.supersetGroup ?? null)
+
+    store.getState().toggleSupersetWithNext(1)
+    expect(groups()).toEqual([null, 1, 1])
+    store.getState().toggleSupersetWithNext(0)
+    expect(groups()).toEqual([1, 1, 1])
+    store.getState().toggleSupersetWithNext(1)
+    expect(groups()).toEqual([1, 1, null])
+  })
+
   it('toggles set logged completion', () => {
     store.getState().startEmpty()
     store.getState().addExercise({ id: 'ex-1', name: 'Bench Press' })

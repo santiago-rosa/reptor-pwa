@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { createUser, exerciseIds, linkByEmail } from './harness'
+import { ParseWorkoutImportJson } from '@/domain/usecases/ParseWorkoutImportJson'
 
 const groupsOf = (exercises: { supersetGroup?: number | null }[]) => exercises.map((e) => e.supersetGroup ?? null)
 
-describe('supersets (P24.2a)', () => {
+describe('supersets (P24.2a/b)', () => {
   it('a routine keeps its supersets through save, edit, a workout and history', async () => {
     const athlete = await createUser('Athlete')
     const [bench, row, curl, press] = await exerciseIds(athlete, 4)
@@ -56,5 +57,31 @@ describe('supersets (P24.2a)', () => {
     const saved = await client.uc.finishSession.execute(session)
     const coachView = await coach.uc.getWorkoutSession.execute(saved.id, client.id)
     expect(groupsOf(coachView!.exercises)).toEqual([1, 1, 1])
+  })
+
+  it('AI import groups "superset" labels into a saved routine (P24.2b)', async () => {
+    const athlete = await createUser('Athlete')
+    const catalog = (await athlete.uc.getAllExercises.execute()).filter((e) => !e.createdBy)
+    const [a, b, c] = catalog
+    const parsed = new ParseWorkoutImportJson().execute(
+      JSON.stringify({
+        name: 'Imported Upper',
+        exercises: [
+          { exerciseId: a!.id, sets: 3, repsMin: 8, superset: 'A' },
+          { exerciseId: b!.id, sets: 3, repsMin: 8, superset: 'A' },
+          { exerciseId: c!.id, sets: 3, repsMin: 12 },
+        ],
+      }),
+      catalog
+    )
+    expect(parsed.errors).toEqual([])
+    // Same mapping as ImportRoutineModal
+    const routine = await athlete.uc.createRoutine.execute({
+      name: parsed.routines[0]!.name,
+      exercises: parsed.routines[0]!.exercises.map((ex, orderIndex) => ({
+        exerciseId: ex.exerciseId, orderIndex, sets: ex.sets, repsMin: ex.repsMin, repsMax: ex.repsMax, supersetGroup: ex.supersetGroup,
+      })),
+    })
+    expect(groupsOf((await athlete.uc.getAllRoutines.execute()).find((r) => r.id === routine.id)!.exercises)).toEqual([1, 1, null])
   })
 })

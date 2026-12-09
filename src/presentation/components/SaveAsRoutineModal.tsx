@@ -3,6 +3,8 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
+import { supersetLabels } from '@/domain/entities/Superset'
+import { SupersetBadge } from './Superset'
 
 interface SaveAsRoutineModalProps {
   isOpen: boolean
@@ -52,6 +54,8 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
           sets: Math.max(1, ex.sets.length),
           repsMin: minReps,
           repsMax: maxReps > minReps ? maxReps : null,
+          // The workout's supersets become the routine's (P24.2b)
+          supersetGroup: ex.supersetGroup ?? null,
         }
       })
 
@@ -67,6 +71,8 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
       setIsSubmitting(false)
     }
   }
+
+  const labels = supersetLabels(session.exercises)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs">
@@ -141,7 +147,10 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
             </span>
             {session.exercises.map((ex, idx) => (
               <div key={ex.id || idx} className="flex justify-between truncate">
-                <span className="truncate">{ex.exerciseName || 'Exercise'}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {labels[idx] && <SupersetBadge label={labels[idx]} />}
+                  <span className="truncate">{ex.exerciseName || 'Exercise'}</span>
+                </span>
                 <span className="text-gray-500 ml-2 shrink-0">{ex.sets.length} sets</span>
               </div>
             ))}

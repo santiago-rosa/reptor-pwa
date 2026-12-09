@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { SessionDetailView } from '../SessionDetailView'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -35,5 +35,22 @@ describe('SessionDetailView set types (P24.1)', () => {
     render(<SessionDetailView session={session} />)
     // 100×5 + 100×3 + 70×8 = 1360, shown in the summary and on the exercise
     expect(screen.getAllByText('1,360 kg')).toHaveLength(2)
+  })
+
+  it('brackets supersets with A1/A2 labels, for the athlete and the coach alike (P24.2b)', () => {
+    const grouped: WorkoutSession = {
+      ...session,
+      id: 's-2',
+      exercises: [
+        { id: 'x', exerciseId: 'bench', exerciseName: 'Bench Press', orderIndex: 0, supersetGroup: 1, sets: [] },
+        { id: 'y', exerciseId: 'row', exerciseName: 'Barbell Row', orderIndex: 1, supersetGroup: 1, sets: [] },
+        { id: 'z', exerciseId: 'curl', exerciseName: 'Curl', orderIndex: 2, sets: [] },
+      ],
+    }
+    render(<SessionDetailView session={grouped} />)
+    const group = screen.getByRole('region', { name: 'Superset A' })
+    expect(within(group).getAllByTestId('superset-badge').map((b) => b.textContent)).toEqual(['A1', 'A2'])
+    expect(within(group).getByText('Barbell Row')).toBeInTheDocument()
+    expect(within(group).queryByText('Curl')).not.toBeInTheDocument()
   })
 })

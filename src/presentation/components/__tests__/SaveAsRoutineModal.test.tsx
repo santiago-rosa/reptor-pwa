@@ -112,6 +112,7 @@ describe('SaveAsRoutineModal', () => {
             sets: 2,
             repsMin: 8,
             repsMax: 10,
+            supersetGroup: null,
           },
         ],
       })
@@ -148,5 +149,20 @@ describe('SaveAsRoutineModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /save routine/i }))
     await waitFor(() => expect(mockCreateRoutine).toHaveBeenCalledTimes(2))
   })
-})
 
+  it("keeps the workout's supersets in the new routine (P24.2b)", async () => {
+    const grouped: WorkoutSession = {
+      ...mockSession,
+      exercises: [
+        { ...mockSession.exercises[0]!, supersetGroup: 1 },
+        { ...mockSession.exercises[0]!, id: 'se-2', exerciseId: 'ex-lunge', exerciseName: 'Lunge', orderIndex: 1, supersetGroup: 1 },
+      ],
+    }
+    render(<SaveAsRoutineModal isOpen={true} session={grouped} onClose={mockOnClose} onSaved={mockOnSaved} />)
+    expect(screen.getAllByTestId('superset-badge').map((b) => b.textContent)).toEqual(['A1', 'A2'])
+
+    fireEvent.click(screen.getByRole('button', { name: /save routine/i }))
+    await waitFor(() => expect(mockCreateRoutine).toHaveBeenCalled())
+    expect(mockCreateRoutine.mock.calls[0]![0].exercises.map((e: { supersetGroup: number | null }) => e.supersetGroup)).toEqual([1, 1])
+  })
+})

@@ -5,7 +5,7 @@ import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 import { RoutineNotesField } from '../components/RoutineNotesField'
-import { SelectedExerciseRow } from '../components/SelectedExerciseRow'
+import { RoutineExerciseList } from '../components/RoutineExerciseList'
 
 export function CreateRoutinePage() {
   const navigate = useNavigate()
@@ -18,11 +18,7 @@ export function CreateRoutinePage() {
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const setName = useRoutineDraftStore((s) => s.setName)
   const setPlanId = useRoutineDraftStore((s) => s.setPlanId)
-  const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
-  const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
-  const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
   const setNotes = useRoutineDraftStore((s) => s.setNotes)
-  const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const resetDraft = useRoutineDraftStore((s) => s.reset)
   const startNewDraft = useRoutineDraftStore((s) => s.startNewDraft)
 
@@ -145,18 +141,7 @@ export function CreateRoutinePage() {
             No exercises added yet. Tap below to pick exercises.
           </div>
         ) : (
-          <div className="space-y-3">
-            {exercises.map((ex) => (
-              <SelectedExerciseRow
-                key={ex.exerciseId}
-                exercise={ex}
-                onUpdateSets={(sets) => updateExerciseSets(ex.exerciseId, sets)}
-                onUpdateReps={(min, max) => updateExerciseReps(ex.exerciseId, min, max)}
-                onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
-                onRemove={() => removeExercise(ex.exerciseId)}
-              />
-            ))}
-          </div>
+          <RoutineExerciseList />
         )}
 
         {/* Add Exercises Button */}

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Plan } from '@/domain/entities/Plan'
-import { SelectedExerciseRow } from './SelectedExerciseRow'
+import { RoutineExerciseList } from './RoutineExerciseList'
 import { RoutineNotesField } from './RoutineNotesField'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
 
@@ -48,11 +48,7 @@ export function RoutineBuilderForm({
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const setName = useRoutineDraftStore((s) => s.setName)
   const setPlanId = useRoutineDraftStore((s) => s.setPlanId)
-  const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
-  const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
-  const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
   const setNotes = useRoutineDraftStore((s) => s.setNotes)
-  const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
 
   const saveDisabled = !draftReady || !name.trim() || exercises.length === 0 || submitting
 
@@ -131,18 +127,7 @@ export function RoutineBuilderForm({
             No exercises added yet.
           </div>
         ) : (
-          <div className="space-y-3">
-            {exercises.map((ex) => (
-              <SelectedExerciseRow
-                key={ex.exerciseId}
-                exercise={ex}
-                onUpdateSets={(sets) => updateExerciseSets(ex.exerciseId, sets)}
-                onUpdateReps={(min, max) => updateExerciseReps(ex.exerciseId, min, max)}
-                onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
-                onRemove={() => removeExercise(ex.exerciseId)}
-              />
-            ))}
-          </div>
+          <RoutineExerciseList />
         )}
         <button
           type="button"

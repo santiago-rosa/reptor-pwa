@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { setTypeOf, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { setTypeOption } from '../utils/setType'
+import { supersetSegments } from '@/domain/entities/Superset'
+import { SupersetBadge, SupersetGroup } from './Superset'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
 
 interface SessionDetailViewProps {
@@ -20,6 +22,96 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
   const formattedDate = formatSessionDate(session.startedAt)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
+
+  const renderExercise = (exercise: (typeof session.exercises)[number], exIndex: number, supersetLabel?: string) => {
+    const exerciseVolume = workingVolume(exercise.sets)
+
+    return (
+      <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/60">
+        {/* Exercise Header */}
+        <div className="flex items-start justify-between gap-2 border-b border-gray-800/80 px-4 py-3 bg-gray-950/40">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-xs font-bold text-blue-400">
+              {exIndex + 1}
+            </span>
+            {supersetLabel && <SupersetBadge label={supersetLabel} />}
+            <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{exercise.exerciseName || 'Exercise'}</h3>
+          </div>
+          {exerciseVolume > 0 && (
+            <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
+          )}
+        </div>
+
+        {/* Sets Table */}
+        <div className="p-3">
+          <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-2">
+            <div className="col-span-2">Set</div>
+            <div className="col-span-3 text-center">Weight</div>
+            <div className="col-span-3 text-center">Reps</div>
+            <div className="col-span-2 text-center">RPE</div>
+            <div className="col-span-2 text-right">Status</div>
+          </div>
+
+          <div className="space-y-1.5">
+            {exercise.sets.map((set) => {
+              const type = setTypeOption(setTypeOf(set))
+              return (
+              <div
+                key={set.id}
+                className={`grid grid-cols-12 items-center gap-2 rounded-xl px-2 py-2 text-xs transition-colors ${
+                  set.isCompleted ? 'bg-gray-950/60 text-white' : 'bg-gray-950/20 text-gray-500'
+                }`}
+              >
+                <div className="col-span-2 flex items-center gap-1 font-bold text-gray-400">
+                  <span>#{set.setNumber}</span>
+                  {type.short && (
+                    <span
+                      data-testid={`set-type-${set.setNumber}`}
+                      title={type.label}
+                      className={`inline-flex items-center rounded-md border px-1 text-[10px] font-bold ${type.badgeColor}`}
+                    >
+                      {type.short}
+                      <span className="sr-only"> {type.label}</span>
+                    </span>
+                  )}
+                </div>
+                <div className="col-span-3 text-center font-semibold text-white">
+                  {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">kg</span>
+                </div>
+                <div className="col-span-3 text-center font-semibold text-white">
+                  {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">reps</span>
+                </div>
+                <div className="col-span-2 text-center font-semibold">
+                  {set.rpe != null ? (
+                    <span className="inline-flex items-center rounded-md bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.5 text-[10px] font-bold text-blue-300">
+                      {set.rpe}
+                    </span>
+                  ) : (
+                    <span className="text-gray-600">—</span>
+                  )}
+                </div>
+                <div className="col-span-2 flex justify-end">
+                  {set.isCompleted ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                      <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Done
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                      Skipped
+                    </span>
+                  )}
+                </div>
+              </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <>
@@ -61,94 +153,23 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
             No exercises recorded in this session.
           </div>
         ) : (
-          session.exercises.map((exercise, exIndex) => {
-            const exerciseVolume = workingVolume(exercise.sets)
-
-            return (
-              <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/60">
-                {/* Exercise Header */}
-                <div className="flex items-start justify-between gap-2 border-b border-gray-800/80 px-4 py-3 bg-gray-950/40">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-xs font-bold text-blue-400">
-                      {exIndex + 1}
-                    </span>
-                    <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{exercise.exerciseName || 'Exercise'}</h3>
-                  </div>
-                  {exerciseVolume > 0 && (
-                    <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
+          supersetSegments(session.exercises).map((segment) =>
+            segment.kind === 'single' ? (
+              <Fragment key={session.exercises[segment.index]!.id || segment.index}>
+                {renderExercise(session.exercises[segment.index]!, segment.index)}
+              </Fragment>
+            ) : (
+              <SupersetGroup key={session.exercises[segment.indices[0]!]!.id || segment.indices[0]} letter={segment.letter}>
+                <div className="space-y-2">
+                  {segment.indices.map((index, position) =>
+                    <Fragment key={session.exercises[index]!.id || index}>
+                      {renderExercise(session.exercises[index]!, index, `${segment.letter}${position + 1}`)}
+                    </Fragment>
                   )}
                 </div>
-
-                {/* Sets Table */}
-                <div className="p-3">
-                  <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-2">
-                    <div className="col-span-2">Set</div>
-                    <div className="col-span-3 text-center">Weight</div>
-                    <div className="col-span-3 text-center">Reps</div>
-                    <div className="col-span-2 text-center">RPE</div>
-                    <div className="col-span-2 text-right">Status</div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {exercise.sets.map((set) => {
-                      const type = setTypeOption(setTypeOf(set))
-                      return (
-                      <div
-                        key={set.id}
-                        className={`grid grid-cols-12 items-center gap-2 rounded-xl px-2 py-2 text-xs transition-colors ${
-                          set.isCompleted ? 'bg-gray-950/60 text-white' : 'bg-gray-950/20 text-gray-500'
-                        }`}
-                      >
-                        <div className="col-span-2 flex items-center gap-1 font-bold text-gray-400">
-                          <span>#{set.setNumber}</span>
-                          {type.short && (
-                            <span
-                              data-testid={`set-type-${set.setNumber}`}
-                              title={type.label}
-                              className={`inline-flex items-center rounded-md border px-1 text-[10px] font-bold ${type.badgeColor}`}
-                            >
-                              {type.short}
-                              <span className="sr-only"> {type.label}</span>
-                            </span>
-                          )}
-                        </div>
-                        <div className="col-span-3 text-center font-semibold text-white">
-                          {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">kg</span>
-                        </div>
-                        <div className="col-span-3 text-center font-semibold text-white">
-                          {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">reps</span>
-                        </div>
-                        <div className="col-span-2 text-center font-semibold">
-                          {set.rpe != null ? (
-                            <span className="inline-flex items-center rounded-md bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.5 text-[10px] font-bold text-blue-300">
-                              {set.rpe}
-                            </span>
-                          ) : (
-                            <span className="text-gray-600">—</span>
-                          )}
-                        </div>
-                        <div className="col-span-2 flex justify-end">
-                          {set.isCompleted ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                              <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                              </svg>
-                              Done
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-                              Skipped
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
+              </SupersetGroup>
             )
-          })
+          )
         )}
       </div>
     </>

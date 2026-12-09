@@ -70,6 +70,7 @@ describe('ImportRoutineModal', () => {
               sets: 4,
               repsMin: 8,
               repsMax: 12,
+              supersetGroup: null,
             },
           ],
         },
@@ -154,10 +155,31 @@ describe('ImportRoutineModal', () => {
             sets: 3,
             repsMin: 5,
             repsMax: null,
+            supersetGroup: null,
           },
         ],
       })
       expect(onClose).toHaveBeenCalled()
     })
+  })
+
+  it('previews and saves supersets from the "superset" label (P24.2b)', async () => {
+    const onSaveRoutines = vi.fn().mockResolvedValue(undefined)
+    render(<ImportRoutineModal isOpen={true} exercises={catalog} onClose={vi.fn()} onSaveRoutines={onSaveRoutines} />)
+    fireEvent.change(screen.getByLabelText('Routine JSON'), {
+      target: {
+        value: JSON.stringify({
+          name: 'Full Body',
+          exercises: [
+            { exerciseId: '00000000-0000-4000-8000-000000000001', sets: 3, repsMin: 8, superset: 'A' },
+            { exerciseId: '00000000-0000-4000-8000-000000000002', sets: 3, repsMin: 8, superset: 'A' },
+          ],
+        }),
+      },
+    })
+    expect(screen.getAllByTestId('superset-badge').map((b) => b.textContent)).toEqual(['A1', 'A2'])
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+    await waitFor(() => expect(onSaveRoutines).toHaveBeenCalled())
+    expect(onSaveRoutines.mock.calls[0]![0][0].exercises.map((e: { supersetGroup: number | null }) => e.supersetGroup)).toEqual([1, 1])
   })
 })

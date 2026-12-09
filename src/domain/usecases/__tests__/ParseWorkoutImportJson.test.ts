@@ -190,3 +190,33 @@ describe('ParseWorkoutImportJson', () => {
     })
   })
 })
+
+describe('ParseWorkoutImportJson supersets (P24.2b)', () => {
+  const parser = new ParseWorkoutImportJson()
+  const ex = (n: number, superset?: unknown) => ({
+    exerciseId: `00000000-0000-4000-8000-00000000000${n}`,
+    sets: 3,
+    repsMin: 8,
+    ...(superset !== undefined ? { superset } : {}),
+  })
+
+  it('groups adjacent exercises with the same "superset" label (letters, numbers, any case)', () => {
+    const result = parser.execute(
+      JSON.stringify({ name: 'Upper', exercises: [ex(1, 'A'), ex(2, 'a'), ex(3), ex(1, 1), ex(2, '1')] }),
+      catalog
+    )
+    expect(result.errors).toEqual([])
+    expect(result.routines[0]!.exercises.map((e) => e.supersetGroup)).toEqual([1, 1, null, 2, 2])
+  })
+
+  it('treats the same label after a gap as a new group and leaves exercises without one standalone', () => {
+    const result = parser.execute(JSON.stringify({ name: 'X', exercises: [ex(1, 'A'), ex(2), ex(3, 'A'), ex(1, null), ex(2, '')] }), catalog)
+    expect(result.routines[0]!.exercises.map((e) => e.supersetGroup)).toEqual([1, null, 2, null, null])
+  })
+
+  it('rejects a superset value that is not a label', () => {
+    const result = parser.execute(JSON.stringify({ name: 'X', exercises: [ex(1, { group: 'A' }), ex(2, true), ex(3, '  ')] }), catalog)
+    expect(result.errors).toHaveLength(3)
+    expect(result.errors[0]).toMatch(/"superset" must be a label/)
+  })
+})

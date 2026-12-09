@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
@@ -12,6 +12,8 @@ import { getPreviousExerciseSets } from '../utils/previousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { useInstallPromptStore } from '../stores/installPromptStore'
 import { CoachingNote } from '../components/CoachingNote'
+import { SupersetGroup, SupersetLinkButton } from '../components/Superset'
+import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export function formatTimer(totalSeconds: number): string {
@@ -38,6 +40,7 @@ export function WorkoutSessionPage() {
   const toggleSetLogged = useWorkoutSessionStore((s) => s.toggleSetLogged)
   const addSet = useWorkoutSessionStore((s) => s.addSet)
   const removeLastSet = useWorkoutSessionStore((s) => s.removeLastSet)
+  const toggleSupersetWithNext = useWorkoutSessionStore((s) => s.toggleSupersetWithNext)
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
   const isSaving = useWorkoutSessionStore((s) => s.isSaving)
   const sessionError = useWorkoutSessionStore((s) => s.error)
@@ -142,6 +145,32 @@ export function WorkoutSessionPage() {
   }
 
   const displayedError = localError || sessionError
+  const exercises = currentSession.exercises
+
+  const exerciseCard = (index: number, supersetLabel?: string) => {
+    const ex = exercises[index]!
+    return (
+      <SessionExerciseCard
+        exercise={ex}
+        supersetLabel={supersetLabel}
+        previousSets={previousSetsByExercise.get(ex.exerciseId)}
+        onUpdateSet={(setNumber, data) => updateSet(ex.exerciseId, setNumber, data)}
+        onToggleSetLogged={(setNumber) => toggleSetLogged(ex.exerciseId, setNumber)}
+        onAddSet={() => addSet(ex.exerciseId)}
+        onRemoveLastSet={() => removeLastSet(ex.exerciseId)}
+      />
+    )
+  }
+
+  const linkButton = (index: number) =>
+    index < exercises.length - 1 ? (
+      <SupersetLinkButton
+        linked={isLinkedToNext(exercises, index)}
+        upperName={exercises[index]!.exerciseName || 'Exercise'}
+        lowerName={exercises[index + 1]!.exerciseName || 'Exercise'}
+        onToggle={() => toggleSupersetWithNext(index)}
+      />
+    ) : null
 
   return (
     <div
@@ -235,17 +264,43 @@ export function WorkoutSessionPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {currentSession.exercises.map((ex) => (
-              <SessionExerciseCard
-                key={ex.id}
-                exercise={ex}
-                previousSets={previousSetsByExercise.get(ex.exerciseId)}
-                onUpdateSet={(setNumber, data) => updateSet(ex.exerciseId, setNumber, data)}
-                onToggleSetLogged={(setNumber) => toggleSetLogged(ex.exerciseId, setNumber)}
-                onAddSet={() => addSet(ex.exerciseId)}
-                onRemoveLastSet={() => removeLastSet(ex.exerciseId)}
-              />
-            ))}
+            {/* Standalone exercises and bracketed supersets, with a link toggle between neighbours (P24.2b) */}
+            <div className="space-y-1.5">
+              {supersetSegments(exercises).map((segment) => {
+                if (segment.kind === 'single') {
+                  return (
+                    <Fragment key={exercises[segment.index]!.id ?? segment.index}>
+                      {exerciseCard(segment.index)}
+                      {linkButton(segment.index)}
+                    </Fragment>
+                  )
+                }
+                const members = segment.indices.map((i) => exercises[i]!)
+                const next = nextSupersetSet(members)
+                return (
+                  <Fragment key={members[0]!.id ?? segment.indices[0]}>
+                    <SupersetGroup
+                      letter={segment.letter}
+                      hint={
+                        next && (
+                          <p data-testid="superset-up-next" className="mb-2 px-1 ts-xs font-semibold text-purple-200">
+                            Up next: {members[next.position]!.exerciseName || 'Exercise'} · set {next.setNumber}
+                          </p>
+                        )
+                      }
+                    >
+                      {segment.indices.map((index, position) => (
+                        <Fragment key={exercises[index]!.id ?? index}>
+                          {exerciseCard(index, `${segment.letter}${position + 1}`)}
+                          {position < segment.indices.length - 1 && linkButton(index)}
+                        </Fragment>
+                      ))}
+                    </SupersetGroup>
+                    {linkButton(segment.indices.at(-1)!)}
+                  </Fragment>
+                )
+              })}
+            </div>
 
             <button
               type="button"
