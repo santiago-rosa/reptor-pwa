@@ -1,6 +1,7 @@
 import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
 import { DURATION_SECONDS_MAX, ROUTINE_NOTES_MAX, TIMED_PLACEHOLDER_REPS } from '../entities/Routine'
 import type { CreateRoutineInput } from '../repositories/IRoutineRepository'
+import { AppError, type AppErrorParams, type Issue } from '@/domain/errors'
 
 export type ExerciseMatchKind = 'exact_id' | 'exact_name' | 'fuzzy_name'
 
@@ -12,6 +13,8 @@ export interface ImportCustomExercise {
   muscleGroup: string | null
   equipment: string | null
   problems: string[]
+  /** The same problems, coded for translation (P25.2) */
+  problemIssues?: Issue[]
 }
 
 export interface ParsedImportExercise {
@@ -53,7 +56,22 @@ export interface WorkoutImportParseResult {
   routines: ParsedImportRoutine[]
   errors: string[]
   warnings: string[]
+  /** `errors` and `warnings`, coded for translation (P25.2); same order */
+  issues?: Issue[]
+  warningIssues?: Issue[]
 }
+
+/** Where an import problem is: the routine (name, or its number when unnamed) and the exercise */
+type Where = { routine?: string; routineNumber?: number; exercise?: number }
+type Report = (code: string, params: AppErrorParams, message: string) => void
+
+const single = (code: string, message: string, params: AppErrorParams = {}): WorkoutImportParseResult => ({
+  routines: [],
+  errors: [message],
+  warnings: [],
+  issues: [{ code, params, message }],
+  warningIssues: [],
+})
 
 function stripMarkdownCodeFence(raw: string): string {
   const trimmed = raw.trim()
@@ -184,21 +202,26 @@ function matchExercise(
 function parseCustom(value: unknown): ImportCustomExercise | null {
   if (value === undefined || value === null) return null
   if (!isPlainObject(value)) {
-    return { muscleGroup: null, equipment: null, problems: ['"custom" should be { muscleGroup, equipment }'] }
+    const message = '"custom" should be { muscleGroup, equipment }'
+    return { muscleGroup: null, equipment: null, problems: [message], problemIssues: [{ code: 'customShape', params: {}, message }] }
   }
   const problems: string[] = []
+  const problemIssues: Issue[] = []
   const slug = (field: 'muscleGroup' | 'equipment', options: readonly { value: string }[]) => {
     const raw = value[field]
     if (raw === undefined || raw === null || raw === '') return null
     const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
     if (options.some((o) => o.value === normalized)) return normalized
-    problems.push(`unknown ${field === 'muscleGroup' ? 'muscle group' : 'equipment'} "${String(raw)}"`)
+    const message = `unknown ${field === 'muscleGroup' ? 'muscle group' : 'equipment'} "${String(raw)}"`
+    problems.push(message)
+    problemIssues.push({ code: field === 'muscleGroup' ? 'unknownMuscleGroup' : 'unknownEquipment', params: { value: String(raw) }, message })
     return null
   }
   return {
     muscleGroup: slug('muscleGroup', MUSCLE_GROUP_OPTIONS),
     equipment: slug('equipment', EQUIPMENT_OPTIONS),
     problems,
+    problemIssues,
   }
 }
 
@@ -215,15 +238,19 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * An optional "notes" value: a string of at most ROUTINE_NOTES_MAX characters (blank = none).
  * Too long is an error rather than a silent cut, so a coach's instruction is never lost.
  */
-function parseNotes(value: unknown, label: string, errors: string[]): string | null | undefined {
+function parseNotes(value: unknown, label: string, where: Where, report: Report): string | null | undefined {
   if (value === undefined || value === null) return null
   if (typeof value !== 'string') {
-    errors.push(`${label}: "notes" must be text.`)
+    report('notesNotText', where, `${label}: "notes" must be text.`)
     return undefined
   }
   const trimmed = value.trim()
   if (trimmed.length > ROUTINE_NOTES_MAX) {
-    errors.push(`${label}: "notes" can be at most ${ROUTINE_NOTES_MAX} characters (it has ${trimmed.length}).`)
+    report(
+      'notesTooLong',
+      { ...where, max: ROUTINE_NOTES_MAX, length: trimmed.length },
+      `${label}: "notes" can be at most ${ROUTINE_NOTES_MAX} characters (it has ${trimmed.length}).`
+    )
     return undefined
   }
   return trimmed || null
@@ -238,7 +265,7 @@ export function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutin
     name: routine.name,
     notes: routine.notes,
     exercises: routine.exercises.map((ex, index) => {
-      if (!ex.exerciseId) throw new Error(`Choose what to do with "${ex.exerciseName}" first`)
+      if (!ex.exerciseId) throw new AppError('importChooseOne', `Choose what to do with "${ex.exerciseName}" first`, { name: ex.exerciseName })
       return {
         exerciseId: ex.exerciseId,
         orderIndex: index,
@@ -257,15 +284,17 @@ export class ParseWorkoutImportJson {
   execute(rawJson: string, catalog: Exercise[]): WorkoutImportParseResult {
     const errors: string[] = []
     const warnings: string[] = []
+    const issues: Issue[] = []
+    const warningIssues: Issue[] = []
     const routines: ParsedImportRoutine[] = []
+    const fail: Report = (code, params, message) => {
+      errors.push(message)
+      issues.push({ code, params, message })
+    }
 
     const cleaned = stripMarkdownCodeFence(rawJson)
     if (!cleaned) {
-      return {
-        routines: [],
-        errors: ['Please paste JSON or upload a .json file.'],
-        warnings: [],
-      }
+      return single('empty', 'Please paste JSON or upload a .json file.')
     }
 
     let parsed: unknown
@@ -273,29 +302,17 @@ export class ParseWorkoutImportJson {
       parsed = JSON.parse(cleaned)
     } catch (err) {
       const detail = err instanceof Error ? err.message : 'Syntax error'
-      return {
-        routines: [],
-        errors: [`Invalid JSON syntax: ${detail}`],
-        warnings: [],
-      }
+      return single('invalidJson', `Invalid JSON syntax: ${detail}`, { detail })
     }
 
     if (!isPlainObject(parsed)) {
-      return {
-        routines: [],
-        errors: ['Root JSON value must be an object ({ name, exercises } or { routines: [...] }).'],
-        warnings: [],
-      }
+      return single('rootNotObject', 'Root JSON value must be an object ({ name, exercises } or { routines: [...] }).')
     }
 
     let rawRoutines: unknown[]
     if ('routines' in parsed) {
       if (!Array.isArray(parsed.routines) || parsed.routines.length === 0) {
-        return {
-          routines: [],
-          errors: ['"routines" must be a non-empty array of routine objects.'],
-          warnings: [],
-        }
+        return single('routinesNotArray', '"routines" must be a non-empty array of routine objects.')
       }
       rawRoutines = parsed.routines
     } else {
@@ -304,22 +321,26 @@ export class ParseWorkoutImportJson {
 
     rawRoutines.forEach((rawRoutine, routineIdx) => {
       const routineLabel = rawRoutines.length > 1 ? `Routine #${routineIdx + 1}` : 'Routine'
+      // routineNumber 0: the only routine, unnamed ("Routine")
+      const unnamed: Where = { routineNumber: rawRoutines.length > 1 ? routineIdx + 1 : 0 }
 
       if (!isPlainObject(rawRoutine)) {
-        errors.push(`${routineLabel}: Must be an object with "name" and "exercises".`)
+        fail('routineNotObject', unnamed, `${routineLabel}: Must be an object with "name" and "exercises".`)
         return
       }
 
       const rawName = rawRoutine.name
       if (typeof rawName !== 'string' || rawName.trim().length === 0) {
-        errors.push(`${routineLabel}: "name" must be a non-empty string.`)
+        fail('routineNameMissing', unnamed, `${routineLabel}: "name" must be a non-empty string.`)
       }
       const routineName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : routineLabel
-      const routineNotes = parseNotes(rawRoutine.notes, routineName, errors)
+      const named = typeof rawName === 'string' && rawName.trim()
+      const routineWhere: Where = named ? { routine: routineName } : unnamed
+      const routineNotes = parseNotes(rawRoutine.notes, routineName, routineWhere, fail)
 
       const rawExercises = rawRoutine.exercises
       if (!Array.isArray(rawExercises) || rawExercises.length === 0) {
-        errors.push(`${routineName}: "exercises" must be a non-empty array.`)
+        fail('exercisesMissing', routineWhere, `${routineName}: "exercises" must be a non-empty array.`)
         return
       }
 
@@ -329,9 +350,10 @@ export class ParseWorkoutImportJson {
 
       rawExercises.forEach((rawEx, exIdx) => {
         const exLabel = `${routineName} → Exercise #${exIdx + 1}`
+        const at: Where = { ...routineWhere, exercise: exIdx + 1 }
 
         if (!isPlainObject(rawEx)) {
-          errors.push(`${exLabel}: Must be an object.`)
+          fail('exerciseNotObject', at, `${exLabel}: Must be an object.`)
           return
         }
 
@@ -347,13 +369,13 @@ export class ParseWorkoutImportJson {
               : undefined
 
         if (!requestedId && !requestedName) {
-          errors.push(`${exLabel}: Must provide "exerciseId" or "exerciseName".`)
+          fail('exerciseIdentityMissing', at, `${exLabel}: Must provide "exerciseId" or "exerciseName".`)
           return
         }
 
         const sets = rawEx.sets
         if (typeof sets !== 'number' || !Number.isInteger(sets) || sets < 1) {
-          errors.push(`${exLabel}: "sets" must be an integer >= 1.`)
+          fail('setsInvalid', at, `${exLabel}: "sets" must be an integer >= 1.`)
           return
         }
 
@@ -362,7 +384,7 @@ export class ParseWorkoutImportJson {
         let targetSeconds: number | null = null
         if (rawDuration !== undefined && rawDuration !== null) {
           if (typeof rawDuration !== 'number' || !Number.isInteger(rawDuration) || rawDuration < 1 || rawDuration > DURATION_SECONDS_MAX) {
-            errors.push(`${exLabel}: "durationSeconds" must be a whole number of seconds from 1 to ${DURATION_SECONDS_MAX}.`)
+            fail('durationInvalid', { ...at, max: DURATION_SECONDS_MAX }, `${exLabel}: "durationSeconds" must be a whole number of seconds from 1 to ${DURATION_SECONDS_MAX}.`)
             return
           }
           targetSeconds = rawDuration
@@ -370,7 +392,7 @@ export class ParseWorkoutImportJson {
 
         const repsMin = targetSeconds !== null ? TIMED_PLACEHOLDER_REPS : rawEx.repsMin
         if (typeof repsMin !== 'number' || !Number.isInteger(repsMin) || repsMin < 1) {
-          errors.push(`${exLabel}: "repsMin" must be an integer >= 1 (or give "durationSeconds" for timed work).`)
+          fail('repsMinInvalid', at, `${exLabel}: "repsMin" must be an integer >= 1 (or give "durationSeconds" for timed work).`)
           return
         }
 
@@ -378,11 +400,11 @@ export class ParseWorkoutImportJson {
         let repsMax: number | null = null
         if (rawRepsMax !== undefined && rawRepsMax !== null) {
           if (typeof rawRepsMax !== 'number' || !Number.isInteger(rawRepsMax) || rawRepsMax < 1) {
-            errors.push(`${exLabel}: "repsMax" must be an integer >= 1 or null.`)
+            fail('repsMaxInvalid', at, `${exLabel}: "repsMax" must be an integer >= 1 or null.`)
             return
           }
           if (rawRepsMax < repsMin) {
-            errors.push(`${exLabel}: "repsMax" (${rawRepsMax}) cannot be less than "repsMin" (${repsMin}).`)
+            fail('repsMaxBelowMin', { ...at, max: rawRepsMax, min: repsMin }, `${exLabel}: "repsMax" (${rawRepsMax}) cannot be less than "repsMin" (${repsMin}).`)
             return
           }
           repsMax = rawRepsMax === repsMin ? null : rawRepsMax
@@ -392,7 +414,7 @@ export class ParseWorkoutImportJson {
         let supersetGroup: number | null = null
         if (rawSuperset !== undefined && rawSuperset !== null && rawSuperset !== '') {
           if ((typeof rawSuperset !== 'string' || !rawSuperset.trim()) && typeof rawSuperset !== 'number') {
-            errors.push(`${exLabel}: "superset" must be a label like "A" or 1, or left out.`)
+            fail('supersetInvalid', at, `${exLabel}: "superset" must be a label like "A" or 1, or left out.`)
             return
           }
           const label = String(rawSuperset).trim().toLowerCase()
@@ -403,17 +425,19 @@ export class ParseWorkoutImportJson {
           previousSupersetLabel = null
         }
 
-        const notes = parseNotes(rawEx.notes, exLabel, errors)
+        const notes = parseNotes(rawEx.notes, exLabel, at, fail)
         if (notes === undefined) return
 
         const custom = parseCustom(rawEx.custom)
         const { match, suggestions } = matchExercise(requestedId, requestedName, catalog, custom === null)
         if (!match && !requestedName) {
-          errors.push(`${exLabel}: Unknown exerciseId "${requestedId}". Give the exercise's name too.`)
+          fail('unknownExerciseId', { ...at, id: requestedId ?? '' }, `${exLabel}: Unknown exerciseId "${requestedId}". Give the exercise's name too.`)
           return
         }
         if (match && requestedId && match.matchKind !== 'exact_id') {
-          warnings.push(`${exLabel}: Unknown exerciseId "${requestedId}", matched by name to "${match.exercise.name}".`)
+          const message = `${exLabel}: Unknown exerciseId "${requestedId}", matched by name to "${match.exercise.name}".`
+          warnings.push(message)
+          warningIssues.push({ code: 'matchedByName', params: { ...at, id: requestedId, name: match.exercise.name }, message })
         }
 
         parsedExercises.push({
@@ -447,6 +471,8 @@ export class ParseWorkoutImportJson {
       routines: errors.length === 0 ? routines : [],
       errors,
       warnings,
+      issues,
+      warningIssues,
     }
   }
 }

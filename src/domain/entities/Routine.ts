@@ -1,3 +1,5 @@
+import { AppError } from '../errors'
+
 export interface RoutineExercise {
   id?: string
   routineId?: string
@@ -68,7 +70,7 @@ export function normalizeExerciseTarget<T extends { repsMin: number; repsMax?: n
 export function normalizeRoutineNotes(notes: string | null | undefined): string | null {
   const trimmed = notes?.trim() ?? ''
   if (trimmed.length > ROUTINE_NOTES_MAX) {
-    throw new Error(`Notes can be at most ${ROUTINE_NOTES_MAX} characters`)
+    throw new AppError('notesTooLong', `Notes can be at most ${ROUTINE_NOTES_MAX} characters`, { max: ROUTINE_NOTES_MAX })
   }
   return trimmed || null
 }

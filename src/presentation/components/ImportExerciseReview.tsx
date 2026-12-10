@@ -6,6 +6,8 @@ import {
   type ExerciseDecision,
   type ImportReviewItem,
 } from '@/domain/usecases/CompleteRoutineImport'
+import { useExerciseName, useT } from '../i18n/useT'
+import { issueText } from '../i18n/errors'
 
 interface ImportExerciseReviewProps {
   items: ImportReviewItem[]
@@ -38,6 +40,8 @@ function ExerciseSearch({
   selectedId: string | null
   onSelect: (exercise: Exercise) => void
 }) {
+  const t = useT()
+  const nameOf = useExerciseName()
   const [query, setQuery] = useState('')
   const results = useMemo(() => {
     const q = fold(query.trim())
@@ -53,12 +57,12 @@ function ExerciseSearch({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search your exercises"
-        aria-label={`Search an exercise for "${item.requestedName}"`}
+        placeholder={t.importReview.search}
+        aria-label={t.importReview.searchFor(item.requestedName)}
         className={fieldClass}
       />
       {results.length === 0 ? (
-        <p className="text-[11px] text-gray-500">{query.trim() ? 'No exercise matches.' : 'No close matches. Search above.'}</p>
+        <p className="text-[11px] text-gray-500">{query.trim() ? t.importReview.noMatch : t.importReview.noClose}</p>
       ) : (
         <ul className="space-y-1">
           {results.map((ex) => (
@@ -73,8 +77,8 @@ function ExerciseSearch({
                     : 'border-gray-800 bg-gray-950 text-gray-200 hover:bg-gray-800'
                 }`}
               >
-                {ex.name}
-                {ex.createdBy && <span className="ml-1.5 text-[10px] text-purple-300">Custom</span>}
+                {nameOf(ex)}
+                {ex.createdBy && <span className="ml-1.5 text-[10px] text-purple-300">{t.importReview.custom}</span>}
               </button>
             </li>
           ))}
@@ -97,6 +101,7 @@ function ReviewRow({
   exercises: Exercise[]
   canCreate: boolean
 }) {
+  const t = useT()
   const fieldId = useId()
   const keptFuzzy =
     item.fuzzyMatch !== null && decision?.action === 'map' && decision.exerciseId === item.fuzzyMatch.id
@@ -121,19 +126,19 @@ function ReviewRow({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          aria-label={`Change the match for "${item.requestedName}"`}
+          aria-label={t.importReview.changeMatch(item.requestedName)}
           className="shrink-0 rounded-lg border border-gray-700 bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-200 hover:bg-gray-700"
         >
-          Change
+          {t.importReview.change}
         </button>
       </li>
     )
   }
 
   const actions: { action: ExerciseDecision['action']; label: string }[] = [
-    { action: 'map', label: 'Use existing' },
-    ...(canCreate ? [{ action: 'create' as const, label: 'Create' }] : []),
-    { action: 'skip', label: 'Skip' },
+    { action: 'map', label: t.importReview.useExisting },
+    ...(canCreate ? [{ action: 'create' as const, label: t.importReview.create }] : []),
+    { action: 'skip', label: t.importReview.skip },
   ]
   const choose = (action: ExerciseDecision['action']) => {
     if (action === 'skip') onChange({ action: 'skip' })
@@ -149,16 +154,20 @@ function ReviewRow({
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-xs font-medium text-white">{item.requestedName}</p>
         <span className={`shrink-0 text-[10px] ${isDecisionReady(decision) ? 'text-emerald-300' : 'text-amber-300'}`}>
-          {isDecisionReady(decision) ? 'Ready' : 'Needs a choice'}
-          {item.uses > 1 && ` · used ${item.uses}×`}
+          {isDecisionReady(decision) ? t.importReview.ready : t.importReview.needsChoice}
+          {item.uses > 1 && t.importReview.usedTimes(item.uses)}
         </span>
       </div>
-      {item.fuzzyMatch && <p className="text-[11px] text-gray-500">Closest match: {item.fuzzyMatch.name}</p>}
+      {item.fuzzyMatch && <p className="text-[11px] text-gray-500">{t.importReview.closest(item.fuzzyMatch.name)}</p>}
       {item.custom && item.custom.problems.length > 0 && (
-        <p className="text-[11px] text-amber-300">The AI's suggestion had a problem: {item.custom.problems.join(', ')}. Pick below.</p>
+        <p className="text-[11px] text-amber-300">
+          {t.importReview.aiProblem(
+            (item.custom.problemIssues ?? []).map((issue) => issueText(issue, t)).join(', ') || item.custom.problems.join(', ')
+          )}
+        </p>
       )}
 
-      <div role="group" aria-label={`What to do with "${item.requestedName}"`} className="flex gap-1.5">
+      <div role="group" aria-label={t.importReview.whatToDo(item.requestedName)} className="flex gap-1.5">
         {actions.map(({ action, label }) => (
           <button
             key={action}
@@ -186,7 +195,7 @@ function ReviewRow({
       {decision?.action === 'create' && (
         <div className="space-y-1.5">
           <label htmlFor={`${fieldId}-name`} className="sr-only">
-            Name for "{item.requestedName}"
+            {t.importReview.nameFor(item.requestedName)}
           </label>
           <input
             id={`${fieldId}-name`}
@@ -196,51 +205,53 @@ function ReviewRow({
           />
           <div className="grid grid-cols-2 gap-1.5">
             <select
-              aria-label={`Muscle group for "${item.requestedName}"`}
+              aria-label={t.importReview.muscleFor(item.requestedName)}
               value={decision.muscleGroup}
               onChange={(e) => onChange({ ...decision, muscleGroup: e.target.value })}
               className={fieldClass}
             >
-              <option value="">Muscle group…</option>
+              <option value="">{t.importReview.muscleChoose}</option>
               {MUSCLE_GROUP_OPTIONS.map((g) => (
                 <option key={g.value} value={g.value}>
-                  {g.label}
+                  {t.muscleGroups[g.value] ?? g.label}
                 </option>
               ))}
             </select>
             <select
-              aria-label={`Equipment for "${item.requestedName}"`}
+              aria-label={t.importReview.equipmentFor(item.requestedName)}
               value={decision.equipment}
               onChange={(e) => onChange({ ...decision, equipment: e.target.value })}
               className={fieldClass}
             >
-              <option value="">Equipment…</option>
+              <option value="">{t.importReview.equipmentChoose}</option>
               {EQUIPMENT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t.equipment[o.value] ?? o.label}
                 </option>
               ))}
             </select>
           </div>
-          <p className="text-[11px] text-gray-500">Saved as your own exercise. Only you, your coaches and your clients see it.</p>
+          <p className="text-[11px] text-gray-500">{t.importReview.savedAsOwn}</p>
         </div>
       )}
 
-      {decision?.action === 'skip' && <p className="text-[11px] text-gray-500">Left out of the routine.</p>}
+      {decision?.action === 'skip' && <p className="text-[11px] text-gray-500">{t.importReview.leftOut}</p>}
     </li>
   )
 }
 
 /** The import's fuzzy matches and unknown exercises, each mapped, created or skipped (P27.2) */
 export function ImportExerciseReview({ items, decisions, onChange, exercises, canCreate }: ImportExerciseReviewProps) {
+  const t = useT()
   if (items.length === 0) return null
   const open = items.filter((item) => !isDecisionReady(decisions[item.key])).length
   return (
-    <section aria-label="Exercises to review" className="rounded-xl border border-amber-900/50 bg-amber-950/20 p-3">
+    <section aria-label={t.importReview.section} className="rounded-xl border border-amber-900/50 bg-amber-950/20 p-3">
       <p className="text-xs font-semibold text-amber-200">
-        Exercises to review ({items.length}){open > 0 && <span className="font-normal text-amber-300"> · {open} need a choice</span>}
+        {t.importReview.title(items.length)}
+        {open > 0 && <span className="font-normal text-amber-300">{t.importReview.needChoice(open)}</span>}
       </p>
-      <p className="text-[11px] text-gray-400">Not an exact match in your exercise list. Check each one before saving.</p>
+      <p className="text-[11px] text-gray-400">{t.importReview.help}</p>
       <ul className="divide-y divide-gray-800/80">
         {items.map((item) => (
           <ReviewRow

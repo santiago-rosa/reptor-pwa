@@ -1,6 +1,7 @@
 import { isWorkingSet, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { localizedExerciseName } from '../i18n/exerciseName'
 import { LOCALE_TAG, type Language } from '../i18n/languages'
+import { DICTIONARIES } from '../i18n/dictionaries'
 
 export interface LoggedExercise {
   id: string
@@ -28,7 +29,7 @@ export function getLoggedExercises(sessions: WorkoutSession[], language: Languag
       if (byId.has(exercise.exerciseId)) continue
       if (!exercise.sets.some(isWorkingSet)) continue
       const name = localizedExerciseName({ name: exercise.exerciseName, nameEs: exercise.exerciseNameEs }, language)
-      byId.set(exercise.exerciseId, name ?? 'Unknown exercise')
+      byId.set(exercise.exerciseId, name ?? DICTIONARIES[language].unknownExercise)
     }
   }
 

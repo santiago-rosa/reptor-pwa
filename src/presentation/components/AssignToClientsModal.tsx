@@ -3,6 +3,7 @@ import type { CloneResult } from '@/domain/usecases/CloneTemplateToClients'
 import { useTrainerClientsStore } from '../stores/trainerClientsStore'
 import { useTemplateStore } from '../stores/templateStore'
 import { clientDisplayName } from '../utils/clientRoster'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
 
 export interface TemplateRef {
   kind: 'plan' | 'routine'
@@ -23,6 +24,9 @@ export function AssignToClientsModal({ template, onClose }: AssignToClientsModal
 }
 
 function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; onClose: () => void }) {
+  const t = useT()
+  const language = useLanguage()
+  const errorOf = useErrorText()
   const clients = useTrainerClientsStore((s) => s.clients)
   const rosterLoading = useTrainerClientsStore((s) => s.loading)
   const [selected, setSelected] = useState<string[]>([])
@@ -33,7 +37,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
   const active = useMemo(() => clients.filter((c) => c.status === 'active' && c.clientId), [clients])
   const nameOf = (clientId: string) => {
     const link = active.find((c) => c.clientId === clientId)
-    return link ? clientDisplayName(link) : 'Client'
+    return link ? clientDisplayName(link, language) : t.assignToClients.fallbackName
   }
 
   useEffect(() => {
@@ -51,7 +55,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
       const run = template.kind === 'plan' ? store.assignPlan : store.assignRoutine
       setResults(await run(template.id, selected))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not assign')
+      setError(errorOf(err))
     } finally {
       setBusy(false)
     }
@@ -71,11 +75,10 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
       >
         <div>
           <h2 id="assign-title" className="text-lg font-semibold text-white">
-            Assign &quot;{template.name}&quot;
+            {t.assignToClients.title(template.name)}
           </h2>
           <p className="text-sm text-gray-400">
-            Each client gets their own copy{template.kind === 'plan' ? ', with all its routines' : ''}. You can tweak a
-            client&apos;s copy without touching the template.
+            {template.kind === 'plan' ? t.assignToClients.bodyPlan : t.assignToClients.bodyRoutine}
           </p>
         </div>
 
@@ -83,17 +86,17 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
           <div className="space-y-2 text-sm">
             {done.length > 0 && (
               <p role="status" className="text-emerald-300">
-                Assigned to {done.map((r) => nameOf(r.clientId)).join(', ')}.
+                {t.assignToClients.assignedTo(done.map((r) => nameOf(r.clientId)).join(', '))}
               </p>
             )}
             {failed.map((r) => (
               <p key={r.clientId} role="alert" className="text-red-400">
-                {nameOf(r.clientId)}: {r.error}
+                {nameOf(r.clientId)}: {errorOf(r.error)}
               </p>
             ))}
           </div>
         ) : active.length === 0 ? (
-          <p className="text-sm text-gray-500">{rosterLoading ? 'Loading clients…' : 'You have no active clients yet.'}</p>
+          <p className="text-sm text-gray-500">{rosterLoading ? t.assignToClients.loadingClients : t.assignToClients.noClients}</p>
         ) : (
           <ul className="max-h-64 space-y-1 overflow-y-auto">
             {active.map((c) => (
@@ -105,7 +108,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
                     onChange={() => toggle(c.clientId!)}
                     className="h-4 w-4 accent-blue-500"
                   />
-                  <span className="truncate text-sm text-white">{clientDisplayName(c)}</span>
+                  <span className="truncate text-sm text-white">{clientDisplayName(c, language)}</span>
                 </label>
               </li>
             ))}
@@ -125,7 +128,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
               onClick={onClose}
               className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
             >
-              Done
+              {t.common.done}
             </button>
           ) : (
             <>
@@ -135,7 +138,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
                 onClick={() => void assign()}
                 className="flex-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-40"
               >
-                {busy ? 'Assigning…' : `Assign${selected.length > 0 ? ` to ${selected.length}` : ''}`}
+                {busy ? t.assignToClients.assigning : selected.length > 0 ? t.assignToClients.assignTo(selected.length) : t.assignToClients.assign}
               </button>
               <button
                 type="button"
@@ -143,7 +146,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
                 onClick={onClose}
                 className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             </>
           )}

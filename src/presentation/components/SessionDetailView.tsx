@@ -6,7 +6,8 @@ import { SupersetBadge, SupersetGroup } from './Superset'
 import { FeelingCard } from './SessionFeeling'
 import { EditedMarker } from './EditedMarker'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
-import { useExerciseName } from '../i18n/useT'
+import { useExerciseName, useLanguage, useT } from '../i18n/useT'
+import { formatNumber } from '../i18n/format'
 
 interface SessionDetailViewProps {
   session: WorkoutSession
@@ -23,8 +24,10 @@ interface SessionDetailViewProps {
  * trainer's client session view (P19.2), so both always show the same numbers.
  */
 export function SessionDetailView({ session, badge, actions }: SessionDetailViewProps) {
+  const t = useT()
+  const language = useLanguage()
   const nameOf = useExerciseName()
-  const formattedDate = formatSessionDate(session.startedAt)
+  const formattedDate = formatSessionDate(session.startedAt, language)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
 
@@ -43,13 +46,13 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
             <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{nameOf(exercise)}</h3>
           </div>
           {exerciseVolume > 0 && (
-            <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>
+            <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{formatNumber(exerciseVolume, language)} kg</span>
           )}
         </div>
 
         {/* The athlete's own note (P24.3), shown to them and to their coach */}
         {exercise.athleteNotes && (
-          <div role="note" aria-label="Athlete note" className="mx-3 mt-3 flex gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
+          <div role="note" aria-label={t.sessionDetail.athleteNote} className="mx-3 mt-3 flex gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
             <svg aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
@@ -60,11 +63,11 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
         {/* Sets Table */}
         <div className="p-3">
           <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-2">
-            <div className="col-span-2">Set</div>
-            <div className="col-span-3 text-center">Weight</div>
-            <div className="col-span-3 text-center">{isTimedExercise(exercise) ? 'Time' : 'Reps'}</div>
-            <div className="col-span-2 text-center">RPE</div>
-            <div className="col-span-2 text-right">Status</div>
+            <div className="col-span-2">{t.sessionDetail.set}</div>
+            <div className="col-span-3 text-center">{t.sessionDetail.weight}</div>
+            <div className="col-span-3 text-center">{isTimedExercise(exercise) ? t.sessionDetail.time : t.sessionDetail.reps}</div>
+            <div className="col-span-2 text-center">{t.sessionDetail.rpe}</div>
+            <div className="col-span-2 text-right">{t.sessionDetail.status}</div>
           </div>
 
           <div className="space-y-1.5">
@@ -91,14 +94,14 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                   )}
                 </div>
                 <div className="col-span-3 text-center font-semibold text-white">
-                  {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">kg</span>
+                  {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">{t.sessionDetail.kg}</span>
                 </div>
                 <div className="col-span-3 text-center font-semibold text-white">
                   {isTimedSet(set) ? (
                     formatDuration(set.durationSeconds ?? 0)
                   ) : (
                     <>
-                      {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">reps</span>
+                      {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">{t.sessionDetail.repsUnit}</span>
                     </>
                   )}
                 </div>
@@ -117,11 +120,11 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                       <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                       </svg>
-                      Done
+                      {t.sessionDetail.done}
                     </span>
                   ) : (
                     <span className="inline-flex items-center rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-                      Skipped
+                      {t.sessionDetail.skipped}
                     </span>
                   )}
                 </div>
@@ -142,7 +145,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           <span className="text-xs font-medium uppercase tracking-wider text-blue-400">{formattedDate}</span>
           {badge}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">{session.title || 'Workout Session'}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-white">{session.title || t.history.untitled}</h1>
         <EditedMarker session={session} />
       </header>
 
@@ -151,16 +154,16 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
       {/* Summary Metrics Grid */}
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">Duration</span>
+          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.duration}</span>
           <span className="mt-1 text-base font-bold text-white">{duration}</span>
         </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">Total Sets</span>
+          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.totalSets}</span>
           <span className="mt-1 text-base font-bold text-white">{totalSets}</span>
         </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">Volume</span>
-          <span className="mt-1 text-base font-bold text-white">{totalVolumeKg.toLocaleString()} kg</span>
+          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.volume}</span>
+          <span className="mt-1 text-base font-bold text-white">{formatNumber(totalVolumeKg, language)} kg</span>
         </div>
       </div>
 
@@ -169,12 +172,12 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
       {/* Exercises Breakdown */}
       <div className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Exercises ({session.exercises.length})
+          {t.sessionDetail.exercises(session.exercises.length)}
         </h2>
 
         {session.exercises.length === 0 ? (
           <div className="rounded-2xl border border-gray-800 bg-gray-900/40 p-6 text-center text-sm text-gray-500">
-            No exercises recorded in this session.
+            {t.sessionDetail.noExercises}
           </div>
         ) : (
           supersetSegments(session.exercises).map((segment) =>

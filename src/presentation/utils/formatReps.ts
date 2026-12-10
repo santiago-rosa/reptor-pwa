@@ -1,4 +1,6 @@
 import { formatDuration } from '@/domain/entities/WorkoutSession'
+import { DICTIONARIES } from '../i18n/dictionaries'
+import type { Language } from '../i18n/languages'
 
 /**
  * Formats rep targets cleanly:
@@ -6,11 +8,8 @@ import { formatDuration } from '@/domain/entities/WorkoutSession'
  *  - range:  formatReps(8, 10)    → "8–10 reps"
  *  - same:   formatReps(8, 8)     → "8 reps"  (collapsed)
  */
-export function formatReps(repsMin: number, repsMax?: number | null): string {
-  if (repsMax != null && repsMax !== repsMin) {
-    return `${repsMin}–${repsMax} reps`
-  }
-  return `${repsMin} reps`
+export function formatReps(repsMin: number, repsMax?: number | null, language: Language = 'en'): string {
+  return DICTIONARIES[language].units.reps(repsMin, repsMax)
 }
 
 /**
@@ -21,6 +20,11 @@ export function isRepRange(repsMin: number, repsMax?: number | null): boolean {
 }
 
 /** A routine exercise's target: "30 s" when it's timed (P27.3), otherwise its reps */
-export function formatTarget(repsMin: number, repsMax?: number | null, targetSeconds?: number | null): string {
-  return targetSeconds != null ? formatDuration(targetSeconds) : formatReps(repsMin, repsMax)
+export function formatTarget(
+  repsMin: number,
+  repsMax?: number | null,
+  targetSeconds?: number | null,
+  language: Language = 'en'
+): string {
+  return targetSeconds != null ? formatDuration(targetSeconds) : formatReps(repsMin, repsMax, language)
 }

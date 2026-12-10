@@ -6,8 +6,11 @@ import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 import { RoutineNotesField } from '../components/RoutineNotesField'
 import { RoutineExerciseList } from '../components/RoutineExerciseList'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function CreateRoutinePage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -51,7 +54,7 @@ export function CreateRoutinePage() {
       resetDraft()
       navigate('/routines')
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to save routine')
+      setErrorMessage(errorOf(err))
       setIsSubmitting(false)
     }
   }
@@ -70,16 +73,16 @@ export function CreateRoutinePage() {
           onClick={handleCancel}
           className="text-xs font-medium text-gray-400 hover:text-white"
         >
-          Cancel
+          {t.common.cancel}
         </button>
-        <h1 className="text-base font-semibold text-white">New Routine</h1>
+        <h1 className="text-base font-semibold text-white">{t.builder.newRoutine}</h1>
         <button
           type="button"
           disabled={isSaveDisabled}
           onClick={handleSave}
           className="text-xs font-semibold text-blue-500 hover:text-blue-400 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? 'Saving...' : 'Save'}
+          {isSubmitting ? t.common.saving : t.common.save}
         </button>
       </div>
 
@@ -92,12 +95,12 @@ export function CreateRoutinePage() {
       {/* Routine Name Input */}
       <div className="space-y-1.5">
         <label htmlFor="routine-name" className="text-xs font-medium text-gray-400">
-          Routine Name
+          {t.builder.routineName}
         </label>
         <input
           id="routine-name"
           type="text"
-          placeholder="e.g. Chest & Triceps"
+          placeholder={t.builder.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
@@ -108,7 +111,7 @@ export function CreateRoutinePage() {
       {ownPlans.length > 0 && (
         <div className="space-y-1.5">
           <label htmlFor="plan-folder" className="text-xs font-medium text-gray-400">
-            Folder / Plan (Optional)
+            {t.builder.folderPlan}
           </label>
           <select
             id="plan-folder"
@@ -116,7 +119,7 @@ export function CreateRoutinePage() {
             onChange={(e) => setPlanId(e.target.value || null)}
             className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
           >
-            <option value="">None (Individual Routine)</option>
+            <option value="">{t.builder.noneIndividual}</option>
             {ownPlans.map((p) => (
               <option key={p.id} value={p.id}>
                 📁 {p.name}
@@ -132,13 +135,13 @@ export function CreateRoutinePage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Exercises ({exercises.length})
+            {t.builder.exercisesCount(exercises.length)}
           </h2>
         </div>
 
         {exercises.length === 0 ? (
           <div className="rounded-xl border border-dashed border-gray-800 p-6 text-center text-xs text-gray-500">
-            No exercises added yet. Tap below to pick exercises.
+            {t.builder.noExercisesTap}
           </div>
         ) : (
           <RoutineExerciseList />
@@ -153,7 +156,7 @@ export function CreateRoutinePage() {
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
           </svg>
-          Add Exercises
+          {t.builder.addExercises}
         </button>
       </div>
 
@@ -165,7 +168,7 @@ export function CreateRoutinePage() {
           onClick={handleSave}
           className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow transition hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.99]"
         >
-          {isSubmitting ? 'Saving Routine...' : 'Save Routine'}
+          {isSubmitting ? t.builder.savingRoutine : t.builder.saveRoutine}
         </button>
       </div>
     </div>

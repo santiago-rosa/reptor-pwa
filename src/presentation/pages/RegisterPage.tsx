@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import logo from '../../assets/logo.svg';
 import { AuthDivider, GoogleSignInButton } from '../components/GoogleSignInButton';
+import { useErrorText, useT } from '../i18n/useT';
 
 const MIN_PASSWORD_LENGTH = 6; // Supabase's default minimum
 
 export const RegisterPage = () => {
+  const t = useT();
+  const errorOf = useErrorText();
   const { signUp, loading, error, user } = useAuthStore();
   const navigate = useNavigate();
 
@@ -30,11 +33,11 @@ export const RegisterPage = () => {
     e.preventDefault();
     setFormError(null);
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setFormError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setFormError(t.auth.passwordTooShort(MIN_PASSWORD_LENGTH));
       return;
     }
     if (password !== confirm) {
-      setFormError('Passwords do not match.');
+      setFormError(t.auth.passwordsDontMatch);
       return;
     }
     const result = await signUp(email.trim(), password);
@@ -52,24 +55,25 @@ export const RegisterPage = () => {
 
         {confirmationSentTo ? (
           <div className="w-full text-center">
-            <h1 className="text-lg font-bold mb-2">Check your email</h1>
+            <h1 className="text-lg font-bold mb-2">{t.auth.checkEmail}</h1>
             <p className="text-gray-300 mb-4">
-              We sent a confirmation link to <span className="font-semibold">{confirmationSentTo}</span>.
-              Open it to activate your account, then sign in.
+              {t.auth.confirmationSentBefore}
+              <span className="font-semibold">{confirmationSentTo}</span>
+              {t.auth.confirmationSentAfter}
             </p>
             <Link to="/login" className="text-blue-400 underline">
-              Back to sign in
+              {t.auth.backToSignIn}
             </Link>
           </div>
         ) : (
           <>
-            <h1 className="text-lg font-bold mb-4">Create your account</h1>
-            <GoogleSignInButton label="Sign up with Google" />
+            <h1 className="text-lg font-bold mb-4">{t.auth.createYourAccount}</h1>
+            <GoogleSignInButton label={t.auth.signUpWithGoogle} />
             <AuthDivider />
             <form onSubmit={handleSubmit} className="flex flex-col gap-2 w-full mb-4">
               <input
                 type="email"
-                placeholder="Email"
+                placeholder={t.auth.email}
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -78,7 +82,7 @@ export const RegisterPage = () => {
               />
               <input
                 type="password"
-                placeholder="Password"
+                placeholder={t.auth.password}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -87,7 +91,7 @@ export const RegisterPage = () => {
               />
               <input
                 type="password"
-                placeholder="Confirm password"
+                placeholder={t.auth.confirmPassword}
                 autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
@@ -99,20 +103,20 @@ export const RegisterPage = () => {
                 disabled={loading}
                 className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded disabled:opacity-60"
               >
-                {loading ? 'Creating account…' : 'Create account'}
+                {loading ? t.auth.creatingAccount : t.auth.createAccount}
               </button>
             </form>
 
             <div className="w-full text-center">
-              <span className="text-gray-400">Already have an account? </span>
+              <span className="text-gray-400">{t.auth.alreadyHaveAccount}</span>
               <Link to="/login" className="text-blue-400 underline">
-                Sign in
+                {t.auth.signIn}
               </Link>
             </div>
 
             {shownError && (
               <p role="alert" className="mt-3 text-red-500 w-full text-center">
-                {shownError}
+                {formError ?? errorOf(error)}
               </p>
             )}
           </>

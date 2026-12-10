@@ -6,8 +6,12 @@ import { usePlanStore } from '../stores/planStore'
 import { RoutineExerciseList } from '../components/RoutineExerciseList'
 import { RoutineNotesField } from '../components/RoutineNotesField'
 import { isAssignedByCoach, trainerBadgeLabel } from '../utils/trainerFormat'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
 
 export function EditRoutinePage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
@@ -69,7 +73,7 @@ export function EditRoutinePage() {
       resetDraft()
       navigate('/routines')
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to update routine')
+      setErrorMessage(errorOf(err))
       setIsSubmitting(false)
     }
   }
@@ -82,7 +86,7 @@ export function EditRoutinePage() {
       resetDraft()
       navigate('/routines')
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to delete routine')
+      setErrorMessage(errorOf(err))
       setIsSubmitting(false)
     }
   }
@@ -95,13 +99,13 @@ export function EditRoutinePage() {
   if (!existingRoutine && !routinesLoading) {
     return (
       <div className="py-12 text-center space-y-4">
-        <p className="text-gray-400 text-sm">Routine not found</p>
+        <p className="text-gray-400 text-sm">{t.builder.notFound}</p>
         <button
           type="button"
           onClick={() => navigate('/routines')}
           className="text-xs text-blue-500 hover:text-blue-400 underline"
         >
-          Back to Routines
+          {t.builder.backToRoutines}
         </button>
       </div>
     )
@@ -113,14 +117,14 @@ export function EditRoutinePage() {
       <div className="py-12 text-center space-y-4">
         <p className="text-sm font-semibold text-white">{existingRoutine.name}</p>
         <p className="text-gray-400 text-sm">
-          Assigned by {trainerBadgeLabel(existingRoutine)}. Only they can change it, but you can start it anytime.
+          {t.builder.assignedBy(trainerBadgeLabel(existingRoutine, language) ?? '')}
         </p>
         <button
           type="button"
           onClick={() => navigate('/routines')}
           className="text-xs text-blue-500 hover:text-blue-400 underline"
         >
-          Back to Routines
+          {t.builder.backToRoutines}
         </button>
       </div>
     )
@@ -138,16 +142,16 @@ export function EditRoutinePage() {
           onClick={handleCancel}
           className="text-xs font-medium text-gray-400 hover:text-white"
         >
-          Cancel
+          {t.common.cancel}
         </button>
-        <h1 className="text-base font-semibold text-white">Edit Routine</h1>
+        <h1 className="text-base font-semibold text-white">{t.builder.editRoutine}</h1>
         <button
           type="button"
           disabled={isSaveDisabled}
           onClick={handleSave}
           className="text-xs font-semibold text-blue-500 hover:text-blue-400 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? 'Saving...' : 'Save'}
+          {isSubmitting ? t.common.saving : t.common.save}
         </button>
       </div>
 
@@ -160,12 +164,12 @@ export function EditRoutinePage() {
       {/* Routine Name Input */}
       <div className="space-y-1.5">
         <label htmlFor="routine-name" className="text-xs font-medium text-gray-400">
-          Routine Name
+          {t.builder.routineName}
         </label>
         <input
           id="routine-name"
           type="text"
-          placeholder="e.g. Chest & Triceps"
+          placeholder={t.builder.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
@@ -176,7 +180,7 @@ export function EditRoutinePage() {
       {ownPlans.length > 0 && (
         <div className="space-y-1.5">
           <label htmlFor="plan-select" className="text-xs font-medium text-gray-400">
-            Plan Folder (Optional)
+            {t.builder.planFolder}
           </label>
           <select
             id="plan-select"
@@ -184,7 +188,7 @@ export function EditRoutinePage() {
             onChange={(e) => setPlanId(e.target.value || null)}
             className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white focus:border-blue-500 focus:outline-none"
           >
-            <option value="">No Plan (Individual Routine)</option>
+            <option value="">{t.builder.noPlanIndividual}</option>
             {ownPlans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -200,13 +204,13 @@ export function EditRoutinePage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Exercises ({exercises.length})
+            {t.builder.exercisesCount(exercises.length)}
           </h2>
         </div>
 
         {exercises.length === 0 ? (
           <div className="rounded-xl border border-dashed border-gray-800 p-6 text-center">
-            <p className="text-xs text-gray-500">No exercises added yet.</p>
+            <p className="text-xs text-gray-500">{t.builder.noExercises}</p>
           </div>
         ) : (
           <RoutineExerciseList />
@@ -221,7 +225,7 @@ export function EditRoutinePage() {
           <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
           </svg>
-          <span className="text-sm font-semibold text-blue-400">Add Exercise</span>
+          <span className="text-sm font-semibold text-blue-400">{t.builder.addExercise}</span>
         </button>
       </div>
 
@@ -230,7 +234,7 @@ export function EditRoutinePage() {
         {showDeleteConfirm ? (
           <div className="rounded-xl border border-red-900/50 bg-red-950/20 p-4 space-y-3">
             <p className="text-xs text-red-300">
-              Are you sure you want to delete &quot;{name}&quot;? This cannot be undone.
+              {t.builder.deleteConfirm(name)}
             </p>
             <div className="flex gap-2">
               <button
@@ -238,14 +242,14 @@ export function EditRoutinePage() {
                 onClick={handleDelete}
                 className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white hover:bg-red-500 transition"
               >
-                Confirm Delete
+                {t.builder.confirmDelete}
               </button>
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
                 className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             </div>
           </div>
@@ -255,7 +259,7 @@ export function EditRoutinePage() {
             onClick={() => setShowDeleteConfirm(true)}
             className="w-full py-3 rounded-xl border border-red-900/40 text-red-400 hover:bg-red-950/30 text-xs font-semibold transition"
           >
-            Delete Routine
+            {t.builder.deleteRoutine}
           </button>
         )}
       </div>

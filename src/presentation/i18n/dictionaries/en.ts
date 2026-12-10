@@ -3,11 +3,51 @@
  * needs data is a function, so plurals and word order stay in each language's hands.
  * `es.ts` must match this shape exactly: `tsc` fails on a missing or extra key.
  */
+import { sharedMessages } from '../messages/shared'
+import { errorMessages } from '../messages/errors'
+import { authMessages } from '../messages/auth'
+import { routineMessages } from '../messages/routines'
+import { builderMessages } from '../messages/builder'
+import { exerciseMessages } from '../messages/exercises'
+import { workoutMessages } from '../messages/workout'
+import { historyMessages } from '../messages/history'
+import { coachingMessages } from '../messages/coaching'
+import { trainerMessages } from '../messages/trainer'
+import { importMessages } from '../messages/import'
+
 export const en = {
+  ...importMessages.en,
+  ...trainerMessages.en,
+  ...coachingMessages.en,
+  ...historyMessages.en,
+  ...workoutMessages.en,
+  ...exerciseMessages.en,
+  ...builderMessages.en,
+  ...sharedMessages.en,
+  errors: errorMessages.en,
+  ...authMessages.en,
+  ...routineMessages.en,
+  app: {
+    title: 'Reptor Workout Tracker',
+  },
   common: {
     exercise: 'Exercise',
     signOut: 'Sign out',
     close: 'Close',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    save: 'Save',
+    saving: 'Saving...',
+    create: 'Create',
+    retry: 'Retry',
+    rename: 'Rename',
+    back: 'Back',
+    done: 'Done',
+    edit: 'Edit',
+    remove: 'Remove',
+    start: 'Start',
+    current: 'Current',
+    optional: 'optional',
   },
   nav: {
     routines: 'Routines',

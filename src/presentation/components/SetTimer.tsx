@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDuration } from '@/domain/entities/WorkoutSession'
+import { useT } from '../i18n/useT'
 
 interface SetTimerProps {
   setNumber: number
@@ -18,6 +19,7 @@ const TICK_MS = 250
  * still confirms it, and can always type the seconds instead.
  */
 export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
+  const t = useT()
   const [endsAt, setEndsAt] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const onDoneRef = useRef(onDone)
@@ -51,7 +53,7 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
           setEndsAt(t + seconds * 1000)
         }}
         disabled={seconds <= 0}
-        aria-label={`Start a ${formatDuration(seconds)} timer for set ${setNumber}`}
+        aria-label={t.timer.start(formatDuration(seconds), setNumber)}
         className="inline-flex items-center gap-1 rounded-lg bg-gray-800/80 px-2 py-1 ts-2xs font-semibold text-blue-400 hover:bg-gray-800 hover:text-blue-300 disabled:opacity-40 transition"
       >
         <svg aria-hidden="true" className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24">
@@ -65,7 +67,7 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
   const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000))
   return (
     <span className="inline-flex items-center gap-2">
-      <span role="timer" aria-live="off" aria-label={`Set ${setNumber} time left`} className="ts-xs font-bold tabular-nums text-amber-300">
+      <span role="timer" aria-live="off" aria-label={t.timer.timeLeft(setNumber)} className="ts-xs font-bold tabular-nums text-amber-300">
         {formatDuration(remaining)}
       </span>
       <button
@@ -74,10 +76,10 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
           setEndsAt(null)
           onDone(Math.max(0, seconds - remaining))
         }}
-        aria-label={`Stop the timer for set ${setNumber}`}
+        aria-label={t.timer.stopLabel(setNumber)}
         className="rounded-lg border border-gray-700 bg-gray-800 px-2 py-0.5 ts-2xs font-semibold text-gray-200 hover:bg-gray-700"
       >
-        Stop
+        {t.timer.stop}
       </button>
     </span>
   )

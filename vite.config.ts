@@ -39,9 +39,10 @@ export default defineConfig(({ command, mode }) => {
           cleanupOutdatedCaches: true,
         },
         manifest: {
-          name: 'Reptor Workout Tracker',
+          // One manifest serves every language (P25.2): the brand name, a bilingual description
+          name: 'Reptor',
           short_name: 'Reptor',
-          description: 'Clean gym workout logger and progress tracker',
+          description: 'Gym workout logger and progress tracker · Registro de entrenamientos y progreso',
           theme_color: '#030712',
           background_color: '#030712',
           display: 'standalone',

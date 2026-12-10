@@ -11,7 +11,7 @@ import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
 import { SupersetBadge } from './Superset'
-import { useExerciseName } from '../i18n/useT'
+import { useExerciseName, useLanguage, useT } from '../i18n/useT'
 
 interface SessionExerciseCardProps {
   exercise: SessionExercise
@@ -39,6 +39,8 @@ export function SessionExerciseCard({
   onUpdateNotes,
   onSetTimed,
 }: SessionExerciseCardProps) {
+  const t = useT()
+  const language = useLanguage()
   const nameOf = useExerciseName()
   // The note box stays folded away until there's a note or the athlete asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.athleteNotes))
@@ -60,11 +62,11 @@ export function SessionExerciseCard({
             </h3>
           </div>
           {exercise.targetSeconds != null ? (
-            <p className="ts-2xs text-gray-500 mt-0.5">Target: {formatDuration(exercise.targetSeconds)}</p>
+            <p className="ts-2xs text-gray-500 mt-0.5">{t.exerciseCard.target(formatDuration(exercise.targetSeconds))}</p>
           ) : (
             exercise.repTargetMin != null && (
               <p className="ts-2xs text-gray-500 mt-0.5">
-                Target: {formatReps(exercise.repTargetMin, exercise.repTargetMax)}
+                {t.exerciseCard.target(formatReps(exercise.repTargetMin, exercise.repTargetMax, language))}
               </p>
             )
           )}
@@ -74,7 +76,7 @@ export function SessionExerciseCard({
               onClick={() => onSetTimed(!timed)}
               className="mt-1 ts-2xs font-medium text-blue-400 hover:text-blue-300"
             >
-              {timed ? 'Switch to reps' : 'Switch to time'}
+              {timed ? t.exerciseCard.toReps : t.exerciseCard.toTime}
             </button>
           )}
         </div>
@@ -83,15 +85,15 @@ export function SessionExerciseCard({
         </span>
       </div>
 
-      {exercise.routineNotes && <CoachingNote notes={exercise.routineNotes} label="Coaching cue" />}
+      {exercise.routineNotes && <CoachingNote notes={exercise.routineNotes} label={t.exerciseCard.coachingCue} />}
 
       {/* Table Column Headers */}
       <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">
-        <span className="text-center">Set</span>
-        <span className="text-center">Kg</span>
-        <span className="text-center">{timed ? 'Sec' : 'Reps'}</span>
-        <span className="text-center">RPE</span>
-        <span className="text-center">Done</span>
+        <span className="text-center">{t.exerciseCard.set}</span>
+        <span className="text-center">{t.exerciseCard.kg}</span>
+        <span className="text-center">{timed ? t.exerciseCard.sec : t.exerciseCard.reps}</span>
+        <span className="text-center">{t.exerciseCard.rpe}</span>
+        <span className="text-center">{t.exerciseCard.done}</span>
       </div>
 
       {/* Set Rows */}
@@ -119,7 +121,7 @@ export function SessionExerciseCard({
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
           </svg>
-          Add Set
+          {t.exerciseCard.addSet}
         </button>
 
         {exercise.sets.length > 1 && (
@@ -128,7 +130,7 @@ export function SessionExerciseCard({
             onClick={onRemoveLastSet}
             className="py-1.5 px-2.5 text-gray-400 hover:text-red-400 font-medium transition"
           >
-            Remove last set
+            {t.exerciseCard.removeLastSet}
           </button>
         )}
       </div>
@@ -139,8 +141,8 @@ export function SessionExerciseCard({
           <textarea
             rows={2}
             maxLength={ATHLETE_NOTES_MAX}
-            aria-label={`Your note on ${exerciseName}`}
-            placeholder="Your note, e.g. Seat on 4, left knee felt off"
+            aria-label={t.exerciseCard.yourNoteOn(exerciseName)}
+            placeholder={t.exerciseCard.notePlaceholder}
             value={exercise.athleteNotes ?? ''}
             onChange={(e) => onUpdateNotes(e.target.value)}
             className="w-full resize-y rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 ts-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
@@ -151,7 +153,7 @@ export function SessionExerciseCard({
             onClick={() => setShowNotes(true)}
             className="ts-xs font-medium text-blue-400 hover:text-blue-300"
           >
-            + Add note
+            {t.exerciseCard.addNote}
           </button>
         ))}
     </div>

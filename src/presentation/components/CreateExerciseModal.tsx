@@ -6,6 +6,7 @@ import {
   type Exercise,
 } from '@/domain/entities/Exercise'
 import type { CreateExerciseInput } from '@/domain/usecases/CreateExercise'
+import { useErrorText, useT } from '../i18n/useT'
 
 interface CreateExerciseModalProps {
   /** Prefilled from the picker's search */
@@ -20,6 +21,8 @@ const fieldClass =
 
 /** Create a custom exercise when the catalog doesn't have it (P23.2). Mounted only while open. */
 export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose }: CreateExerciseModalProps) {
+  const t = useT()
+  const errorOf = useErrorText()
   const [name, setName] = useState(initialName.trim())
   const [muscleGroup, setMuscleGroup] = useState('')
   const [equipment, setEquipment] = useState('')
@@ -36,10 +39,10 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
     try {
       onCreated(await onCreate({ name, muscleGroup, equipment }))
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not create the exercise'
+      const message = errorOf(err)
       setError(
         typeof navigator !== 'undefined' && !navigator.onLine
-          ? "You're offline. Creating an exercise needs a connection."
+          ? t.createExercise.offline
           : message
       )
       setSaving(false)
@@ -62,13 +65,13 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
         <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
           <div>
             <h3 id="create-exercise-title" className="text-sm font-bold text-white">
-              Create exercise
+              {t.createExercise.title}
             </h3>
-            <p className="text-[11px] text-gray-400">Only you, your coaches and your clients can see it</p>
+            <p className="text-[11px] text-gray-400">{t.createExercise.visibility}</p>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.common.close}
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
           >
@@ -79,41 +82,41 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">Name</span>
+          <span className="text-xs font-medium text-gray-300">{t.createExercise.name}</span>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={EXERCISE_NAME_MAX_LENGTH}
-            placeholder="e.g. Landmine press"
+            placeholder={t.createExercise.namePlaceholder}
             autoFocus
             className={fieldClass}
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">Muscle group</span>
+          <span className="text-xs font-medium text-gray-300">{t.createExercise.muscleGroup}</span>
           <select value={muscleGroup} onChange={(e) => setMuscleGroup(e.target.value)} className={fieldClass}>
             <option value="" disabled>
-              Choose…
+              {t.createExercise.choose}
             </option>
             {MUSCLE_GROUP_OPTIONS.map((g) => (
               <option key={g.value} value={g.value}>
-                {g.label}
+                {t.muscleGroups[g.value] ?? g.label}
               </option>
             ))}
           </select>
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">Equipment</span>
+          <span className="text-xs font-medium text-gray-300">{t.createExercise.equipment}</span>
           <select value={equipment} onChange={(e) => setEquipment(e.target.value)} className={fieldClass}>
             <option value="" disabled>
-              Choose…
+              {t.createExercise.choose}
             </option>
             {EQUIPMENT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t.equipment[o.value] ?? o.label}
               </option>
             ))}
           </select>
@@ -132,7 +135,7 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
             canSave ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-gray-800 text-gray-500 cursor-not-allowed'
           }`}
         >
-          {saving ? 'Creating…' : 'Create and select'}
+          {saving ? t.createExercise.creating : t.createExercise.createAndSelect}
         </button>
       </form>
     </div>

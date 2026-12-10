@@ -4,6 +4,8 @@ import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { ClientActivityStats } from '@/domain/entities/ClientActivityStats'
 import { clientDisplayName, formatLastWorkout, formatVolume, formatWorkoutCount } from '../utils/clientRoster'
 import { inviteLinkFor } from '../utils/trainerFormat'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
+import { formatDate } from '../i18n/format'
 
 interface ClientCardProps {
   client: TrainerClient
@@ -18,7 +20,10 @@ const Avatar = ({ label }: { label: string }) => (
 )
 
 export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
-  const name = clientDisplayName(client)
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
+  const name = clientDisplayName(client, language)
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,19 +48,19 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
         {/* Same labels and rules as the client page's Overview (P19.3) */}
         <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">Last workout</dt>
-            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatLastWorkout(stats?.lastWorkoutAt)}</dd>
+            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.lastWorkout}</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatLastWorkout(stats?.lastWorkoutAt, undefined, language)}</dd>
           </div>
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">Last 7 days</dt>
-            <dd className="mt-0.5 text-xs font-semibold text-white">{formatWorkoutCount(stats?.workoutsLast7Days ?? 0)}</dd>
+            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.last7}</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-white">{formatWorkoutCount(stats?.workoutsLast7Days ?? 0, language)}</dd>
           </div>
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">Volume, 7 days</dt>
-            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatVolume(stats?.volumeLast7Days ?? 0)}</dd>
+            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.volume7}</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatVolume(stats?.volumeLast7Days ?? 0, language)}</dd>
           </div>
           <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">Plans</dt>
+            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.plans}</dt>
             <dd className="mt-0.5 text-xs font-semibold text-white">{stats?.plansCount ?? 0}</dd>
           </div>
         </dl>
@@ -80,7 +85,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
       try {
         await onCancelInvite(client.id)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not cancel invite')
+        setError(errorOf(err))
         setBusy(false)
       }
     }
@@ -91,13 +96,13 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">{name}</p>
             <p className="text-xs text-amber-300/90">
-              {client.inviteEmail ? 'Invite pending' : 'Shareable link · not used yet'}
+              {client.inviteEmail ? t.clientCard.invitePending : t.clientCard.linkUnused}
             </p>
           </div>
         </div>
         {confirming ? (
           <div className="space-y-2">
-            <p className="text-xs text-gray-400">Cancel this invite? The link will stop working.</p>
+            <p className="text-xs text-gray-400">{t.clientCard.cancelConfirm}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -105,14 +110,14 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
                 onClick={() => void cancel()}
                 className="flex-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
               >
-                Cancel invite
+                {t.clientCard.cancelInvite}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirming(false)}
                 className="flex-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
               >
-                Keep
+                {t.clientCard.keep}
               </button>
             </div>
           </div>
@@ -123,7 +128,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
               onClick={() => void copy()}
               className="flex-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
             >
-              {copied ? 'Copied' : 'Copy link'}
+              {copied ? t.clientCard.copied : t.clientCard.copyLink}
             </button>
             {onCancelInvite && (
               <button
@@ -131,7 +136,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
                 onClick={() => setConfirming(true)}
                 className="flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:bg-red-500/10 hover:text-red-300"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             )}
           </div>
@@ -153,8 +158,8 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
         <p className="truncate text-sm font-semibold text-gray-300">{name}</p>
         <p className="text-xs text-gray-500">
           {client.clientId
-            ? `No longer connected${client.endedAt ? ` · since ${new Date(client.endedAt).toLocaleDateString()}` : ''}`
-            : 'Invite closed'}
+            ? `${t.clientCard.noLongerConnected}${client.endedAt ? t.clientCard.since(formatDate(client.endedAt, language)) : ''}`
+            : t.clientCard.inviteClosed}
         </p>
       </div>
     </div>

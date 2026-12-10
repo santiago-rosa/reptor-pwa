@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDisplayPrefsStore } from '../stores/displayPrefsStore'
-import { TEXT_SIZES } from '../utils/textSize'
+import { textSizes } from '../utils/textSize'
+import { useLanguage, useT } from '../i18n/useT'
 
 /** "Aa" button in the workout header: pick the workout text size for this device (P21.7). */
 export function TextSizeControl() {
+  const t = useT()
+  const language = useLanguage()
   const size = useDisplayPrefsStore((s) => s.workoutTextSize)
   const setSize = useDisplayPrefsStore((s) => s.setWorkoutTextSize)
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const current = TEXT_SIZES.find((s) => s.id === size) ?? TEXT_SIZES[0]
+  const sizes = textSizes(language)
+  const current = sizes.find((s) => s.id === size) ?? sizes[0]
 
   // Close on a tap outside or Escape. A full-screen overlay wouldn't work here: the header's
   // backdrop-blur makes it the containing block for fixed elements.
@@ -32,7 +36,7 @@ export function TextSizeControl() {
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label={`Text size: ${current?.label ?? 'Normal'}`}
+        aria-label={t.textSize.label(current?.label ?? '')}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="rounded-lg border border-gray-800 bg-gray-900 px-2.5 py-1.5 text-xs font-semibold text-gray-300 hover:border-gray-600 hover:text-white transition"
@@ -42,10 +46,10 @@ export function TextSizeControl() {
       {open && (
           <div
             role="radiogroup"
-            aria-label="Workout text size"
+            aria-label={t.textSize.group}
             className="absolute right-0 top-full z-40 mt-2 w-44 space-y-1 rounded-xl border border-gray-800 bg-gray-900 p-1.5 shadow-2xl"
           >
-            {TEXT_SIZES.map((option) => {
+            {sizes.map((option) => {
               const selected = option.id === size
               return (
                 <button

@@ -1,3 +1,5 @@
+import { Fragment, type ReactNode } from 'react'
+import { useT } from '../i18n/useT'
 import type { InstallPlatform } from '../utils/installPlatform'
 
 const ShareIcon = () => (
@@ -21,62 +23,30 @@ const MenuIcon = () => (
   </svg>
 )
 
-/** Manual install steps for browsers without a one-tap prompt (P22.1). */
-export function InstallInstructions({ platform }: { platform: Exclude<InstallPlatform, 'prompt'> }) {
-  const steps =
-    platform === 'ios-safari' ? (
-      <>
-        <li>
-          Tap <strong>⋯</strong> next to the address bar (or <strong>Share</strong> <ShareIcon />)
-        </li>
-        <li>
-          Scroll down and choose <strong>Add to Home Screen</strong> <AddIcon />
-        </li>
-        <li>
-          Keep <strong>Open as Web App</strong> on, then tap <strong>Add</strong>
-        </li>
-      </>
-    ) : platform === 'ios-chrome' ? (
-      <>
-        <li>
-          Tap <strong>Share</strong> <ShareIcon /> in the address bar (or <strong>⋯</strong> → <strong>Share</strong>)
-        </li>
-        <li>
-          Choose <strong>Add to Home Screen</strong> <AddIcon />
-        </li>
-      </>
-    ) : platform === 'ios' ? (
-      <>
-        <li>
-          Tap <strong>Share</strong> <ShareIcon /> in the browser bar
-        </li>
-        <li>
-          Scroll down and choose <strong>Add to Home Screen</strong> <AddIcon />
-        </li>
-      </>
-    ) : platform === 'firefox-android' ? (
-      <>
-        <li>
-          Tap the menu <MenuIcon />
-        </li>
-        <li>
-          Choose <strong>Install</strong> (or <strong>Add to Home screen</strong>)
-        </li>
-      </>
-    ) : (
-      <>
-        <li>
-          Open the <strong>File</strong> menu (or Share <ShareIcon />)
-        </li>
-        <li>
-          Choose <strong>Add to Dock</strong>
-        </li>
-      </>
-    )
+/** One step: **bold** for the browser's own labels, {share} / {add} / {menu} for its icons (P25.2). */
+function Step({ text }: { text: string }) {
+  const icons: Record<string, ReactNode> = { share: <ShareIcon />, add: <AddIcon />, menu: <MenuIcon /> }
+  return (
+    <li>
+      {text.split(/(\*\*[^*]+\*\*|\{\w+\})/).map((part, i) => {
+        if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>
+        const icon = /^\{(\w+)\}$/.exec(part)?.[1]
+        if (icon && icons[icon]) return <Fragment key={i}>{icons[icon]}</Fragment>
+        return part
+      })}
+    </li>
+  )
+}
 
+/** Manual install steps for browsers without a one-tap prompt (P22.1), in the app language. */
+export function InstallInstructions({ platform }: { platform: Exclude<InstallPlatform, 'prompt'> }) {
+  const t = useT()
+  const steps = t.install.steps[platform] ?? []
   return (
     <ol data-testid="install-instructions" className="list-decimal space-y-1 pl-5 text-xs text-gray-300">
-      {steps}
+      {steps.map((step) => (
+        <Step key={step} text={step} />
+      ))}
     </ol>
   )
 }

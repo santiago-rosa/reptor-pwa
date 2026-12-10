@@ -3,13 +3,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { getLoggedExercises, getExerciseProgressData } from '@/presentation/utils/exerciseProgress'
 import { ProgressChart, type ProgressMetric } from '@/presentation/components/ProgressChart'
 import { searchByName } from '@/presentation/utils/exerciseSearch'
-import { useLanguage } from '@/presentation/i18n/useT'
-
-const METRIC_LABELS: Record<ProgressMetric, string> = {
-  maxWeight: 'Max Weight',
-  totalVolume: 'Total Volume',
-  maxDuration: 'Longest Time',
-}
+import { useLanguage, useT } from '@/presentation/i18n/useT'
 
 interface ExerciseProgressViewProps {
   /** Any user's sessions: the athlete's own, or a trainer's client's */
@@ -24,7 +18,7 @@ interface ExerciseProgressViewProps {
 export function ExerciseProgressView({
   sessions,
   emptyState = null,
-  selectPrompt = 'Select an exercise above to see your progress.',
+  selectPrompt,
 }: ExerciseProgressViewProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null)
@@ -32,6 +26,7 @@ export function ExerciseProgressView({
   const [metric, setMetric] = useState<ProgressMetric | null>(null)
 
   const language = useLanguage()
+  const t = useT()
   const loggedExercises = useMemo(() => getLoggedExercises(sessions, language), [sessions, language])
 
   const filteredExercises = useMemo(
@@ -60,14 +55,14 @@ export function ExerciseProgressView({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search exercises..."
+          placeholder={t.progress.search}
           className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-4 pr-9 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
         />
       </div>
 
       <div className="flex flex-wrap gap-2">
         {filteredExercises.length === 0 ? (
-          <p className="text-sm text-gray-500">No exercises match your search.</p>
+          <p className="text-sm text-gray-500">{t.progress.noMatch}</p>
         ) : (
           filteredExercises.map((exercise) => {
             const isSelected = exercise.id === selectedExerciseId
@@ -93,10 +88,10 @@ export function ExerciseProgressView({
       </div>
 
       {!selectedExerciseId ? (
-        <p className="text-center text-sm text-gray-500 py-8">{selectPrompt}</p>
+        <p className="text-center text-sm text-gray-500 py-8">{selectPrompt ?? t.progress.selectPrompt}</p>
       ) : progressData.length === 0 ? (
         <p className="text-center text-sm text-gray-500 py-8">
-          No logged sets found for {selectedExerciseName}.
+          {t.progress.noSets(selectedExerciseName ?? '')}
         </p>
       ) : (
         <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-4 space-y-4">
@@ -112,7 +107,7 @@ export function ExerciseProgressView({
                     shownMetric === m ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {METRIC_LABELS[m]}
+                  {t.progress.metrics[m]}
                 </button>
               ))}
             </div>

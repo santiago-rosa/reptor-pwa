@@ -5,8 +5,11 @@ import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { InstallBanner } from '../components/InstallBanner'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function AppLayout() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const activeSession = useWorkoutSessionStore((s) => s.activeSession)
   const isOnline = useOnlineStatus()
@@ -45,32 +48,31 @@ export function AppLayout() {
               <div className="min-w-0">
                 {isSyncing ? (
                   <p className="font-semibold text-blue-200">
-                    Syncing {pendingCount} {pendingCount === 1 ? 'workout' : 'workouts'}...
+                    {t.shell.syncing(pendingCount)}
                   </p>
                 ) : !isOnline ? (
                   <>
                     <p className="font-semibold text-amber-200">
-                      Offline mode
-                      {pendingCount > 0 &&
-                        ` · ${pendingCount} ${pendingCount === 1 ? 'workout' : 'workouts'} pending sync`}
+                      {t.shell.offlineMode}
+                      {pendingCount > 0 && t.shell.pendingSuffix(pendingCount)}
                     </p>
                     {pendingCount === 0 && (
                       <p className="text-[11px] text-amber-300/80">
-                        Workouts will be queued locally until back online.
+                        {t.shell.queuedLocally}
                       </p>
                     )}
                   </>
                 ) : syncError ? (
                   <>
                     <p className="font-semibold text-red-200">
-                      Sync failed
-                      {pendingCount > 0 && ` (${pendingCount} pending)`}
+                      {t.shell.syncFailed}
+                      {pendingCount > 0 && t.shell.pendingCount(pendingCount)}
                     </p>
-                    <p className="truncate text-[11px] text-red-300/80">{syncError}</p>
+                    <p className="truncate text-[11px] text-red-300/80">{errorOf(syncError)}</p>
                   </>
                 ) : (
                   <p className="font-semibold text-amber-200">
-                    {pendingCount} {pendingCount === 1 ? 'workout' : 'workouts'} pending sync
+                    {t.shell.pendingSync(pendingCount)}
                   </p>
                 )}
               </div>
@@ -82,7 +84,7 @@ export function AppLayout() {
                 onClick={() => void syncPending()}
                 className="shrink-0 rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
               >
-                Sync now
+                {t.shell.syncNow}
               </button>
             )}
           </div>
@@ -95,7 +97,7 @@ export function AppLayout() {
           >
             <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-wider text-blue-400">
-                Workout in progress
+                {t.shell.workoutInProgress}
               </p>
               <p className="truncate text-sm font-semibold text-white">
                 {activeSession.title}
@@ -106,7 +108,7 @@ export function AppLayout() {
               onClick={() => navigate('/session')}
               className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 transition-colors"
             >
-              Resume
+              {t.shell.resume}
             </button>
           </div>
         )}

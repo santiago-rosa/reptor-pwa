@@ -12,8 +12,8 @@ import type { PickScope } from '../../utils/pickableExercises'
 import { useTemplateStore } from '../../stores/templateStore'
 import { groupByPlan } from '../../utils/clientDetail'
 import { editTemplateRoutinePath, newTemplateRoutinePath } from '../../utils/templates'
+import { useErrorText, useT } from '../../i18n/useT'
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
 
@@ -28,6 +28,8 @@ const assignButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-blue-400 h
 const TEMPLATES_SCOPE: PickScope = { kind: 'templates' }
 
 export function TrainerTemplatesPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const plans = useTemplateStore((s) => s.plans)
   const routines = useTemplateStore((s) => s.routines)
@@ -68,7 +70,7 @@ export function TrainerTemplatesPage() {
       else await store.deleteRoutine(pendingDelete.item.id)
       setPendingDelete(null)
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Could not delete')
+      setDeleteError(errorOf(err))
     } finally {
       setDeleting(false)
     }
@@ -83,22 +85,22 @@ export function TrainerTemplatesPage() {
     <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-white">{routine.name}</p>
-        <p className="text-xs text-gray-500">{plural(routine.exercises.length, 'exercise')}</p>
+        <p className="text-xs text-gray-500">{t.units.exercises(routine.exercises.length)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
-          aria-label={`Assign ${routine.name}`}
+          aria-label={t.templates.assignNamed(routine.name)}
           onClick={() => setAssigning({ kind: 'routine', id: routine.id, name: routine.name })}
           className={assignButton}
         >
-          Assign
+          {t.templates.assign}
         </button>
-        <Link to={editTemplateRoutinePath(routine.id)} aria-label={`Edit ${routine.name}`} className={linkButton}>
-          Edit
+        <Link to={editTemplateRoutinePath(routine.id)} aria-label={t.clientDetail.editNamed(routine.name)} className={linkButton}>
+          {t.common.edit}
         </Link>
-        <button type="button" aria-label={`Delete ${routine.name}`} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
-          Delete
+        <button type="button" aria-label={t.clientDetail.deleteNamed(routine.name)} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
+          {t.common.delete}
         </button>
       </div>
     </li>
@@ -108,8 +110,8 @@ export function TrainerTemplatesPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Templates</h1>
-          <p className="text-sm text-gray-400">Reusable plans and routines to assign to clients</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t.templates.title}</h1>
+          <p className="text-sm text-gray-400">{t.templates.subtitle}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -120,47 +122,47 @@ export function TrainerTemplatesPage() {
             }}
             className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
           >
-            Import JSON
+            {t.clientDetail.importJson}
           </button>
           <button
             type="button"
             onClick={() => setPlanModal(null)}
             className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
           >
-            + New plan
+            {t.clientDetail.newPlan}
           </button>
           <button
             type="button"
             onClick={() => navigate(newTemplateRoutinePath())}
             className="rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-500"
           >
-            + New routine
+            {t.clientDetail.newRoutine}
           </button>
         </div>
       </header>
 
       {error && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          <span>{error}</span>
+          <span>{errorOf(error)}</span>
           <button
             type="button"
             onClick={() => void useTemplateStore.getState().fetchTemplates(true)}
             className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/30"
           >
-            Retry
+            {t.common.retry}
           </button>
         </div>
       )}
 
       {!hasFetched && loading ? (
-        <div className="flex justify-center py-12" aria-label="Loading templates">
+        <div className="flex justify-center py-12" aria-label={t.templates.loading}>
           <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
         </div>
       ) : hasFetched && groups.length === 0 && loose.length === 0 ? (
         <EmptyState
-          title="No templates yet"
-          description="Build a plan or routine once, then assign a copy to any client. Templates don't show in your own workout library."
-          action={{ label: 'Create a template routine', onClick: () => navigate(newTemplateRoutinePath()) }}
+          title={t.templates.emptyTitle}
+          description={t.templates.emptyBody}
+          action={{ label: t.templates.createTemplateRoutine, onClick: () => navigate(newTemplateRoutinePath()) }}
         />
       ) : (
         <div className="space-y-6">
@@ -172,26 +174,26 @@ export function TrainerTemplatesPage() {
                     <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
                     <button
                       type="button"
-                      aria-label={`Assign ${plan.name}`}
+                      aria-label={t.templates.assignNamed(plan.name)}
                       onClick={() => setAssigning({ kind: 'plan', id: plan.id, name: plan.name })}
                       className="shrink-0 rounded-lg bg-blue-600/15 px-3 py-1 text-xs font-semibold text-blue-300 hover:bg-blue-600/25"
                     >
-                      Assign plan
+                      {t.templates.assignPlan}
                     </button>
                   </div>
                   <div className="-ml-2 flex flex-wrap gap-1">
-                    <Link to={newTemplateRoutinePath(plan.id)} aria-label={`Add routine to ${plan.name}`} className={linkButton}>
-                      + Routine
+                    <Link to={newTemplateRoutinePath(plan.id)} aria-label={t.clientDetail.addRoutineTo(plan.name)} className={linkButton}>
+                      {t.clientDetail.addRoutine}
                     </Link>
-                    <button type="button" aria-label={`Rename ${plan.name}`} onClick={() => setPlanModal(plan)} className={linkButton}>
-                      Rename
+                    <button type="button" aria-label={t.clientDetail.renameNamed(plan.name)} onClick={() => setPlanModal(plan)} className={linkButton}>
+                      {t.common.rename}
                     </button>
-                    <button type="button" aria-label={`Delete ${plan.name}`} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
-                      Delete
+                    <button type="button" aria-label={t.clientDetail.deleteNamed(plan.name)} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
+                      {t.common.delete}
                     </button>
                   </div>
                   {planRoutines.length === 0 ? (
-                    <p className="text-xs text-gray-500">No routines in this plan.</p>
+                    <p className="text-xs text-gray-500">{t.clientDetail.noRoutinesInPlan}</p>
                   ) : (
                     <ul className="space-y-2">{planRoutines.map(renderRoutine)}</ul>
                   )}
@@ -201,7 +203,7 @@ export function TrainerTemplatesPage() {
           )}
           {loose.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Routines not in a plan</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.loosRoutines}</h2>
               <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map(renderRoutine)}</ul>
             </section>
           )}
@@ -222,7 +224,7 @@ export function TrainerTemplatesPage() {
         exercises={exercises}
         exercisesLoading={exercisesLoading}
         onCreateExercise={(input) => useExerciseStore.getState().createExercise(input)}
-        destination="Saved as template routines"
+        destination={t.templates.savedAsTemplates}
         onClose={() => setImporting(false)}
         onSaveRoutines={async (inputs) => {
           const store = useTemplateStore.getState()
@@ -240,12 +242,12 @@ export function TrainerTemplatesPage() {
             className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
           >
             <h2 id="delete-template-title" className="text-lg font-semibold text-white">
-              Delete template &quot;{pendingDelete.item.name}&quot;?
+              {t.templates.deleteTitle(pendingDelete.item.name)}
             </h2>
             <p className="text-sm text-gray-400">
               {pendingDelete.kind === 'plan'
-                ? 'Its routines stay as individual templates. Copies already assigned to clients are not affected.'
-                : 'Copies already assigned to clients are not affected.'}
+                ? t.templates.deletePlanBody
+                : t.templates.deleteRoutineBody}
             </p>
             {deleteError && (
               <p role="alert" className="text-sm text-red-400">
@@ -259,7 +261,7 @@ export function TrainerTemplatesPage() {
                 onClick={() => void confirmDelete()}
                 className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
               >
-                {deleting ? 'Deleting…' : 'Delete'}
+                {deleting ? t.clientDetail.deleting : t.common.delete}
               </button>
               <button
                 type="button"
@@ -267,7 +269,7 @@ export function TrainerTemplatesPage() {
                 onClick={() => setPendingDelete(null)}
                 className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
               >
-                Keep
+                {t.clientCard.keep}
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ import type { Routine } from '@/domain/entities/Routine'
 import { RoutineCard } from './RoutineCard'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
 import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
+import { useT } from '../i18n/useT'
 
 interface PlanFolderCardProps {
   plan: Plan
@@ -22,6 +23,7 @@ export function PlanFolderCard({
   onRenamePlan,
   onDeletePlan,
 }: PlanFolderCardProps) {
+  const t = useT()
   const [isOpen, setIsOpen] = useState(true)
   const [showMenu, setShowMenu] = useState(false)
   // A coach's plan is read-only for the athlete: no rename/delete
@@ -57,7 +59,7 @@ export function PlanFolderCard({
           {canManage && (onRenamePlan || onDeletePlan) && (
             <button
               type="button"
-              aria-label="Plan menu"
+              aria-label={t.planFolder.menu}
               onClick={() => setShowMenu((prev) => !prev)}
               className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
             >
@@ -69,7 +71,7 @@ export function PlanFolderCard({
 
           <button
             type="button"
-            aria-label="Toggle folder"
+            aria-label={t.planFolder.toggle}
             onClick={() => setIsOpen((prev) => !prev)}
             className="text-gray-400 p-1 hover:text-white transition"
           >
@@ -99,7 +101,7 @@ export function PlanFolderCard({
               }}
               className="font-medium text-gray-300 hover:text-white transition"
             >
-              Rename
+              {t.common.rename}
             </button>
           )}
           {onDeletePlan && (
@@ -111,7 +113,7 @@ export function PlanFolderCard({
               }}
               className="font-medium text-red-400 hover:text-red-300 transition"
             >
-              Delete
+              {t.common.delete}
             </button>
           )}
         </div>
@@ -122,7 +124,7 @@ export function PlanFolderCard({
         <div className="space-y-3 border-t border-gray-800/70 p-4 pt-3 bg-gray-950/30">
           {routines.length === 0 ? (
             <p className="py-2 text-center text-xs text-gray-500">
-              No routines in this folder yet
+              {t.planFolder.empty}
             </p>
           ) : (
             routines.map((routine) => (

@@ -5,6 +5,7 @@ import {
   type Exercise,
 } from '../entities/Exercise'
 import type { IExerciseRepository } from '../repositories/IExerciseRepository'
+import { AppError } from '@/domain/errors'
 
 export interface CreateExerciseInput {
   name: string
@@ -24,13 +25,13 @@ export class CreateExercise {
 
   async execute(input: CreateExerciseInput): Promise<Exercise> {
     const name = input.name.trim().replace(/\s+/g, ' ')
-    if (!name) throw new Error('Give the exercise a name')
+    if (!name) throw new AppError('exerciseNameRequired', 'Give the exercise a name')
     if (name.length > EXERCISE_NAME_MAX_LENGTH) {
-      throw new Error(`Keep the name under ${EXERCISE_NAME_MAX_LENGTH} characters`)
+      throw new AppError('exerciseNameTooLong', `Keep the name under ${EXERCISE_NAME_MAX_LENGTH} characters`, { max: EXERCISE_NAME_MAX_LENGTH })
     }
     const group = MUSCLE_GROUP_OPTIONS.find((g) => g.value === input.muscleGroup)
-    if (!group) throw new Error('Choose a muscle group')
-    if (!EQUIPMENT_OPTIONS.some((e) => e.value === input.equipment)) throw new Error('Choose the equipment')
+    if (!group) throw new AppError('chooseMuscleGroup', 'Choose a muscle group')
+    if (!EQUIPMENT_OPTIONS.some((e) => e.value === input.equipment)) throw new AppError('chooseEquipment', 'Choose the equipment')
 
     return this.repository.create({
       name,

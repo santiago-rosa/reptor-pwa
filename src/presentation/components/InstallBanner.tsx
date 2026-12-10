@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useInstallPromptStore } from '../stores/installPromptStore'
 import type { InstallPlatform } from '../utils/installPlatform'
 import { InstallInstructions } from './InstallInstructions'
+import { useT } from '../i18n/useT'
 
 interface InstallCardProps {
   platform: InstallPlatform
@@ -11,6 +12,7 @@ interface InstallCardProps {
 
 /** The install offer: one tap on Chromium, short steps elsewhere (P22.1). */
 export function InstallCard({ platform, onDismiss }: InstallCardProps) {
+  const t = useT()
   const promptInstall = useInstallPromptStore((s) => s.promptInstall)
   const [busy, setBusy] = useState(false)
 
@@ -28,8 +30,8 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
       <div className="flex items-start gap-3">
         <img src="/icons/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">Install Reptor</p>
-          <p className="text-xs text-gray-400">Opens full screen from your home screen and works offline at the gym.</p>
+          <p className="text-sm font-semibold text-white">{t.install.title}</p>
+          <p className="text-xs text-gray-400">{t.install.body}</p>
         </div>
       </div>
       {platform !== 'prompt' && <InstallInstructions platform={platform} />}
@@ -41,7 +43,7 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
             disabled={busy}
             className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-50"
           >
-            Install Reptor
+            {t.install.title}
           </button>
         )}
         {onDismiss && (
@@ -50,7 +52,7 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
             onClick={onDismiss}
             className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10"
           >
-            Not now
+            {t.install.notNow}
           </button>
         )}
       </div>
@@ -60,10 +62,11 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
 
 /** Shown on the athlete pages after a finished workout, until installed or snoozed. */
 export function InstallBanner({ platform }: { platform: InstallPlatform }) {
+  const t = useT()
   const dismiss = useInstallPromptStore((s) => s.dismiss)
   return (
     <section
-      aria-label="Install Reptor"
+      aria-label={t.install.title}
       data-testid="install-banner"
       className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4"
     >

@@ -18,7 +18,7 @@ import { useLongPress } from '../hooks/useLongPress'
 import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
 import type { SessionFeeling, WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { FeelingPickerModal } from '../components/SessionFeeling'
-import { useExerciseName } from '../i18n/useT'
+import { useErrorText, useExerciseName, useT } from '../i18n/useT'
 
 export function formatTimer(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
@@ -36,6 +36,8 @@ export function formatTimer(totalSeconds: number): string {
 }
 
 export function WorkoutSessionPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const nameOf = useExerciseName()
   const navigate = useNavigate()
   const activeSession = useWorkoutSessionStore((s) => s.activeSession)
@@ -171,7 +173,7 @@ export function WorkoutSessionPage() {
         navigate('/history')
       }
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Failed to save workout session')
+      setLocalError(errorOf(err))
     } finally {
       setShowFeelingPicker(false)
     }
@@ -251,7 +253,7 @@ export function WorkoutSessionPage() {
             onClick={() => setShowDiscardConfirm(true)}
             className="rounded-lg border border-red-900/40 bg-red-950/20 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-900/40 hover:text-red-300 disabled:opacity-50 transition"
           >
-            Discard
+            {t.workout.discard}
           </button>
           <button
             type="button"
@@ -262,10 +264,10 @@ export function WorkoutSessionPage() {
             {isSaving ? (
               <>
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Saving...</span>
+                <span>{t.workout.saving}</span>
               </>
             ) : (
-              'Finish'
+              t.workout.finish
             )}
           </button>
         </div>
@@ -281,22 +283,22 @@ export function WorkoutSessionPage() {
               onClick={() => setLocalError(null)}
               className="text-xs text-red-400 hover:text-white underline ml-2 shrink-0"
             >
-              Dismiss
+              {t.workout.dismiss}
             </button>
           </div>
         )}
 
-        {currentSession.routineNotes && <CoachingNote notes={currentSession.routineNotes} label="Routine notes" />}
+        {currentSession.routineNotes && <CoachingNote notes={currentSession.routineNotes} label={t.workout.routineNotes} />}
 
         {currentSession.exercises.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-800 p-8 text-center space-y-3 mt-6">
-            <p className="text-sm text-gray-400">No exercises in this session.</p>
+            <p className="text-sm text-gray-400">{t.workout.noExercises}</p>
             <button
               type="button"
               onClick={() => navigate('/exercises/pick?mode=session')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition"
             >
-              + Add Exercise
+              {t.workout.addExercise}
             </button>
           </div>
         ) : (
@@ -331,7 +333,7 @@ export function WorkoutSessionPage() {
                       hint={
                         next && (
                           <p data-testid="superset-up-next" className="mb-2 px-1 ts-xs font-semibold text-purple-200">
-                            Up next: {nameOf(members[next.position]!)} · set {next.setNumber}
+                            {t.workout.upNext(nameOf(members[next.position]!), next.setNumber)}
                           </p>
                         )
                       }
@@ -356,7 +358,7 @@ export function WorkoutSessionPage() {
               onClick={() => navigate('/exercises/pick?mode=session')}
               className="w-full py-3 border-2 border-dashed border-gray-800 hover:border-gray-700 rounded-xl text-gray-400 font-medium flex items-center justify-center gap-2 text-xs transition"
             >
-              + Add Exercise
+              {t.workout.addExercise}
             </button>
 
             {/* Bottom Finish Workout Button */}
@@ -370,10 +372,10 @@ export function WorkoutSessionPage() {
                 {isSaving ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Saving Workout...</span>
+                    <span>{t.workout.savingWorkout}</span>
                   </>
                 ) : (
-                  'Finish Workout'
+                  t.workout.finishWorkout
                 )}
               </button>
             </div>
@@ -385,9 +387,9 @@ export function WorkoutSessionPage() {
       {showIncompleteWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold text-white">Incomplete Sets</h3>
+            <h3 className="text-base font-semibold text-white">{t.workout.incompleteTitle}</h3>
             <p className="text-xs text-gray-300">
-              You have {incompleteSetsCount} uncompleted {incompleteSetsCount === 1 ? 'set' : 'sets'}. Do you want to finish the workout anyway?
+              {t.workout.incompleteBody(incompleteSetsCount)}
             </p>
             <div className="flex items-center gap-2 pt-2">
               <button
@@ -395,14 +397,14 @@ export function WorkoutSessionPage() {
                 onClick={() => setShowIncompleteWarning(false)}
                 className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
               >
-                Back to Workout
+                {t.workout.backToWorkout}
               </button>
               <button
                 type="button"
                 onClick={handleFinishAnyway}
                 className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 transition"
               >
-                Finish Anyway
+                {t.workout.finishAnyway}
               </button>
             </div>
           </div>
@@ -422,9 +424,9 @@ export function WorkoutSessionPage() {
       {showDiscardConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold text-white">Discard Workout?</h3>
+            <h3 className="text-base font-semibold text-white">{t.workout.discardTitle}</h3>
             <p className="text-xs text-gray-300">
-              Are you sure you want to discard this workout? All recorded sets will be lost.
+              {t.workout.discardBody}
             </p>
             <div className="flex items-center gap-2 pt-2">
               <button
@@ -432,14 +434,14 @@ export function WorkoutSessionPage() {
                 onClick={() => setShowDiscardConfirm(false)}
                 className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
               >
-                Cancel
+                {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDiscard}
                 className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white hover:bg-red-500 transition"
               >
-                Discard Workout
+                {t.workout.discardWorkout}
               </button>
             </div>
           </div>

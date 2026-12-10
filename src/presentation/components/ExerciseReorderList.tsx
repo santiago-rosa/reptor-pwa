@@ -11,6 +11,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
+import { useT } from '../i18n/useT'
 
 export interface ReorderItem {
   id: string
@@ -30,6 +31,7 @@ interface ExerciseReorderListProps {
  * members joins the superset, anywhere else leaves it (see moveWithSupersets).
  */
 export function ExerciseReorderList({ items, onMove, onDone }: ExerciseReorderListProps) {
+  const t = useT()
   const sensors = useSensors(
     // Handles are touch-action: none, so a small move starts the drag without fighting scroll
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -45,15 +47,15 @@ export function ExerciseReorderList({ items, onMove, onDone }: ExerciseReorderLi
   }
 
   return (
-    <section aria-label="Reorder exercises" className="space-y-2 rounded-2xl border border-blue-500/30 bg-blue-500/[0.04] p-2.5">
+    <section aria-label={t.reorder.label} className="space-y-2 rounded-2xl border border-blue-500/30 bg-blue-500/[0.04] p-2.5">
       <div className="flex items-center justify-between gap-2 px-1">
-        <p className="text-xs text-gray-400">Drag by the handle or use the arrows. Drop between superset exercises to join them.</p>
+        <p className="text-xs text-gray-400">{t.reorder.help}</p>
         <button
           type="button"
           onClick={onDone}
           className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500"
         >
-          Done
+          {t.common.done}
         </button>
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -87,6 +89,7 @@ interface ReorderRowProps {
 }
 
 function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowProps) {
+  const t = useT()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
 
   return (
@@ -103,7 +106,7 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Drag ${item.name}`}
+        aria-label={t.reorder.drag(item.name)}
         className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-800 hover:text-white active:cursor-grabbing"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -114,7 +117,7 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{item.name}</span>
       <button
         type="button"
-        aria-label={`Move ${item.name} up`}
+        aria-label={t.reorder.up(item.name)}
         disabled={isFirst}
         onClick={onUp}
         className="h-8 w-8 shrink-0 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-25"
@@ -123,7 +126,7 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
       </button>
       <button
         type="button"
-        aria-label={`Move ${item.name} down`}
+        aria-label={t.reorder.down(item.name)}
         disabled={isLast}
         onClick={onDown}
         className="h-8 w-8 shrink-0 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-25"
@@ -140,11 +143,12 @@ interface ReorderHintProps {
 
 /** Above a list of 2+ exercises: how to reorder, plus a button for those who can't long-press */
 export function ReorderHint({ onReorder }: ReorderHintProps) {
+  const t = useT()
   return (
     <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-gray-500">
-      <span>Hold an exercise to reorder</span>
+      <span>{t.reorder.hint}</span>
       <button type="button" onClick={onReorder} className="font-semibold text-blue-400 hover:text-blue-300">
-        Reorder
+        {t.reorder.reorder}
       </button>
     </div>
   )

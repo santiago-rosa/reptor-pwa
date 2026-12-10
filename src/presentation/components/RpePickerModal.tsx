@@ -1,4 +1,5 @@
-import { RPE_OPTIONS } from '../utils/rpe'
+import { rpeOptions } from '../utils/rpe'
+import { useLanguage, useT } from '../i18n/useT'
 
 interface RpePickerModalProps {
   isOpen: boolean
@@ -15,6 +16,8 @@ export function RpePickerModal({
   onSelect,
   onClose,
 }: RpePickerModalProps) {
+  const t = useT()
+  const language = useLanguage()
   if (!isOpen) return null
 
   return (
@@ -23,7 +26,7 @@ export function RpePickerModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Select RPE for Set ${setNumber}`}
+      aria-label={t.rpePicker.label(setNumber)}
     >
       <div
         className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
@@ -31,14 +34,14 @@ export function RpePickerModal({
       >
         <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
           <div>
-            <h3 className="text-sm font-bold text-white">Set {setNumber} — Effort (RPE)</h3>
+            <h3 className="text-sm font-bold text-white">{t.rpePicker.title(setNumber)}</h3>
             <p className="text-[11px] text-gray-400">
-              Rate of Perceived Exertion · RIR = Reps in Reserve
+              {t.rpePicker.help}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close RPE picker"
+            aria-label={t.rpePicker.close}
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
           >
@@ -49,7 +52,7 @@ export function RpePickerModal({
         </div>
 
         <div className="space-y-1.5">
-          {RPE_OPTIONS.map((option) => {
+          {rpeOptions(language).map((option) => {
             const isSelected = currentRpe === option.value
             return (
               <button
@@ -90,7 +93,7 @@ export function RpePickerModal({
             }}
             className="w-full rounded-xl border border-gray-800 bg-gray-800/60 py-2 text-xs font-medium text-gray-300 hover:bg-gray-800 hover:text-white transition"
           >
-            Clear RPE
+            {t.rpePicker.clear}
           </button>
         )}
       </div>

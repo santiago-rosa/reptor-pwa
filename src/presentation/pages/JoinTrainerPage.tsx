@@ -4,6 +4,9 @@ import type { TrainerInviteLookup } from '@/domain/entities/TrainerInvite'
 import { useTrainerConnectionsStore } from '../stores/trainerConnectionsStore'
 import { TrainerAccessNote } from '../components/TrainerAccessNote'
 import { trainerLabel } from '../utils/trainerFormat'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
+import { errorText } from '../i18n/errors'
+import { currentDictionary } from '../i18n/dictionaries'
 
 type ViewState =
   | { kind: 'loading' }
@@ -12,6 +15,9 @@ type ViewState =
   | { kind: 'accepted'; trainerName: string }
 
 export function JoinTrainerPage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
   const { code = '' } = useParams()
   const navigate = useNavigate()
   const [view, setView] = useState<ViewState>({ kind: 'loading' })
@@ -26,7 +32,8 @@ export function JoinTrainerPage() {
       .then((invite) => !cancelled && setView({ kind: 'ready', invite }))
       .catch((err: unknown) => {
         if (!cancelled) {
-          setView({ kind: 'error', message: err instanceof Error ? err.message : 'Could not load invite' })
+          // The dictionary in use now, so the lookup doesn't re-run when it changes
+          setView({ kind: 'error', message: errorText(err, currentDictionary()) })
         }
       })
     return () => {
@@ -39,13 +46,13 @@ export function JoinTrainerPage() {
   )
   const backLink = (
     <Link to="/routines" className="block text-center text-sm text-gray-400 hover:text-white">
-      Go to my routines
+      {t.join.goToRoutines}
     </Link>
   )
 
   if (view.kind === 'loading') {
     return (
-      <div className="flex justify-center py-16" aria-label="Loading">
+      <div className="flex justify-center py-16" aria-label={t.shell.loading}>
         <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
       </div>
     )
@@ -54,7 +61,7 @@ export function JoinTrainerPage() {
   if (view.kind === 'error') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">Couldn't load this invite</h1>
+        <h1 className="text-lg font-bold text-white">{t.join.loadFailed}</h1>
         <p className="text-sm text-gray-400">{view.message}</p>
         {backLink}
       </>
@@ -64,14 +71,14 @@ export function JoinTrainerPage() {
   if (view.kind === 'accepted') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">You're connected</h1>
-        <p className="text-sm text-gray-400">{view.trainerName} is now one of your trainers.</p>
+        <h1 className="text-lg font-bold text-white">{t.join.connected}</h1>
+        <p className="text-sm text-gray-400">{t.join.connectedBody(view.trainerName)}</p>
         <button
           type="button"
           onClick={() => navigate('/routines', { replace: true })}
           className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500"
         >
-          Continue
+          {t.join.continue}
         </button>
       </>
     )
@@ -81,20 +88,20 @@ export function JoinTrainerPage() {
   if (!invite) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">Invite not found</h1>
-        <p className="text-sm text-gray-400">This invite link is invalid, was already used, or was cancelled.</p>
+        <h1 className="text-lg font-bold text-white">{t.join.notFound}</h1>
+        <p className="text-sm text-gray-400">{t.join.notFoundBody}</p>
         {backLink}
       </>
     )
   }
 
-  const name = trainerLabel(invite.trainerName, invite.trainerEmail)
+  const name = trainerLabel(invite.trainerName, invite.trainerEmail, language)
 
   if (invite.isOwnInvite) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">This is your own invite</h1>
-        <p className="text-sm text-gray-400">Share this link with the athlete you want to coach.</p>
+        <h1 className="text-lg font-bold text-white">{t.join.ownInvite}</h1>
+        <p className="text-sm text-gray-400">{t.join.ownInviteBody}</p>
         {backLink}
       </>
     )
@@ -103,8 +110,8 @@ export function JoinTrainerPage() {
   if (invite.status === 'active') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">Already connected</h1>
-        <p className="text-sm text-gray-400">{name} is already one of your trainers.</p>
+        <h1 className="text-lg font-bold text-white">{t.join.alreadyConnected}</h1>
+        <p className="text-sm text-gray-400">{t.join.alreadyConnectedBody(name)}</p>
         {backLink}
       </>
     )
@@ -113,9 +120,9 @@ export function JoinTrainerPage() {
   if (invite.requiresEmail && !invite.emailMatches) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">This invite is for someone else</h1>
+        <h1 className="text-lg font-bold text-white">{t.join.someoneElse}</h1>
         <p className="text-sm text-gray-400">
-          {name} sent this invite to a different email address. Sign in with that account to accept it.
+          {t.join.someoneElseBody(name)}
         </p>
         {backLink}
       </>
@@ -129,7 +136,7 @@ export function JoinTrainerPage() {
       await useTrainerConnectionsStore.getState().acceptInviteCode(code)
       setView({ kind: 'accepted', trainerName: name })
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not accept invite')
+      setActionError(errorOf(err))
     } finally {
       setBusy(false)
     }
@@ -143,7 +150,7 @@ export function JoinTrainerPage() {
       if (invite.requiresEmail) await useTrainerConnectionsStore.getState().declineInvite(invite.id)
       navigate('/routines', { replace: true })
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not decline invite')
+      setActionError(errorOf(err))
       setBusy(false)
     }
   }
@@ -151,8 +158,8 @@ export function JoinTrainerPage() {
   return card(
     <>
       <div>
-        <p className="text-xs font-medium uppercase tracking-wider text-blue-400">Trainer invite</p>
-        <h1 className="text-lg font-bold text-white">{name} wants to coach you</h1>
+        <p className="text-xs font-medium uppercase tracking-wider text-blue-400">{t.invites.trainerInvite}</p>
+        <h1 className="text-lg font-bold text-white">{t.invites.wantsToCoach(name)}</h1>
       </div>
       <TrainerAccessNote trainerName={name} />
       {actionError && (
@@ -167,7 +174,7 @@ export function JoinTrainerPage() {
           onClick={() => void accept()}
           className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
         >
-          Accept
+          {t.invites.accept}
         </button>
         <button
           type="button"
@@ -175,7 +182,7 @@ export function JoinTrainerPage() {
           onClick={() => void decline()}
           className="flex-1 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 disabled:opacity-50"
         >
-          Decline
+          {t.invites.decline}
         </button>
       </div>
     </>

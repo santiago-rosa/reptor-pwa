@@ -16,7 +16,7 @@ import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { clientDisplayName, formatLastWorkout, formatVolume, formatWorkoutCount } from '../../utils/clientRoster'
 import {
-  CLIENT_DETAIL_TABS,
+  clientDetailTabs,
   authorOf,
   clientEditRoutinePath,
   clientNewRoutinePath,
@@ -30,6 +30,8 @@ import {
   type AuthorKind,
   type ClientDetailTab,
 } from '../../utils/clientDetail'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
+import { formatDate } from '../../i18n/format'
 
 const BADGE_STYLES: Record<AuthorKind, string> = {
   you: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
@@ -63,7 +65,6 @@ function StatTile({ label, value }: { label: string; value: string }) {
   )
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const NONE: never[] = []
 
 type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
@@ -72,6 +73,9 @@ const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-gray-400 hover
 const dangerButton = 'rounded-lg px-2 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300'
 
 export function TrainerClientDetailPage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
   const { clientId = '' } = useParams()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -144,7 +148,7 @@ export function TrainerClientDetailPage() {
       useClientDetailStore.getState().reset()
       navigate('/trainer/clients', { replace: true })
     } catch (err) {
-      setUnlinkError(err instanceof Error ? err.message : 'Could not unlink client')
+      setUnlinkError(errorOf(err))
       setUnlinking(false)
     }
   }
@@ -169,7 +173,7 @@ export function TrainerClientDetailPage() {
       else await store.deleteRoutine(pendingDelete.item.id)
       setPendingDelete(null)
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Could not delete')
+      setDeleteError(errorOf(err))
     } finally {
       setDeleting(false)
     }
@@ -182,7 +186,7 @@ export function TrainerClientDetailPage() {
 
   const backLink = (
     <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
-      ← Back to clients
+      {t.clientDetail.backToClients}
     </Link>
   )
 
@@ -191,50 +195,50 @@ export function TrainerClientDetailPage() {
       <div className="space-y-6">
         {backLink}
         {!rosterFetched && !rosterError ? (
-          <Spinner label="Loading client" />
+          <Spinner label={t.clientDetail.loadingClient} />
         ) : rosterError && !rosterFetched ? (
           <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            {rosterError}
+            {errorOf(rosterError)}
           </div>
         ) : (
           <EmptyState
-            title="Client not available"
-            description="This athlete isn't one of your clients, or the invite hasn't been accepted yet."
+            title={t.clientDetail.notAvailable}
+            description={t.clientDetail.notAvailableBody}
           />
         )}
       </div>
     )
   }
 
-  const name = clientDisplayName(link)
+  const name = clientDisplayName(link, language)
   const lastWorkoutAt = isCurrent && done[0] ? done[0].startedAt : stats?.lastWorkoutAt
   const hasData = done.length > 0 || clientPlans.length > 0 || clientRoutines.length > 0
   // Not loaded yet for this client, or loading with nothing to show
   const showSpinner = (!isCurrent && !error) || (loading && !hasData)
 
-  const endedOn = link.endedAt ? new Date(link.endedAt).toLocaleDateString() : null
+  const endedOn = link.endedAt ? formatDate(link.endedAt, language) : null
 
   const renderRoutine = (routine: Routine, parentAuthor?: string | null) => {
-    const author = authorOf(routine, trainerId)
+    const author = authorOf(routine, trainerId, language)
     // Only the author manages a routine; after unlink, only deleting is left
     const mine = isAuthoredBy(routine, trainerId)
     return (
       <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-white">{routine.name}</p>
-          <p className="text-xs text-gray-500">{plural(routine.exercises.length, 'exercise')}</p>
+          <p className="text-xs text-gray-500">{t.units.exercises(routine.exercises.length)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {/* Inside a plan, only badge routines whose author differs from the plan's */}
           {routine.createdBy !== parentAuthor && <AuthorBadge {...author} />}
           {mine && !isArchived && (
-            <Link to={clientEditRoutinePath(clientId, routine.id)} aria-label={`Edit ${routine.name}`} className={linkButton}>
-              Edit
+            <Link to={clientEditRoutinePath(clientId, routine.id)} aria-label={t.clientDetail.editNamed(routine.name)} className={linkButton}>
+              {t.common.edit}
             </Link>
           )}
           {mine && (
-            <button type="button" aria-label={`Delete ${routine.name}`} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
-              Delete
+            <button type="button" aria-label={t.clientDetail.deleteNamed(routine.name)} onClick={() => askDelete({ kind: 'routine', item: routine })} className={dangerButton}>
+              {t.common.delete}
             </button>
           )}
         </div>
@@ -255,7 +259,7 @@ export function TrainerClientDetailPage() {
             <h1 className="truncate text-2xl font-bold tracking-tight text-white">{name}</h1>
             {link.clientName && link.clientEmail && <p className="truncate text-sm text-gray-400">{link.clientEmail}</p>}
             <span className="mt-1 inline-flex rounded-full border border-gray-700 bg-gray-900 px-2.5 py-0.5 text-xs text-gray-300">
-              Last workout: {formatLastWorkout(lastWorkoutAt)}
+              {t.clientDetail.lastWorkout(formatLastWorkout(lastWorkoutAt, undefined, language))}
             </span>
           </div>
         </div>
@@ -265,73 +269,72 @@ export function TrainerClientDetailPage() {
             onClick={() => setConfirmingUnlink(true)}
             className="self-start rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
           >
-            Unlink client
+            {t.clientDetail.unlinkClient}
           </button>
         )}
       </header>
 
       {isArchived && (
         <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-          No longer connected{endedOn ? ` since ${endedOn}` : ''}. This is a read-only record: you see their history up to
-          the unlink date, and the plans you wrote for them, which you can still delete. Send a new invite to work together again.
+          {t.clientDetail.archivedNotice(endedOn)}
         </div>
       )}
 
-      <div role="tablist" aria-label="Client sections" className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
-        {CLIENT_DETAIL_TABS.map((t) => (
+      <div role="tablist" aria-label={t.clientDetail.sections} className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
+        {clientDetailTabs(language).map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => selectTab(t.id)}
+            aria-selected={tab === tabItem.id}
+            onClick={() => selectTab(tabItem.id)}
             className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-              tab === t.id ? 'bg-gray-800 font-semibold text-white' : 'text-gray-400 hover:text-white'
+              tab === tabItem.id ? 'bg-gray-800 font-semibold text-white' : 'text-gray-400 hover:text-white'
             }`}
           >
-            {t.label}
+            {tabItem.label}
           </button>
         ))}
       </div>
 
       {error && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          <span>{error}</span>
+          <span>{errorOf(error)}</span>
           <button
             type="button"
             onClick={() => void useClientDetailStore.getState().loadClient(clientId)}
             className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/30"
           >
-            Retry
+            {t.common.retry}
           </button>
         </div>
       )}
 
       {showSpinner ? (
-        <Spinner label="Loading client data" />
+        <Spinner label={t.clientDetail.loadingData} />
       ) : (
-        <div role="tabpanel" aria-label={CLIENT_DETAIL_TABS.find((t) => t.id === tab)!.label}>
+        <div role="tabpanel" aria-label={t.clientDetailTabs[tab]}>
           {tab === 'overview' && (
             <div className="space-y-6">
               <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                <StatTile label="Last 7 days" value={formatWorkoutCount(countWorkoutsSince(done, 7))} />
-                <StatTile label="Volume, 7 days" value={formatVolume(volumeSince(done, 7))} />
-                <StatTile label="Last 30 days" value={formatWorkoutCount(countWorkoutsSince(done, 30))} />
-                <StatTile label="Plans" value={String(clientPlans.length)} />
-                <StatTile label="Routines" value={String(clientRoutines.length)} />
+                <StatTile label={t.clientCard.last7} value={formatWorkoutCount(countWorkoutsSince(done, 7), language)} />
+                <StatTile label={t.clientCard.volume7} value={formatVolume(volumeSince(done, 7), language)} />
+                <StatTile label={t.clientCard.last30} value={formatWorkoutCount(countWorkoutsSince(done, 30), language)} />
+                <StatTile label={t.clientCard.plans} value={String(clientPlans.length)} />
+                <StatTile label={t.clientCard.routines} value={String(clientRoutines.length)} />
               </dl>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <section className="space-y-3 lg:col-span-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Recent sessions</h2>
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.recentSessions}</h2>
                     {done.length > 3 && (
                       <button type="button" onClick={() => selectTab('history')} className="text-xs text-blue-400 hover:text-blue-300">
-                        View all
+                        {t.clientDetail.viewAll}
                       </button>
                     )}
                   </div>
                   {done.length === 0 ? (
-                    <EmptyState title="No workouts yet" description={`${name} hasn't finished a workout yet.`} />
+                    <EmptyState title={t.clientDetail.noWorkouts} description={t.clientDetail.noWorkoutsBody(name)} />
                   ) : (
                     <div className="space-y-3">
                       {done.slice(0, 3).map((s) => (
@@ -342,28 +345,28 @@ export function TrainerClientDetailPage() {
                 </section>
                 {!isArchived && (
                 <section className="space-y-3">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Quick actions</h2>
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.quickActions}</h2>
                   <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
                     <button
                       type="button"
                       onClick={() => setPlanModal(null)}
                       className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
                     >
-                      + Create Plan
+                      {t.clientDetail.createPlan}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(clientNewRoutinePath(clientId))}
                       className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
                     >
-                      + Create Routine
+                      {t.clientDetail.createRoutine}
                     </button>
                     <button
                       type="button"
                       onClick={() => setAssigningTemplate(true)}
                       className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
                     >
-                      Assign Template
+                      {t.clientDetail.assignTemplate}
                     </button>
                   </div>
                 </section>
@@ -384,35 +387,35 @@ export function TrainerClientDetailPage() {
                   }}
                   className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
                 >
-                  Import JSON
+                  {t.clientDetail.importJson}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAssigningTemplate(true)}
                   className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
                 >
-                  Assign template
+                  {t.clientDetail.assignTemplateLower}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPlanModal(null)}
                   className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
                 >
-                  + New plan
+                  {t.clientDetail.newPlan}
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate(clientNewRoutinePath(clientId))}
                   className="rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-500"
                 >
-                  + New routine
+                  {t.clientDetail.newRoutine}
                 </button>
               </div>
               )}
               {groups.length === 0 && loose.length === 0 ? (
                 <EmptyState
-                  title="No plans or routines"
-                  description={isArchived ? `You have no plans left in ${name}'s account.` : `${name} doesn't have any plans or routines yet.`}
+                  title={t.clientDetail.noPlans}
+                  description={isArchived ? t.clientDetail.noPlansArchived(name) : t.clientDetail.noPlansBody(name)}
                 />
               ) : (
                 <div className="space-y-6">
@@ -422,28 +425,28 @@ export function TrainerClientDetailPage() {
                         <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
                           <div className="flex items-center justify-between gap-3">
                             <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
-                            <AuthorBadge {...authorOf(plan, trainerId)} />
+                            <AuthorBadge {...authorOf(plan, trainerId, language)} />
                           </div>
                           {/* Only the plan's author manages it; client-made and co-coach plans are read-only */}
                           {isAuthoredBy(plan, trainerId) && (
                             <div className="-ml-2 flex flex-wrap gap-1">
                               {!isArchived && (
                                 <>
-                                  <Link to={clientNewRoutinePath(clientId, plan.id)} aria-label={`Add routine to ${plan.name}`} className={linkButton}>
-                                    + Routine
+                                  <Link to={clientNewRoutinePath(clientId, plan.id)} aria-label={t.clientDetail.addRoutineTo(plan.name)} className={linkButton}>
+                                    {t.clientDetail.addRoutine}
                                   </Link>
-                                  <button type="button" aria-label={`Rename ${plan.name}`} onClick={() => setPlanModal(plan)} className={linkButton}>
-                                    Rename
+                                  <button type="button" aria-label={t.clientDetail.renameNamed(plan.name)} onClick={() => setPlanModal(plan)} className={linkButton}>
+                                    {t.common.rename}
                                   </button>
                                 </>
                               )}
-                              <button type="button" aria-label={`Delete ${plan.name}`} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
-                                Delete
+                              <button type="button" aria-label={t.clientDetail.deleteNamed(plan.name)} onClick={() => askDelete({ kind: 'plan', item: plan })} className={dangerButton}>
+                                {t.common.delete}
                               </button>
                             </div>
                           )}
                           {planRoutines.length === 0 ? (
-                            <p className="text-xs text-gray-500">No routines in this plan.</p>
+                            <p className="text-xs text-gray-500">{t.clientDetail.noRoutinesInPlan}</p>
                           ) : (
                             <ul className="space-y-2">{planRoutines.map((r) => renderRoutine(r, plan.createdBy))}</ul>
                           )}
@@ -453,7 +456,7 @@ export function TrainerClientDetailPage() {
                   )}
                   {loose.length > 0 && (
                     <section className="space-y-3">
-                      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Routines not in a plan</h2>
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.loosRoutines}</h2>
                       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map((r) => renderRoutine(r))}</ul>
                     </section>
                   )}
@@ -464,7 +467,7 @@ export function TrainerClientDetailPage() {
 
           {tab === 'history' &&
             (done.length === 0 ? (
-              <EmptyState title="No workouts yet" description={`${name}'s finished workouts will appear here.`} />
+              <EmptyState title={t.clientDetail.noWorkouts} description={t.clientDetail.historyEmpty(name)} />
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {done.map((s) => (
@@ -477,9 +480,9 @@ export function TrainerClientDetailPage() {
             <ExerciseProgressView
               key={clientId}
               sessions={done}
-              selectPrompt={`Select an exercise above to see ${name}'s progress.`}
+              selectPrompt={t.progress.selectPromptFor(name)}
               emptyState={
-                <EmptyState title="No progress data yet" description={`Charts appear once ${name} finishes a workout with completed sets.`} />
+                <EmptyState title={t.clientDetail.progressEmptyTitle} description={t.clientDetail.progressEmpty(name)} />
               }
             />
           )}
@@ -492,7 +495,7 @@ export function TrainerClientDetailPage() {
         exercises={exercises}
         exercisesLoading={exercisesLoading}
         onCreateExercise={(input) => useExerciseStore.getState().createExercise(input)}
-        destination={`Saved to ${name}'s account`}
+        destination={t.clientDetail.savedTo(name)}
         onClose={() => setImporting(false)}
         onSaveRoutines={async (inputs) => {
           const store = useClientDetailStore.getState()
@@ -528,12 +531,14 @@ export function TrainerClientDetailPage() {
             className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
           >
             <h2 id="delete-title" className="text-lg font-semibold text-white">
-              Delete {pendingDelete.kind} &quot;{pendingDelete.item.name}&quot;?
+              {pendingDelete.kind === 'plan'
+                ? t.clientDetail.deletePlanTitle(pendingDelete.item.name)
+                : t.clientDetail.deleteRoutineTitle(pendingDelete.item.name)}
             </h2>
             <p className="text-sm text-gray-400">
               {pendingDelete.kind === 'plan'
-                ? `It's removed from ${name}'s account. Its routines stay, as individual routines.`
-                : `It's removed from ${name}'s account. Their past workouts stay in their history.`}
+                ? t.clientDetail.deletePlanBody(name)
+                : t.clientDetail.deleteRoutineBody(name)}
             </p>
             {deleteError && (
               <p role="alert" className="text-sm text-red-400">
@@ -547,7 +552,7 @@ export function TrainerClientDetailPage() {
                 onClick={() => void confirmDelete()}
                 className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
               >
-                {deleting ? 'Deleting…' : 'Delete'}
+                {deleting ? t.clientDetail.deleting : t.common.delete}
               </button>
               <button
                 type="button"
@@ -555,7 +560,7 @@ export function TrainerClientDetailPage() {
                 onClick={() => setPendingDelete(null)}
                 className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
               >
-                Keep
+                {t.clientCard.keep}
               </button>
             </div>
           </div>
@@ -571,12 +576,8 @@ export function TrainerClientDetailPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
           >
-            <h2 id="unlink-title" className="text-lg font-semibold text-white">Unlink {name}?</h2>
-            <p className="text-sm text-gray-400">
-              The plans you wrote are removed from their routines; you keep them here and can still delete them. You keep
-              read-only access to the workouts they logged until now, but not to new ones. Their own plans and history stay
-              with them. To work together again, send a new invite.
-            </p>
+            <h2 id="unlink-title" className="text-lg font-semibold text-white">{t.clientDetail.unlinkTitle(name)}</h2>
+            <p className="text-sm text-gray-400">{t.clientDetail.unlinkBody}</p>
             {unlinkError && (
               <p role="alert" className="text-sm text-red-400">
                 {unlinkError}
@@ -589,7 +590,7 @@ export function TrainerClientDetailPage() {
                 onClick={() => void unlink()}
                 className="flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
               >
-                {unlinking ? 'Unlinking…' : 'Unlink'}
+                {unlinking ? t.clientDetail.unlinking : t.clientDetail.unlink}
               </button>
               <button
                 type="button"
@@ -597,7 +598,7 @@ export function TrainerClientDetailPage() {
                 onClick={() => setConfirmingUnlink(false)}
                 className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
               >
-                Keep
+                {t.clientCard.keep}
               </button>
             </div>
           </div>

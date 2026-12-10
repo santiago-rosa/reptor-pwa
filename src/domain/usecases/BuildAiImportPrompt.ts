@@ -136,15 +136,27 @@ export function buildAiImportPrompt(exercises: Exercise[]): string {
  * The same prompt as a skill file a coach loads once into a Claude Project, a ChatGPT GPT or a
  * Gemini Gem ("Download skill"), with how to load it and when its exercise list was taken.
  */
-export function buildAiImportSkill(exercises: Exercise[], generatedAt: Date): string {
+export const defaultSkillHeader = (date: string): string[] => [
+  'Reptor plan import skill. Load it once into your AI, then paste a client\'s plan into a chat:',
+  '- Claude: create a Project and add this file to its knowledge (or paste it into the instructions).',
+  '- ChatGPT: create a GPT and paste this file into its instructions (or upload it as knowledge).',
+  '- Gemini: create a Gem and paste this file into its instructions.',
+  `Exercise list taken on ${date}. Exercises you add later aren't in it: download the skill again to refresh it.`,
+]
+
+/**
+ * `header` is the how-to-load note the coach reads, in the app language (P25.2). The prompt
+ * itself stays in English: it's written for the AI, which reads a plan in any language.
+ */
+export function buildAiImportSkill(
+  exercises: Exercise[],
+  generatedAt: Date,
+  header: (date: string) => string[] = defaultSkillHeader
+): string {
   const date = generatedAt.toISOString().slice(0, 10)
   return [
     '<!--',
-    'Reptor plan import skill. Load it once into your AI, then paste a client\'s plan into a chat:',
-    '- Claude: create a Project and add this file to its knowledge (or paste it into the instructions).',
-    '- ChatGPT: create a GPT and paste this file into its instructions (or upload it as knowledge).',
-    '- Gemini: create a Gem and paste this file into its instructions.',
-    `Exercise list taken on ${date}. Exercises you add later aren't in it: download the skill again to refresh it.`,
+    ...header(date),
     '-->',
     '',
     buildAiImportPrompt(exercises),

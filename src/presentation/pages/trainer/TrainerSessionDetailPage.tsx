@@ -7,6 +7,7 @@ import { SessionDetailView } from '../../components/SessionDetailView'
 import { ReviewBadge, SessionReviewPanel, TrainerFeedbackCard } from '../../components/SessionReview'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { clientHistoryPath } from '../../utils/clientDetail'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 
 type LoadState =
   | { status: 'loading' }
@@ -22,12 +23,15 @@ type LoadResult = Exclude<LoadState, { status: 'loading' }> & { key: string }
  * coach only gets sessions from before the unlink date, so later ones show as not found.
  */
 export function TrainerSessionDetailPage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
   const { clientId = '', sessionId = '' } = useParams()
   const link = useTrainerClientsStore((s) =>
     s.clients.find((c) => c.clientId === clientId && c.status === 'active') ??
     s.clients.find((c) => c.clientId === clientId && c.status === 'archived')
   )
-  const name = link ? clientDisplayName(link) : 'this client'
+  const name = link ? clientDisplayName(link, language) : t.clientSession.thisClient
   // Only an active coach may review (the database checks it too); an ex-coach reads the feedback
   const canReview = link?.status === 'active'
   const key = `${clientId}/${sessionId}`
@@ -65,7 +69,7 @@ export function TrainerSessionDetailPage() {
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
       </svg>
-      {link ? `Back to ${name}'s history` : 'Back to history'}
+      {link ? t.clientSession.backToHistoryOf(name) : t.clientSession.backToHistory}
     </Link>
   )
 
@@ -74,7 +78,7 @@ export function TrainerSessionDetailPage() {
       <div>{back}</div>
 
       {state.status === 'loading' && (
-        <div className="space-y-4 animate-pulse" aria-label="Loading workout">
+        <div className="space-y-4 animate-pulse" aria-label={t.clientSession.loading}>
           <div className="h-8 w-64 rounded-lg bg-gray-800" />
           <div className="grid grid-cols-3 gap-3">
             <div className="h-20 rounded-2xl border border-gray-800 bg-gray-900" />
@@ -87,9 +91,9 @@ export function TrainerSessionDetailPage() {
 
       {state.status === 'missing' && (
         <div className="rounded-2xl border border-gray-800 bg-gray-900/40 p-8 text-center">
-          <h1 className="text-lg font-bold text-white">Workout not available</h1>
+          <h1 className="text-lg font-bold text-white">{t.clientSession.notAvailable}</h1>
           <p className="mx-auto mt-2 max-w-sm text-sm text-gray-400">
-            {state.error ?? `This workout doesn't exist, or it isn't shared with you (for example, it was logged after ${name} disconnected).`}
+            {state.error ? errorOf(state.error) : t.clientSession.notAvailableBody(name)}
           </p>
         </div>
       )}
@@ -101,7 +105,7 @@ export function TrainerSessionDetailPage() {
             <span className="flex flex-wrap items-center justify-end gap-1.5">
               <ReviewBadge session={state.session} />
               <span className="inline-flex items-center rounded-full border border-gray-700 bg-gray-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-gray-300">
-                Logged by {name} · read-only
+                {t.clientSession.loggedBy(name)}
               </span>
             </span>
           }

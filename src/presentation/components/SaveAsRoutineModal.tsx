@@ -5,7 +5,7 @@ import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
-import { useExerciseName } from '../i18n/useT'
+import { useErrorText, useExerciseName, useT } from '../i18n/useT'
 
 interface SaveAsRoutineModalProps {
   isOpen: boolean
@@ -26,8 +26,10 @@ export function SaveAsRoutineModal({ isOpen, session, ...props }: SaveAsRoutineM
 type SaveAsRoutineDialogProps = Omit<SaveAsRoutineModalProps, 'isOpen' | 'session'> & { session: WorkoutSession }
 
 function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }: SaveAsRoutineDialogProps) {
+  const t = useT()
+  const errorOf = useErrorText()
   const nameOf = useExerciseName()
-  const [name, setName] = useState(session.title || 'New Routine')
+  const [name, setName] = useState(session.title || t.saveAsRoutine.defaultName)
   const [planId, setPlanId] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +75,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
 
       onSaved(trimmedName)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save routine')
+      setError(errorOf(err))
       setIsSubmitting(false)
     }
   }
@@ -94,12 +96,12 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
         <div className="border-b border-gray-800 pb-3">
           <div className="flex items-center gap-2">
             {context === 'finished' && <span className="text-lg">🎉</span>}
-            <h3 className="text-base font-bold text-white">{context === 'finished' ? 'Save as Routine?' : 'Save as Routine'}</h3>
+            <h3 className="text-base font-bold text-white">{context === 'finished' ? t.saveAsRoutine.titleFinished : t.saveAsRoutine.title}</h3>
           </div>
           <p className="text-xs text-gray-400 mt-1">
             {context === 'finished'
-              ? 'Workout completed! Save these exercises and sets as a routine template for next time.'
-              : 'Save the exercises and sets from this workout as your own routine.'}
+              ? t.saveAsRoutine.bodyFinished
+              : t.saveAsRoutine.body}
           </p>
         </div>
 
@@ -112,13 +114,13 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="routine-name-input" className="text-xs font-medium text-gray-400">
-              Routine Name
+              {t.builder.routineName}
             </label>
             <input
               id="routine-name-input"
               type="text"
               autoFocus
-              placeholder="e.g. Full Body Pump"
+              placeholder={t.saveAsRoutine.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
@@ -128,7 +130,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
           {plans.length > 0 && (
             <div className="space-y-1.5">
               <label htmlFor="plan-folder-select" className="text-xs font-medium text-gray-400">
-                Plan Folder (Optional)
+                {t.builder.planFolder}
               </label>
               <select
                 id="plan-folder-select"
@@ -136,7 +138,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
                 onChange={(e) => setPlanId(e.target.value)}
                 className="w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
               >
-                <option value="">No Plan (Individual Routine)</option>
+                <option value="">{t.builder.noPlanIndividual}</option>
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -149,7 +151,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
           {/* Exercises Preview */}
           <div className="rounded-xl bg-gray-950/80 border border-gray-800/80 p-3 space-y-1 text-xs text-gray-400">
             <span className="font-semibold text-gray-300 block mb-1">
-              Included Exercises ({session.exercises.length}):
+              {t.saveAsRoutine.included(session.exercises.length)}
             </span>
             {session.exercises.map((ex, idx) => (
               <div key={ex.id || idx} className="flex justify-between truncate">
@@ -157,7 +159,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
                   {labels[idx] && <SupersetBadge label={labels[idx]} />}
                   <span className="truncate">{nameOf(ex)}</span>
                 </span>
-                <span className="text-gray-500 ml-2 shrink-0">{ex.sets.length} sets</span>
+                <span className="text-gray-500 ml-2 shrink-0">{t.units.sets(ex.sets.length)}</span>
               </div>
             ))}
           </div>
@@ -169,14 +171,14 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
               disabled={isSubmitting}
               className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
             >
-              {context === 'finished' ? 'Skip' : 'Cancel'}
+              {context === 'finished' ? t.feeling.skip : t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={!name.trim() || isSubmitting}
               className="flex-1 rounded-xl bg-blue-600 py-2.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition"
             >
-              {isSubmitting ? 'Saving...' : 'Save Routine'}
+              {isSubmitting ? t.common.saving : t.builder.saveRoutine}
             </button>
           </div>
         </form>

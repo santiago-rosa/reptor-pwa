@@ -208,7 +208,8 @@ describe('ExercisePickerPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Pecho / Chest')).toBeInTheDocument()
+    // Groups are named by the muscle slug in the app language (P25.2), not the catalog's bilingual label
+    expect(screen.getByText('Chest')).toBeInTheDocument()
     expect(screen.getByText('Press de banca plano con barra')).toBeInTheDocument()
 
     const searchInput = screen.getByPlaceholderText('Search exercises by name...')

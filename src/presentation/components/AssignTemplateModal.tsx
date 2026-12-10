@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTemplateStore } from '../stores/templateStore'
 import type { TemplateRef } from './AssignToClientsModal'
+import { useErrorText, useT } from '../i18n/useT'
 
 interface AssignTemplateModalProps {
   isOpen: boolean
@@ -11,7 +12,6 @@ interface AssignTemplateModalProps {
   onAssigned: () => void
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** Client detail: pick one of the trainer's templates and copy it into this client's account. */
 export function AssignTemplateModal({ isOpen, ...props }: AssignTemplateModalProps) {
@@ -20,6 +20,8 @@ export function AssignTemplateModal({ isOpen, ...props }: AssignTemplateModalPro
 }
 
 function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omit<AssignTemplateModalProps, 'isOpen'>) {
+  const t = useT()
+  const errorOf = useErrorText()
   const plans = useTemplateStore((s) => s.plans)
   const routines = useTemplateStore((s) => s.routines)
   const hasFetched = useTemplateStore((s) => s.hasFetched)
@@ -42,13 +44,13 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
       const run = choice.kind === 'plan' ? store.assignPlan : store.assignRoutine
       const [result] = await run(choice.id, [clientId])
       if (!result || !result.ok) {
-        setError(result && !result.ok ? result.error : 'Could not assign')
+        setError(errorOf(result && !result.ok ? result.error : null))
         return
       }
       onAssigned()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not assign')
+      setError(errorOf(err))
     } finally {
       setBusy(false)
     }
@@ -83,25 +85,25 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
       >
         <div>
           <h2 id="assign-template-title" className="text-lg font-semibold text-white">
-            Assign a template to {clientName}
+            {t.assignTemplate.title(clientName)}
           </h2>
-          <p className="text-sm text-gray-400">They get their own copy. Your template stays as it is.</p>
+          <p className="text-sm text-gray-400">{t.assignTemplate.body}</p>
         </div>
 
         {!hasFetched ? (
-          <p className="text-sm text-gray-500">{loadError ?? 'Loading templates…'}</p>
+          <p className="text-sm text-gray-500">{loadError ? errorOf(loadError) : t.assignTemplate.loading}</p>
         ) : empty ? (
-          <p className="text-sm text-gray-500">No templates yet. Create some on the Templates page.</p>
+          <p className="text-sm text-gray-500">{t.assignTemplate.none}</p>
         ) : (
           <div className="max-h-72 space-y-3 overflow-y-auto">
             {plans.length > 0 && (
               <section>
-                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Plans</h3>
+                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{t.assignTemplate.plans}</h3>
                 <ul>
                   {plans.map((p) =>
                     option(
                       { kind: 'plan', id: p.id, name: p.name },
-                      plural(routines.filter((r) => r.planId === p.id).length, 'routine')
+                      t.units.routines(routines.filter((r) => r.planId === p.id).length)
                     )
                   )}
                 </ul>
@@ -109,8 +111,8 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
             )}
             {routines.length > 0 && (
               <section>
-                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Routines</h3>
-                <ul>{routines.map((r) => option({ kind: 'routine', id: r.id, name: r.name }, plural(r.exercises.length, 'exercise')))}</ul>
+                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{t.assignTemplate.routines}</h3>
+                <ul>{routines.map((r) => option({ kind: 'routine', id: r.id, name: r.name }, t.units.exercises(r.exercises.length)))}</ul>
               </section>
             )}
           </div>
@@ -129,7 +131,7 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
             onClick={() => void assign()}
             className="flex-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-40"
           >
-            {busy ? 'Assigning…' : 'Assign'}
+            {busy ? t.assignTemplate.assigning : t.assignTemplate.assign}
           </button>
           <button
             type="button"
@@ -137,7 +139,7 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
             onClick={onClose}
             className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
           >
-            Cancel
+            {t.common.cancel}
           </button>
         </div>
       </div>

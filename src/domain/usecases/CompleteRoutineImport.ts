@@ -1,3 +1,4 @@
+import type { Issue } from '@/domain/errors'
 import {
   EQUIPMENT_OPTIONS,
   EXERCISE_NAME_MAX_LENGTH,
@@ -106,23 +107,33 @@ export function isDecisionReady(decision: ExerciseDecision | null | undefined): 
   )
 }
 
-/** Why the import can't be saved yet; empty when it can */
-export function importBlockers(routines: ParsedImportRoutine[], decisions: ImportDecisions): string[] {
+/** Why the import can't be saved yet, coded for translation (P25.2); empty when it can */
+export function importBlockerIssues(routines: ParsedImportRoutine[], decisions: ImportDecisions): Issue[] {
   const items = importReviewItems(routines)
-  const blockers: string[] = []
+  const blockers: Issue[] = []
   const open = items.filter((item) => !isDecisionReady(decisions[item.key]))
-  if (open.length > 0) {
-    blockers.push(
-      open.length === 1
-        ? `Choose what to do with "${open[0]!.requestedName}".`
-        : `Choose what to do with ${open.length} exercises.`,
-    )
+  if (open.length === 1) {
+    const name = open[0]!.requestedName
+    blockers.push({ code: 'importChooseOne', params: { name }, message: `Choose what to do with "${name}".` })
+  } else if (open.length > 1) {
+    blockers.push({ code: 'importChooseMany', params: { count: open.length }, message: `Choose what to do with ${open.length} exercises.` })
   }
   for (const routine of routines) {
     const left = routine.exercises.filter((ex) => !needsReview(ex) || decisions[ex.reviewKey]?.action !== 'skip')
-    if (left.length === 0) blockers.push(`"${routine.name}" has no exercises left. Keep at least one.`)
+    if (left.length === 0) {
+      blockers.push({
+        code: 'importRoutineEmpty',
+        params: { name: routine.name },
+        message: `"${routine.name}" has no exercises left. Keep at least one.`,
+      })
+    }
   }
   return blockers
+}
+
+/** Why the import can't be saved yet; empty when it can */
+export function importBlockers(routines: ParsedImportRoutine[], decisions: ImportDecisions): string[] {
+  return importBlockerIssues(routines, decisions).map((issue) => issue.message)
 }
 
 function sameName(a: string, b: string | undefined): boolean {

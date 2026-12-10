@@ -12,8 +12,11 @@ import { useLanguage } from '@/presentation/i18n/useT'
 import { localizedExerciseName } from '@/presentation/i18n/exerciseName'
 import { LOCALE_TAG } from '@/presentation/i18n/languages'
 import { pickableExercises, pickScopeFromDraft, type PickScope } from '@/presentation/utils/pickableExercises'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function ExercisePickerPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const mode = searchParams.get('mode') === 'session' ? 'session' : 'routine'
@@ -67,15 +70,10 @@ export function ExercisePickerPage() {
   const groupedExercises = useMemo(() => {
     const groups: Record<string, Exercise[]> = {}
     for (const ex of filteredExercises) {
-      const bilingualLabel = ex.muscleGroups?.find((g) => g.includes(' / '))
-      const rawGroup =
-        bilingualLabel ??
-        (ex.muscleGroups && ex.muscleGroups.length > 0 && ex.muscleGroups[0]
-          ? ex.muscleGroups[0]
-          : 'other')
-      const formattedGroup = bilingualLabel
-        ? rawGroup
-        : rawGroup.charAt(0).toUpperCase() + rawGroup.slice(1).replace(/_/g, ' ')
+      // Grouped by the slug the catalog stores first, named in the current language (P25.2)
+      const slug = ex.muscleGroups?.find((g) => !g.includes(' / ')) ?? 'other'
+      const formattedGroup =
+        t.muscleGroups[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1).replace(/_/g, ' ')
       if (!groups[formattedGroup]) {
         groups[formattedGroup] = []
       }
@@ -87,7 +85,7 @@ export function ExercisePickerPage() {
       list.sort((a, b) => shown(a).localeCompare(shown(b), LOCALE_TAG[language]))
     }
     return groups
-  }, [filteredExercises, language])
+  }, [filteredExercises, language, t])
 
   const handleToggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -132,7 +130,7 @@ export function ExercisePickerPage() {
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
       </svg>
-      {searchQuery.trim() ? `Create "${searchQuery.trim()}"` : 'Create exercise'}
+      {searchQuery.trim() ? t.picker.createNamed(searchQuery.trim()) : t.picker.createExercise}
     </button>
   )
 
@@ -147,7 +145,7 @@ export function ExercisePickerPage() {
   )
 
   const selectedCount = selectedIds.size
-  const buttonText = `Add ${selectedCount} exercise${selectedCount === 1 ? '' : 's'}`
+  const buttonText = t.picker.addSelected(selectedCount)
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
@@ -157,14 +155,14 @@ export function ExercisePickerPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Back"
+            aria-label={t.common.back}
             className="p-1 -ml-1 text-gray-400 hover:text-white rounded-lg transition-colors"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <h1 className="text-lg font-bold text-white">Select Exercises</h1>
+          <h1 className="text-lg font-bold text-white">{t.picker.title}</h1>
           <div className="w-6" /> {/* spacer */}
         </div>
 
@@ -174,7 +172,7 @@ export function ExercisePickerPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search exercises by name..."
+            placeholder={t.picker.search}
             className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
           />
           <svg
@@ -193,7 +191,7 @@ export function ExercisePickerPage() {
           {searchQuery && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t.picker.clearSearch}
               onClick={() => setSearchQuery('')}
               className="absolute right-3 top-2.5 text-gray-400 hover:text-white"
             >
@@ -210,18 +208,18 @@ export function ExercisePickerPage() {
         {loading && exercises.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-gray-500">
             <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-sm">Loading exercises...</p>
+            <p className="text-sm">{t.picker.loading}</p>
           </div>
         ) : error ? (
           <div className="p-4 bg-red-950/40 border border-red-800 rounded-xl text-red-300 text-sm">
-            {error}
+            {errorOf(error)}
           </div>
         ) : filteredExercises.length === 0 ? (
           <div className="text-center py-12 space-y-4">
             <div>
-              <p className="text-gray-400 text-sm">No exercises found.</p>
+              <p className="text-gray-400 text-sm">{t.picker.noneFound}</p>
               {searchQuery && (
-                <p className="text-xs text-gray-600 mt-1">Try a different search term, or create it</p>
+                <p className="text-xs text-gray-600 mt-1">{t.picker.tryAnother}</p>
               )}
             </div>
             {createButton}
@@ -229,9 +227,9 @@ export function ExercisePickerPage() {
         ) : isSearching ? (
           // Search results stay one ranked list: grouping by muscle would put loose matches
           // in an earlier group above the exact match in a later one
-          <section className="space-y-2" aria-label="Search results">
+          <section className="space-y-2" aria-label={t.picker.searchResults}>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
-              {filteredExercises.length} {filteredExercises.length === 1 ? 'result' : 'results'}
+              {t.picker.results(filteredExercises.length)}
             </h2>
             <div className="space-y-2">{filteredExercises.map(renderItem)}</div>
             <div className="pt-2">{createButton}</div>
