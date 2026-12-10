@@ -82,7 +82,7 @@ describe('ImportRoutineModal', () => {
     })
   })
 
-  it('shows validation errors and keeps save disabled for invalid JSON or unknown exercises', () => {
+  it('keeps save disabled while an unknown exercise needs a choice (P27.2)', () => {
     render(
       <ImportRoutineModal
         isOpen={true}
@@ -108,8 +108,10 @@ describe('ImportRoutineModal', () => {
       },
     })
 
-    expect(screen.getByText(/Validation Errors/)).toBeInTheDocument()
-    expect(screen.getByText(/Unknown exercise/)).toBeInTheDocument()
+    expect(screen.queryByText(/Validation Errors/)).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Exercises to review' })).toHaveTextContent('Nonexistent Exercise XYZ')
+    expect(screen.getAllByText('Needs a choice').length).toBeGreaterThan(0)
+    expect(screen.getByText('Choose what to do with "Nonexistent Exercise XYZ".')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save Routine' })).toBeDisabled()
   })
 
@@ -143,7 +145,9 @@ describe('ImportRoutineModal', () => {
       },
     })
 
-    expect(screen.getByText('Fuzzy')).toBeInTheDocument()
+    // A fuzzy match is kept but shown for review, with a way to change it (P27.2)
+    expect(screen.getByText('Matched')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change the match for "Barbell Back Squats"' })).toBeInTheDocument()
     expect(screen.getByText('3 × 5 reps')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Save & Start' }))
@@ -248,5 +252,95 @@ describe('ImportRoutineModal', () => {
     expect(onSaveRoutines.mock.calls[0]?.[0]).toMatchObject([
       { name: 'Piernas', notes: 'Calentar 10 min', exercises: [{ exerciseId: catalog[1]!.id, notes: '5–10 kg por lado' }] },
     ])
+  })
+
+  describe('resolving unknown exercises (P27.2)', () => {
+    const ranita = (custom?: unknown) =>
+      JSON.stringify({
+        name: 'Piernas',
+        exercises: [
+          { exerciseName: 'Barbell Back Squat', sets: 3, repsMin: 12 },
+          { exerciseName: 'Patada ranita', sets: 3, repsMin: 10, notes: '50–80 kg', ...(custom ? { custom } : {}) },
+        ],
+      })
+    const createdRanita: Exercise = { id: 'new-ranita', name: 'Patada ranita', muscleGroups: ['glutes'], equipment: 'machine', createdBy: 'me' }
+
+    it("creates an exercise from the AI's hint first, then saves the routine with it", async () => {
+      const onCreateExercise = vi.fn().mockResolvedValue(createdRanita)
+      const onSaveRoutines = vi.fn().mockResolvedValue(undefined)
+      render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={onSaveRoutines} onCreateExercise={onCreateExercise} />)
+
+      fireEvent.change(screen.getByLabelText('Routine JSON'), { target: { value: ranita({ muscleGroup: 'glutes', equipment: 'machine' }) } })
+      expect(screen.getByRole('button', { name: 'Create' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByLabelText('Muscle group for "Patada ranita"')).toHaveValue('glutes')
+      expect(screen.getByText('New')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+      await waitFor(() => expect(onSaveRoutines).toHaveBeenCalled())
+      expect(onCreateExercise).toHaveBeenCalledWith({ name: 'Patada ranita', muscleGroup: 'glutes', equipment: 'machine' })
+      expect(onSaveRoutines.mock.calls[0]?.[0][0].exercises).toMatchObject([
+        { exerciseId: catalog[1]!.id },
+        { exerciseId: 'new-ranita', notes: '50–80 kg' },
+      ])
+    })
+
+    it('lets the user pick the muscle group and equipment when the AI gave none', () => {
+      render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={vi.fn()} onCreateExercise={vi.fn()} />)
+      fireEvent.change(screen.getByLabelText('Routine JSON'), { target: { value: ranita() } })
+      const save = screen.getByRole('button', { name: 'Save Routine' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+      expect(save).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('Muscle group for "Patada ranita"'), { target: { value: 'glutes' } })
+      fireEvent.change(screen.getByLabelText('Equipment for "Patada ranita"'), { target: { value: 'machine' } })
+      expect(save).toBeEnabled()
+    })
+
+    it('maps an unknown exercise to a listed one, or skips it', async () => {
+      const onSaveRoutines = vi.fn().mockResolvedValue(undefined)
+      const onCreateExercise = vi.fn()
+      render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={onSaveRoutines} onCreateExercise={onCreateExercise} />)
+      fireEvent.change(screen.getByLabelText('Routine JSON'), { target: { value: ranita() } })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use existing' }))
+      fireEvent.change(screen.getByLabelText('Search an exercise for "Patada ranita"'), { target: { value: 'bench' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Barbell Bench Press' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+      await waitFor(() => expect(onSaveRoutines).toHaveBeenCalledTimes(1))
+      expect(onSaveRoutines.mock.calls[0]?.[0][0].exercises.map((e: { exerciseId: string }) => e.exerciseId)).toEqual([catalog[1]!.id, catalog[0]!.id])
+      expect(onCreateExercise).not.toHaveBeenCalled()
+    })
+
+    it('saves without a skipped exercise, and offers no "Create" where creating isn\'t possible', async () => {
+      const onSaveRoutines = vi.fn().mockResolvedValue(undefined)
+      render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={onSaveRoutines} />)
+      fireEvent.change(screen.getByLabelText('Routine JSON'), { target: { value: ranita({ muscleGroup: 'glutes', equipment: 'machine' }) } })
+
+      expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+      expect(screen.getByText('Skipped')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+      await waitFor(() => expect(onSaveRoutines).toHaveBeenCalled())
+      expect(onSaveRoutines.mock.calls[0]?.[0][0].exercises).toHaveLength(1)
+    })
+
+    it('keeps the dialog open with an offline message when creating fails without a connection', async () => {
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      const onSaveRoutines = vi.fn()
+      render(
+        <ImportRoutineModal
+          isOpen
+          exercises={catalog}
+          onClose={vi.fn()}
+          onSaveRoutines={onSaveRoutines}
+          onCreateExercise={vi.fn().mockRejectedValue(new Error('Failed to fetch'))}
+        />,
+      )
+      fireEvent.change(screen.getByLabelText('Routine JSON'), { target: { value: ranita({ muscleGroup: 'glutes', equipment: 'machine' }) } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+      expect(await screen.findByText("You're offline. Importing needs a connection.")).toBeInTheDocument()
+      expect(onSaveRoutines).not.toHaveBeenCalled()
+      onLine.mockRestore()
+    })
   })
 })

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createUser, exerciseIds, linkByEmail } from './harness'
-import { ParseWorkoutImportJson } from '@/domain/usecases/ParseWorkoutImportJson'
+import { ParseWorkoutImportJson, toCreateRoutineInput } from '@/domain/usecases/ParseWorkoutImportJson'
 import { moveWithSupersets } from '@/domain/entities/Superset'
 
 const groupsOf = (exercises: { supersetGroup?: number | null }[]) => exercises.map((e) => e.supersetGroup ?? null)
@@ -77,12 +77,7 @@ describe('supersets (P24.2a/b)', () => {
     )
     expect(parsed.errors).toEqual([])
     // Same mapping as ImportRoutineModal
-    const routine = await athlete.uc.createRoutine.execute({
-      name: parsed.routines[0]!.name,
-      exercises: parsed.routines[0]!.exercises.map((ex, orderIndex) => ({
-        exerciseId: ex.exerciseId, orderIndex, sets: ex.sets, repsMin: ex.repsMin, repsMax: ex.repsMax, supersetGroup: ex.supersetGroup,
-      })),
-    })
+    const routine = await athlete.uc.createRoutine.execute(toCreateRoutineInput(parsed.routines[0]!))
     expect(groupsOf((await athlete.uc.getAllRoutines.execute()).find((r) => r.id === routine.id)!.exercises)).toEqual([1, 1, null])
   })
 

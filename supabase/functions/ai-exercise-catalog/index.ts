@@ -18,6 +18,15 @@ interface ExerciseCatalogRow {
   category: string | null;
 }
 
+// Same slugs as MUSCLE_GROUP_OPTIONS / EQUIPMENT_OPTIONS in src/domain/entities/Exercise.ts
+const MUSCLE_GROUP_SLUGS = [
+  "chest", "back", "shoulders", "biceps", "triceps", "forearms", "traps", "core",
+  "quadriceps", "hamstrings", "glutes", "adductors", "calves", "full_body",
+];
+const EQUIPMENT_SLUGS = [
+  "barbell", "dumbbell", "machine", "cable", "smith_machine", "kettlebell", "band", "bodyweight", "other",
+];
+
 const ROUTINE_ITEM_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -76,6 +85,16 @@ const ROUTINE_ITEM_SCHEMA = {
             description:
               "Optional label shared by adjacent exercises done as one circuit, superset or giant set (e.g. 'A' or 1). Each one's sets = rounds.",
           },
+          custom: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              muscleGroup: { type: "string", enum: MUSCLE_GROUP_SLUGS },
+              equipment: { type: "string", enum: EQUIPMENT_SLUGS },
+            },
+            description:
+              "Only when no catalog exercise fits: exerciseName is the coach's own name, and the app creates it as the coach's custom exercise.",
+          },
           notes: {
             type: ["string", "null"],
             maxLength: 2000,
@@ -114,7 +133,7 @@ const WORKOUT_IMPORT_JSON_SCHEMA = {
 const AI_INSTRUCTIONS = [
   "Generate valid JSON for Reptor PWA using exercises from the provided `exercises` catalog.",
   "You may output either a single routine object (`{ name, exercises }`) or an object containing multiple routines (`{ routines: [...] }`), one per day.",
-  "Use the exact `id` from `exercises` for `exerciseId`, or its exact `name` (or `name_es`) as `exerciseName`. If nothing fits, use the closest exercise and start its `notes` with the coach's own name for it.",
+  "Use the exact `id` from `exercises` for `exerciseId`, or its exact `name` (or `name_es`) as `exerciseName`. If nothing fits, write the coach's own name as `exerciseName` and add `custom: { muscleGroup, equipment }` (slugs from the schema); the app creates it as the coach's own exercise.",
   "For a single rep target (e.g., 8 reps), set `repsMin: 8` and omit `repsMax` (or set `repsMax: null`).",
   "For a rep range (e.g., 8-12 reps), set `repsMin: 8` and `repsMax: 12` (where `repsMax >= repsMin`).",
   "A circuit, superset or giant set: give its adjacent exercises the same `superset` label and set each one's `sets` to the number of rounds.",

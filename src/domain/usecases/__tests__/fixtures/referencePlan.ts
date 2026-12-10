@@ -2,8 +2,8 @@
  * Epic 27's golden fixture: a real coach's plan as sent by WhatsApp, and the v2 JSON the prompt
  * kit (BuildAiImportPrompt) should turn it into, checked by hand against the plan.
  * Exercise names are real catalog names (supabase/seed.sql), except the "ranita" kickback, which
- * the catalog doesn't have: here it's already one of the coach's custom exercises. P27.2 covers
- * creating it at import; P27.3 replaces the timed abs' `repsMin: 1` placeholder with seconds.
+ * the catalog doesn't have: it comes with a `custom` hint and is created at import (P27.2).
+ * P27.3 replaces the timed abs' `repsMin: 1` placeholder with seconds.
  */
 
 export const REFERENCE_PLAN_TEXT = `Piernas fino: femorales y glúteos [Miércoles]
@@ -49,7 +49,14 @@ export const REFERENCE_PLAN_V2_JSON = {
           superset: '2',
           notes: 'Apertura lateral en polea baja, 3–5 lingotes. 12 por pierna.',
         },
-        { exerciseName: RANITA_KICKBACK, sets: 3, repsMin: 10, superset: '3', notes: '50–80 kg. 10 por lado.' },
+        {
+          exerciseName: RANITA_KICKBACK,
+          sets: 3,
+          repsMin: 10,
+          superset: '3',
+          custom: { muscleGroup: 'glutes', equipment: 'machine' },
+          notes: '50–80 kg. 10 por lado.',
+        },
         { exerciseName: 'Seated Leg Curl Machine', sets: 3, repsMin: 12, superset: '3', notes: 'Sillón o camilla femoral, 5–8 lingotes.' },
         { exerciseName: 'Step-Up (Dumbbells)', sets: 3, repsMin: 10, superset: '4', notes: 'Mancuerna de 10–13 kg. 10 por lado.' },
         { exerciseName: 'Bodyweight Standing Calf Raise', sets: 3, repsMin: 15, superset: '4' },

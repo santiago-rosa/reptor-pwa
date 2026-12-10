@@ -1,15 +1,33 @@
-import type { Exercise } from '../entities/Exercise'
+import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
 import { ROUTINE_NOTES_MAX } from '../entities/Routine'
 import type { CreateRoutineInput } from '../repositories/IRoutineRepository'
 
 export type ExerciseMatchKind = 'exact_id' | 'exact_name' | 'fuzzy_name'
 
+/**
+ * The AI's hint for an exercise that isn't in the list (P27.2): create it as a custom exercise
+ * with these slugs. A missing or invalid slug is null, and `problems` says what was wrong.
+ */
+export interface ImportCustomExercise {
+  muscleGroup: string | null
+  equipment: string | null
+  problems: string[]
+}
+
 export interface ParsedImportExercise {
-  exerciseId: string
+  /** null while unresolved: no listed exercise matched exactly or closely enough (P27.2) */
+  exerciseId: string | null
+  /** The matched exercise's name, or the requested name while unresolved */
   exerciseName: string
   requestedName?: string
   requestedId?: string
-  matchKind: ExerciseMatchKind
+  /** null while unresolved */
+  matchKind: ExerciseMatchKind | null
+  /** Groups the same requested exercise across the import, so one decision covers every use */
+  reviewKey: string
+  /** Closest listed exercises, best first (for a fuzzy match or an unresolved exercise) */
+  suggestions: Exercise[]
+  custom: ImportCustomExercise | null
   sets: number
   repsMin: number
   repsMax: number | null
@@ -43,6 +61,8 @@ function stripMarkdownCodeFence(raw: string): string {
 
 function normalizeText(value: string): string {
   return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -98,57 +118,91 @@ function computeSimilarity(queryNorm: string, candidateNorm: string): number {
   return Math.min(1, Math.max(levScore, tokenScore) + containmentBonus * 0.5)
 }
 
+const FUZZY_MATCH_MIN = 0.58
+const SUGGESTION_MIN = 0.4
+const SUGGESTION_COUNT = 3
+
+interface ExerciseMatch {
+  match: { exercise: Exercise; matchKind: ExerciseMatchKind } | null
+  suggestions: Exercise[]
+}
+
+/**
+ * Exact id, then exact name (English, Spanish or display), then fuzzy. `allowFuzzy` is off when
+ * the AI sent `custom`, meaning it found nothing that fits: a close name must not override that.
+ */
 function matchExercise(
   requestedId: string | undefined,
   requestedName: string | undefined,
   catalog: Exercise[],
-): { exercise: Exercise; matchKind: ExerciseMatchKind } | null {
+  allowFuzzy: boolean,
+): ExerciseMatch {
   if (requestedId) {
     const byId = catalog.find((ex) => ex.id === requestedId)
     if (byId) {
-      return { exercise: byId, matchKind: 'exact_id' }
+      return { match: { exercise: byId, matchKind: 'exact_id' }, suggestions: [] }
     }
   }
+  if (!requestedName) return { match: null, suggestions: [] }
 
-  if (requestedName) {
-    const targetLower = requestedName.trim().toLowerCase()
-    const exactMatches = catalog.filter(
-      (ex) =>
-        ex.name.trim().toLowerCase() === targetLower ||
-        ex.nameEn?.trim().toLowerCase() === targetLower ||
-        ex.nameEs?.trim().toLowerCase() === targetLower,
-    )
-    // A custom exercise with the exact name was made on purpose, so it beats a catalog namesake (P23.2)
-    const byExactName = exactMatches.find((ex) => ex.createdBy) ?? exactMatches[0]
-    if (byExactName) {
-      return { exercise: byExactName, matchKind: 'exact_name' }
-    }
-
-    const queryNorm = normalizeText(requestedName)
-    if (!queryNorm) return null
-
-    let bestExercise: Exercise | null = null
-    let bestScore = 0
-
-    for (const ex of catalog) {
-      const candidates = [ex.name, ex.nameEn, ex.nameEs].filter(
-        (c): c is string => Boolean(c && c.trim()),
-      )
-      for (const candidate of candidates) {
-        const score = computeSimilarity(queryNorm, normalizeText(candidate))
-        if (score > bestScore) {
-          bestScore = score
-          bestExercise = ex
-        }
-      }
-    }
-
-    if (bestExercise && bestScore >= 0.58) {
-      return { exercise: bestExercise, matchKind: 'fuzzy_name' }
-    }
+  const targetLower = requestedName.trim().replace(/\s+/g, ' ').toLowerCase()
+  const exactMatches = catalog.filter(
+    (ex) =>
+      ex.name.trim().toLowerCase() === targetLower ||
+      ex.nameEn?.trim().toLowerCase() === targetLower ||
+      ex.nameEs?.trim().toLowerCase() === targetLower,
+  )
+  // A custom exercise with the exact name was made on purpose, so it beats a catalog namesake (P23.2)
+  const byExactName = exactMatches.find((ex) => ex.createdBy) ?? exactMatches[0]
+  if (byExactName) {
+    return { match: { exercise: byExactName, matchKind: 'exact_name' }, suggestions: [] }
   }
 
-  return null
+  const queryNorm = normalizeText(requestedName)
+  if (!queryNorm) return { match: null, suggestions: [] }
+
+  const scored: { exercise: Exercise; score: number }[] = []
+  for (const ex of catalog) {
+    let best = 0
+    for (const candidate of [ex.name, ex.nameEn, ex.nameEs]) {
+      if (candidate?.trim()) best = Math.max(best, computeSimilarity(queryNorm, normalizeText(candidate)))
+    }
+    if (best >= SUGGESTION_MIN) scored.push({ exercise: ex, score: best })
+  }
+  scored.sort((a, b) => b.score - a.score || a.exercise.name.localeCompare(b.exercise.name))
+  const suggestions = scored.slice(0, SUGGESTION_COUNT).map((s) => s.exercise)
+  const best = scored[0]
+  if (allowFuzzy && best && best.score >= FUZZY_MATCH_MIN) {
+    return { match: { exercise: best.exercise, matchKind: 'fuzzy_name' }, suggestions }
+  }
+  return { match: null, suggestions }
+}
+
+/** The optional "custom" hint: an object with muscleGroup and equipment slugs (bad ones flagged) */
+function parseCustom(value: unknown): ImportCustomExercise | null {
+  if (value === undefined || value === null) return null
+  if (!isPlainObject(value)) {
+    return { muscleGroup: null, equipment: null, problems: ['"custom" should be { muscleGroup, equipment }'] }
+  }
+  const problems: string[] = []
+  const slug = (field: 'muscleGroup' | 'equipment', options: readonly { value: string }[]) => {
+    const raw = value[field]
+    if (raw === undefined || raw === null || raw === '') return null
+    const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+    if (options.some((o) => o.value === normalized)) return normalized
+    problems.push(`unknown ${field === 'muscleGroup' ? 'muscle group' : 'equipment'} "${String(raw)}"`)
+    return null
+  }
+  return {
+    muscleGroup: slug('muscleGroup', MUSCLE_GROUP_OPTIONS),
+    equipment: slug('equipment', EQUIPMENT_OPTIONS),
+    problems,
+  }
+}
+
+/** The review key for an exercise: its requested name, normalized, or its id */
+export function importReviewKey(requestedName: string | undefined, requestedId: string | undefined): string {
+  return requestedName ? `name:${requestedName.trim().replace(/\s+/g, ' ').toLowerCase()}` : `id:${requestedId ?? ''}`
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -173,20 +227,26 @@ function parseNotes(value: unknown, label: string, errors: string[]): string | n
   return trimmed || null
 }
 
-/** The routine to save for a parsed one; the import modal and its integration flow share it */
+/**
+ * The routine to save for a parsed one whose exercises are all resolved (CompleteRoutineImport
+ * resolves the rest first). The import modal and its integration flows share it.
+ */
 export function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutineInput {
   return {
     name: routine.name,
     notes: routine.notes,
-    exercises: routine.exercises.map((ex, index) => ({
-      exerciseId: ex.exerciseId,
-      orderIndex: index,
-      sets: ex.sets,
-      repsMin: ex.repsMin,
-      repsMax: ex.repsMax,
-      supersetGroup: ex.supersetGroup,
-      notes: ex.notes,
-    })),
+    exercises: routine.exercises.map((ex, index) => {
+      if (!ex.exerciseId) throw new Error(`Choose what to do with "${ex.exerciseName}" first`)
+      return {
+        exerciseId: ex.exerciseId,
+        orderIndex: index,
+        sets: ex.sets,
+        repsMin: ex.repsMin,
+        repsMax: ex.repsMax,
+        supersetGroup: ex.supersetGroup,
+        notes: ex.notes,
+      }
+    }),
   }
 }
 
@@ -332,31 +392,25 @@ export class ParseWorkoutImportJson {
         const notes = parseNotes(rawEx.notes, exLabel, errors)
         if (notes === undefined) return
 
-        const matched = matchExercise(requestedId, requestedName, catalog)
-        if (!matched) {
-          const ref = requestedName ?? requestedId ?? 'unknown'
-          errors.push(
-            `${exLabel}: Unknown exercise "${ref}". Verify the exercise ID or name against the catalog.`,
-          )
+        const custom = parseCustom(rawEx.custom)
+        const { match, suggestions } = matchExercise(requestedId, requestedName, catalog, custom === null)
+        if (!match && !requestedName) {
+          errors.push(`${exLabel}: Unknown exerciseId "${requestedId}". Give the exercise's name too.`)
           return
         }
-
-        if (matched.matchKind === 'fuzzy_name') {
-          warnings.push(
-            `${exLabel}: Matched "${requestedName}" to "${matched.exercise.name}" (fuzzy match).`,
-          )
-        } else if (requestedId && matched.matchKind === 'exact_name') {
-          warnings.push(
-            `${exLabel}: Unknown exerciseId "${requestedId}", matched by name to "${matched.exercise.name}".`,
-          )
+        if (match && requestedId && match.matchKind !== 'exact_id') {
+          warnings.push(`${exLabel}: Unknown exerciseId "${requestedId}", matched by name to "${match.exercise.name}".`)
         }
 
         parsedExercises.push({
-          exerciseId: matched.exercise.id,
-          exerciseName: matched.exercise.name,
+          exerciseId: match?.exercise.id ?? null,
+          exerciseName: match?.exercise.name ?? requestedName ?? '',
           requestedId,
           requestedName,
-          matchKind: matched.matchKind,
+          matchKind: match?.matchKind ?? null,
+          reviewKey: importReviewKey(requestedName, requestedId),
+          suggestions,
+          custom,
           sets,
           repsMin,
           repsMax,

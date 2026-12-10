@@ -1,6 +1,6 @@
 # Epic 27 — Import Any Coach's Plan
 
-MVP 3 · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
+MVP 3 · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
 
 ## Epic Goal
 A coach pastes the plan they already send by WhatsApp into their own AI chat, together with our prompt (or skill), and gets JSON that imports cleanly into Reptor. It keeps their circuits, their own exercises, timed work and every load cue. Coaches with "weird" plans are the ones who otherwise won't adopt the app.
@@ -38,7 +38,7 @@ What breaks today:
 
 ## Stories
 - [x] **P27.1 — Prompt kit and schema v2 (notes)**
-- [ ] **P27.2 — Resolve unknown exercises at import (custom exercises)**
+- [x] **P27.2 — Resolve unknown exercises at import (custom exercises)**
 - [ ] **P27.3 — Timed sets**
 - [ ] **P27.4 — Prefill sets from last time**
 
@@ -99,10 +99,17 @@ What breaks today:
 - The prompt says: "If no listed exercise fits, write the coach's own name for it and add `custom`."
 - No DB change.
 #### Acceptance Criteria
-- [ ] Importing the reference plan for a client creates the missing exercises as the coach's custom exercises (Custom badge) and saves the routine. The client can log it. The catalog is unchanged.
-- [ ] A user can map an unknown exercise to a catalog one, or skip it, instead of creating it.
-- [ ] Re-importing the same plan reuses the coach's existing custom exercises instead of duplicating them.
-- [ ] Integration flow: a coach imports with new custom exercises for a client, the client sees and logs them, and a stranger can't read them.
+- [x] Importing the reference plan for a client creates the missing exercises as the coach's custom exercises (Custom badge) and saves the routine. The client can log it. The catalog is unchanged.
+- [x] A user can map an unknown exercise to a catalog one, or skip it, instead of creating it.
+- [x] Re-importing the same plan reuses the coach's existing custom exercises instead of duplicating them.
+- [x] Integration flow: a coach imports with new custom exercises for a client, the client sees and logs them, and a stranger can't read them.
+
+**Implementation notes (2026-12-10):**
+- **Parser:** an unmatched name is now **unresolved** (`exerciseId: null`, `matchKind: null`) instead of an error. Each exercise carries a `reviewKey` (normalized requested name), up to 3 `suggestions`, and the parsed `custom` hint (bad slugs become null, with a `problems` message). A valid `custom` turns off fuzzy auto-matching for that row, because the AI said nothing fits. An exact name still wins. Fuzzy matches are no longer warnings. Only an unknown `exerciseId` with no name is still an error. Name matching now ignores accents.
+- **`CompleteRoutineImport`** (domain): `importReviewItems` lists fuzzy and unresolved names once each across the whole import (one decision covers every use). `defaultDecision` keeps a fuzzy match mapped, turns a `custom` hint into "create", and leaves the rest undecided. `importBlockers` blocks saving until every item is ready, or when skipping would leave a routine empty. `execute` creates each new name once through the injected `createExercise`, reusing an exercise that already has the name in the pickable list, then returns the `CreateRoutineInput`s.
+- **UI:** `ImportExerciseReview` in the modal offers "Use existing" (suggestions plus a search), "Create" (name, muscle group, equipment) and "Skip" for each item. A fuzzy match shows collapsed, as "requested → match", with **Change**. Preview rows show Matched / New / Skipped / Needs a choice. The three import pages pass `onCreateExercise` (the exercise store's action, so new exercises join the cached list). Without it, "Create" is hidden.
+- **Retry:** if the routine save fails after creating, the created exercises are already in the store. The re-parse then matches them exactly, so a retry reuses them. Offline shows "Importing needs a connection".
+- The prompt's stopgap from P27.1 ("closest listed exercise") is replaced by the `custom` rule with the slug lists, and the fixture's "ranita" kickback now carries `custom`. The Edge Function schema gains `custom` (still a manual deploy). Integration: `importCustomExercises.int.test.ts`. No DB change.
 
 ### P27.3 — Timed sets
 **Scope:**

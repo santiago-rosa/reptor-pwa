@@ -1,4 +1,4 @@
-import type { Exercise } from '../entities/Exercise'
+import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
 import { ROUTINE_NOTES_MAX } from '../entities/Routine'
 
 /**
@@ -12,7 +12,7 @@ export const AI_IMPORT_SKILL_FILENAME = 'reptor-plan-import-skill.md'
 
 const RULES = [
   'Use an exercise from the list below whenever one fits, and copy its name exactly as listed (English or Spanish) into `exerciseName`.',
-  "If nothing in the list fits, use the closest listed exercise and start its `notes` with the coach's own name for it.",
+  `If nothing in the list fits, write the coach's own name for the exercise in \`exerciseName\` and add \`"custom": { "muscleGroup": "...", "equipment": "..." }\`. muscleGroup is one of: ${MUSCLE_GROUP_OPTIONS.map((g) => g.value).join(', ')}. equipment is one of: ${EQUIPMENT_OPTIONS.map((e) => e.value).join(', ')}. The app creates it as the coach's own exercise. Don't force a listed exercise that is a different movement.`,
   "Keep the coach's language for routine names and notes. Don't translate them.",
   'Never drop an instruction. Anything without its own field goes into that exercise\'s `notes`: load and progression ("5–10 kg per side, +2.5 kg per set"), per side / per leg, machine plates, tempo, rest, technique, alternatives ("free or Smith machine"). When in doubt, put it in `notes`.',
   'A circuit, superset or giant set: give its exercises the same `superset` label (for example "1" or "A"), keep them next to each other, and set each one\'s `sets` to the number of rounds. Exercises that aren\'t in a group have no `superset`.',
@@ -35,6 +35,7 @@ const FORMAT = `{
           "repsMin": "integer >= 1, required: the rep target, or the low end of a range",
           "repsMax": "integer >= repsMin, optional: the high end of a range",
           "superset": "string, optional: the same label on exercises done as one circuit or superset",
+          "custom": "object, optional, only when no listed exercise fits: { muscleGroup, equipment }",
           "notes": "string, optional: the coach's cue (load, progression, per side, alternatives...)"
         }
       ]

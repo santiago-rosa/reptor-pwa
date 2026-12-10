@@ -329,6 +329,7 @@ export function RoutineLibraryPage() {
         isOpen={isImportModalOpen}
         exercises={exercises}
         exercisesLoading={exercisesLoading}
+        onCreateExercise={(input) => useExerciseStore.getState().createExercise(input)}
         onClose={() => setIsImportModalOpen(false)}
         onSaveRoutines={async (inputs: CreateRoutineInput[]) => {
           for (const input of inputs) {
