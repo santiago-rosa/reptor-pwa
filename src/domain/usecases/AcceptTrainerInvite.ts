@@ -1,6 +1,7 @@
 import type { TrainerClient } from '../entities/TrainerClient'
 import type { AcceptInviteInput, ITrainerClientRepository } from '../repositories/ITrainerClientRepository'
 import { normalizeInviteCode } from './GetTrainerInviteByCode'
+import { AppError } from '@/domain/errors'
 
 export class AcceptTrainerInvite {
   private readonly repo: ITrainerClientRepository
@@ -12,7 +13,7 @@ export class AcceptTrainerInvite {
   async execute(input: AcceptInviteInput): Promise<TrainerClient> {
     if ('code' in input) {
       const code = normalizeInviteCode(input.code)
-      if (!code) throw new Error('Invite not found or no longer valid')
+      if (!code) throw new AppError('inviteInvalid', 'Invite not found or no longer valid')
       return this.repo.acceptInvite({ code })
     }
     if (!input.inviteId) throw new Error('Invite ID is required')

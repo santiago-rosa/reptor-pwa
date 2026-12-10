@@ -85,7 +85,8 @@ describe('RegisterPage', () => {
     useAuthStore.setState({ signUp })
     renderPage()
     fill('a@b.co', 'secret1', 'secret1')
-    expect(await screen.findByRole('alert')).toHaveTextContent('User already registered')
+    // Known Supabase Auth messages are shown in plain words (P25.2)
+    expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists')
   })
 
   it('goes to the app when a session already exists', () => {

@@ -1,5 +1,8 @@
-export const trainerLabel = (name: string | null | undefined, email: string | null | undefined) =>
-  name || email || 'A trainer'
+import { DICTIONARIES } from '../i18n/dictionaries'
+import type { Language } from '../i18n/languages'
+
+export const trainerLabel = (name: string | null | undefined, email: string | null | undefined, language: Language = 'en') =>
+  name || email || DICTIONARIES[language].author.aTrainer
 
 export const inviteLinkFor = (code: string, origin = window.location.origin) => `${origin}/join/${code}`
 
@@ -8,13 +11,16 @@ export const inviteLinkFor = (code: string, origin = window.location.origin) => 
  * account, or null when the athlete wrote it themselves (or the author is unknown).
  * Store-free: compares the author with the item's owner.
  */
-export function trainerBadgeLabel(item: {
-  userId?: string | null
-  createdBy?: string | null
-  createdByName?: string | null
-}): string | null {
+export function trainerBadgeLabel(
+  item: {
+    userId?: string | null
+    createdBy?: string | null
+    createdByName?: string | null
+  },
+  language: Language = 'en'
+): string | null {
   if (!isAssignedByCoach(item)) return null
-  return item.createdByName ? `Coach ${item.createdByName}` : 'Coach'
+  return DICTIONARIES[language].author.coachBadge(item.createdByName)
 }
 
 /**

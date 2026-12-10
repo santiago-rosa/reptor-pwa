@@ -3,6 +3,7 @@ import { formatTarget } from '@/presentation/utils/formatReps'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
 import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 import { useExerciseName } from '../i18n/useT'
+import { useLanguage, useT } from '../i18n/useT'
 
 interface RoutineCardProps {
   routine: Routine
@@ -13,6 +14,8 @@ interface RoutineCardProps {
 }
 
 export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }: RoutineCardProps) {
+  const t = useT()
+  const language = useLanguage()
   const nameOf = useExerciseName()
   // A coach's routine is start-only for the athlete: no edit/move/delete menu
   const canManage = !isAssignedByCoach(routine)
@@ -23,7 +26,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
   const repsSummary = (() => {
     const first = routine.exercises[0]
     if (!first) return null
-    return formatTarget(first.repsMin, first.repsMax, first.targetSeconds)
+    return formatTarget(first.repsMin, first.repsMax, first.targetSeconds, language)
   })()
 
   // Preview names of first 3 exercises
@@ -38,7 +41,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold text-white">{routine.name}</h3>
           <p className="mt-0.5 text-xs text-gray-400">
-            {exercisesCount} {exercisesCount === 1 ? 'exercise' : 'exercises'} · {totalSets} {totalSets === 1 ? 'set' : 'sets'}{repsSummary ? ` · ${repsSummary}` : ''}
+            {t.routineCard.summary(exercisesCount, totalSets)}{repsSummary ? ` · ${repsSummary}` : ''}
           </p>
           {previewNames && (
             <p className="mt-2 line-clamp-2 break-words text-xs text-gray-500">{previewNames}{routine.exercises.length > 3 ? '...' : ''}</p>
@@ -48,7 +51,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
         {onMenuClick && canManage && (
           <button
             type="button"
-            aria-label="Routine menu"
+            aria-label={t.routineCard.menu}
             onClick={(e) => {
               e.stopPropagation()
               onMenuClick(routine)
@@ -79,7 +82,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
           <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
           </svg>
-          Start
+          {t.common.start}
         </button>
       </div>
     </div>

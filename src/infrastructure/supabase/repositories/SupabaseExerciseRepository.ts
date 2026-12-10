@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Exercise, MuscleGroup, Equipment, ExerciseCategory } from '@/domain/entities/Exercise'
 import type { IExerciseRepository, NewExerciseInput } from '@/domain/repositories/IExerciseRepository'
 import type { ExerciseRow } from '../types/ExerciseRow'
+import { AppError } from '@/domain/errors'
 
 export class SupabaseExerciseRepository implements IExerciseRepository {
   private readonly client: SupabaseClient
@@ -37,7 +38,9 @@ export class SupabaseExerciseRepository implements IExerciseRepository {
       .single()
 
     if (error) {
-      if (error.code === '23505') throw new Error(`You already have an exercise called "${input.name}"`)
+      if (error.code === '23505') {
+        throw new AppError('exerciseNameTaken', `You already have an exercise called "${input.name}"`, { name: input.name })
+      }
       throw new Error(`Failed to create exercise: ${error.message}`)
     }
     return this.toDomain(data as ExerciseRow)

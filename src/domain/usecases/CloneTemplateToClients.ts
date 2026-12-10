@@ -1,5 +1,6 @@
 import type { IPlanRepository } from '../repositories/IPlanRepository'
 import type { IRoutineRepository } from '../repositories/IRoutineRepository'
+import { AppError } from '@/domain/errors'
 
 export type CloneResult =
   | { clientId: string; ok: true; newId: string }
@@ -14,7 +15,7 @@ type CloneOne = (templateId: string, clientId: string) => Promise<string>
 async function cloneToEach(clone: CloneOne, templateId: string, clientIds: string[]): Promise<CloneResult[]> {
   const unique = [...new Set(clientIds)]
   if (!templateId) throw new Error('A template is required')
-  if (unique.length === 0) throw new Error('Choose at least one client')
+  if (unique.length === 0) throw new AppError('chooseClient', 'Choose at least one client')
 
   const results: CloneResult[] = []
   for (const clientId of unique) {

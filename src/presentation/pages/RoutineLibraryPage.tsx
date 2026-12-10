@@ -19,10 +19,13 @@ import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepositor
 import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
 import { listView } from '../utils/listView'
 import { isAssignedByCoach } from '../utils/trainerFormat'
+import { useErrorText, useT } from '../i18n/useT'
 
 const OWN_SCOPE: PickScope = { kind: 'own' }
 
 export function RoutineLibraryPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const [selectedRoutineForMenu, setSelectedRoutineForMenu] = useState<Routine | null>(null)
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false)
@@ -130,8 +133,8 @@ export function RoutineLibraryPage() {
       {/* Header */}
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Routines</h1>
-          <p className="text-sm text-gray-400">Choose or create a workout routine</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t.library.title}</h1>
+          <p className="text-sm text-gray-400">{t.library.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -146,7 +149,7 @@ export function RoutineLibraryPage() {
             <svg className="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
-            Import
+            {t.library.import}
           </button>
           <button
             type="button"
@@ -159,7 +162,7 @@ export function RoutineLibraryPage() {
             <svg className="h-4 w-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
             </svg>
-            + Plan
+            {t.library.addPlan}
           </button>
           <button
             type="button"
@@ -169,7 +172,7 @@ export function RoutineLibraryPage() {
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            New
+            {t.library.new}
           </button>
         </div>
       </header>
@@ -177,22 +180,22 @@ export function RoutineLibraryPage() {
       {/* Quick Start Free Workout Button */}
       <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-3.5 flex items-center justify-between">
         <div>
-          <h4 className="text-sm font-semibold text-white">Quick Start</h4>
-          <p className="text-xs text-gray-400">Start an empty session without a routine</p>
+          <h4 className="text-sm font-semibold text-white">{t.library.quickStart}</h4>
+          <p className="text-xs text-gray-400">{t.library.quickStartBody}</p>
         </div>
         <button
           type="button"
           onClick={handleStartQuickWorkout}
           className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-gray-700 hover:text-white transition"
         >
-          Start Empty
+          {t.library.startEmpty}
         </button>
       </div>
 
       {/* Error state */}
       {routinesError && (
         <div className="rounded-xl border border-red-900/50 bg-red-950/40 p-4 text-sm text-red-300 flex items-center justify-between">
-          <span>{routinesError}</span>
+          <span>{errorOf(routinesError)}</span>
           <button
             type="button"
             onClick={() => {
@@ -201,7 +204,7 @@ export function RoutineLibraryPage() {
             }}
             className="text-xs underline hover:text-white"
           >
-            Retry
+            {t.common.retry}
           </button>
         </div>
       )}
@@ -214,10 +217,10 @@ export function RoutineLibraryPage() {
         </div>
       ) : hasNoItems ? (
         <EmptyState
-          title="No routines yet"
-          description="Create your first routine to start tracking your sets and reps."
+          title={t.library.emptyTitle}
+          description={t.library.emptyBody}
           action={{
-            label: "Create Routine",
+            label: t.library.createRoutine,
             onClick: () => navigate('/routines/new'),
           }}
         />
@@ -228,7 +231,7 @@ export function RoutineLibraryPage() {
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Plans
+                  {t.library.plans}
                 </h2>
                 <button
                   type="button"
@@ -238,7 +241,7 @@ export function RoutineLibraryPage() {
                   }}
                   className="text-xs font-medium text-blue-400 hover:text-blue-300 transition"
                 >
-                  + New Plan
+                  {t.library.newPlan}
                 </button>
               </div>
               <div className="space-y-3">
@@ -264,7 +267,7 @@ export function RoutineLibraryPage() {
           {looseRoutines.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                {plans.length > 0 ? 'Individual Routines' : 'My Routines'}
+                {plans.length > 0 ? t.library.individualRoutines : t.library.myRoutines}
               </h2>
               <div className="space-y-3">
                 {looseRoutines.map((routine) => (
@@ -347,9 +350,9 @@ export function RoutineLibraryPage() {
       {planToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold text-white">Delete Plan Folder</h3>
+            <h3 className="text-base font-semibold text-white">{t.library.deletePlanTitle}</h3>
             <p className="text-xs text-gray-300">
-              Are you sure you want to delete &quot;{planToDelete.name}&quot;? Routines inside will become individual routines.
+              {t.library.deletePlanBody(planToDelete.name)}
             </p>
             <div className="flex items-center gap-2 pt-2">
               <button
@@ -357,14 +360,14 @@ export function RoutineLibraryPage() {
                 onClick={() => setPlanToDelete(null)}
                 className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
               >
-                Cancel
+                {t.common.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleDeletePlanConfirm}
                 className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white hover:bg-red-500 transition"
               >
-                Delete
+                {t.common.delete}
               </button>
             </div>
           </div>

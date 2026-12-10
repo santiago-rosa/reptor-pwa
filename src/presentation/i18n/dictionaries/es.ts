@@ -1,11 +1,37 @@
 import type { Dictionary } from './en'
+import { sharedMessages } from '../messages/shared'
+import { errorMessages } from '../messages/errors'
+import { authMessages } from '../messages/auth'
+import { routineMessages } from '../messages/routines'
+import { builderMessages } from '../messages/builder'
+import { exerciseMessages } from '../messages/exercises'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
+  ...exerciseMessages.es,
+  ...builderMessages.es,
+  ...sharedMessages.es,
+  errors: errorMessages.es,
+  ...authMessages.es,
+  ...routineMessages.es,
   common: {
     exercise: 'Ejercicio',
     signOut: 'Cerrar sesión',
     close: 'Cerrar',
+    cancel: 'Cancelar',
+    delete: 'Eliminar',
+    save: 'Guardar',
+    saving: 'Guardando...',
+    create: 'Crear',
+    retry: 'Reintentar',
+    rename: 'Renombrar',
+    back: 'Atrás',
+    done: 'Listo',
+    edit: 'Editar',
+    remove: 'Quitar',
+    start: 'Empezar',
+    current: 'Actual',
+    optional: 'opcional',
   },
   nav: {
     routines: 'Rutinas',

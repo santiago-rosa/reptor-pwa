@@ -1,5 +1,5 @@
 import { isCustomExercise, type Exercise } from '@/domain/entities/Exercise'
-import { useExerciseName } from '../i18n/useT'
+import { useExerciseName, useT } from '../i18n/useT'
 
 interface ExerciseListItemProps {
   exercise: Exercise
@@ -14,12 +14,13 @@ export function ExerciseListItem({
   isAlreadyAdded,
   onToggle,
 }: ExerciseListItemProps) {
+  const t = useT()
   const name = useExerciseName()(exercise)
   // The other language's name underneath (P25.1), so a name learnt either way is recognised
   const otherName = name === exercise.name ? exercise.nameEs : exercise.name
   const formattedEquipment =
-    exercise.equipment.charAt(0).toUpperCase() +
-    exercise.equipment.slice(1).replace(/_/g, ' ')
+    t.equipment[exercise.equipment] ??
+    exercise.equipment.charAt(0).toUpperCase() + exercise.equipment.slice(1).replace(/_/g, ' ')
 
   return (
     <div
@@ -58,7 +59,7 @@ export function ExerciseListItem({
           </span>
           {isCustomExercise(exercise) && (
             <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-violet-950/60 text-violet-300 border border-violet-800/60">
-              Custom
+              {t.picker.custom}
             </span>
           )}
         </div>
@@ -67,7 +68,7 @@ export function ExerciseListItem({
       <div className="shrink-0 flex items-center">
         {isAlreadyAdded ? (
           <span className="text-xs font-medium text-gray-500 bg-gray-800/80 px-2 py-1 rounded">
-            Added
+            {t.picker.added}
           </span>
         ) : (
           <div

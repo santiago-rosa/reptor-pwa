@@ -1,6 +1,7 @@
 import { normalizeExerciseTarget, normalizeRoutineNotes, type Routine } from '../entities/Routine'
 import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IRoutineRepository, CreateRoutineInput } from '../repositories/IRoutineRepository'
+import { AppError } from '@/domain/errors'
 
 export class CreateRoutine {
   private readonly routineRepository: IRoutineRepository
@@ -11,7 +12,7 @@ export class CreateRoutine {
 
   async execute(input: CreateRoutineInput): Promise<Routine> {
     if (!input.name.trim()) {
-      throw new Error('Routine name is required')
+      throw new AppError('routineNameRequired', 'Routine name is required')
     }
     return this.routineRepository.save({
       ...input,

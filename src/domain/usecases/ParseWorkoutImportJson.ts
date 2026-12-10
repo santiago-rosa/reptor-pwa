@@ -1,6 +1,7 @@
 import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
 import { DURATION_SECONDS_MAX, ROUTINE_NOTES_MAX, TIMED_PLACEHOLDER_REPS } from '../entities/Routine'
 import type { CreateRoutineInput } from '../repositories/IRoutineRepository'
+import { AppError } from '@/domain/errors'
 
 export type ExerciseMatchKind = 'exact_id' | 'exact_name' | 'fuzzy_name'
 
@@ -238,7 +239,7 @@ export function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutin
     name: routine.name,
     notes: routine.notes,
     exercises: routine.exercises.map((ex, index) => {
-      if (!ex.exerciseId) throw new Error(`Choose what to do with "${ex.exerciseName}" first`)
+      if (!ex.exerciseId) throw new AppError('importChooseOne', `Choose what to do with "${ex.exerciseName}" first`, { name: ex.exerciseName })
       return {
         exerciseId: ex.exerciseId,
         orderIndex: index,

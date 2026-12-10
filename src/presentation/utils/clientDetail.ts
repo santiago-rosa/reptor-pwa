@@ -1,15 +1,15 @@
 import type { Plan } from '@/domain/entities/Plan'
+import { DICTIONARIES } from '../i18n/dictionaries'
+import type { Language } from '../i18n/languages'
 import type { Routine } from '@/domain/entities/Routine'
 import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export type ClientDetailTab = 'overview' | 'plans' | 'history' | 'progress'
 
-export const CLIENT_DETAIL_TABS: { id: ClientDetailTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'plans', label: 'Plans & Routines' },
-  { id: 'history', label: 'History' },
-  { id: 'progress', label: 'Progress' },
-]
+export const clientDetailTabs = (language: Language = 'en'): { id: ClientDetailTab; label: string }[] =>
+  (['overview', 'plans', 'history', 'progress'] as const).map((id) => ({ id, label: DICTIONARIES[language].clientDetailTabs[id] }))
+
+export const CLIENT_DETAIL_TABS = clientDetailTabs('en')
 
 export const isClientDetailTab = (value: string | null): value is ClientDetailTab =>
   CLIENT_DETAIL_TABS.some((t) => t.id === value)
@@ -19,12 +19,14 @@ export type AuthorKind = 'you' | 'client' | 'trainer' | 'unknown'
 /** Who wrote a plan/routine, from the viewing trainer's point of view. */
 export function authorOf(
   item: Pick<Plan, 'createdBy' | 'createdByName' | 'userId'>,
-  trainerId: string | null | undefined
+  trainerId: string | null | undefined,
+  language: Language = 'en'
 ): { kind: AuthorKind; label: string } {
-  if (!item.createdBy) return { kind: 'unknown', label: 'Unknown author' }
-  if (trainerId && item.createdBy === trainerId) return { kind: 'you', label: 'By you' }
-  if (item.createdBy === item.userId) return { kind: 'client', label: 'Self-created' }
-  return { kind: 'trainer', label: item.createdByName ? `By ${item.createdByName}` : 'Another trainer' }
+  const t = DICTIONARIES[language].author
+  if (!item.createdBy) return { kind: 'unknown', label: t.unknown }
+  if (trainerId && item.createdBy === trainerId) return { kind: 'you', label: t.you }
+  if (item.createdBy === item.userId) return { kind: 'client', label: t.client }
+  return { kind: 'trainer', label: item.createdByName ? t.trainer(item.createdByName) : t.anotherTrainer }
 }
 
 /**

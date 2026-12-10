@@ -1,6 +1,7 @@
 import { normalizeExerciseTarget, normalizeRoutineNotes, type Routine } from '../entities/Routine'
 import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IRoutineRepository, UpdateRoutineInput } from '../repositories/IRoutineRepository'
+import { AppError } from '@/domain/errors'
 
 export class UpdateRoutine {
   private readonly routineRepository: IRoutineRepository
@@ -11,7 +12,7 @@ export class UpdateRoutine {
 
   async execute(input: UpdateRoutineInput): Promise<Routine> {
     if (input.name !== undefined && !input.name.trim()) {
-      throw new Error('Routine name cannot be empty')
+      throw new AppError('routineNameRequired', 'Routine name cannot be empty')
     }
     return this.routineRepository.update({
       ...input,

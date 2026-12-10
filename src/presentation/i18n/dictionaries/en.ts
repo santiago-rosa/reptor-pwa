@@ -3,11 +3,38 @@
  * needs data is a function, so plurals and word order stay in each language's hands.
  * `es.ts` must match this shape exactly: `tsc` fails on a missing or extra key.
  */
+import { sharedMessages } from '../messages/shared'
+import { errorMessages } from '../messages/errors'
+import { authMessages } from '../messages/auth'
+import { routineMessages } from '../messages/routines'
+import { builderMessages } from '../messages/builder'
+import { exerciseMessages } from '../messages/exercises'
+
 export const en = {
+  ...exerciseMessages.en,
+  ...builderMessages.en,
+  ...sharedMessages.en,
+  errors: errorMessages.en,
+  ...authMessages.en,
+  ...routineMessages.en,
   common: {
     exercise: 'Exercise',
     signOut: 'Sign out',
     close: 'Close',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    save: 'Save',
+    saving: 'Saving...',
+    create: 'Create',
+    retry: 'Retry',
+    rename: 'Rename',
+    back: 'Back',
+    done: 'Done',
+    edit: 'Edit',
+    remove: 'Remove',
+    start: 'Start',
+    current: 'Current',
+    optional: 'optional',
   },
   nav: {
     routines: 'Routines',
