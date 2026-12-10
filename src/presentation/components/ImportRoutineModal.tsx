@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Exercise } from '@/domain/entities/Exercise'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
+import { ParseWorkoutImportJson, toCreateRoutineInput } from '@/domain/usecases/ParseWorkoutImportJson'
 import {
-  ParseWorkoutImportJson,
-  type ParsedImportRoutine,
-} from '@/domain/usecases/ParseWorkoutImportJson'
+  AI_IMPORT_SKILL_FILENAME,
+  buildAiImportPrompt,
+  buildAiImportSkill,
+} from '@/domain/usecases/BuildAiImportPrompt'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
 
@@ -25,18 +27,17 @@ function formatReps(repsMin: number, repsMax: number | null): string {
   return repsMax !== null ? `${repsMin}–${repsMax} reps` : `${repsMin} reps`
 }
 
-function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutineInput {
-  return {
-    name: routine.name,
-    exercises: routine.exercises.map((ex, index) => ({
-      exerciseId: ex.exerciseId,
-      orderIndex: index,
-      sets: ex.sets,
-      repsMin: ex.repsMin,
-      repsMax: ex.repsMax,
-      supersetGroup: ex.supersetGroup,
-    })),
-  }
+type PromptStatus = 'copied' | 'copy-failed' | 'downloaded' | null
+
+function downloadTextFile(fileName: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function ImportRoutineModal({
@@ -52,6 +53,7 @@ export function ImportRoutineModal({
   const [fileName, setFileName] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [promptStatus, setPromptStatus] = useState<PromptStatus>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const textareaId = useId()
@@ -62,6 +64,7 @@ export function ImportRoutineModal({
       setFileName(null)
       setIsSubmitting(false)
       setSubmitError(null)
+      setPromptStatus(null)
     }
   }, [isOpen])
 
@@ -97,6 +100,20 @@ export function ImportRoutineModal({
       setSubmitError('Failed to read the selected file.')
     }
     e.target.value = ''
+  }
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(buildAiImportPrompt(exercises))
+      setPromptStatus('copied')
+    } catch {
+      setPromptStatus('copy-failed')
+    }
+  }
+
+  const handleDownloadSkill = () => {
+    downloadTextFile(AI_IMPORT_SKILL_FILENAME, buildAiImportSkill(exercises, new Date()))
+    setPromptStatus('downloaded')
   }
 
   const canImport =
@@ -180,6 +197,42 @@ export function ImportRoutineModal({
               Loading exercise catalog for validation...
             </div>
           )}
+
+          {/* Prompt kit (P27.1) */}
+          <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 space-y-2">
+            <p className="text-xs text-gray-300">
+              Paste your plan into your own AI (Claude, ChatGPT, Gemini) with this prompt, then paste its JSON below.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCopyPrompt}
+                disabled={exercisesLoading}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              >
+                Copy prompt for your AI
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadSkill}
+                disabled={exercisesLoading}
+                className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-200 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              >
+                Download skill
+              </button>
+            </div>
+            {promptStatus && (
+              <p role="status" className={`text-[11px] ${promptStatus === 'copy-failed' ? 'text-red-300' : 'text-emerald-300'}`}>
+                {promptStatus === 'copied' && 'Prompt copied. Paste it into your AI, then add the plan.'}
+                {promptStatus === 'copy-failed' && "Couldn't copy. Use Download skill instead."}
+                {promptStatus === 'downloaded' && 'Skill downloaded. Load it once into a Claude Project, ChatGPT GPT or Gemini Gem.'}
+              </p>
+            )}
+            <p className="text-[11px] text-gray-500">
+              Both include your exercise list as it is now ({exercises.length} exercises). Exercises you add later
+              aren't in a skill you already downloaded.
+            </p>
+          </div>
 
           {/* Upload + Paste */}
           <div className="space-y-2">
@@ -282,30 +335,35 @@ export function ImportRoutineModal({
                       {routine.exercises.length === 1 ? 'exercise' : 'exercises'}
                     </span>
                   </div>
+                  {routine.notes && (
+                    <p className="whitespace-pre-line text-[11px] text-gray-400">{routine.notes}</p>
+                  )}
                   <ul className="divide-y divide-gray-800/80">
                     {routine.exercises.map((ex, eIdx) => {
                       const label = supersetLabels(routine.exercises)[eIdx]
                       return (
-                      <li
-                        key={`${ex.exerciseId}-${eIdx}`}
-                        className="py-1.5 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0 flex items-center gap-1.5">
-                          <span className="text-gray-500">{eIdx + 1}.</span>
-                          {label && <SupersetBadge label={label} />}
-                          <span className="truncate text-gray-200 font-medium">
-                            {ex.exerciseName}
-                          </span>
-                          {ex.matchKind === 'fuzzy_name' && (
-                            <span className="shrink-0 rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 border border-amber-800/60">
-                              Fuzzy
+                        <li key={`${ex.exerciseId}-${eIdx}`} className="py-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex items-center gap-1.5">
+                              <span className="text-gray-500">{eIdx + 1}.</span>
+                              {label && <SupersetBadge label={label} />}
+                              <span className="truncate text-gray-200 font-medium">
+                                {ex.exerciseName}
+                              </span>
+                              {ex.matchKind === 'fuzzy_name' && (
+                                <span className="shrink-0 rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 border border-amber-800/60">
+                                  Fuzzy
+                                </span>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-gray-400 tabular-nums">
+                              {ex.sets} × {formatReps(ex.repsMin, ex.repsMax)}
                             </span>
+                          </div>
+                          {ex.notes && (
+                            <p className="mt-0.5 pl-4 whitespace-pre-line text-[11px] text-gray-400">{ex.notes}</p>
                           )}
-                        </div>
-                        <span className="shrink-0 text-gray-400 tabular-nums">
-                          {ex.sets} × {formatReps(ex.repsMin, ex.repsMax)}
-                        </span>
-                      </li>
+                        </li>
                       )
                     })}
                   </ul>

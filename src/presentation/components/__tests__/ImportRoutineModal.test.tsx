@@ -39,6 +39,7 @@ describe('ImportRoutineModal', () => {
       target: {
         value: JSON.stringify({
           name: 'Push Day',
+          notes: null,
           exercises: [
             {
               exerciseId: '00000000-0000-4000-8000-000000000001',
@@ -63,6 +64,7 @@ describe('ImportRoutineModal', () => {
       expect(onSaveRoutines).toHaveBeenCalledWith([
         {
           name: 'Push Day',
+          notes: null,
           exercises: [
             {
               exerciseId: '00000000-0000-4000-8000-000000000001',
@@ -71,6 +73,7 @@ describe('ImportRoutineModal', () => {
               repsMin: 8,
               repsMax: 12,
               supersetGroup: null,
+              notes: null,
             },
           ],
         },
@@ -148,6 +151,7 @@ describe('ImportRoutineModal', () => {
     await waitFor(() => {
       expect(onSaveAndStart).toHaveBeenCalledWith({
         name: 'Leg Day',
+        notes: null,
         exercises: [
           {
             exerciseId: '00000000-0000-4000-8000-000000000002',
@@ -156,6 +160,7 @@ describe('ImportRoutineModal', () => {
             repsMin: 5,
             repsMax: null,
             supersetGroup: null,
+            notes: null,
           },
         ],
       })
@@ -181,5 +186,67 @@ describe('ImportRoutineModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
     await waitFor(() => expect(onSaveRoutines).toHaveBeenCalled())
     expect(onSaveRoutines.mock.calls[0]![0][0].exercises.map((e: { supersetGroup: number | null }) => e.supersetGroup)).toEqual([1, 1])
+  })
+
+  it('copies the prompt with the user\'s custom exercises, and downloads it as a skill (P27.1)', async () => {
+    const custom: Exercise = { id: 'u1', name: 'Patada en máquina ranita', muscleGroups: ['glutes'], equipment: 'machine', createdBy: 'me' }
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const createObjectURL = vi.fn().mockReturnValue('blob:skill')
+    const revokeObjectURL = vi.fn()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    render(<ImportRoutineModal isOpen exercises={[...catalog, custom]} onClose={vi.fn()} onSaveRoutines={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for your AI' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Prompt copied'))
+    const prompt = writeText.mock.calls[0]?.[0] as string
+    expect(prompt).toContain('Patada en máquina ranita · machine')
+    expect(prompt).toContain('Barbell Bench Press · barbell')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download skill' }))
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob
+    expect(await blob.text()).toContain('Patada en máquina ranita')
+    expect(click).toHaveBeenCalled()
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:skill')
+    expect(screen.getByRole('status')).toHaveTextContent('Skill downloaded')
+    click.mockRestore()
+  })
+
+  it('says so when copying fails, and waits for the exercise list before offering the prompt', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true })
+    const { rerender } = render(
+      <ImportRoutineModal isOpen exercises={[]} exercisesLoading onClose={vi.fn()} onSaveRoutines={vi.fn()} />,
+    )
+    expect(screen.getByRole('button', { name: 'Copy prompt for your AI' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Download skill' })).toBeDisabled()
+
+    rerender(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for your AI' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Couldn't copy"))
+  })
+
+  it('previews coach notes and saves them with the routine (P27.1)', async () => {
+    const onSaveRoutines = vi.fn().mockResolvedValue(undefined)
+    render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={onSaveRoutines} />)
+
+    fireEvent.change(screen.getByLabelText('Routine JSON'), {
+      target: {
+        value: JSON.stringify({
+          name: 'Piernas',
+          notes: 'Calentar 10 min',
+          exercises: [{ exerciseName: 'Barbell Back Squat', sets: 3, repsMin: 12, notes: '5–10 kg por lado' }],
+        }),
+      },
+    })
+    expect(screen.getByText('Calentar 10 min')).toBeInTheDocument()
+    expect(screen.getByText('5–10 kg por lado')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }))
+    await waitFor(() => expect(onSaveRoutines).toHaveBeenCalled())
+    expect(onSaveRoutines.mock.calls[0]?.[0]).toMatchObject([
+      { name: 'Piernas', notes: 'Calentar 10 min', exercises: [{ exerciseId: catalog[1]!.id, notes: '5–10 kg por lado' }] },
+    ])
   })
 })
