@@ -10,6 +10,7 @@ import {
   updateSetIn,
   type SetUpdateData,
 } from '@/domain/entities/SessionSets'
+import { prefillFromHistory } from '@/domain/entities/PreviousPerformance'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
@@ -62,6 +63,8 @@ export interface WorkoutSessionState {
   updateExerciseNotes: (exerciseId: string, notes: string) => void
   /** Switches an exercise between reps and time (P27.3, ad-hoc exercises) */
   setExerciseTimed: (exerciseId: string, timed: boolean) => void
+  /** Fills untouched suggested sets from last time (P27.4); safe to call whenever history changes */
+  applyPrefill: (history: WorkoutSession[]) => void
   /** "How did you feel?" (P24.4), set just before finishing; cleaned when the workout is finished */
   setFeeling: (feeling: SessionFeeling | null, note: string) => void
   finishSession: () => Promise<WorkoutSession>
@@ -135,6 +138,14 @@ export const createWorkoutSessionStore = (
           set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: setExerciseTimedIn(state.activeSession.exercises, exerciseId, timed) } } : state))
         },
 
+        applyPrefill: (history: WorkoutSession[]) => {
+          set((state) => {
+            if (!state.activeSession) return state
+            const exercises = prefillFromHistory(state.activeSession.exercises, history, state.activeSession.id)
+            return exercises === state.activeSession.exercises ? state : { activeSession: { ...state.activeSession, exercises } }
+          })
+        },
+
         setFeeling: (feeling: SessionFeeling | null, note: string) => {
           set((state) =>
             state.activeSession ? { activeSession: { ...state.activeSession, feeling, feelingNote: note } } : state
@@ -165,6 +176,7 @@ export const createWorkoutSessionStore = (
               weightKg: 0,
               reps: 10,
               isCompleted: false,
+              prefilled: true,
             }
 
             const newExercise: SessionExercise = {

@@ -22,7 +22,7 @@ describe('set editing rules shared by the workout and editing history (P24.5)', 
 
   it('adds a set copying the last one, not logged, with the given id', () => {
     const next = addSetTo(exercises, 'squat', 'new-id')
-    expect(next[0]!.sets[1]).toEqual({ id: 'new-id', sessionExerciseId: 'se-a', setNumber: 2, weightKg: 100, reps: 5, isCompleted: false })
+    expect(next[0]!.sets[1]).toEqual({ id: 'new-id', sessionExerciseId: 'se-a', setNumber: 2, weightKg: 100, reps: 5, isCompleted: false, prefilled: true })
   })
 
   it('removes the last set but always keeps one', () => {

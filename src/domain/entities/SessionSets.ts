@@ -13,6 +13,7 @@ export interface SetUpdateData {
 /*
  * The set-editing rules shared by the live workout and editing a finished one (P24.5).
  * Exercises are addressed by exerciseId and sets by setNumber, as the workout card does.
+ * Typing in a set or confirming it makes its values the athlete's own: `prefilled` goes (P27.4).
  */
 
 export function updateSetIn(exercises: SessionExercise[], exerciseId: string, setNumber: number, data: SetUpdateData): SessionExercise[] {
@@ -31,6 +32,7 @@ export function updateSetIn(exercises: SessionExercise[], exerciseId: string, se
                   rpe: data.rpe !== undefined ? data.rpe : s.rpe,
                   ...(data.setType !== undefined ? { setType: data.setType } : {}),
                   ...(data.durationSeconds !== undefined ? { durationSeconds: Math.max(0, Math.round(data.durationSeconds)) } : {}),
+                  ...(s.prefilled ? { prefilled: false } : {}),
                 }
           ),
         }
@@ -41,7 +43,14 @@ export function toggleSetLoggedIn(exercises: SessionExercise[], exerciseId: stri
   return exercises.map((ex) =>
     ex.exerciseId !== exerciseId
       ? ex
-      : { ...ex, sets: ex.sets.map((s) => (s.setNumber === setNumber ? { ...s, isCompleted: !s.isCompleted } : s)) }
+      : {
+          ...ex,
+          sets: ex.sets.map((s) =>
+            s.setNumber !== setNumber
+              ? s
+              : { ...s, isCompleted: !s.isCompleted, ...(s.prefilled && !s.isCompleted ? { prefilled: false } : {}) }
+          ),
+        }
   )
 }
 
@@ -58,6 +67,8 @@ export function addSetTo(exercises: SessionExercise[], exerciseId: string, newId
       reps: lastSet ? lastSet.reps : 10,
       ...(lastSet?.durationSeconds != null ? { durationSeconds: lastSet.durationSeconds } : {}),
       isCompleted: false,
+      // A copy of the set above is a suggestion too, until the athlete types or confirms
+      prefilled: true,
     }
     return { ...ex, sets: [...ex.sets, newSet] }
   })

@@ -25,6 +25,8 @@ export class StartSession {
         reps: targetSeconds !== null ? 0 : re.repsMin || 0,
         ...(targetSeconds !== null ? { durationSeconds: targetSeconds } : {}),
         isCompleted: false,
+        // A suggestion: last time's values replace it once history is at hand (prefillFromHistory, P27.4)
+        prefilled: true,
       }))
 
       return {

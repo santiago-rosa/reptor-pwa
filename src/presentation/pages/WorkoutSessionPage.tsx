@@ -68,6 +68,14 @@ export function WorkoutSessionPage() {
     fetchHistorySessions()
   }, [fetchHistorySessions])
 
+  // Suggested sets take last time's numbers as soon as history is at hand, including a late fetch,
+  // a resumed workout and an exercise added mid-workout. Typed or confirmed sets are never touched (P27.4).
+  const applyPrefill = useWorkoutSessionStore((s) => s.applyPrefill)
+  const activeExerciseCount = activeSession?.exercises.length ?? 0
+  useEffect(() => {
+    if (activeExerciseCount > 0) applyPrefill(allHistorySessions)
+  }, [allHistorySessions, activeExerciseCount, applyPrefill])
+
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false)
   const [showFeelingPicker, setShowFeelingPicker] = useState(false)

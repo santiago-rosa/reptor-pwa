@@ -750,4 +750,63 @@ describe('WorkoutSessionPage', () => {
     })
   })
 
+
+  describe('prefill from last time (P27.4)', () => {
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    const lastTime: WorkoutSession = {
+      id: 'last',
+      title: 'Push',
+      startedAt: '2026-12-03T10:00:00Z',
+      finishedAt: '2026-12-03T11:00:00Z',
+      exercises: [{ exerciseId: 'ex-1', orderIndex: 0, sets: [{ setNumber: 1, weightKg: 82.5, reps: 7, isCompleted: true }] }],
+    }
+    const startPush = () =>
+      useWorkoutSessionStore.getState().startFromRoutine({
+        id: 'r',
+        name: 'Push',
+        exercises: [{ exerciseId: 'ex-1', exerciseName: 'Bench Press', orderIndex: 0, sets: 2, repsMin: 8 }],
+      })
+
+    it("shows last time's numbers muted, and keeps the target where there was no set", () => {
+      useWorkoutHistoryStore.setState({ sessions: [lastTime] })
+      startPush()
+      renderPage()
+      expect(screen.getByLabelText('Set 1 weight')).toHaveValue(82.5)
+      expect(screen.getByLabelText('Set 1 reps')).toHaveValue(7)
+      expect(screen.getByTestId('set-row-1')).toHaveAttribute('data-suggested', 'true')
+      expect(screen.getByLabelText('Set 2 weight')).toHaveValue(null)
+      expect(screen.getByLabelText('Set 2 reps')).toHaveValue(8)
+    })
+
+    it('fills in when history arrives after the workout started, but never over what was typed', () => {
+      startPush()
+      renderPage()
+      fireEvent.change(screen.getByLabelText('Set 2 weight'), { target: { value: '60' } })
+      act(() => {
+        useWorkoutHistoryStore.setState({
+          sessions: [{ ...lastTime, exercises: [{ ...lastTime.exercises[0]!, sets: [...lastTime.exercises[0]!.sets, { setNumber: 2, weightKg: 80, reps: 6, isCompleted: true }] }] }],
+        })
+      })
+      expect(screen.getByLabelText('Set 1 weight')).toHaveValue(82.5)
+      expect(screen.getByLabelText('Set 2 weight')).toHaveValue(60)
+      expect(screen.getByTestId('set-row-2')).not.toHaveAttribute('data-suggested')
+    })
+
+    it('confirming a suggested set logs it unchanged', () => {
+      useWorkoutHistoryStore.setState({ sessions: [lastTime] })
+      startPush()
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle set 1 logged' }))
+      const set = useWorkoutSessionStore.getState().activeSession!.exercises[0]!.sets[0]!
+      expect(set).toMatchObject({ weightKg: 82.5, reps: 7, isCompleted: true, prefilled: false })
+      expect(screen.getByTestId('set-row-1')).not.toHaveAttribute('data-suggested')
+    })
+  })
 })

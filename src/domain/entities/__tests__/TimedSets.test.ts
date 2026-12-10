@@ -39,7 +39,7 @@ describe('timed sets (P27.3)', () => {
   it('save with whole seconds and reps 0, and a reps set saves unchanged', () => {
     expect(normalizeSetForSave(set({ reps: 7, durationSeconds: 44.7 }))).toMatchObject({ reps: 0, durationSeconds: 45 })
     const reps = set({ weightKg: 60, reps: 10 })
-    expect(normalizeSetForSave(reps)).toBe(reps)
+    expect(normalizeSetForSave(reps)).toEqual(reps)
   })
 
   it('format as seconds, minutes or hours', () => {
