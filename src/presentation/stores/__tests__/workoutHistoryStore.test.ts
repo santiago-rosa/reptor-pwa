@@ -3,6 +3,7 @@ import type { StateStorage } from 'zustand/middleware'
 import { createWorkoutHistoryStore } from '../workoutHistoryStore'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
+import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
@@ -41,7 +42,7 @@ describe('workoutHistoryStore', () => {
   beforeEach(() => {
     mockRepo = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findById: vi.fn().mockImplementation((id: string) => {
         const found = sampleSessions.find((s) => s.id === id)
         return Promise.resolve(found ?? null)
@@ -50,7 +51,7 @@ describe('workoutHistoryStore', () => {
     }
     getWorkoutHistory = new GetWorkoutHistory(mockRepo)
     getWorkoutSession = new GetWorkoutSession(mockRepo)
-    store = createWorkoutHistoryStore({ getWorkoutHistory, getWorkoutSession }, createMemoryStorage())
+    store = createWorkoutHistoryStore({ getWorkoutHistory, getWorkoutSession, editFinishedSession: new EditFinishedSession(mockRepo) }, createMemoryStorage())
   })
 
   it('initializes with default empty state', () => {
@@ -101,14 +102,14 @@ describe('workoutHistoryStore', () => {
   it('preserves cached sessions and selectedSession when offline', async () => {
     const storage = createMemoryStorage()
     const onlineStore = createWorkoutHistoryStore(
-      { getWorkoutHistory, getWorkoutSession },
+      { getWorkoutHistory, getWorkoutSession, editFinishedSession: new EditFinishedSession(mockRepo) },
       storage
     )
     await onlineStore.getState().fetchSessions()
 
     const failingRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findAll: vi.fn().mockRejectedValue(new Error('Network error')),
       findById: vi.fn().mockRejectedValue(new Error('Network error')),
     }
@@ -116,6 +117,7 @@ describe('workoutHistoryStore', () => {
       {
         getWorkoutHistory: new GetWorkoutHistory(failingRepo),
         getWorkoutSession: new GetWorkoutSession(failingRepo),
+        editFinishedSession: new EditFinishedSession(failingRepo),
       },
       storage
     )
@@ -136,7 +138,7 @@ describe('workoutHistoryStore', () => {
 describe('history cache freshness (P22.2)', () => {
   it('puts a just-saved session into the list, newest first, replacing an older copy', () => {
     const store = createWorkoutHistoryStore(
-      { getWorkoutHistory: { execute: vi.fn() } as never, getWorkoutSession: { execute: vi.fn() } as never },
+      { getWorkoutHistory: { execute: vi.fn() } as never, getWorkoutSession: { execute: vi.fn() } as never, editFinishedSession: { execute: vi.fn() } as never },
       { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     )
     const older = { id: 'a', title: 'Old', startedAt: '2026-12-01T10:00:00Z', finishedAt: null, exercises: [] }
@@ -144,5 +146,35 @@ describe('history cache freshness (P22.2)', () => {
     store.getState().upsertSession({ id: 'b', title: 'New', startedAt: '2026-12-07T10:00:00Z', finishedAt: null, exercises: [] })
     store.getState().upsertSession({ ...older, title: 'Old, saved again' })
     expect(store.getState().sessions.map((s) => s.title)).toEqual(['New', 'Old, saved again'])
+  })
+})
+
+describe('editing a finished workout (P24.5)', () => {
+  const original: WorkoutSession = { id: 'e1', title: 'Legs', startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T11:00:00Z', exercises: [] }
+  const memory = () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} })
+
+  it('saves, then updates the cached list and the open workout', async () => {
+    const edited = { ...original, title: 'Heavy legs', editedAt: '2026-12-02T09:00:00Z' }
+    const execute = vi.fn().mockResolvedValue(edited)
+    const store = createWorkoutHistoryStore(
+      { getWorkoutHistory: { execute: vi.fn() } as never, getWorkoutSession: { execute: vi.fn() } as never, editFinishedSession: { execute } as never },
+      memory()
+    )
+    store.setState({ sessions: [original], selectedSession: original })
+    await expect(store.getState().editSession({ ...original, title: 'Heavy legs' })).resolves.toBe(edited)
+    expect(store.getState().sessions).toEqual([edited])
+    expect(store.getState().selectedSession).toBe(edited)
+  })
+
+  it('a failed save leaves the cache untouched and passes the error on', async () => {
+    const execute = vi.fn().mockRejectedValue(new Error('Workout not found'))
+    const store = createWorkoutHistoryStore(
+      { getWorkoutHistory: { execute: vi.fn() } as never, getWorkoutSession: { execute: vi.fn() } as never, editFinishedSession: { execute } as never },
+      memory()
+    )
+    store.setState({ sessions: [original], selectedSession: original })
+    await expect(store.getState().editSession(original)).rejects.toThrow('Workout not found')
+    expect(store.getState().sessions).toEqual([original])
+    expect(store.getState().selectedSession).toBe(original)
   })
 })

@@ -35,29 +35,7 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
           <p className="text-xs text-gray-400">Optional. Your coach sees it with the workout.</p>
         </div>
 
-        <div className="flex justify-between gap-1" role="radiogroup" aria-label="How did you feel?">
-          {FEELING_OPTIONS.map((option) => {
-            const selected = feeling === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={option.label}
-                onClick={() => setFeeling(selected ? null : option.value)}
-                className={`flex flex-1 flex-col items-center gap-1 rounded-xl border py-2 transition ${
-                  selected ? 'border-blue-500 bg-blue-500/15' : 'border-transparent hover:bg-gray-800'
-                }`}
-              >
-                <span className={`text-3xl transition ${feeling && !selected ? 'opacity-40 grayscale' : ''}`} aria-hidden="true">
-                  {option.emoji}
-                </span>
-                <span className={`text-[11px] font-medium ${selected ? 'text-blue-300' : 'text-gray-400'}`}>{option.label}</span>
-              </button>
-            )
-          })}
-        </div>
+        <FeelingFaces value={feeling} onChange={setFeeling} />
 
         <textarea
           value={note}
@@ -96,6 +74,35 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** The five faces as a radio group; tapping the selected face again clears it (P24.4, reused by P24.5) */
+export function FeelingFaces({ value, onChange }: { value: SessionFeeling | null; onChange: (feeling: SessionFeeling | null) => void }) {
+  return (
+    <div className="flex justify-between gap-1" role="radiogroup" aria-label="How did you feel?">
+      {FEELING_OPTIONS.map((option) => {
+        const selected = value === option.value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={option.label}
+            onClick={() => onChange(selected ? null : option.value)}
+            className={`flex flex-1 flex-col items-center gap-1 rounded-xl border py-2 transition ${
+              selected ? 'border-blue-500 bg-blue-500/15' : 'border-transparent hover:bg-gray-800'
+            }`}
+          >
+            <span className={`text-3xl transition ${value && !selected ? 'opacity-40 grayscale' : ''}`} aria-hidden="true">
+              {option.emoji}
+            </span>
+            <span className={`text-[11px] font-medium ${selected ? 'text-blue-300' : 'text-gray-400'}`}>{option.label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

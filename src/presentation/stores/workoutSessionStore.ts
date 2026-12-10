@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import type { WorkoutSession, SessionExercise, SessionSet, SetType, SessionFeeling } from '@/domain/entities/WorkoutSession'
+import type { WorkoutSession, SessionExercise, SessionSet, SessionFeeling } from '@/domain/entities/WorkoutSession'
+import { addSetTo, removeLastSetFrom, toggleSetLoggedIn, updateNotesIn, updateSetIn, type SetUpdateData } from '@/domain/entities/SessionSets'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
@@ -29,12 +30,7 @@ export function isNetworkError(err: unknown): boolean {
   )
 }
 
-export interface SetUpdateData {
-  weightKg?: number
-  reps?: number
-  rpe?: number | null
-  setType?: SetType
-}
+export type { SetUpdateData }
 
 export interface WorkoutSessionState {
   activeSession: WorkoutSession | null
@@ -98,92 +94,19 @@ export const createWorkoutSessionStore = (
         },
 
         updateSet: (exerciseId: string, setNumber: number, data: SetUpdateData) => {
-          set((state) => {
-            if (!state.activeSession) return state
-
-            const exercises = state.activeSession.exercises.map((ex) => {
-              if (ex.exerciseId !== exerciseId) return ex
-
-              const sets = ex.sets.map((s) => {
-                if (s.setNumber !== setNumber) return s
-                return {
-                  ...s,
-                  weightKg: data.weightKg !== undefined ? Math.max(0, data.weightKg) : s.weightKg,
-                  reps: data.reps !== undefined ? Math.max(0, data.reps) : s.reps,
-                  rpe: data.rpe !== undefined ? data.rpe : s.rpe,
-                  ...(data.setType !== undefined ? { setType: data.setType } : {}),
-                }
-              })
-
-              return { ...ex, sets }
-            })
-
-            return {
-              activeSession: { ...state.activeSession, exercises },
-            }
-          })
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: updateSetIn(state.activeSession.exercises, exerciseId, setNumber, data) } } : state))
         },
 
         toggleSetLogged: (exerciseId: string, setNumber: number) => {
-          set((state) => {
-            if (!state.activeSession) return state
-
-            const exercises = state.activeSession.exercises.map((ex) => {
-              if (ex.exerciseId !== exerciseId) return ex
-
-              const sets = ex.sets.map((s) =>
-                s.setNumber === setNumber ? { ...s, isCompleted: !s.isCompleted } : s
-              )
-
-              return { ...ex, sets }
-            })
-
-            return {
-              activeSession: { ...state.activeSession, exercises },
-            }
-          })
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: toggleSetLoggedIn(state.activeSession.exercises, exerciseId, setNumber) } } : state))
         },
 
         addSet: (exerciseId: string) => {
-          set((state) => {
-            if (!state.activeSession) return state
-
-            const exercises = state.activeSession.exercises.map((ex) => {
-              if (ex.exerciseId !== exerciseId) return ex
-
-              const lastSet = ex.sets[ex.sets.length - 1]
-              const newSetNumber = ex.sets.length + 1
-              const newSet: SessionSet = {
-                id: crypto.randomUUID(),
-                sessionExerciseId: ex.id,
-                setNumber: newSetNumber,
-                weightKg: lastSet ? lastSet.weightKg : 0,
-                reps: lastSet ? lastSet.reps : 10,
-                isCompleted: false,
-              }
-
-              return { ...ex, sets: [...ex.sets, newSet] }
-            })
-
-            return {
-              activeSession: { ...state.activeSession, exercises },
-            }
-          })
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: addSetTo(state.activeSession.exercises, exerciseId, crypto.randomUUID()) } } : state))
         },
 
         removeLastSet: (exerciseId: string) => {
-          set((state) => {
-            if (!state.activeSession) return state
-
-            const exercises = state.activeSession.exercises.map((ex) => {
-              if (ex.exerciseId !== exerciseId || ex.sets.length <= 1) return ex
-              return { ...ex, sets: ex.sets.slice(0, -1) }
-            })
-
-            return {
-              activeSession: { ...state.activeSession, exercises },
-            }
-          })
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: removeLastSetFrom(state.activeSession.exercises, exerciseId) } } : state))
         },
 
         toggleSupersetWithNext: (index: number) => {
@@ -195,16 +118,7 @@ export const createWorkoutSessionStore = (
         },
 
         updateExerciseNotes: (exerciseId: string, notes: string) => {
-          set((state) =>
-            state.activeSession
-              ? {
-                  activeSession: {
-                    ...state.activeSession,
-                    exercises: state.activeSession.exercises.map((ex) => (ex.exerciseId === exerciseId ? { ...ex, athleteNotes: notes } : ex)),
-                  },
-                }
-              : state
-          )
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: updateNotesIn(state.activeSession.exercises, exerciseId, notes) } } : state))
         },
 
         setFeeling: (feeling: SessionFeeling | null, note: string) => {

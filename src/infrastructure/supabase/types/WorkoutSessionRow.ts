@@ -40,6 +40,8 @@ export interface WorkoutSessionRow {
   /** 1-5 "How did you feel?" (P24.4) */
   feeling?: number | null
   feeling_note?: string | null
+  /** Set by edit_finished_session (P24.5) */
+  edited_at?: string | null
   created_at?: string | null
   updated_at?: string | null
 }

@@ -188,6 +188,36 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(mockUpsert).toHaveBeenLastCalledWith(expect.objectContaining({ feeling: null, feeling_note: null }))
   })
 
+  it('edits a finished workout through one RPC call and re-reads it, with the edited marker (P24.5)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: { id: 's-e', title: 'Fixed', started_at: '2026-01-01T12:00:00Z', finished_at: '2026-01-01T13:00:00Z', edited_at: '2026-01-02T09:00:00Z', session_exercises: [] },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockFrom = vi.fn(() => ({ select: vi.fn().mockReturnValue(mockChain) }))
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom, rpc } as unknown as SupabaseClient)
+
+    const saved = await repo.editFinished({
+      sessionId: 's-e', title: 'Fixed', feeling: 3, feelingNote: null,
+      exercises: [{ id: 'se-a', athleteNotes: 'Belt on', sets: [{ id: 'set-1', setNumber: 1, weightKg: 100, reps: 5, rpe: null, setType: 'warmup', isCompleted: true }] }],
+    })
+    expect(rpc).toHaveBeenCalledWith('edit_finished_session', {
+      p_session_id: 's-e', p_title: 'Fixed', p_feeling: 3, p_feeling_note: null,
+      p_exercises: [{ id: 'se-a', notes: 'Belt on', sets: [{ id: 'set-1', weight_kg: 100, reps: 5, rpe: null, set_type: 'warmup', is_completed: true }] }],
+    })
+    expect(saved.editedAt).toBe('2026-01-02T09:00:00Z')
+    // No upsert and never a delete: an edit can't fall back to the new-workout save path
+    expect(mockFrom).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes a refused edit on as an error (P24.5)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'Workout not found' } })
+    const repo = new SupabaseWorkoutSessionRepository({ from: vi.fn(), rpc } as unknown as SupabaseClient)
+    await expect(repo.editFinished({ sessionId: 's', title: 'T', feeling: null, feelingNote: null, exercises: [] })).rejects.toThrow('Workout not found')
+  })
+
   it('saves session, exercises, and sets via upsert with correct column names', async () => {
     const sessionToSave: WorkoutSession = {
       id: 'session-2',

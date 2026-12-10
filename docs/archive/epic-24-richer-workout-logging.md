@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (6/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **Done** (7/7, 2026-12-10) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -17,7 +17,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - [x] **P24.2c — Reorder exercises (long press)**
 - [x] **P24.3 — Athlete comments per exercise during a session**
 - [x] **P24.4 — "How did you feel?" at the end of a session**
-- [ ] **P24.5 — Edit a finished workout**
+- [x] **P24.5 — Edit a finished workout**
 
 ---
 
@@ -68,4 +68,12 @@ Supersets only join neighbours, and until now exercises kept the order they were
 ### P24.5 — Edit a finished workout
 **Scope:** edit sets (weight, reps, RPE, completed) and the title of a finished session from `/history/:id`. Owner-only (ADR 4). Consider showing coaches an "edited" marker after they reviewed it (P20.2), and conflicts with a still-queued offline copy.
 #### Acceptance Criteria
-- [ ] The athlete corrects a logged set after finishing; history, progress and coach views reflect it.
+- [x] The athlete corrects a logged set after finishing; history, progress and coach views reflect it.
+
+**Implementation notes (2026-12-10):** migration `20261210022249_p24_5_edit_finished_session` adds `workout_sessions.edited_at` and the RPC `edit_finished_session(session, title, feeling, feeling_note, exercises jsonb)`. Rollback in `supabase/rollbacks/p24_5_rollback.sql`. Decisions in ADR 36:
+- **One transaction, all or nothing.** The normal save path upserts and, when a step fails, deletes the workout to undo a half-saved new one. On a workout already in history, that could lose it, so edits never use it. The RPC is SECURITY DEFINER with its own owner check (coaches and strangers get "Workout not found"), and works only on finished workouts. Per listed exercise, the sets become exactly the given ones: kept ids are updated, new ids inserted, missing ones deleted, and all renumbered in order. A set id from another workout fails on the primary key. Unlisted exercises are untouched. Bad values (blank or over-200-character title, negative weight or reps, RPE outside 1–10, an exercise with no sets) refuse the whole edit.
+- **Edited marker.** The RPC stamps `edited_at`, and a trigger refuses any direct API write to it (like the P20.2 review fields). Older apps never send it, so their re-syncs keep it. Under the title, both the athlete and the coach see **"Edited · date"**, or **"Edited after review"** (amber) when the coach had already reviewed it. `reviewed_at` keeps the first review time (P20.2), so the amber marker stays until the coach unmarks and re-marks the review.
+- **Scope:** the title, each set (weight, reps, RPE, type, done; add or remove sets, at least one stays), each exercise's athlete note, and "How did you feel?". Exercises themselves can't be added, removed or reordered.
+- **Offline:** a workout still in this device's queue shows no Edit button until it syncs, so an edit can't race its own upload. Saving needs a connection and says so. A queued copy of the same workout on *another* device would still overwrite an edit when it syncs (rare; accepted).
+- **Code:** the live workout's set rules moved into pure `entities/SessionSets.ts` (`updateSetIn`, `toggleSetLoggedIn`, `addSetTo`, `removeLastSetFrom`, `updateNotesIn`), used by the workout store and the new `SessionEditForm`. The form reuses `SessionExerciseCard` (with superset labels), `FeelingFaces` (pulled out of P24.4's sheet) and a title field. `EditFinishedSession` validates with readable messages before calling `repository.editFinished` (the RPC, then a re-read). `workoutHistoryStore.editSession` updates the cached list and the open workout. Progress and the coach's stats read the edited sets with no extra work.
+- **Tests:** pgTAP `14_edit_finished_session_test.sql` (19 checks), integration `editFinishedSession.int.test.ts` (edit + history/volume/coach view, a refused edit changes nothing, a coach can't edit), plus unit tests for the set rules, the use case, the repository, the history store, the form, the marker and the page.

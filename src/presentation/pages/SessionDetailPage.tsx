@@ -6,6 +6,8 @@ import { usePlanStore } from '../stores/planStore'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import { SessionDetailView } from '../components/SessionDetailView'
 import { ReviewBadge, TrainerFeedbackCard } from '../components/SessionReview'
+import { SessionEditForm } from '../components/SessionEditForm'
+import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -19,6 +21,11 @@ export function SessionDetailPage() {
   const displaySession = pendingSession ?? selectedSession
   const [saveOpen, setSaveOpen] = useState(false)
   const [savedName, setSavedName] = useState<string | null>(null)
+  // Editing a finished workout (P24.5)
+  const editSession = useWorkoutHistoryStore((s) => s.editSession)
+  const [editing, setEditing] = useState(false)
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
 
   // Plans for the "Save as routine" folder picker (cached; never blocks the page)
   useEffect(() => {
@@ -36,6 +43,28 @@ export function SessionDetailPage() {
 
   const handleBack = () => {
     navigate('/history')
+  }
+
+  const startEditing = () => {
+    setEditError(null)
+    setEditing(true)
+  }
+
+  const handleSaveEdit = async (edited: WorkoutSession) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setEditError("You're offline. Editing a workout needs a connection.")
+      return
+    }
+    setEditSaving(true)
+    setEditError(null)
+    try {
+      await editSession(edited)
+      setEditing(false)
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Failed to save your changes')
+    } finally {
+      setEditSaving(false)
+    }
   }
 
   // Loading skeleton
@@ -100,6 +129,15 @@ export function SessionDetailPage() {
         </button>
       </div>
 
+      {editing && !pendingSession ? (
+        <SessionEditForm
+          session={displaySession}
+          isSaving={editSaving}
+          error={editError}
+          onSave={handleSaveEdit}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
       <SessionDetailView
         session={displaySession}
         badge={
@@ -114,6 +152,19 @@ export function SessionDetailPage() {
         actions={
           <>
           <TrainerFeedbackCard session={displaySession} />
+          {/* Fix mistakes after finishing (P24.5); a workout still waiting to sync can't be edited yet */}
+          {!pendingSession && displaySession.finishedAt && displaySession.exercises.length > 0 && (
+            <button
+              type="button"
+              onClick={startEditing}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-200 hover:bg-gray-700 hover:text-white transition"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" />
+              </svg>
+              Edit workout
+            </button>
+          )}
           {/* Copy a past workout into the athlete's own routines (allowed even from a coach's routine) */}
           {displaySession.exercises.length > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/60 p-3">
@@ -132,6 +183,7 @@ export function SessionDetailPage() {
           </>
         }
       />
+      )}
 
       <SaveAsRoutineModal
         isOpen={saveOpen}
