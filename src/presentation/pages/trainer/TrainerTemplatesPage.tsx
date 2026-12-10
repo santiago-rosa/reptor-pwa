@@ -221,6 +221,7 @@ export function TrainerTemplatesPage() {
         isOpen={importing}
         exercises={exercises}
         exercisesLoading={exercisesLoading}
+        onCreateExercise={(input) => useExerciseStore.getState().createExercise(input)}
         destination="Saved as template routines"
         onClose={() => setImporting(false)}
         onSaveRoutines={async (inputs) => {

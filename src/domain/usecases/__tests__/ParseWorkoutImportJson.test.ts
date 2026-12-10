@@ -140,11 +140,14 @@ describe('ParseWorkoutImportJson', () => {
     expect(result.routines[0]?.exercises[1]).toMatchObject({
       exerciseId: '00000000-0000-4000-8000-000000000002',
       matchKind: 'fuzzy_name',
+      reviewKey: 'name:barbell back squats',
     })
-    expect(result.warnings).toHaveLength(1)
+    // A fuzzy match is reviewed in the import (P27.2), not reported as a warning
+    expect(result.warnings).toEqual([])
+    expect(result.routines[0]?.exercises[1]?.suggestions[0]?.name).toBe('Barbell Back Squat')
   })
 
-  it('returns actionable errors for invalid JSON, bad rep ranges, and unknown exercises', () => {
+  it('returns actionable errors for invalid JSON and bad rep ranges', () => {
     expect(parser.execute('{ bad json', catalog).errors[0]).toContain('Invalid JSON syntax')
 
     const invalidFields = JSON.stringify({
@@ -166,9 +169,8 @@ describe('ParseWorkoutImportJson', () => {
 
     const result = parser.execute(invalidFields, catalog)
     expect(result.routines).toEqual([])
-    expect(result.errors).toHaveLength(2)
-    expect(result.errors[0]).toContain('Unknown exercise')
-    expect(result.errors[1]).toContain('cannot be less than "repsMin"')
+    expect(result.errors).toHaveLength(1)
+    expect(result.errors[0]).toContain('cannot be less than "repsMin"')
   })
 
   describe('custom exercises (P23.2)', () => {
@@ -289,11 +291,12 @@ describe('the reference plan (Epic 27 golden fixture)', () => {
   const parser = new ParseWorkoutImportJson()
   const referenceCatalog: Exercise[] = [
     ...REFERENCE_PLAN_EXERCISES.map((ex, i) => ({ ...ex, id: `ref-${i}`, muscleGroups: [...ex.muscleGroups] })),
-    { id: 'coach-ranita', name: RANITA_KICKBACK, muscleGroups: ['glutes'], equipment: 'machine', createdBy: 'coach-1' },
   ]
+  const ranita: Exercise = { id: 'coach-ranita', name: RANITA_KICKBACK, muscleGroups: ['glutes'], equipment: 'machine', createdBy: 'coach-1' }
 
   it('imports its v2 JSON with 4 circuits of 3 rounds each and every load cue in notes', () => {
-    const result = parser.execute(JSON.stringify(REFERENCE_PLAN_V2_JSON), referenceCatalog)
+    // Once its "ranita" kickback exists as the coach's custom exercise (P27.2 creates it at import)
+    const result = parser.execute(JSON.stringify(REFERENCE_PLAN_V2_JSON), [...referenceCatalog, ranita])
     expect(result.errors).toEqual([])
     expect(result.warnings).toEqual([])
     const routine = result.routines[0]!
@@ -317,5 +320,62 @@ describe('the reference plan (Epic 27 golden fixture)', () => {
       expect(notes).toContain(cue)
     }
     expect(routine.exercises.map((e) => e.repsMin)).toEqual([12, 1, 1, 1, 12, 12, 10, 12, 10, 15])
+  })
+})
+
+describe('unknown exercises and the "custom" hint (P27.2)', () => {
+  const parser = new ParseWorkoutImportJson()
+  const parse = (exercises: unknown[]) => parser.execute(JSON.stringify({ name: 'Día', exercises }), catalog)
+
+  it('keeps an unknown exercise as unresolved instead of failing the import', () => {
+    const result = parse([
+      { exerciseName: 'Patada en  máquina ranita', sets: 3, repsMin: 10 },
+      { exerciseName: 'Completely Unknown Unicorn Lift', sets: 3, repsMin: 8 },
+    ])
+    expect(result.errors).toEqual([])
+    expect(result.routines[0]?.exercises[0]).toMatchObject({
+      exerciseId: null,
+      exerciseName: 'Patada en  máquina ranita',
+      matchKind: null,
+      reviewKey: 'name:patada en máquina ranita',
+      custom: null,
+    })
+  })
+
+  it('reads a valid "custom" hint and turns off fuzzy matching for it, keeping the close names as suggestions', () => {
+    const result = parse([{ exerciseName: 'Barbell Back Squats', sets: 3, repsMin: 6, custom: { muscleGroup: 'Glutes', equipment: 'machine' } }])
+    expect(result.routines[0]?.exercises[0]).toMatchObject({
+      exerciseId: null,
+      matchKind: null,
+      custom: { muscleGroup: 'glutes', equipment: 'machine', problems: [] },
+    })
+    expect(result.routines[0]?.exercises[0]?.suggestions.map((e) => e.name)).toContain('Barbell Back Squat')
+  })
+
+  it('flags bad slugs in "custom" without failing, and an exact name still wins over the hint', () => {
+    const result = parse([
+      { exerciseName: 'Ranita', sets: 3, repsMin: 10, custom: { muscleGroup: 'legs', equipment: 'frog machine' } },
+      { exerciseName: 'Ranita 2', sets: 3, repsMin: 10, custom: 'machine' },
+      { exerciseName: 'Barbell Bench Press', sets: 3, repsMin: 10, custom: { muscleGroup: 'chest', equipment: 'barbell' } },
+    ])
+    expect(result.errors).toEqual([])
+    const [bad, notObject, exact] = result.routines[0]!.exercises
+    expect(bad?.custom).toEqual({
+      muscleGroup: null,
+      equipment: null,
+      problems: ['unknown muscle group "legs"', 'unknown equipment "frog machine"'],
+    })
+    expect(notObject?.custom?.problems).toEqual(['"custom" should be { muscleGroup, equipment }'])
+    expect(exact).toMatchObject({ exerciseId: '00000000-0000-4000-8000-000000000001', matchKind: 'exact_name' })
+  })
+
+  it('still fails an unknown exerciseId with no name, since there is nothing to create', () => {
+    const result = parse([{ exerciseId: 'nope', sets: 3, repsMin: 8 }])
+    expect(result.errors).toEqual(['Día → Exercise #1: Unknown exerciseId "nope". Give the exercise\'s name too.'])
+  })
+
+  it('matches names whatever their accents or spacing', () => {
+    const result = parse([{ exerciseName: 'press  inclinado con mancuérnas', sets: 3, repsMin: 8 }])
+    expect(result.routines[0]?.exercises[0]).toMatchObject({ exerciseId: '00000000-0000-4000-8000-000000000003', matchKind: 'fuzzy_name' })
   })
 })

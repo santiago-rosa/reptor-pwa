@@ -491,6 +491,7 @@ export function TrainerClientDetailPage() {
         isOpen={importing && !isArchived}
         exercises={exercises}
         exercisesLoading={exercisesLoading}
+        onCreateExercise={(input) => useExerciseStore.getState().createExercise(input)}
         destination={`Saved to ${name}'s account`}
         onClose={() => setImporting(false)}
         onSaveRoutines={async (inputs) => {

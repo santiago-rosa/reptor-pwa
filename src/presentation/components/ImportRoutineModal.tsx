@@ -1,7 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Exercise } from '@/domain/entities/Exercise'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
-import { ParseWorkoutImportJson, toCreateRoutineInput } from '@/domain/usecases/ParseWorkoutImportJson'
+import { ParseWorkoutImportJson } from '@/domain/usecases/ParseWorkoutImportJson'
+import type { CreateExerciseInput } from '@/domain/usecases/CreateExercise'
+import {
+  CompleteRoutineImport,
+  importBlockers,
+  importReviewItems,
+  initialDecisions,
+  needsReview,
+  type ExerciseDecision,
+  type ImportDecisions,
+} from '@/domain/usecases/CompleteRoutineImport'
 import {
   AI_IMPORT_SKILL_FILENAME,
   buildAiImportPrompt,
@@ -9,6 +19,7 @@ import {
 } from '@/domain/usecases/BuildAiImportPrompt'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
+import { ImportExerciseReview } from './ImportExerciseReview'
 
 interface ImportRoutineModalProps {
   isOpen: boolean
@@ -17,6 +28,8 @@ interface ImportRoutineModalProps {
   onClose: () => void
   onSaveRoutines: (inputs: CreateRoutineInput[]) => Promise<void>
   onSaveAndStartRoutine?: (input: CreateRoutineInput) => Promise<void>
+  /** Creates an exercise the import doesn't find (P27.2); without it, unknown ones can only be mapped or skipped */
+  onCreateExercise?: (input: CreateExerciseInput) => Promise<Exercise>
   /** Where the routines go, e.g. "Saved to Maria's account" (trainer screens) */
   destination?: string
 }
@@ -28,6 +41,21 @@ function formatReps(repsMin: number, repsMax: number | null): string {
 }
 
 type PromptStatus = 'copied' | 'copy-failed' | 'downloaded' | null
+
+function saveErrorMessage(err: unknown, fallback: string): string {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return "You're offline. Importing needs a connection."
+  }
+  return err instanceof Error ? err.message : fallback
+}
+
+/** How a reviewed exercise shows in the preview */
+function reviewedLabel(decision: ExerciseDecision | null | undefined): { text: string; className: string } {
+  if (decision?.action === 'create') return { text: 'New', className: 'bg-purple-950 text-purple-300 border-purple-800/60' }
+  if (decision?.action === 'skip') return { text: 'Skipped', className: 'bg-gray-800 text-gray-400 border-gray-700' }
+  if (decision?.action === 'map') return { text: 'Matched', className: 'bg-blue-950 text-blue-300 border-blue-800/60' }
+  return { text: 'Needs a choice', className: 'bg-amber-950 text-amber-300 border-amber-800/60' }
+}
 
 function downloadTextFile(fileName: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
@@ -47,6 +75,7 @@ export function ImportRoutineModal({
   onClose,
   onSaveRoutines,
   onSaveAndStartRoutine,
+  onCreateExercise,
   destination,
 }: ImportRoutineModalProps) {
   const [rawJson, setRawJson] = useState('')
@@ -54,6 +83,8 @@ export function ImportRoutineModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [promptStatus, setPromptStatus] = useState<PromptStatus>(null)
+  /** The user's review choices; anything not chosen yet uses its default */
+  const [chosen, setChosen] = useState<ImportDecisions>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const textareaId = useId()
@@ -65,6 +96,7 @@ export function ImportRoutineModal({
       setIsSubmitting(false)
       setSubmitError(null)
       setPromptStatus(null)
+      setChosen({})
     }
   }, [isOpen])
 
@@ -85,6 +117,14 @@ export function ImportRoutineModal({
     }
     return parser.execute(rawJson, exercises)
   }, [rawJson, exercises])
+
+  const canCreate = onCreateExercise !== undefined
+  const reviewItems = useMemo(() => importReviewItems(parseResult.routines), [parseResult.routines])
+  const decisions = useMemo(
+    () => ({ ...initialDecisions(reviewItems, canCreate), ...chosen }),
+    [reviewItems, canCreate, chosen],
+  )
+  const blockers = useMemo(() => importBlockers(parseResult.routines, decisions), [parseResult.routines, decisions])
 
   if (!isOpen) return null
 
@@ -120,17 +160,25 @@ export function ImportRoutineModal({
     !exercisesLoading &&
     !isSubmitting &&
     parseResult.routines.length > 0 &&
-    parseResult.errors.length === 0
+    parseResult.errors.length === 0 &&
+    blockers.length === 0
+
+  /** Creates the exercises the user chose to create, then returns the routines to save */
+  const completeImport = (routines: typeof parseResult.routines) =>
+    new CompleteRoutineImport(async (input) => {
+      if (!onCreateExercise) throw new Error('Creating exercises is not available here')
+      return onCreateExercise(input)
+    }).execute(routines, decisions, exercises)
 
   const handleSave = async () => {
     if (!canImport) return
     setIsSubmitting(true)
     setSubmitError(null)
     try {
-      await onSaveRoutines(parseResult.routines.map(toCreateRoutineInput))
+      await onSaveRoutines(await completeImport(parseResult.routines))
       onClose()
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to import routine')
+      setSubmitError(saveErrorMessage(err, 'Failed to import routine'))
       setIsSubmitting(false)
     }
   }
@@ -142,10 +190,11 @@ export function ImportRoutineModal({
     setIsSubmitting(true)
     setSubmitError(null)
     try {
-      await onSaveAndStartRoutine(toCreateRoutineInput(first))
+      const [input] = await completeImport([first])
+      await onSaveAndStartRoutine(input!)
       onClose()
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to start routine')
+      setSubmitError(saveErrorMessage(err, 'Failed to start routine'))
       setIsSubmitting(false)
     }
   }
@@ -306,7 +355,7 @@ export function ImportRoutineModal({
           {parseResult.warnings.length > 0 && (
             <div className="rounded-xl border border-amber-900/50 bg-amber-950/30 p-3 space-y-1.5">
               <p className="text-xs font-semibold text-amber-300">
-                Fallback Matches ({parseResult.warnings.length})
+                Matched by name ({parseResult.warnings.length})
               </p>
               <ul className="list-disc pl-4 space-y-1 text-xs text-amber-200/90">
                 {parseResult.warnings.map((warn, idx) => (
@@ -314,6 +363,22 @@ export function ImportRoutineModal({
                 ))}
               </ul>
             </div>
+          )}
+
+          <ImportExerciseReview
+            items={reviewItems}
+            decisions={decisions}
+            onChange={(key, decision) => setChosen((prev) => ({ ...prev, [key]: decision }))}
+            exercises={exercises}
+            canCreate={canCreate}
+          />
+
+          {parseResult.routines.length > 0 && blockers.length > 0 && (
+            <ul role="note" className="space-y-0.5 text-[11px] text-amber-300">
+              {blockers.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
           )}
 
           {/* Preview */}
@@ -341,18 +406,27 @@ export function ImportRoutineModal({
                   <ul className="divide-y divide-gray-800/80">
                     {routine.exercises.map((ex, eIdx) => {
                       const label = supersetLabels(routine.exercises)[eIdx]
+                      const decision = needsReview(ex) ? decisions[ex.reviewKey] : undefined
+                      const reviewed = needsReview(ex) ? reviewedLabel(decision) : null
+                      const skipped = decision?.action === 'skip'
+                      const shownName =
+                        decision?.action === 'map'
+                          ? decision.exerciseName || ex.exerciseName
+                          : decision?.action === 'create'
+                            ? decision.name
+                            : ex.exerciseName
                       return (
-                        <li key={`${ex.exerciseId}-${eIdx}`} className="py-1.5 text-xs">
+                        <li key={`${ex.reviewKey}-${eIdx}`} className="py-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0 flex items-center gap-1.5">
                               <span className="text-gray-500">{eIdx + 1}.</span>
                               {label && <SupersetBadge label={label} />}
-                              <span className="truncate text-gray-200 font-medium">
-                                {ex.exerciseName}
+                              <span className={`truncate font-medium ${skipped ? 'text-gray-500 line-through' : 'text-gray-200'}`}>
+                                {shownName}
                               </span>
-                              {ex.matchKind === 'fuzzy_name' && (
-                                <span className="shrink-0 rounded bg-amber-950 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 border border-amber-800/60">
-                                  Fuzzy
+                              {reviewed && (
+                                <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium ${reviewed.className}`}>
+                                  {reviewed.text}
                                 </span>
                               )}
                             </div>
