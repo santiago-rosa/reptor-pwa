@@ -162,6 +162,32 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(saved.exercises.map((e) => e.athleteNotes)).toEqual(['Seat on 4', null])
   })
 
+  it('maps the "How did you feel?" rating and note both ways (P24.4)', async () => {
+    const mockUpsert = vi.fn().mockResolvedValue({ error: null })
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 's-f', title: 'Legs', started_at: '2026-01-01T12:00:00Z', finished_at: '2026-01-01T13:00:00Z',
+        feeling: 4, feeling_note: 'Slept badly', session_exercises: [],
+      },
+      error: null,
+    })
+    const mockChain: any = { maybeSingle: mockMaybeSingle }
+    mockChain.eq = vi.fn().mockReturnValue(mockChain)
+    const mockFrom = vi.fn(() => ({ upsert: mockUpsert, select: vi.fn().mockReturnValue(mockChain) }))
+    const repo = new SupabaseWorkoutSessionRepository({ from: mockFrom } as unknown as SupabaseClient)
+
+    const saved = await repo.save({
+      id: 's-f', title: 'Legs', startedAt: '2026-01-01T12:00:00Z', finishedAt: '2026-01-01T13:00:00Z',
+      feeling: 4, feelingNote: ' Slept badly ', exercises: [],
+    })
+    expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ id: 's-f', feeling: 4, feeling_note: 'Slept badly' }))
+    expect([saved.feeling, saved.feelingNote]).toEqual([4, 'Slept badly'])
+
+    // Not rated (or a queued workout from before P24.4) saves null
+    await repo.save({ id: 's-f', title: 'Legs', startedAt: '2026-01-01T12:00:00Z', exercises: [] })
+    expect(mockUpsert).toHaveBeenLastCalledWith(expect.objectContaining({ feeling: null, feeling_note: null }))
+  })
+
   it('saves session, exercises, and sets via upsert with correct column names', async () => {
     const sessionToSave: WorkoutSession = {
       id: 'session-2',

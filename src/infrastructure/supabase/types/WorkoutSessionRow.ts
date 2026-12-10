@@ -37,6 +37,9 @@ export interface WorkoutSessionRow {
   trainer_feedback?: string | null
   reviewed_at?: string | null
   reviewed_by?: string | null
+  /** 1-5 "How did you feel?" (P24.4) */
+  feeling?: number | null
+  feeling_note?: string | null
   created_at?: string | null
   updated_at?: string | null
 }

@@ -16,7 +16,8 @@ import { SupersetGroup, SupersetLinkButton } from '../components/Superset'
 import { ExerciseReorderList, ReorderHint } from '../components/ExerciseReorderList'
 import { useLongPress } from '../hooks/useLongPress'
 import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import type { SessionFeeling, WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { FeelingPickerModal } from '../components/SessionFeeling'
 
 export function formatTimer(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
@@ -48,6 +49,7 @@ export function WorkoutSessionPage() {
   const [reordering, setReordering] = useState(false)
   const longPress = useLongPress(() => setReordering(true))
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
+  const setFeeling = useWorkoutSessionStore((s) => s.setFeeling)
   const isSaving = useWorkoutSessionStore((s) => s.isSaving)
   const sessionError = useWorkoutSessionStore((s) => s.error)
   const workoutTextSize = useDisplayPrefsStore((s) => s.workoutTextSize)
@@ -67,6 +69,7 @@ export function WorkoutSessionPage() {
 
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false)
+  const [showFeelingPicker, setShowFeelingPicker] = useState(false)
   const [completedSessionToSave, setCompletedSessionToSave] = useState<WorkoutSession | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -129,8 +132,19 @@ export function WorkoutSessionPage() {
     if (incompleteSetsCount > 0) {
       setShowIncompleteWarning(true)
     } else {
-      executeFinish()
+      setShowFeelingPicker(true)
     }
+  }
+
+  const handleFinishAnyway = () => {
+    setShowIncompleteWarning(false)
+    setShowFeelingPicker(true)
+  }
+
+  // "How did you feel?" (P24.4): saved with the workout, or skipped
+  const handleFeelingFinish = (feeling: SessionFeeling | null, note: string) => {
+    setFeeling(feeling, note)
+    executeFinish()
   }
 
   const executeFinish = async () => {
@@ -147,6 +161,8 @@ export function WorkoutSessionPage() {
       }
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Failed to save workout session')
+    } finally {
+      setShowFeelingPicker(false)
     }
   }
 
@@ -371,7 +387,7 @@ export function WorkoutSessionPage() {
               </button>
               <button
                 type="button"
-                onClick={executeFinish}
+                onClick={handleFinishAnyway}
                 className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 transition"
               >
                 Finish Anyway
@@ -380,6 +396,15 @@ export function WorkoutSessionPage() {
           </div>
         </div>
       )}
+
+      <FeelingPickerModal
+        isOpen={showFeelingPicker}
+        isSaving={isSaving}
+        initialFeeling={currentSession.feeling ?? null}
+        initialNote={currentSession.feelingNote ?? null}
+        onFinish={handleFeelingFinish}
+        onBack={() => setShowFeelingPicker(false)}
+      />
 
       {/* Discard Confirmation Modal */}
       {showDiscardConfirm && (

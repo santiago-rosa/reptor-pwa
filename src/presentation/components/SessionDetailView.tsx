@@ -3,6 +3,7 @@ import { setTypeOf, workingVolume, type WorkoutSession } from '@/domain/entities
 import { setTypeOption } from '../utils/setType'
 import { supersetSegments } from '@/domain/entities/Superset'
 import { SupersetBadge, SupersetGroup } from './Superset'
+import { FeelingCard } from './SessionFeeling'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
 
 interface SessionDetailViewProps {
@@ -152,6 +153,8 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           <span className="mt-1 text-base font-bold text-white">{totalVolumeKg.toLocaleString()} kg</span>
         </div>
       </div>
+
+      <FeelingCard session={session} />
 
       {/* Exercises Breakdown */}
       <div className="space-y-4">

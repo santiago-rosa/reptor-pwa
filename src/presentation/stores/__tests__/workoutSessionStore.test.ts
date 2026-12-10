@@ -142,6 +142,14 @@ describe('useWorkoutSessionStore', () => {
     expect(store.getState().activeSession!.exercises[0]!.athleteNotes).toBe('Seat on 4 ')
   })
 
+  it('keeps the "How did you feel?" rating and note on the workout until it is finished (P24.4)', () => {
+    store.getState().startEmpty()
+    store.getState().setFeeling(5, 'Felt strong ')
+    expect(store.getState().activeSession).toMatchObject({ feeling: 5, feelingNote: 'Felt strong ' })
+    store.getState().setFeeling(null, '')
+    expect(store.getState().activeSession).toMatchObject({ feeling: null, feelingNote: '' })
+  })
+
   it('toggles set logged completion', () => {
     store.getState().startEmpty()
     store.getState().addExercise({ id: 'ex-1', name: 'Bench Press' })

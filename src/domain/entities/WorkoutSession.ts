@@ -51,6 +51,10 @@ export interface WorkoutSession {
   reviewedBy?: string | null
   /** That coach's display name, when visible */
   reviewerName?: string
+  /** The athlete's "How did you feel?" rating (P24.4): 1 = awful … 5 = great; null = not rated */
+  feeling?: SessionFeeling | null
+  /** The athlete's short note with the rating (P24.4) */
+  feelingNote?: string | null
   createdAt?: string | Date
   updatedAt?: string | Date
 }
@@ -75,6 +79,27 @@ export const ATHLETE_NOTES_MAX = 2000
 export function normalizeAthleteNotes(notes: string | null | undefined): string | null {
   const trimmed = notes?.trim() ?? ''
   return trimmed ? trimmed.slice(0, ATHLETE_NOTES_MAX) : null
+}
+
+/** "How did you feel?" (P24.4): 1 = awful … 5 = great. Stored as workout_sessions.feeling. */
+export type SessionFeeling = 1 | 2 | 3 | 4 | 5
+
+export const SESSION_FEELINGS: readonly SessionFeeling[] = [1, 2, 3, 4, 5]
+
+/** Longest note with the rating; the database enforces the same cap (P24.4) */
+export const FEELING_NOTE_MAX = 500
+
+/** A rating as saved: an integer 1-5, anything else means not rated. Never throws (offline queue). */
+export function normalizeFeeling(feeling: unknown): SessionFeeling | null {
+  return typeof feeling === 'number' && (SESSION_FEELINGS as readonly number[]).includes(feeling)
+    ? (feeling as SessionFeeling)
+    : null
+}
+
+/** The note as saved: trimmed, blank = none, cut to FEELING_NOTE_MAX. Never throws. */
+export function normalizeFeelingNote(note: string | null | undefined): string | null {
+  const trimmed = note?.trim() ?? ''
+  return trimmed ? trimmed.slice(0, FEELING_NOTE_MAX) : null
 }
 
 /** A set's type, treating a missing or unknown value as 'normal' (older sessions, other clients) */

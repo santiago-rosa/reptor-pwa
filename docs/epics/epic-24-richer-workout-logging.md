@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **In Progress** (5/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **In Progress** (6/7) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.
@@ -16,7 +16,7 @@ Log workouts the way people actually train: set types, supersets, personal notes
 - [x] **P24.2b — Supersets: builder, workout and history UI**
 - [x] **P24.2c — Reorder exercises (long press)**
 - [x] **P24.3 — Athlete comments per exercise during a session**
-- [ ] **P24.4 — "How did you feel?" at the end of a session**
+- [x] **P24.4 — "How did you feel?" at the end of a session**
 - [ ] **P24.5 — Edit a finished workout**
 
 ---
@@ -61,7 +61,9 @@ Supersets only join neighbours, and until now exercises kept the order they were
 ### P24.4 — "How did you feel?" at the end of a session
 **Scope:** a 5-face emoji rating (optionally with a short note) when finishing. Stored on `workout_sessions`, shown in history and in the coach's session view (pairs with P20.2 feedback).
 #### Acceptance Criteria
-- [ ] Finishing a session offers the rating; it appears in history and to the coach.
+- [x] Finishing a session offers the rating; it appears in history and to the coach.
+
+**Implementation notes (2026-12-10):** migration `20261210020702_p24_4_session_feeling` adds nullable `workout_sessions.feeling` (smallint, 1–5: 1 = awful … 5 = great) and `feeling_note` (≤ 500 characters). No policy change: writes stay owner-only and coaches read through the existing policy, including ex-coaches for pre-unlink workouts. The P20.2 review guard only covers the review fields. Rollback in `supabase/rollbacks/p24_4_rollback.sql`. Domain: `WorkoutSession.feeling` / `feelingNote`, with `normalizeFeeling` (anything but 1–5 means not rated) and `normalizeFeelingNote` (trim, blank = none, *cut* to 500). Neither throws, so a queued offline workout never fails over them. `FinishSession` and the repository apply them (ADR 35). UI: Finish (after the incomplete-sets warning, if any) opens a **"How did you feel?"** bottom sheet with five faces (😫 Awful, 🙁 Bad, 😐 Okay, 🙂 Good, 😄 Great), an optional note, and **Back** / **Skip** / **Save**. Tapping the selected face again clears it. The store's `setFeeling` puts the rating on the workout right before it's saved or queued. History cards (athlete and coach) show the face, and `SessionDetailView` shows a "How it felt" box next to the coach's review. Tests: pgTAP `13_session_feeling_test.sql`, integration `sessionFeeling.int.test.ts`, plus unit tests for the rules, `FinishSession`, the repository, the store, the sheet, the history card, the detail view and the finish flow.
 
 ### P24.5 — Edit a finished workout
 **Scope:** edit sets (weight, reps, RPE, completed) and the title of a finished session from `/history/:id`. Owner-only (ADR 4). Consider showing coaches an "edited" marker after they reviewed it (P20.2), and conflicts with a still-queued offline copy.

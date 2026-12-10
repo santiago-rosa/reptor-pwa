@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import type { WorkoutSession, SessionExercise, SessionSet, SetType } from '@/domain/entities/WorkoutSession'
+import type { WorkoutSession, SessionExercise, SessionSet, SetType, SessionFeeling } from '@/domain/entities/WorkoutSession'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
@@ -56,6 +56,8 @@ export interface WorkoutSessionState {
   moveExercise: (from: number, to: number) => void
   /** The athlete's own note on an exercise (P24.3); cleaned when the workout is finished */
   updateExerciseNotes: (exerciseId: string, notes: string) => void
+  /** "How did you feel?" (P24.4), set just before finishing; cleaned when the workout is finished */
+  setFeeling: (feeling: SessionFeeling | null, note: string) => void
   finishSession: () => Promise<WorkoutSession>
   discard: () => void
 }
@@ -202,6 +204,12 @@ export const createWorkoutSessionStore = (
                   },
                 }
               : state
+          )
+        },
+
+        setFeeling: (feeling: SessionFeeling | null, note: string) => {
+          set((state) =>
+            state.activeSession ? { activeSession: { ...state.activeSession, feeling, feelingNote: note } } : state
           )
         },
 

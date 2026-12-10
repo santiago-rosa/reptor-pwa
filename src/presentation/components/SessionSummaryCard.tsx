@@ -1,5 +1,6 @@
 import type React from 'react'
 import { ReviewBadge } from './SessionReview'
+import { FeelingBadge } from './SessionFeeling'
 import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 interface SessionSummaryCardProps {
@@ -110,6 +111,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
         </div>
 
         <div className="flex items-center gap-2 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
+          <FeelingBadge session={session} />
           <ReviewBadge session={session} />
           {isPendingSync && (
             <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">

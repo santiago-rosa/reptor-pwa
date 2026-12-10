@@ -68,4 +68,14 @@ describe('SessionDetailView set types (P24.1)', () => {
     expect(notes).toHaveLength(1)
     expect(notes[0]).toHaveTextContent('Seat on 4 Left knee felt off')
   })
+
+  it('shows how the workout felt for the athlete and the coach, and nothing when not rated (P24.4)', () => {
+    const { unmount } = render(<SessionDetailView session={{ ...session, feeling: 2, feelingNote: 'Slept badly' }} />)
+    const felt = screen.getByRole('region', { name: 'How it felt' })
+    expect(felt).toHaveTextContent('Bad')
+    expect(felt).toHaveTextContent('Slept badly')
+    unmount()
+    render(<SessionDetailView session={session} />)
+    expect(screen.queryByRole('region', { name: 'How it felt' })).not.toBeInTheDocument()
+  })
 })
