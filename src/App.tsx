@@ -22,10 +22,12 @@ import { TrainerRoutineBuilderPage } from './presentation/pages/trainer/TrainerR
 import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSessionDetailPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
+import { useDocumentLanguage } from './presentation/i18n/useT'
 
 export function App() {
   useOfflineSync()
   useBackgroundRefresh()
+  useDocumentLanguage()
 
   return (
     <BrowserRouter>

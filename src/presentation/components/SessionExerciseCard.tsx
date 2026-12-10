@@ -11,6 +11,7 @@ import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
 import { SupersetBadge } from './Superset'
+import { useExerciseName } from '../i18n/useT'
 
 interface SessionExerciseCardProps {
   exercise: SessionExercise
@@ -38,9 +39,10 @@ export function SessionExerciseCard({
   onUpdateNotes,
   onSetTimed,
 }: SessionExerciseCardProps) {
+  const nameOf = useExerciseName()
   // The note box stays folded away until there's a note or the athlete asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.athleteNotes))
-  const exerciseName = exercise.exerciseName || 'Exercise'
+  const exerciseName = nameOf(exercise)
   const completedCount = exercise.sets.filter((s) => s.isCompleted).length
   const totalCount = exercise.sets.length
   const timed = isTimedExercise(exercise)
@@ -54,7 +56,7 @@ export function SessionExerciseCard({
           <div className="flex items-start gap-2">
             {supersetLabel && <SupersetBadge label={supersetLabel} />}
             <h3 className="min-w-0 font-bold ts-sm text-white break-words">
-              {exercise.exerciseName || 'Exercise'}
+              {exerciseName}
             </h3>
           </div>
           {exercise.targetSeconds != null ? (

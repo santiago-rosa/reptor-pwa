@@ -3,6 +3,7 @@ import type { DraftExercise } from '../stores/routineDraftStore'
 import { selectOnFocus } from '../utils/selectOnFocus'
 import { ROUTINE_NOTES_MAX } from '@/domain/entities/Routine'
 import { SupersetBadge } from './Superset'
+import { useExerciseName } from '../i18n/useT'
 
 interface SelectedExerciseRowProps {
   exercise: DraftExercise
@@ -26,6 +27,7 @@ export function SelectedExerciseRow({
   onRemove,
   supersetLabel,
 }: SelectedExerciseRowProps) {
+  const exerciseName = useExerciseName()(exercise)
   const timed = exercise.targetSeconds != null
   // The cue box stays folded away until there's a note or the user asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.notes))
@@ -71,11 +73,11 @@ export function SelectedExerciseRow({
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           {supersetLabel && <SupersetBadge label={supersetLabel} />}
-          <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exercise.exerciseName}</h4>
+          <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exerciseName}</h4>
         </div>
         <button
           type="button"
-          aria-label={`Remove ${exercise.exerciseName}`}
+          aria-label={`Remove ${exerciseName}`}
           onClick={onRemove}
           className="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition"
         >
@@ -176,7 +178,7 @@ export function SelectedExerciseRow({
       </div>
 
       {onUpdateTarget && (
-        <div role="group" aria-label={`Target for ${exercise.exerciseName}`} className="mt-2.5 flex items-center gap-1.5">
+        <div role="group" aria-label={`Target for ${exerciseName}`} className="mt-2.5 flex items-center gap-1.5">
           {([false, true] as const).map((isTime) => (
             <button
               key={String(isTime)}
@@ -200,7 +202,7 @@ export function SelectedExerciseRow({
           <textarea
             rows={2}
             maxLength={ROUTINE_NOTES_MAX}
-            aria-label={`Notes for ${exercise.exerciseName}`}
+            aria-label={`Notes for ${exerciseName}`}
             placeholder="Coaching cue, e.g. Pause 2 s at the bottom"
             value={exercise.notes ?? ''}
             onChange={(e) => onUpdateNotes(e.target.value)}

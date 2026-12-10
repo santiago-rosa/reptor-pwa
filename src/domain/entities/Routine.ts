@@ -3,6 +3,8 @@ export interface RoutineExercise {
   routineId?: string
   exerciseId: string
   exerciseName?: string
+  /** The catalog's Spanish name (P25.1); absent for custom exercises */
+  exerciseNameEs?: string
   orderIndex: number
   sets: number
   repsMin: number

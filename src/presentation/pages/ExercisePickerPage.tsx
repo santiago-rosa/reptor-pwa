@@ -8,6 +8,9 @@ import { useAuthStore } from '@/presentation/stores/authStore'
 import { ExerciseListItem } from '@/presentation/components/ExerciseListItem'
 import { CreateExerciseModal } from '@/presentation/components/CreateExerciseModal'
 import { normalizeSearchText, searchByName } from '@/presentation/utils/exerciseSearch'
+import { useLanguage } from '@/presentation/i18n/useT'
+import { localizedExerciseName } from '@/presentation/i18n/exerciseName'
+import { LOCALE_TAG } from '@/presentation/i18n/languages'
 import { pickableExercises, pickScopeFromDraft, type PickScope } from '@/presentation/utils/pickableExercises'
 
 export function ExercisePickerPage() {
@@ -26,6 +29,7 @@ export function ExercisePickerPage() {
   const createExercise = useExerciseStore((s) => s.createExercise)
   const userId = useAuthStore((s) => s.user?.id ?? null)
   const draftScope = useRoutineDraftStore((s) => s.scope)
+  const language = useLanguage()
 
   useEffect(() => {
     void revalidate()
@@ -77,8 +81,13 @@ export function ExercisePickerPage() {
       }
       groups[formattedGroup].push(ex)
     }
+    // Alphabetical by the name shown in the current language (P25.1)
+    const shown = (ex: Exercise) => localizedExerciseName(ex, language) ?? ex.name
+    for (const list of Object.values(groups)) {
+      list.sort((a, b) => shown(a).localeCompare(shown(b), LOCALE_TAG[language]))
+    }
     return groups
-  }, [filteredExercises])
+  }, [filteredExercises, language])
 
   const handleToggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -98,11 +107,11 @@ export function ExercisePickerPage() {
 
     if (mode === 'session') {
       selectedList.forEach((ex) => {
-        addSessionExercise({ id: ex.id, name: ex.name })
+        addSessionExercise({ id: ex.id, name: ex.name, nameEs: ex.nameEs })
       })
     } else {
       addRoutineExercises(
-        selectedList.map((ex) => ({ id: ex.id, name: ex.name }))
+        selectedList.map((ex) => ({ id: ex.id, name: ex.name, nameEs: ex.nameEs }))
       )
     }
     navigate(-1)

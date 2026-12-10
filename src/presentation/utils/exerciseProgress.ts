@@ -1,4 +1,6 @@
 import { isWorkingSet, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { localizedExerciseName } from '../i18n/exerciseName'
+import { LOCALE_TAG, type Language } from '../i18n/languages'
 
 export interface LoggedExercise {
   id: string
@@ -15,9 +17,9 @@ export interface ExerciseProgressPoint {
 
 /**
  * Unique exercises with at least one working set (completed, not a warm-up) across finished sessions,
- * sorted alphabetically by name.
+ * named in the given language (P25.1) and sorted alphabetically.
  */
-export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[] {
+export function getLoggedExercises(sessions: WorkoutSession[], language: Language = 'en'): LoggedExercise[] {
   const byId = new Map<string, string>()
 
   for (const session of sessions) {
@@ -25,13 +27,14 @@ export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[]
     for (const exercise of session.exercises) {
       if (byId.has(exercise.exerciseId)) continue
       if (!exercise.sets.some(isWorkingSet)) continue
-      byId.set(exercise.exerciseId, exercise.exerciseName ?? 'Unknown exercise')
+      const name = localizedExerciseName({ name: exercise.exerciseName, nameEs: exercise.exerciseNameEs }, language)
+      byId.set(exercise.exerciseId, name ?? 'Unknown exercise')
     }
   }
 
   return Array.from(byId.entries())
     .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => a.name.localeCompare(b.name, LOCALE_TAG[language]))
 }
 
 /**

@@ -11,7 +11,7 @@ export interface RoutineExerciseRow {
   notes?: string | null
   superset_group?: number | null
   target_seconds?: number | null
-  exercises?: { name: string } | null
+  exercises?: { name: string; name_es?: string | null } | null
 }
 
 export interface RoutineRow {

@@ -1,4 +1,5 @@
 import { isCustomExercise, type Exercise } from '@/domain/entities/Exercise'
+import { useExerciseName } from '../i18n/useT'
 
 interface ExerciseListItemProps {
   exercise: Exercise
@@ -13,6 +14,9 @@ export function ExerciseListItem({
   isAlreadyAdded,
   onToggle,
 }: ExerciseListItemProps) {
+  const name = useExerciseName()(exercise)
+  // The other language's name underneath (P25.1), so a name learnt either way is recognised
+  const otherName = name === exercise.name ? exercise.nameEs : exercise.name
   const formattedEquipment =
     exercise.equipment.charAt(0).toUpperCase() +
     exercise.equipment.slice(1).replace(/_/g, ' ')
@@ -41,11 +45,11 @@ export function ExerciseListItem({
     >
       <div className="flex flex-col min-w-0 flex-1 pr-3">
         <span className="text-sm font-medium text-white break-words">
-          {exercise.name}
+          {name}
         </span>
-        {exercise.nameEs && exercise.nameEs !== exercise.name && (
+        {otherName && otherName !== name && (
           <span className="text-xs text-gray-400 break-words mt-0.5">
-            {exercise.nameEs}
+            {otherName}
           </span>
         )}
         <div className="flex items-center gap-1.5 mt-1">

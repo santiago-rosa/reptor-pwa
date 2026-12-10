@@ -24,7 +24,7 @@ export interface SessionExerciseRow {
   /** The athlete's note (P24.3) */
   notes?: string | null
   created_at?: string | null
-  exercises?: { name: string } | null
+  exercises?: { name: string; name_es?: string | null } | null
   session_sets?: SessionSetRow[] | null
 }
 

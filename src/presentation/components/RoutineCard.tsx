@@ -2,6 +2,7 @@ import type { Routine } from '@/domain/entities/Routine'
 import { formatTarget } from '@/presentation/utils/formatReps'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
 import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
+import { useExerciseName } from '../i18n/useT'
 
 interface RoutineCardProps {
   routine: Routine
@@ -12,6 +13,7 @@ interface RoutineCardProps {
 }
 
 export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }: RoutineCardProps) {
+  const nameOf = useExerciseName()
   // A coach's routine is start-only for the athlete: no edit/move/delete menu
   const canManage = !isAssignedByCoach(routine)
   const exercisesCount = routine.exercises.length
@@ -27,7 +29,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
   // Preview names of first 3 exercises
   const previewNames = routine.exercises
     .slice(0, 3)
-    .map((ex) => ex.exerciseName || 'Exercise')
+    .map((ex) => nameOf(ex))
     .join(', ')
 
   return (

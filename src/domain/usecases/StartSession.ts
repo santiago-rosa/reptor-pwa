@@ -34,6 +34,7 @@ export class StartSession {
         sessionId,
         exerciseId: re.exerciseId,
         exerciseName: re.exerciseName,
+        ...(re.exerciseNameEs ? { exerciseNameEs: re.exerciseNameEs } : {}),
         orderIndex: exIndex,
         sets,
         repTargetMin: targetSeconds !== null ? null : re.repsMin,
