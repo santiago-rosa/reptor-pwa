@@ -31,7 +31,7 @@ const OFFLINE = /failed to fetch|networkerror|load failed|network request failed
 export function errorText(err: unknown, t: Dictionary): string {
   if (isAppError(err)) return t.errors.codes[err.code](err.params)
   const raw = typeof err === 'string' ? err : err instanceof Error ? err.message : ''
-  if (!raw) return t.errors.unexpected('?')
+  if (!raw) return t.errors.generic
   for (const [pattern, code] of SERVER_CODES) if (pattern.test(raw)) return t.errors.codes[code]({})
   for (const [pattern, key] of SERVER_KEYS) if (pattern.test(raw)) return t.errors.server[key]
   if (OFFLINE.test(raw)) return t.errors.offline

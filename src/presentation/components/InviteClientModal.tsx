@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import { useTrainerClientsStore } from '../stores/trainerClientsStore'
 import { inviteLinkFor } from '../utils/trainerFormat'
+import { useErrorText, useT } from '../i18n/useT'
 
 interface InviteClientModalProps {
   isOpen: boolean
@@ -9,6 +10,8 @@ interface InviteClientModalProps {
 }
 
 export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
+  const t = useT()
+  const errorOf = useErrorText()
   const inviteClient = useTrainerClientsStore((s) => s.inviteClient)
   const [email, setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -33,7 +36,7 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
     try {
       setInvite(await inviteClient(email))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create invite')
+      setError(errorOf(err))
     } finally {
       setSubmitting(false)
     }
@@ -56,17 +59,17 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
       onClick={close}
       role="dialog"
       aria-modal="true"
-      aria-label="Invite a client"
+      aria-label={t.inviteModal.title}
     >
       <div
         className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-white">Invite a client</h2>
+          <h2 className="text-base font-bold text-white">{t.inviteModal.title}</h2>
           <button
             type="button"
-            aria-label="Close invite dialog"
+            aria-label={t.inviteModal.close}
             onClick={close}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
           >
@@ -80,7 +83,7 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
             <div className="space-y-1.5">
               <label htmlFor="invite-email" className="text-xs font-medium text-gray-300">
-                Client email <span className="text-gray-500">(optional)</span>
+                {t.inviteModal.email} <span className="text-gray-500">({t.common.optional})</span>
               </label>
               <input
                 id="invite-email"
@@ -91,10 +94,7 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
                 placeholder="athlete@example.com"
                 className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
               />
-              <p className="text-[11px] text-gray-500">
-                With an email, only that person can accept, and they'll also see the invite in the app. Leave it
-                empty to create a link anyone you share it with can use once.
-              </p>
+              <p className="text-[11px] text-gray-500">{t.inviteModal.emailHelp}</p>
             </div>
             {error && (
               <p role="alert" className="text-xs text-red-400">
@@ -106,15 +106,15 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
               disabled={submitting}
               className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
             >
-              {submitting ? 'Creating…' : 'Create invite'}
+              {submitting ? t.inviteModal.creating : t.inviteModal.create}
             </button>
           </form>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-gray-300">
               {invite.inviteEmail
-                ? `Invite ready for ${invite.inviteEmail}. Send them this link:`
-                : 'Share this link with your client:'}
+                ? t.inviteModal.readyFor(invite.inviteEmail)
+                : t.inviteModal.shareLink}
             </p>
             <div className="flex items-center gap-2 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2">
               <code data-testid="invite-link" className="min-w-0 flex-1 truncate text-xs text-blue-300">
@@ -125,16 +125,16 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
                 onClick={() => void copyLink(link)}
                 className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/20"
               >
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t.clientCard.copied : t.inviteModal.copy}
               </button>
             </div>
-            <p className="text-[11px] text-gray-500">Reptor doesn't send emails yet — share the link yourself.</p>
+            <p className="text-[11px] text-gray-500">{t.inviteModal.noEmails}</p>
             <button
               type="button"
               onClick={close}
               className="w-full rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20"
             >
-              Done
+              {t.common.done}
             </button>
           </div>
         )}

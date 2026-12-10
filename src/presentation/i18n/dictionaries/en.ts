@@ -11,8 +11,12 @@ import { builderMessages } from '../messages/builder'
 import { exerciseMessages } from '../messages/exercises'
 import { workoutMessages } from '../messages/workout'
 import { historyMessages } from '../messages/history'
+import { coachingMessages } from '../messages/coaching'
+import { trainerMessages } from '../messages/trainer'
 
 export const en = {
+  ...trainerMessages.en,
+  ...coachingMessages.en,
   ...historyMessages.en,
   ...workoutMessages.en,
   ...exerciseMessages.en,

@@ -7,9 +7,13 @@ import { builderMessages } from '../messages/builder'
 import { exerciseMessages } from '../messages/exercises'
 import { workoutMessages } from '../messages/workout'
 import { historyMessages } from '../messages/history'
+import { coachingMessages } from '../messages/coaching'
+import { trainerMessages } from '../messages/trainer'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
+  ...trainerMessages.es,
+  ...coachingMessages.es,
   ...historyMessages.es,
   ...workoutMessages.es,
   ...exerciseMessages.es,

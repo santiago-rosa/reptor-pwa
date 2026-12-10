@@ -5,6 +5,7 @@ import { RoutineBuilderForm } from '../../components/RoutineBuilderForm'
 import { useTemplateStore } from '../../stores/templateStore'
 import { useRoutineDraftStore, draftExercisesToInput } from '../../stores/routineDraftStore'
 import { TEMPLATE_DRAFT_SCOPE, templatesPath } from '../../utils/templates'
+import { useErrorText, useT } from '../../i18n/useT'
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -20,6 +21,8 @@ function Spinner({ label }: { label: string }) {
  * own scope so it never mixes with the athlete's or a client's draft.
  */
 export function TemplateRoutineBuilderPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const { routineId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -88,7 +91,7 @@ export function TemplateRoutineBuilderPage() {
       else await createRoutine(payload)
       leave()
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to save template')
+      setErrorMessage(errorOf(err))
       setSubmitting(false)
     }
   }
@@ -101,14 +104,14 @@ export function TemplateRoutineBuilderPage() {
       await deleteRoutine(routineId)
       leave()
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to delete template')
+      setErrorMessage(errorOf(err))
       setSubmitting(false)
     }
   }
 
   const backLink = (
     <Link to={templatesPath} onClick={() => resetDraft()} className="text-sm text-gray-400 hover:text-white">
-      ← Back to templates
+      {t.templates.backToTemplates}
     </Link>
   )
 
@@ -121,7 +124,7 @@ export function TemplateRoutineBuilderPage() {
             {loadError}
           </div>
         ) : (
-          <Spinner label="Loading templates" />
+          <Spinner label={t.templates.loading} />
         )}
       </div>
     )
@@ -131,7 +134,7 @@ export function TemplateRoutineBuilderPage() {
     return (
       <div className="space-y-6">
         {backLink}
-        <EmptyState title="Template not found" description="This template routine no longer exists." />
+        <EmptyState title={t.templates.notFound} description={t.templates.notFoundBody} />
       </div>
     )
   }
@@ -140,8 +143,8 @@ export function TemplateRoutineBuilderPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       {backLink}
       <RoutineBuilderForm
-        title={isEdit ? 'Edit template routine' : 'New template routine'}
-        subtitle="Clients get their own copy when you assign it."
+        title={isEdit ? t.templates.editRoutine : t.templates.newRoutine}
+        subtitle={t.templates.builderSubtitle}
         plans={plans}
         selectedPlanId={selectedPlanId}
         draftReady={draftReady}
@@ -149,7 +152,7 @@ export function TemplateRoutineBuilderPage() {
         errorMessage={errorMessage}
         onCancel={leave}
         onSave={() => void handleSave()}
-        deleteWarning={isEdit ? `Delete the template "${existing?.name}"? Copies already assigned to clients stay.` : undefined}
+        deleteWarning={isEdit ? t.templates.deleteWarning(existing?.name ?? '') : undefined}
         onDelete={isEdit ? () => void handleDelete() : undefined}
       />
     </div>

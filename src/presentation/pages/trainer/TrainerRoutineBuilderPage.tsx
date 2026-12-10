@@ -8,6 +8,7 @@ import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useRoutineDraftStore, draftExercisesToInput } from '../../stores/routineDraftStore'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { authorOf, clientPlansPath, isAuthoredBy } from '../../utils/clientDetail'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -23,6 +24,9 @@ function Spinner({ label }: { label: string }) {
  * The draft is scoped to the client so it never mixes with the trainer's own draft.
  */
 export function TrainerRoutineBuilderPage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
   const { clientId = '', routineId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -108,7 +112,7 @@ export function TrainerRoutineBuilderPage() {
       else await createRoutine(payload)
       leave()
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to save routine')
+      setErrorMessage(errorOf(err))
       setSubmitting(false)
     }
   }
@@ -121,14 +125,14 @@ export function TrainerRoutineBuilderPage() {
       await deleteRoutine(routineId)
       leave()
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to delete routine')
+      setErrorMessage(errorOf(err))
       setSubmitting(false)
     }
   }
 
   const backLink = (
     <Link to={backTo} onClick={() => resetDraft()} className="text-sm text-gray-400 hover:text-white">
-      ← Back to client
+      {t.trainerBuilder.backToClient}
     </Link>
   )
 
@@ -136,16 +140,16 @@ export function TrainerRoutineBuilderPage() {
     return (
       <div className="space-y-6">
         <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
-          ← Back to clients
+          {t.trainerBuilder.backToClients}
         </Link>
         {!rosterFetched && !rosterError ? (
-          <Spinner label="Loading client" />
+          <Spinner label={t.trainerBuilder.loadingClient} />
         ) : rosterError && !rosterFetched ? (
           <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {rosterError}
           </div>
         ) : (
-          <EmptyState title="Client not available" description="This athlete isn't one of your active clients." />
+          <EmptyState title={t.clientDetail.notAvailable} description={t.trainerBuilder.notAvailableBody} />
         )}
       </div>
     )
@@ -168,7 +172,7 @@ export function TrainerRoutineBuilderPage() {
     return (
       <div className="space-y-6">
         {backLink}
-        <Spinner label="Loading routine" />
+        <Spinner label={t.trainerBuilder.loadingRoutine} />
       </div>
     )
   }
@@ -177,34 +181,39 @@ export function TrainerRoutineBuilderPage() {
     return (
       <div className="space-y-6">
         {backLink}
-        <EmptyState title="Routine not found" description={`This routine is no longer in ${clientName}'s account.`} />
+        <EmptyState title={t.builder.notFound} description={t.trainerBuilder.notFoundBody(clientName)} />
       </div>
     )
   }
 
   // Only the author edits a routine: client-made and co-coach routines are read-only (P18.4)
   if (existing && !isAuthoredBy(existing, trainerId)) {
-    const owner = authorOf(existing, trainerId)
-    const madeBy = owner.kind === 'client' ? `${clientName} created it` : owner.kind === 'trainer' ? `${owner.label.replace(/^By /, '')} created it` : 'You didn’t create it'
+    const owner = authorOf(existing, trainerId, language)
+    const madeBy =
+      owner.kind === 'client'
+        ? t.trainerBuilder.madeByClient(clientName)
+        : owner.kind === 'trainer'
+          ? t.trainerBuilder.madeByTrainer(existing.createdByName ?? t.author.anotherTrainer)
+          : t.trainerBuilder.notYours
     return (
       <div className="space-y-6">
         {backLink}
-        <EmptyState title="Read-only routine" description={`${madeBy}, so only they can edit "${existing.name}".`} />
+        <EmptyState title={t.trainerBuilder.readOnlyTitle} description={t.trainerBuilder.readOnlyBody(madeBy, existing.name)} />
       </div>
     )
   }
 
-  const author = existing ? authorOf(existing, trainerId) : null
+  const author = existing ? authorOf(existing, trainerId, language) : null
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       {backLink}
       <RoutineBuilderForm
-        title={isEdit ? 'Edit routine' : 'New routine'}
+        title={isEdit ? t.trainerBuilder.editRoutine : t.trainerBuilder.newRoutine}
         subtitle={
           <>
-            For <span className="font-medium text-gray-200">{clientName}</span>
-            {author && author.kind !== 'you' && <> · {author.kind === 'client' ? `Created by ${clientName}` : author.label}</>}
+            {t.trainerBuilder.forClient}<span className="font-medium text-gray-200">{clientName}</span>
+            {author && author.kind !== 'you' && <> · {author.kind === 'client' ? t.trainerBuilder.createdBy(clientName) : author.label}</>}
           </>
         }
         plans={clientPlans}
@@ -215,7 +224,7 @@ export function TrainerRoutineBuilderPage() {
         onCancel={leave}
         onSave={() => void handleSave()}
         deleteWarning={
-          isEdit ? `Delete "${existing?.name}" from ${clientName}'s account? Their past workouts stay in their history.` : undefined
+          isEdit ? t.trainerBuilder.deleteWarning(existing?.name ?? '', clientName) : undefined
         }
         onDelete={isEdit ? () => void handleDelete() : undefined}
       />

@@ -45,6 +45,7 @@ const en = {
     weakPassword: 'Password should be at least 6 characters',
   },
   offline: "You're offline. Check your connection and try again.",
+  generic: 'Something went wrong. Try again.',
   unexpected: (detail: string) => detail,
 }
 
@@ -89,6 +90,7 @@ const es: typeof en = {
     weakPassword: 'La contraseña debe tener al menos 6 caracteres',
   },
   offline: 'Estás sin conexión. Revisa tu conexión e inténtalo de nuevo.',
+  generic: 'Algo salió mal. Inténtalo de nuevo.',
   unexpected: (detail) => `Algo salió mal. Inténtalo de nuevo. (${detail})`,
 }
 
