@@ -2,6 +2,7 @@ import {
   normalizeAthleteNotes,
   normalizeFeeling,
   normalizeFeelingNote,
+  normalizeSetForSave,
   setTypeOf,
   SESSION_TITLE_MAX,
   type WorkoutSession,
@@ -41,7 +42,7 @@ export function toEditInput(session: WorkoutSession): EditFinishedSessionInput {
       if (!Number.isFinite(set.weightKg) || set.weightKg < 0) throw new Error(`${name}, set ${i + 1}: weight must be zero or more`)
       if (!Number.isInteger(set.reps) || set.reps < 0) throw new Error(`${name}, set ${i + 1}: reps must be a whole number, zero or more`)
       if (set.rpe != null && !(set.rpe >= 1 && set.rpe <= 10)) throw new Error(`${name}, set ${i + 1}: RPE must be between 1 and 10`)
-      return { ...set, setNumber: i + 1, rpe: set.rpe ?? null, setType: setTypeOf(set), id: set.id ?? crypto.randomUUID() }
+      return normalizeSetForSave({ ...set, setNumber: i + 1, rpe: set.rpe ?? null, setType: setTypeOf(set), id: set.id ?? crypto.randomUUID() })
     })
     return { id: ex.id, athleteNotes: normalizeAthleteNotes(ex.athleteNotes), sets }
   })

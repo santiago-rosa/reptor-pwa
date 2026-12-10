@@ -1,6 +1,6 @@
 # Epic 27 — Import Any Coach's Plan
 
-MVP 3 · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
+MVP 3 · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
 
 ## Epic Goal
 A coach pastes the plan they already send by WhatsApp into their own AI chat, together with our prompt (or skill), and gets JSON that imports cleanly into Reptor. It keeps their circuits, their own exercises, timed work and every load cue. Coaches with "weird" plans are the ones who otherwise won't adopt the app.
@@ -39,7 +39,7 @@ What breaks today:
 ## Stories
 - [x] **P27.1 — Prompt kit and schema v2 (notes)**
 - [x] **P27.2 — Resolve unknown exercises at import (custom exercises)**
-- [ ] **P27.3 — Timed sets**
+- [x] **P27.3 — Timed sets**
 - [ ] **P27.4 — Prefill sets from last time**
 
 ---
@@ -132,10 +132,30 @@ What breaks today:
   - Supersets work as before ("Up next").
 - **Import:** an optional `durationSeconds` per exercise, used instead of `repsMin`. The prompt maps 30″ / 1′ / "1 min" to seconds.
 #### Acceptance Criteria
-- [ ] A coach builds or imports a routine with timed exercises. The athlete runs the countdown, logs the seconds and sees them in history. The coach sees them too.
-- [ ] Timed sets don't inflate volume. Progress for a timed exercise shows duration.
-- [ ] A workout queued offline by an older app (no duration column) still saves. An older app opening a timed routine doesn't crash.
-- [ ] pgTAP covers the new columns and clone RPCs. An integration flow covers a timed workout end to end.
+- [x] A coach builds or imports a routine with timed exercises. The athlete runs the countdown, logs the seconds and sees them in history. The coach sees them too.
+- [x] Timed sets don't inflate volume. Progress for a timed exercise shows duration.
+- [x] A workout queued offline by an older app (no duration column) still saves. An older app opening a timed routine doesn't crash.
+- [x] pgTAP covers the new columns and clone RPCs. An integration flow covers a timed workout end to end.
+
+**Implementation notes (2026-12-10):**
+- **Decision (older apps):** as recommended, a timed routine exercise keeps `reps_min = 1` as a placeholder, and `target_seconds` is the source of truth (ADR 39). An older app shows "1 rep", and editing the routine there turns it back into reps (as with supersets).
+- **Deviation from the scope:** no `session_exercises.target_seconds`. The rep target isn't a column either (it's copied to the device at start), so the timed target is copied the same way (`SessionExercise.targetSeconds`). The set's `duration_seconds` is what history and coaches read.
+- **Migration** `20261210145142_p27_3_timed_sets.sql` (rollback `p27_3_rollback.sql`):
+  - `routine_exercises.target_seconds` (1..86400) and `session_sets.duration_seconds` (0..86400);
+  - both clone RPCs copy the target;
+  - `edit_finished_session` writes `duration_seconds` only when a set sends the key, so an older app's edit keeps it;
+  - `get_trainer_client_stats()` leaves timed sets out of volume.
+  - pgTAP: `15_timed_sets_test.sql` (16 checks).
+- **Domain:** `normalizeExerciseTarget` (placeholder reps), `normalizeSetForSave` (whole seconds, reps 0) in finish and edit, `isTimedSet` / `isTimedExercise`, `workingVolume` skipping timed sets, `formatDuration`, `setExerciseTimedIn` (ad-hoc switch). `addSetTo` copies the seconds. `StartSession` starts timed sets at the target.
+- **UI:**
+  - The builder has a Reps / Time switch per exercise. Loading a timed routine offers 8–12 if switched back.
+  - The workout card shows "Target: 45 s" and a Sec column, with `SetTimer` under each unlogged set. The timer uses the wall clock and fills the seconds when it ends (or the time so far on Stop). It vibrates, and never marks the set done.
+  - Ad-hoc exercises get "Switch to time / reps".
+  - History and the coach's view show "45 s" / "1:30". The previous-set hint shows seconds.
+  - Save-as-routine keeps an exercise timed, targeting its longest set.
+  - Progress charts "Longest Time" (and weight) for timed exercises; the default metric is now chosen per exercise.
+- **Import:** an optional `durationSeconds` replaces `repsMin`. The prompt maps 30″ / 1 min to seconds, and the fixture's abs are `durationSeconds: 30`. The Edge Function schema gains it (still a manual deploy).
+- Integration: `timedSets.int.test.ts` (coach → client → history → coach → edit, stats volume, and an older app's queued workout).
 
 ### P27.4 — Prefill sets from last time
 **Scope:**

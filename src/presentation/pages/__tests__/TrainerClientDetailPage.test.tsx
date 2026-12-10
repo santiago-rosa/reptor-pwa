@@ -364,7 +364,7 @@ describe('TrainerClientDetailPage', () => {
       expect(createRoutine).toHaveBeenNthCalledWith(1, {
         name: 'Push A',
         notes: null,
-        exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', orderIndex: 0, sets: 4, repsMin: 8, repsMax: 12, supersetGroup: null, notes: null }],
+        exercises: [{ exerciseId: '00000000-0000-4000-8000-000000000001', orderIndex: 0, sets: 4, repsMin: 8, repsMax: 12, supersetGroup: null, targetSeconds: null, notes: null }],
       })
       expect(createRoutine).toHaveBeenNthCalledWith(2, expect.objectContaining({ name: 'Push B' }))
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

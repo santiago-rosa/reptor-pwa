@@ -10,6 +10,7 @@ export interface RoutineExerciseRow {
   reps_max?: number | null
   notes?: string | null
   superset_group?: number | null
+  target_seconds?: number | null
   exercises?: { name: string } | null
 }
 

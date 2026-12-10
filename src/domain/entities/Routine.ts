@@ -11,6 +11,11 @@ export interface RoutineExercise {
   notes?: string | null
   /** Superset this exercise belongs to (P24.2); null = standalone. See normalizeSupersetGroups */
   supersetGroup?: number | null
+  /**
+   * Timed exercise (P27.3): the target in seconds; null or absent = a reps exercise. When set,
+   * repsMin is a placeholder (TIMED_PLACEHOLDER_REPS) so apps from before P27.3 still work.
+   */
+  targetSeconds?: number | null
 }
 
 export interface Routine {
@@ -34,6 +39,28 @@ export interface Routine {
 
 /** Longest coaching note on a routine or exercise; the database enforces the same cap (P20.1) */
 export const ROUTINE_NOTES_MAX = 2000
+
+/** Longest timed target or logged duration, in seconds; the database enforces the same bounds (P27.3) */
+export const DURATION_SECONDS_MAX = 86400
+
+/** The rep target written for a timed exercise, for apps that don't know about seconds */
+export const TIMED_PLACEHOLDER_REPS = 1
+
+/** A whole number of seconds within 0..DURATION_SECONDS_MAX, or null when it isn't a number */
+export function normalizeSeconds(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return Math.min(DURATION_SECONDS_MAX, Math.max(0, Math.round(value)))
+}
+
+/**
+ * A routine exercise's target as saved (P27.3): with a timed target of 1 s or more, the reps
+ * become the placeholder; otherwise targetSeconds is null and the reps stay as they are.
+ */
+export function normalizeExerciseTarget<T extends { repsMin: number; repsMax?: number | null; targetSeconds?: number | null }>(ex: T): T {
+  const seconds = normalizeSeconds(ex.targetSeconds)
+  if (seconds === null || seconds < 1) return { ...ex, targetSeconds: null }
+  return { ...ex, targetSeconds: seconds, repsMin: TIMED_PLACEHOLDER_REPS, repsMax: null }
+}
 
 /** Trim a note; blank means no note. Throws when it's longer than ROUTINE_NOTES_MAX. */
 export function normalizeRoutineNotes(notes: string | null | undefined): string | null {

@@ -5,8 +5,8 @@ import type { ExerciseProgressPoint } from '@/presentation/utils/exerciseProgres
 
 describe('ProgressChart', () => {
   const data: ExerciseProgressPoint[] = [
-    { date: '2026-11-10T10:00:00Z', maxWeight: 75, totalVolume: 1130 },
-    { date: '2026-11-18T10:00:00Z', maxWeight: 85, totalVolume: 850 },
+    { date: '2026-11-10T10:00:00Z', maxWeight: 75, totalVolume: 1130, maxDuration: 0 },
+    { date: '2026-11-18T10:00:00Z', maxWeight: 85, totalVolume: 850, maxDuration: 0 },
   ]
 
   it('renders an accessible chart region labeled with the selected metric', () => {

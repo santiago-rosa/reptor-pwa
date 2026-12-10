@@ -110,8 +110,8 @@ describe('CompleteRoutineImport (P27.2)', () => {
     expect(createExercise).toHaveBeenCalledTimes(1)
     expect(createExercise).toHaveBeenCalledWith({ name: 'Ranita', muscleGroup: 'glutes', equipment: 'machine' })
     expect(inputs[0]?.exercises).toEqual([
-      { exerciseId: 'new-ranita', orderIndex: 0, sets: 3, repsMin: 10, repsMax: null, supersetGroup: 1, notes: '50–80 kg' },
-      { exerciseId: 'bench', orderIndex: 1, sets: 3, repsMin: 8, repsMax: null, supersetGroup: 1, notes: null },
+      { exerciseId: 'new-ranita', orderIndex: 0, sets: 3, repsMin: 10, repsMax: null, targetSeconds: null, supersetGroup: 1, notes: '50–80 kg' },
+      { exerciseId: 'bench', orderIndex: 1, sets: 3, repsMin: 8, repsMax: null, targetSeconds: null, supersetGroup: 1, notes: null },
     ])
     expect(inputs[1]?.exercises.map((e) => e.exerciseId)).toEqual(['new-ranita', 'bench'])
   })

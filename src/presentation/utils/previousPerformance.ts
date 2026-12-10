@@ -1,4 +1,4 @@
-import type { SessionSet, WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { formatDuration, isTimedSet, type SessionSet, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 /**
  * Finds the most recent completed session containing `exerciseId`
@@ -40,11 +40,13 @@ export function getPreviousExerciseSets(
 
 /**
  * Formats a previous SessionSet into a concise muted hint string,
- * e.g. "80kg × 6 @ RPE 7" or "80kg × 6".
+ * e.g. "80kg × 6 @ RPE 7", "80kg × 6", or for a timed set "45 s" / "10kg · 45 s" (P27.3).
  */
 export function formatPreviousSetHint(prevSet?: SessionSet): string | null {
   if (!prevSet) return null
-  const base = `${prevSet.weightKg}kg × ${prevSet.reps}`
+  const base = isTimedSet(prevSet)
+    ? `${prevSet.weightKg > 0 ? `${prevSet.weightKg}kg · ` : ''}${formatDuration(prevSet.durationSeconds ?? 0)}`
+    : `${prevSet.weightKg}kg × ${prevSet.reps}`
   if (prevSet.rpe != null) {
     return `${base} @ RPE ${prevSet.rpe}`
   }

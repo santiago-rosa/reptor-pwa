@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { ATHLETE_NOTES_MAX, type SessionExercise, type SessionSet } from '@/domain/entities/WorkoutSession'
+import {
+  ATHLETE_NOTES_MAX,
+  formatDuration,
+  isTimedExercise,
+  type SessionExercise,
+  type SessionSet,
+} from '@/domain/entities/WorkoutSession'
 import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
@@ -17,6 +23,8 @@ interface SessionExerciseCardProps {
   supersetLabel?: string
   /** The athlete's own note on this exercise (P24.3); no note field without it */
   onUpdateNotes?: (notes: string) => void
+  /** Switch between reps and time (P27.3); offered only for exercises without a routine target */
+  onSetTimed?: (timed: boolean) => void
 }
 
 export function SessionExerciseCard({
@@ -28,12 +36,15 @@ export function SessionExerciseCard({
   onRemoveLastSet,
   supersetLabel,
   onUpdateNotes,
+  onSetTimed,
 }: SessionExerciseCardProps) {
   // The note box stays folded away until there's a note or the athlete asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.athleteNotes))
   const exerciseName = exercise.exerciseName || 'Exercise'
   const completedCount = exercise.sets.filter((s) => s.isCompleted).length
   const totalCount = exercise.sets.length
+  const timed = isTimedExercise(exercise)
+  const canSwitchKind = onSetTimed !== undefined && exercise.repTargetMin == null && exercise.targetSeconds == null
 
   return (
     <div className="rounded-2xl border border-gray-800 bg-gray-900/70 p-4 space-y-3">
@@ -46,10 +57,23 @@ export function SessionExerciseCard({
               {exercise.exerciseName || 'Exercise'}
             </h3>
           </div>
-          {exercise.repTargetMin != null && (
-            <p className="ts-2xs text-gray-500 mt-0.5">
-              Target: {formatReps(exercise.repTargetMin, exercise.repTargetMax)}
-            </p>
+          {exercise.targetSeconds != null ? (
+            <p className="ts-2xs text-gray-500 mt-0.5">Target: {formatDuration(exercise.targetSeconds)}</p>
+          ) : (
+            exercise.repTargetMin != null && (
+              <p className="ts-2xs text-gray-500 mt-0.5">
+                Target: {formatReps(exercise.repTargetMin, exercise.repTargetMax)}
+              </p>
+            )
+          )}
+          {canSwitchKind && (
+            <button
+              type="button"
+              onClick={() => onSetTimed(!timed)}
+              className="mt-1 ts-2xs font-medium text-blue-400 hover:text-blue-300"
+            >
+              {timed ? 'Switch to reps' : 'Switch to time'}
+            </button>
           )}
         </div>
         <span className="ts-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full shrink-0">
@@ -63,7 +87,7 @@ export function SessionExerciseCard({
       <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">
         <span className="text-center">Set</span>
         <span className="text-center">Kg</span>
-        <span className="text-center">Reps</span>
+        <span className="text-center">{timed ? 'Sec' : 'Reps'}</span>
         <span className="text-center">RPE</span>
         <span className="text-center">Done</span>
       </div>
@@ -77,6 +101,8 @@ export function SessionExerciseCard({
             previousSet={previousSets?.get(set.setNumber)}
             onUpdate={(data) => onUpdateSet(set.setNumber, data)}
             onToggleLogged={() => onToggleSetLogged(set.setNumber)}
+            timed={timed}
+            targetSeconds={exercise.targetSeconds}
           />
         ))}
       </div>

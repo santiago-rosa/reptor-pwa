@@ -1,5 +1,5 @@
 import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
-import { ROUTINE_NOTES_MAX } from '../entities/Routine'
+import { DURATION_SECONDS_MAX, ROUTINE_NOTES_MAX, TIMED_PLACEHOLDER_REPS } from '../entities/Routine'
 import type { CreateRoutineInput } from '../repositories/IRoutineRepository'
 
 export type ExerciseMatchKind = 'exact_id' | 'exact_name' | 'fuzzy_name'
@@ -31,6 +31,8 @@ export interface ParsedImportExercise {
   sets: number
   repsMin: number
   repsMax: number | null
+  /** Timed exercise (P27.3): seconds per set from "durationSeconds"; repsMin is then a placeholder */
+  targetSeconds: number | null
   /**
    * Superset (P24.2b): adjacent exercises given the same optional "superset" label (e.g. "A" or 1)
    * share a group number. CreateRoutine normalizes it (a lone label is standalone).
@@ -243,6 +245,7 @@ export function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutin
         sets: ex.sets,
         repsMin: ex.repsMin,
         repsMax: ex.repsMax,
+        targetSeconds: ex.targetSeconds,
         supersetGroup: ex.supersetGroup,
         notes: ex.notes,
       }
@@ -354,13 +357,24 @@ export class ParseWorkoutImportJson {
           return
         }
 
-        const repsMin = rawEx.repsMin
+        // A timed exercise (P27.3) gives "durationSeconds" instead of reps
+        const rawDuration = rawEx.durationSeconds
+        let targetSeconds: number | null = null
+        if (rawDuration !== undefined && rawDuration !== null) {
+          if (typeof rawDuration !== 'number' || !Number.isInteger(rawDuration) || rawDuration < 1 || rawDuration > DURATION_SECONDS_MAX) {
+            errors.push(`${exLabel}: "durationSeconds" must be a whole number of seconds from 1 to ${DURATION_SECONDS_MAX}.`)
+            return
+          }
+          targetSeconds = rawDuration
+        }
+
+        const repsMin = targetSeconds !== null ? TIMED_PLACEHOLDER_REPS : rawEx.repsMin
         if (typeof repsMin !== 'number' || !Number.isInteger(repsMin) || repsMin < 1) {
-          errors.push(`${exLabel}: "repsMin" must be an integer >= 1.`)
+          errors.push(`${exLabel}: "repsMin" must be an integer >= 1 (or give "durationSeconds" for timed work).`)
           return
         }
 
-        const rawRepsMax = rawEx.repsMax
+        const rawRepsMax = targetSeconds !== null ? null : rawEx.repsMax
         let repsMax: number | null = null
         if (rawRepsMax !== undefined && rawRepsMax !== null) {
           if (typeof rawRepsMax !== 'number' || !Number.isInteger(rawRepsMax) || rawRepsMax < 1) {
@@ -414,6 +428,7 @@ export class ParseWorkoutImportJson {
           sets,
           repsMin,
           repsMax,
+          targetSeconds,
           supersetGroup,
           notes,
         })

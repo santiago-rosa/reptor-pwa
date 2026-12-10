@@ -120,7 +120,7 @@ describe('EditRoutinePage', () => {
             repsMin: 8,
             repsMax: 10,
             notes: '',
-            supersetGroup: null,
+            supersetGroup: null, targetSeconds: null,
           },
         ],
       })

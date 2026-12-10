@@ -9,6 +9,8 @@ export interface ExerciseProgressPoint {
   date: string
   maxWeight: number
   totalVolume: number
+  /** Longest timed set, in seconds (P27.3); 0 when the exercise had no timed sets that day */
+  maxDuration: number
 }
 
 /**
@@ -33,7 +35,7 @@ export function getLoggedExercises(sessions: WorkoutSession[]): LoggedExercise[]
 }
 
 /**
- * Per-session max weight and total volume (Σ weight × reps) for the working sets
+ * Per-session max weight, total volume (Σ weight × reps, timed sets add none) and longest timed set for the working sets
  * (completed, warm-ups left out, P24.1) of the given exercise, sorted oldest-first (chart-friendly order).
  */
 export function getExerciseProgressData(
@@ -54,9 +56,10 @@ export function getExerciseProgressData(
 
     const maxWeight = Math.max(...completedSets.map((s) => s.weightKg))
     const totalVolume = workingVolume(completedSets)
+    const maxDuration = Math.max(0, ...completedSets.map((s) => s.durationSeconds ?? 0))
     const date = typeof session.startedAt === 'string' ? session.startedAt : session.startedAt.toISOString()
 
-    points.push({ date, maxWeight, totalVolume })
+    points.push({ date, maxWeight, totalVolume, maxDuration })
   }
 
   return points.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())

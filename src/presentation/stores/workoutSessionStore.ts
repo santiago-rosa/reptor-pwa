@@ -1,7 +1,15 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { WorkoutSession, SessionExercise, SessionSet, SessionFeeling } from '@/domain/entities/WorkoutSession'
-import { addSetTo, removeLastSetFrom, toggleSetLoggedIn, updateNotesIn, updateSetIn, type SetUpdateData } from '@/domain/entities/SessionSets'
+import {
+  addSetTo,
+  removeLastSetFrom,
+  setExerciseTimedIn,
+  toggleSetLoggedIn,
+  updateNotesIn,
+  updateSetIn,
+  type SetUpdateData,
+} from '@/domain/entities/SessionSets'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
@@ -52,6 +60,8 @@ export interface WorkoutSessionState {
   moveExercise: (from: number, to: number) => void
   /** The athlete's own note on an exercise (P24.3); cleaned when the workout is finished */
   updateExerciseNotes: (exerciseId: string, notes: string) => void
+  /** Switches an exercise between reps and time (P27.3, ad-hoc exercises) */
+  setExerciseTimed: (exerciseId: string, timed: boolean) => void
   /** "How did you feel?" (P24.4), set just before finishing; cleaned when the workout is finished */
   setFeeling: (feeling: SessionFeeling | null, note: string) => void
   finishSession: () => Promise<WorkoutSession>
@@ -119,6 +129,10 @@ export const createWorkoutSessionStore = (
 
         updateExerciseNotes: (exerciseId: string, notes: string) => {
           set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: updateNotesIn(state.activeSession.exercises, exerciseId, notes) } } : state))
+        },
+
+        setExerciseTimed: (exerciseId: string, timed: boolean) => {
+          set((state) => (state.activeSession ? { activeSession: { ...state.activeSession, exercises: setExerciseTimedIn(state.activeSession.exercises, exerciseId, timed) } } : state))
         },
 
         setFeeling: (feeling: SessionFeeling | null, note: string) => {

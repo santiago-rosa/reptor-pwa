@@ -48,7 +48,7 @@ describe('CreateRoutine', () => {
     expect(mockRepo.save).toHaveBeenCalledWith({
       ...input,
       notes: null,
-      exercises: input.exercises.map((ex) => ({ ...ex, notes: null, supersetGroup: null })),
+      exercises: input.exercises.map((ex) => ({ ...ex, notes: null, supersetGroup: null, targetSeconds: null })),
     })
   })
 

@@ -10,6 +10,8 @@ interface SelectedExerciseRowProps {
   onUpdateReps: (repsMin: number, repsMax?: number | null) => void
   /** Coaching cue for this exercise (P20.1) */
   onUpdateNotes: (notes: string) => void
+  /** Timed target in seconds, or null for reps (P27.3); no reps/time switch without it */
+  onUpdateTarget?: (targetSeconds: number | null) => void
   onRemove: () => void
   /** "A1" when the exercise is part of a superset (P24.2) */
   supersetLabel?: string
@@ -20,9 +22,11 @@ export function SelectedExerciseRow({
   onUpdateSets,
   onUpdateReps,
   onUpdateNotes,
+  onUpdateTarget,
   onRemove,
   supersetLabel,
 }: SelectedExerciseRowProps) {
+  const timed = exercise.targetSeconds != null
   // The cue box stays folded away until there's a note or the user asks for one
   const [showNotes, setShowNotes] = useState(Boolean(exercise.notes))
   // isRange: true when repsMax is set and differs from repsMin
@@ -108,51 +112,88 @@ export function SelectedExerciseRow({
           </div>
         </div>
 
-        {/* Reps — single or range */}
-        <div className="flex items-center gap-2">
-          {/* Range toggle pill */}
-          <button
-            type="button"
-            aria-label={isRange ? 'Switch to single rep target' : 'Switch to rep range'}
-            onClick={handleToggleRange}
-            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors border ${
-              isRange
-                ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
-            }`}
-          >
-            {isRange ? 'Range' : 'Single'}
-          </button>
-
-          <div className="flex items-center gap-1 text-xs text-gray-300">
+        {/* Seconds for a timed exercise (P27.3) */}
+        {timed ? (
+          <label className="flex items-center gap-1.5 text-xs text-gray-300">
             <input
               type="number"
               {...selectOnFocus}
               min={1}
-              max={100}
-              aria-label={isRange ? 'Minimum reps' : 'Reps'}
-              value={exercise.repsMin}
-              onChange={(e) => handleMinChange(e.target.value)}
-              className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+              inputMode="numeric"
+              aria-label="Seconds"
+              value={exercise.targetSeconds ?? ''}
+              onChange={(e) => onUpdateTarget?.(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              className="w-16 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
             />
-            {isRange && (
-              <>
-                <span className="text-gray-500 select-none">–</span>
-                <input
-                  type="number"
-                  {...selectOnFocus}
-                  min={exercise.repsMin}
-                  max={100}
-                  aria-label="Maximum reps"
-                  value={exercise.repsMax ?? ''}
-                  onChange={(e) => handleMaxChange(e.target.value)}
-                  className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
-                />
-              </>
-            )}
+            <span className="text-gray-500">sec</span>
+          </label>
+        ) : (
+          /* Reps — single or range */
+          <div className="flex items-center gap-2">
+            {/* Range toggle pill */}
+            <button
+              type="button"
+              aria-label={isRange ? 'Switch to single rep target' : 'Switch to rep range'}
+              onClick={handleToggleRange}
+              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors border ${
+                isRange
+                  ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              {isRange ? 'Range' : 'Single'}
+            </button>
+
+            <div className="flex items-center gap-1 text-xs text-gray-300">
+              <input
+                type="number"
+                {...selectOnFocus}
+                min={1}
+                max={100}
+                aria-label={isRange ? 'Minimum reps' : 'Reps'}
+                value={exercise.repsMin}
+                onChange={(e) => handleMinChange(e.target.value)}
+                className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+              />
+              {isRange && (
+                <>
+                  <span className="text-gray-500 select-none">–</span>
+                  <input
+                    type="number"
+                    {...selectOnFocus}
+                    min={exercise.repsMin}
+                    max={100}
+                    aria-label="Maximum reps"
+                    value={exercise.repsMax ?? ''}
+                    onChange={(e) => handleMaxChange(e.target.value)}
+                    className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+                  />
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      {onUpdateTarget && (
+        <div role="group" aria-label={`Target for ${exercise.exerciseName}`} className="mt-2.5 flex items-center gap-1.5">
+          {([false, true] as const).map((isTime) => (
+            <button
+              key={String(isTime)}
+              type="button"
+              aria-pressed={timed === isTime}
+              onClick={() => onUpdateTarget(isTime ? exercise.targetSeconds ?? 30 : null)}
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                timed === isTime
+                  ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              {isTime ? 'Time' : 'Reps'}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-3">
         {showNotes ? (

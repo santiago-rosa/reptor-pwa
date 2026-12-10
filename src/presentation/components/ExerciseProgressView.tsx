@@ -4,6 +4,12 @@ import { getLoggedExercises, getExerciseProgressData } from '@/presentation/util
 import { ProgressChart, type ProgressMetric } from '@/presentation/components/ProgressChart'
 import { searchByName } from '@/presentation/utils/exerciseSearch'
 
+const METRIC_LABELS: Record<ProgressMetric, string> = {
+  maxWeight: 'Max Weight',
+  totalVolume: 'Total Volume',
+  maxDuration: 'Longest Time',
+}
+
 interface ExerciseProgressViewProps {
   /** Any user's sessions: the athlete's own, or a trainer's client's */
   sessions: WorkoutSession[]
@@ -21,7 +27,8 @@ export function ExerciseProgressView({
 }: ExerciseProgressViewProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null)
-  const [metric, setMetric] = useState<ProgressMetric>('maxWeight')
+  /** The metric the user picked; null = the exercise's first one */
+  const [metric, setMetric] = useState<ProgressMetric | null>(null)
 
   const loggedExercises = useMemo(() => getLoggedExercises(sessions), [sessions])
 
@@ -36,6 +43,11 @@ export function ExerciseProgressView({
   )
 
   const selectedExerciseName = loggedExercises.find((ex) => ex.id === selectedExerciseId)?.name
+  // A timed exercise (P27.3) charts its longest time, and its weight for loaded holds; volume means nothing there
+  const metrics: ProgressMetric[] = progressData.some((p) => p.maxDuration > 0)
+    ? ['maxDuration', 'maxWeight']
+    : ['maxWeight', 'totalVolume']
+  const shownMetric = metric && metrics.includes(metric) ? metric : metrics[0]!
 
   if (loggedExercises.length === 0) return <>{emptyState}</>
 
@@ -61,7 +73,10 @@ export function ExerciseProgressView({
               <button
                 key={exercise.id}
                 type="button"
-                onClick={() => setSelectedExerciseId(exercise.id)}
+                onClick={() => {
+                  setSelectedExerciseId(exercise.id)
+                  setMetric(null)
+                }}
                 className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   isSelected
                     ? 'bg-blue-600 text-white'
@@ -86,21 +101,21 @@ export function ExerciseProgressView({
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">{selectedExerciseName}</h2>
             <div className="flex rounded-lg bg-gray-950 border border-gray-800 p-0.5">
-              {(['maxWeight', 'totalVolume'] as ProgressMetric[]).map((m) => (
+              {metrics.map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setMetric(m)}
                   className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                    metric === m ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                    shownMetric === m ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {m === 'maxWeight' ? 'Max Weight' : 'Total Volume'}
+                  {METRIC_LABELS[m]}
                 </button>
               ))}
             </div>
           </div>
-          <ProgressChart data={progressData} metric={metric} />
+          <ProgressChart data={progressData} metric={shownMetric} />
         </div>
       )}
     </div>

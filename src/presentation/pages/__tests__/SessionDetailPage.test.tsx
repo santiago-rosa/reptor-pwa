@@ -204,7 +204,7 @@ describe('SessionDetailPage', () => {
       expect(createRoutine).toHaveBeenCalledWith({
         name: 'Leg Day Annihilation',
         planId: null,
-        exercises: [{ exerciseId: 'ex-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: 10, supersetGroup: null }],
+        exercises: [{ exerciseId: 'ex-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: 10, supersetGroup: null, targetSeconds: null }],
       })
     )
     expect(await screen.findByText('Saved "Leg Day Annihilation" to your routines.')).toBeInTheDocument()

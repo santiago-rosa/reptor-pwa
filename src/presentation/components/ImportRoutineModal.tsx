@@ -18,6 +18,7 @@ import {
   buildAiImportSkill,
 } from '@/domain/usecases/BuildAiImportPrompt'
 import { supersetLabels } from '@/domain/entities/Superset'
+import { formatTarget } from '@/presentation/utils/formatReps'
 import { SupersetBadge } from './Superset'
 import { ImportExerciseReview } from './ImportExerciseReview'
 
@@ -36,9 +37,6 @@ interface ImportRoutineModalProps {
 
 const parser = new ParseWorkoutImportJson()
 
-function formatReps(repsMin: number, repsMax: number | null): string {
-  return repsMax !== null ? `${repsMin}–${repsMax} reps` : `${repsMin} reps`
-}
 
 type PromptStatus = 'copied' | 'copy-failed' | 'downloaded' | null
 
@@ -431,7 +429,7 @@ export function ImportRoutineModal({
                               )}
                             </div>
                             <span className="shrink-0 text-gray-400 tabular-nums">
-                              {ex.sets} × {formatReps(ex.repsMin, ex.repsMax)}
+                              {ex.sets} × {formatTarget(ex.repsMin, ex.repsMax, ex.targetSeconds)}
                             </span>
                           </div>
                           {ex.notes && (
