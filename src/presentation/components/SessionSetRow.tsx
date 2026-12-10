@@ -29,11 +29,18 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
   const setType = setTypeOf(set)
   const typeOption = setTypeOption(setType)
   const previousHint = formatPreviousSetHint(previousSet)
+  // A suggested value (last time's, or the target) stays muted until typed over or confirmed (P27.4)
+  const suggested = Boolean(set.prefilled) && !isLogged
+  const idleInputClass = suggested
+    ? 'bg-gray-900 border-gray-800 text-gray-500 placeholder-gray-600 focus:border-blue-500 focus:text-white'
+    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
 
   return (
     <>
       <div
         data-testid={`set-row-${set.setNumber}`}
+        data-suggested={suggested || undefined}
+        title={suggested ? "Suggested. Type to change it, or tick to log it as is." : undefined}
         className={`p-2 rounded-xl border transition-all ${
           isLogged
             ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
@@ -72,7 +79,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
               className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
                 isLogged
                   ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
-                  : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+                  : idleInputClass
               }`}
             />
           </div>
@@ -96,7 +103,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
                 className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
                   isLogged
                     ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
-                    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+                    : idleInputClass
                 }`}
               />
             ) : (
@@ -115,7 +122,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
                 className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
                   isLogged
                     ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
-                    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+                    : idleInputClass
                 }`}
               />
             )}

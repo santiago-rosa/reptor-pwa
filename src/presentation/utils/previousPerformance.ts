@@ -1,42 +1,8 @@
-import { formatDuration, isTimedSet, type SessionSet, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { formatDuration, isTimedSet, type SessionSet } from '@/domain/entities/WorkoutSession'
+import { previousExerciseSets } from '@/domain/entities/PreviousPerformance'
 
-/**
- * Finds the most recent completed session containing `exerciseId`
- * and returns a map of `setNumber -> SessionSet` for completed sets.
- */
-export function getPreviousExerciseSets(
-  sessions: WorkoutSession[],
-  exerciseId: string,
-  excludeSessionId?: string
-): Map<number, SessionSet> {
-  const result = new Map<number, SessionSet>()
-  if (!sessions || sessions.length === 0) return result
-
-  // Ensure newest-first order by startedAt
-  const sorted = [...sessions].sort((a, b) => {
-    const timeA = new Date(a.startedAt).getTime()
-    const timeB = new Date(b.startedAt).getTime()
-    return timeB - timeA
-  })
-
-  for (const session of sorted) {
-    if (excludeSessionId && session.id === excludeSessionId) continue
-    if (!session.finishedAt) continue
-
-    const matchingExercise = session.exercises.find((ex) => ex.exerciseId === exerciseId)
-    if (!matchingExercise) continue
-
-    const completedSets = matchingExercise.sets.filter((s) => s.isCompleted)
-    if (completedSets.length === 0) continue
-
-    for (const set of completedSets) {
-      result.set(set.setNumber, set)
-    }
-    return result
-  }
-
-  return result
-}
+/** The completed sets of the last finished session with the exercise, by set number (now in the domain, P27.4) */
+export const getPreviousExerciseSets = previousExerciseSets
 
 /**
  * Formats a previous SessionSet into a concise muted hint string,

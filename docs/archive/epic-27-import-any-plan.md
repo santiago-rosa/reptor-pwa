@@ -1,6 +1,6 @@
 # Epic 27 — Import Any Coach's Plan
 
-MVP 3 · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
+MVP 3 · Status: **Done** (4/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](mvp-1-progress-offline-import.md) (AI import) and [Epic 23](epic-23-custom-exercises.md) (custom exercises)
 
 ## Epic Goal
 A coach pastes the plan they already send by WhatsApp into their own AI chat, together with our prompt (or skill), and gets JSON that imports cleanly into Reptor. It keeps their circuits, their own exercises, timed work and every load cue. Coaches with "weird" plans are the ones who otherwise won't adopt the app.
@@ -40,7 +40,7 @@ What breaks today:
 - [x] **P27.1 — Prompt kit and schema v2 (notes)**
 - [x] **P27.2 — Resolve unknown exercises at import (custom exercises)**
 - [x] **P27.3 — Timed sets**
-- [ ] **P27.4 — Prefill sets from last time**
+- [x] **P27.4 — Prefill sets from last time**
 
 ---
 
@@ -168,6 +168,14 @@ What breaks today:
 - Load cues stay in coach notes (agreed). There's no target-load field to prefill from.
 - No DB change.
 #### Acceptance Criteria
-- [ ] Starting a routine the athlete did before shows last time's weight and reps in each set, and confirming a set logs them unchanged.
-- [ ] A first-time exercise prefills reps from the routine's target, and the weight stays empty.
-- [ ] Resumed and offline-queued workouts keep what the athlete actually entered.
+- [x] Starting a routine the athlete did before shows last time's weight and reps in each set, and confirming a set logs them unchanged.
+- [x] A first-time exercise prefills reps from the routine's target, and the weight stays empty.
+- [x] Resumed and offline-queued workouts keep what the athlete actually entered.
+
+**Implementation notes (2026-12-10):**
+- **Decision:** prefill, as recommended, with muted values until typed over or confirmed (one tap per set), rather than tap-the-hint-to-copy (ADR 40).
+- **One mechanism, not a start-time copy:** every new set (start, add set, exercise added mid-workout) carries a device-only `prefilled` flag. `prefillFromHistory` (domain, `PreviousPerformance.ts`) fills only flagged, not-done sets from the same set number of the last finished session: weight, plus reps, or seconds for a timed exercise. A previous set of the other kind gives only its weight. The workout page runs it through `workoutSessionStore.applyPrefill` whenever history (cached + offline queue) or the exercise count changes. So a late history fetch, a resumed workout and an added exercise all fill in, and it returns the same array when nothing changes.
+- **Never overwrites the athlete:** `updateSetIn` and confirming a set (`toggleSetLoggedIn`) clear the flag. Un-ticking doesn't bring it back. Finished and queued workouts aren't touched (only the active one). `normalizeSetForSave` strips the flag, so it is never saved.
+- `getPreviousExerciseSets` moved into the domain (`previousExerciseSets`). The presentation util re-exports it for the "Prev" hint.
+- **UI:** a suggested set's inputs show in gray (`data-suggested`, with a tooltip) and turn white when focused, typed in or logged.
+- No DB change, so no integration flow. Unit and page tests cover the late fetch, typed values surviving, and confirm-unchanged.

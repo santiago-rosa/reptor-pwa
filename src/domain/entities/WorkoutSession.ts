@@ -20,6 +20,11 @@ export interface SessionSet {
    */
   durationSeconds?: number | null
   isCompleted: boolean
+  /**
+   * The values are a suggestion (P27.4): last time's, or the routine's target. Shown muted until
+   * the athlete types in the set or confirms it. Device only: never saved.
+   */
+  prefilled?: boolean
 }
 
 export interface SessionExercise {
@@ -134,8 +139,10 @@ export function isWorkingSet(set: Pick<SessionSet, 'isCompleted' | 'setType'>): 
  * anywhere (P27.3). Never throws: a workout queued offline must always save.
  */
 export function normalizeSetForSave(set: SessionSet): SessionSet {
-  if (set.durationSeconds == null) return set
-  return { ...set, durationSeconds: normalizeSeconds(set.durationSeconds) ?? 0, reps: 0 }
+  // The suggestion flag stays on the device (P27.4)
+  const { prefilled: _deviceOnly, ...saved } = set
+  if (saved.durationSeconds == null) return saved
+  return { ...saved, durationSeconds: normalizeSeconds(saved.durationSeconds) ?? 0, reps: 0 }
 }
 
 /** Whether a set is timed: it records seconds instead of reps (P27.3) */
