@@ -49,8 +49,11 @@ const ROUTINE_ITEM_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["sets", "repsMin"],
-        anyOf: [{ required: ["exerciseId"] }, { required: ["exerciseName"] }],
+        required: ["sets"],
+        allOf: [
+          { anyOf: [{ required: ["exerciseId"] }, { required: ["exerciseName"] }] },
+          { anyOf: [{ required: ["repsMin"] }, { required: ["durationSeconds"] }] },
+        ],
         properties: {
           exerciseId: {
             type: "string",
@@ -79,6 +82,13 @@ const ROUTINE_ITEM_SCHEMA = {
             minimum: 1,
             description:
               "Optional maximum reps for a rep range (must be >= repsMin). Omit or set to null for a single rep target.",
+          },
+          durationSeconds: {
+            type: "integer",
+            minimum: 1,
+            maximum: 86400,
+            description:
+              "Timed work (P27.3): seconds per set, instead of repsMin (30″ = 30, 1 min = 60).",
           },
           superset: {
             type: ["string", "integer"],
@@ -137,7 +147,8 @@ const AI_INSTRUCTIONS = [
   "For a single rep target (e.g., 8 reps), set `repsMin: 8` and omit `repsMax` (or set `repsMax: null`).",
   "For a rep range (e.g., 8-12 reps), set `repsMin: 8` and `repsMax: 12` (where `repsMax >= repsMin`).",
   "A circuit, superset or giant set: give its adjacent exercises the same `superset` label and set each one's `sets` to the number of rounds.",
-  "Never drop an instruction: load, progression, per side, machine plates, tempo, rest and alternatives go into the exercise's `notes` (at most 2000 characters). Timed work: `repsMin: 1` with the time in `notes`.",
+  "Never drop an instruction: load, progression, per side, machine plates, tempo, rest and alternatives go into the exercise's `notes` (at most 2000 characters).",
+  "Timed work (30″, 1 min, planks): give `durationSeconds` instead of `repsMin`.",
   "Keep the coach's language for routine names and notes.",
   "Output raw JSON only (no markdown fences or extra commentary) when the user asks to import directly.",
 ].join(" ");

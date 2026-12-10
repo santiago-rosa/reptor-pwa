@@ -15,12 +15,15 @@ export class StartSession {
 
     const exercises: SessionExercise[] = (routine?.exercises ?? []).map((re, exIndex) => {
       const sessionExerciseId = crypto.randomUUID()
+      // A timed exercise (P27.3) starts each set at its target seconds, as a reps one starts at its target reps
+      const targetSeconds = re.targetSeconds ?? null
       const sets: SessionSet[] = Array.from({ length: Math.max(1, re.sets) }, (_, setIndex) => ({
         id: crypto.randomUUID(),
         sessionExerciseId,
         setNumber: setIndex + 1,
         weightKg: 0,
-        reps: re.repsMin || 0,
+        reps: targetSeconds !== null ? 0 : re.repsMin || 0,
+        ...(targetSeconds !== null ? { durationSeconds: targetSeconds } : {}),
         isCompleted: false,
       }))
 
@@ -31,8 +34,9 @@ export class StartSession {
         exerciseName: re.exerciseName,
         orderIndex: exIndex,
         sets,
-        repTargetMin: re.repsMin,
-        repTargetMax: re.repsMax ?? null,
+        repTargetMin: targetSeconds !== null ? null : re.repsMin,
+        repTargetMax: targetSeconds !== null ? null : re.repsMax ?? null,
+        targetSeconds,
         // Copied so the cues work offline and survive a resume, even if the routine changes
         routineNotes: re.notes ?? null,
         supersetGroup: re.supersetGroup ?? null,

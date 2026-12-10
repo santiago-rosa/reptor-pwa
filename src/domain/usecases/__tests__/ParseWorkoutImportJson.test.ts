@@ -280,8 +280,8 @@ describe('ParseWorkoutImportJson notes (P27.1)', () => {
       name: 'Push',
       notes: 'Día 1',
       exercises: [
-        { exerciseId: benchId, orderIndex: 0, sets: 3, repsMin: 8, repsMax: 10, supersetGroup: 1, notes: 'Pausa abajo' },
-        { exerciseId: '00000000-0000-4000-8000-000000000003', orderIndex: 1, sets: 3, repsMin: 12, repsMax: null, supersetGroup: 1, notes: null },
+        { exerciseId: benchId, orderIndex: 0, sets: 3, repsMin: 8, repsMax: 10, targetSeconds: null, supersetGroup: 1, notes: 'Pausa abajo' },
+        { exerciseId: '00000000-0000-4000-8000-000000000003', orderIndex: 1, sets: 3, repsMin: 12, repsMax: null, targetSeconds: null, supersetGroup: 1, notes: null },
       ],
     })
   })
@@ -313,12 +313,14 @@ describe('the reference plan (Epic 27 golden fixture)', () => {
     // Nothing from the plan is lost: every load, plate, side and alternative cue is in a note
     const notes = routine.exercises.map((e) => e.notes ?? '').join(' | ')
     for (const cue of [
-      'Libre o en multi', 'pies sumo', '5–10 kg por lado', '2,5–5 kg por serie', '30″ crunch',
-      '30″ codo cruzado con rodilla alternada', '30″ tijeras', 'Barra corta, 10 kg por lado', 'polea baja',
+      'Libre o en multi', 'pies sumo', '5–10 kg por lado', '2,5–5 kg por serie',
+      'Codo cruzado con rodilla alternada', 'Barra corta, 10 kg por lado', 'polea baja',
       '3–5 lingotes', '12 por pierna', '50–80 kg', 'Sillón o camilla', '5–8 lingotes', '10–13 kg',
     ]) {
       expect(notes).toContain(cue)
     }
+    // The abs are 30 s each (P27.3); their reps are the placeholder older apps read
+    expect(routine.exercises.map((e) => e.targetSeconds)).toEqual([null, 30, 30, 30, null, null, null, null, null, null])
     expect(routine.exercises.map((e) => e.repsMin)).toEqual([12, 1, 1, 1, 12, 12, 10, 12, 10, 15])
   })
 })
@@ -377,5 +379,30 @@ describe('unknown exercises and the "custom" hint (P27.2)', () => {
   it('matches names whatever their accents or spacing', () => {
     const result = parse([{ exerciseName: 'press  inclinado con mancuérnas', sets: 3, repsMin: 8 }])
     expect(result.routines[0]?.exercises[0]).toMatchObject({ exerciseId: '00000000-0000-4000-8000-000000000003', matchKind: 'fuzzy_name' })
+  })
+})
+
+describe('timed exercises in an import (P27.3)', () => {
+  const parser = new ParseWorkoutImportJson()
+  const benchId = '00000000-0000-4000-8000-000000000001'
+  const parse = (ex: Record<string, unknown>) =>
+    parser.execute(JSON.stringify({ name: 'Core', exercises: [{ exerciseId: benchId, sets: 3, ...ex }] }), catalog)
+
+  it('takes "durationSeconds" instead of reps, with the placeholder rep target', () => {
+    const result = parse({ durationSeconds: 45 })
+    expect(result.errors).toEqual([])
+    expect(result.routines[0]?.exercises[0]).toMatchObject({ targetSeconds: 45, repsMin: 1, repsMax: null })
+  })
+
+  it('lets seconds win over reps sent alongside them', () => {
+    expect(parse({ durationSeconds: 30, repsMin: 12, repsMax: 15 }).routines[0]?.exercises[0]).toMatchObject({ targetSeconds: 30, repsMin: 1, repsMax: null })
+  })
+
+  it('refuses seconds that are not a whole number from 1 to a day, and still needs reps without them', () => {
+    for (const bad of [0, 2.5, 86401, '30']) {
+      expect(parse({ durationSeconds: bad }).errors[0]).toMatch(/"durationSeconds" must be a whole number of seconds/)
+    }
+    expect(parse({}).errors[0]).toMatch(/"repsMin" must be an integer >= 1 \(or give "durationSeconds"/)
+    expect(parse({ repsMin: 8 }).routines[0]?.exercises[0]?.targetSeconds).toBeNull()
   })
 })

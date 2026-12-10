@@ -48,6 +48,7 @@ describe('buildAiImportPrompt (P27.1)', () => {
     expect(prompt).toMatch(/\{ "routines": \[ \.\.\. \] \}/)
     expect(prompt).toMatch(/Output raw JSON only/)
     expect(prompt).toContain('2000 characters')
+    expect(prompt).toMatch(/`durationSeconds` \(30″ is 30, 1 min is 60\)/)
   })
 
   it("has an example that imports cleanly with the prompt's own exercise list", () => {
@@ -59,9 +60,10 @@ describe('buildAiImportPrompt (P27.1)', () => {
     expect(result.warnings).toEqual([])
     expect(result.routines[0]?.exercises.map((e) => e.notes)).toEqual([
       'Libre o en multi. 5–10 kg por lado, sumando 2,5–5 kg por serie.',
-      '30″',
+      null,
       '5–8 lingotes',
     ])
+    expect(result.routines[0]?.exercises.map((e) => e.targetSeconds)).toEqual([null, 30, null])
   })
 })
 

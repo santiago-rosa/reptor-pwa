@@ -3,7 +3,7 @@
  * kit (BuildAiImportPrompt) should turn it into, checked by hand against the plan.
  * Exercise names are real catalog names (supabase/seed.sql), except the "ranita" kickback, which
  * the catalog doesn't have: it comes with a `custom` hint and is created at import (P27.2).
- * P27.3 replaces the timed abs' `repsMin: 1` placeholder with seconds.
+ * The abs are timed: `durationSeconds: 30` (P27.3).
  */
 
 export const REFERENCE_PLAN_TEXT = `Piernas fino: femorales y glúteos [Miércoles]
@@ -38,9 +38,9 @@ export const REFERENCE_PLAN_V2_JSON = {
           superset: '1',
           notes: 'Libre o en multi, pies sumo. 5–10 kg por lado, sumando 2,5–5 kg por serie.',
         },
-        { exerciseName: 'Floor Crunch', sets: 3, repsMin: 1, superset: '1', notes: '30″ crunch' },
-        { exerciseName: 'Bicycle Crunch', sets: 3, repsMin: 1, superset: '1', notes: '30″ codo cruzado con rodilla alternada' },
-        { exerciseName: 'Scissor Kicks', sets: 3, repsMin: 1, superset: '1', notes: '30″ tijeras' },
+        { exerciseName: 'Floor Crunch', sets: 3, durationSeconds: 30, superset: '1' },
+        { exerciseName: 'Bicycle Crunch', sets: 3, durationSeconds: 30, superset: '1', notes: 'Codo cruzado con rodilla alternada' },
+        { exerciseName: 'Scissor Kicks', sets: 3, durationSeconds: 30, superset: '1' },
         { exerciseName: 'Peso muerto sumo', sets: 3, repsMin: 12, superset: '2', notes: 'Barra corta, 10 kg por lado.' },
         {
           exerciseName: 'Standing Cable Hip Abduction',

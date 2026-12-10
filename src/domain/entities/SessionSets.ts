@@ -1,4 +1,4 @@
-import type { SessionExercise, SessionSet, SetType } from './WorkoutSession'
+import { type SessionExercise, type SessionSet, type SetType } from './WorkoutSession'
 
 /** A change to one set while logging or editing a workout */
 export interface SetUpdateData {
@@ -6,6 +6,8 @@ export interface SetUpdateData {
   reps?: number
   rpe?: number | null
   setType?: SetType
+  /** Seconds done, for a timed set (P27.3) */
+  durationSeconds?: number
 }
 
 /*
@@ -28,6 +30,7 @@ export function updateSetIn(exercises: SessionExercise[], exerciseId: string, se
                   reps: data.reps !== undefined ? Math.max(0, data.reps) : s.reps,
                   rpe: data.rpe !== undefined ? data.rpe : s.rpe,
                   ...(data.setType !== undefined ? { setType: data.setType } : {}),
+                  ...(data.durationSeconds !== undefined ? { durationSeconds: Math.max(0, Math.round(data.durationSeconds)) } : {}),
                 }
           ),
         }
@@ -42,7 +45,7 @@ export function toggleSetLoggedIn(exercises: SessionExercise[], exerciseId: stri
   )
 }
 
-/** Adds a set copying the last one's weight and reps (10 reps when there's none), not logged yet */
+/** Adds a set copying the last one's weight and reps or seconds (10 reps when there's none), not logged yet */
 export function addSetTo(exercises: SessionExercise[], exerciseId: string, newId: string): SessionExercise[] {
   return exercises.map((ex) => {
     if (ex.exerciseId !== exerciseId) return ex
@@ -53,6 +56,7 @@ export function addSetTo(exercises: SessionExercise[], exerciseId: string, newId
       setNumber: ex.sets.length + 1,
       weightKg: lastSet ? lastSet.weightKg : 0,
       reps: lastSet ? lastSet.reps : 10,
+      ...(lastSet?.durationSeconds != null ? { durationSeconds: lastSet.durationSeconds } : {}),
       isCompleted: false,
     }
     return { ...ex, sets: [...ex.sets, newSet] }
@@ -66,4 +70,24 @@ export function removeLastSetFrom(exercises: SessionExercise[], exerciseId: stri
 
 export function updateNotesIn(exercises: SessionExercise[], exerciseId: string, notes: string): SessionExercise[] {
   return exercises.map((ex) => (ex.exerciseId === exerciseId ? { ...ex, athleteNotes: notes } : ex))
+}
+
+/** Seconds a set switched to time starts with, when the exercise has no timed target */
+export const DEFAULT_TIMED_SECONDS = 30
+
+/**
+ * Switches an exercise between reps and time (P27.3, ad-hoc workouts). To time: each set gets
+ * the exercise's target (or 30 s) and reps 0. To reps: seconds are dropped and reps come back
+ * (10 where there were none). Logged sets are switched too: the athlete asked for it.
+ */
+export function setExerciseTimedIn(exercises: SessionExercise[], exerciseId: string, timed: boolean): SessionExercise[] {
+  return exercises.map((ex) => {
+    if (ex.exerciseId !== exerciseId) return ex
+    const sets = ex.sets.map((s): SessionSet => {
+      if (timed) return { ...s, reps: 0, durationSeconds: s.durationSeconds ?? ex.targetSeconds ?? DEFAULT_TIMED_SECONDS }
+      const { durationSeconds: _dropped, ...rest } = s
+      return { ...rest, reps: s.reps > 0 ? s.reps : 10 }
+    })
+    return { ...ex, targetSeconds: timed ? ex.targetSeconds ?? null : null, sets }
+  })
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { isTimedExercise, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { useRoutineStore } from '../stores/routineStore'
 import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
@@ -56,6 +56,10 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
           repsMax: maxReps > minReps ? maxReps : null,
           // The workout's supersets become the routine's (P24.2b)
           supersetGroup: ex.supersetGroup ?? null,
+          // A timed exercise stays timed, targeting its longest set (P27.3)
+          targetSeconds: isTimedExercise(ex)
+            ? Math.max(0, ...ex.sets.map((s) => s.durationSeconds ?? 0)) || ex.targetSeconds || 30
+            : null,
         }
       })
 

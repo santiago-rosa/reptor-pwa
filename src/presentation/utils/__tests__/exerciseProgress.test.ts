@@ -18,7 +18,7 @@ describe('exerciseProgress', () => {
       squat('s-2', '2026-11-12T10:00:00Z', [{ setNumber: 1, weightKg: 60, reps: 10, isCompleted: true, setType: 'warmup' }]),
     ]
     expect(getExerciseProgressData(sessions, 'ex-squat')).toEqual([
-      { date: '2026-11-10T10:00:00Z', maxWeight: 100, totalVolume: 100 * 5 + 80 * 8 },
+      { date: '2026-11-10T10:00:00Z', maxWeight: 100, totalVolume: 100 * 5 + 80 * 8, maxDuration: 0 },
     ])
     expect(getLoggedExercises([sessions[1]!])).toEqual([])
   })
@@ -131,8 +131,8 @@ describe('exerciseProgress', () => {
       const result = getExerciseProgressData([benchNewer, benchOlder], 'ex-bench')
 
       expect(result).toEqual([
-        { date: '2026-11-10T10:00:00Z', maxWeight: 75, totalVolume: 70 * 8 + 75 * 6 },
-        { date: '2026-11-18T10:00:00Z', maxWeight: 85, totalVolume: 85 * 5 + 85 * 5 },
+        { date: '2026-11-10T10:00:00Z', maxWeight: 75, totalVolume: 70 * 8 + 75 * 6, maxDuration: 0 },
+        { date: '2026-11-18T10:00:00Z', maxWeight: 85, totalVolume: 85 * 5 + 85 * 5, maxDuration: 0 },
       ])
     })
 

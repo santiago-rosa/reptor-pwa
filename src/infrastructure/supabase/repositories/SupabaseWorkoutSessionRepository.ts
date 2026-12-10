@@ -106,6 +106,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
           reps: set.reps,
           rpe: set.rpe ?? null,
           set_type: setTypeOf(set),
+          duration_seconds: set.durationSeconds ?? null,
           is_completed: set.isCompleted,
           set_number: set.setNumber,
         }));
@@ -161,6 +162,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
           reps: set.reps,
           rpe: set.rpe ?? null,
           set_type: setTypeOf(set),
+          duration_seconds: set.durationSeconds ?? null,
           is_completed: set.isCompleted,
         })),
       })),
@@ -189,6 +191,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
             reps: s.reps,
             rpe: s.rpe ?? null,
             setType: setTypeOf({ setType: (s.set_type ?? undefined) as SetType | undefined }),
+            ...(s.duration_seconds != null ? { durationSeconds: s.duration_seconds } : {}),
             isCompleted: s.is_completed,
           }));
         return {

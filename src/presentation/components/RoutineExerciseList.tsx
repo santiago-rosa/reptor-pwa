@@ -16,6 +16,7 @@ export function RoutineExerciseList() {
   const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
   const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
   const updateExerciseNotes = useRoutineDraftStore((s) => s.updateExerciseNotes)
+  const updateExerciseTarget = useRoutineDraftStore((s) => s.updateExerciseTarget)
   const removeExercise = useRoutineDraftStore((s) => s.removeExercise)
   const toggleSupersetWithNext = useRoutineDraftStore((s) => s.toggleSupersetWithNext)
   const moveExercise = useRoutineDraftStore((s) => s.moveExercise)
@@ -32,6 +33,7 @@ export function RoutineExerciseList() {
         onUpdateSets={(sets) => updateExerciseSets(ex.exerciseId, sets)}
         onUpdateReps={(min, max) => updateExerciseReps(ex.exerciseId, min, max)}
         onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
+        onUpdateTarget={(seconds) => updateExerciseTarget(ex.exerciseId, seconds)}
         onRemove={() => removeExercise(ex.exerciseId)}
       />
       </div>

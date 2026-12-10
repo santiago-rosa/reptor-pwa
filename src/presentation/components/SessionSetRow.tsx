@@ -7,15 +7,22 @@ import { SetTypePickerModal } from './SetTypePickerModal'
 import { setTypeOption } from '../utils/setType'
 import { selectOnFocus } from '../utils/selectOnFocus'
 import { rpeBadgeColor } from '../utils/rpe'
+import { SetTimer } from './SetTimer'
 
 interface SessionSetRowProps {
   set: SessionSet
   previousSet?: SessionSet
   onUpdate: (data: SetUpdateData) => void
   onToggleLogged: () => void
+  /** Timed exercise (P27.3): seconds instead of reps, with a countdown */
+  timed?: boolean
+  /** The exercise's timed target, for the countdown when the set has no seconds yet */
+  targetSeconds?: number | null
 }
 
-export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: SessionSetRowProps) {
+const DEFAULT_TIMER_SECONDS = 30
+
+export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, timed = false, targetSeconds }: SessionSetRowProps) {
   const isLogged = set.isCompleted
   const [showRpePicker, setShowRpePicker] = useState(false)
   const [showTypePicker, setShowTypePicker] = useState(false)
@@ -70,26 +77,48 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
             />
           </div>
 
-          {/* Reps Input */}
+          {/* Reps Input, or seconds for a timed set */}
           <div>
-            <input
-              type="number"
-              {...selectOnFocus}
-              min="0"
-              step="1"
-              placeholder="0"
-              aria-label={`Set ${set.setNumber} reps`}
-              value={set.reps === 0 ? '' : set.reps}
-              onChange={(e) => {
-                const val = parseInt(e.target.value, 10)
-                onUpdate({ reps: isNaN(val) ? 0 : Math.max(0, val) })
-              }}
-              className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
-                isLogged
-                  ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
-                  : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
-              }`}
-            />
+            {timed ? (
+              <input
+                type="number"
+                {...selectOnFocus}
+                min="0"
+                step="1"
+                inputMode="numeric"
+                placeholder="0 s"
+                aria-label={`Set ${set.setNumber} seconds`}
+                value={!set.durationSeconds ? '' : set.durationSeconds}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10)
+                  onUpdate({ durationSeconds: isNaN(val) ? 0 : Math.max(0, val) })
+                }}
+                className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
+                  isLogged
+                    ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
+                    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+                }`}
+              />
+            ) : (
+              <input
+                type="number"
+                {...selectOnFocus}
+                min="0"
+                step="1"
+                placeholder="0"
+                aria-label={`Set ${set.setNumber} reps`}
+                value={set.reps === 0 ? '' : set.reps}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10)
+                  onUpdate({ reps: isNaN(val) ? 0 : Math.max(0, val) })
+                }}
+                className={`no-spinner w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border focus:outline-none transition-colors ${
+                  isLogged
+                    ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-100 focus:border-emerald-400'
+                    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+                }`}
+              />
+            )}
           </div>
 
           {/* RPE Selector Button */}
@@ -129,12 +158,22 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged }: Se
           </div>
         </div>
 
-        {previousHint && (
-          <div
-            data-testid={`set-hint-${set.setNumber}`}
-            className="mt-1 pl-[34px] ts-2xs text-gray-500"
-          >
-            Prev: {previousHint}
+        {(previousHint || (timed && !isLogged)) && (
+          <div className="mt-1 flex items-center justify-between gap-2 pl-[34px]">
+            {previousHint ? (
+              <span data-testid={`set-hint-${set.setNumber}`} className="ts-2xs text-gray-500">
+                Prev: {previousHint}
+              </span>
+            ) : (
+              <span />
+            )}
+            {timed && !isLogged && (
+              <SetTimer
+                setNumber={set.setNumber}
+                seconds={targetSeconds || set.durationSeconds || DEFAULT_TIMER_SECONDS}
+                onDone={(seconds) => onUpdate({ durationSeconds: seconds })}
+              />
+            )}
           </div>
         )}
       </div>

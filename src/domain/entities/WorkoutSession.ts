@@ -1,3 +1,5 @@
+import { normalizeSeconds } from './Routine'
+
 /** How a set was performed (P24.1). Stored as session_sets.set_type. */
 export type SetType = 'normal' | 'warmup' | 'failure' | 'drop'
 
@@ -12,6 +14,11 @@ export interface SessionSet {
   rpe?: number | null
   /** Absent means 'normal': sessions saved or queued before P24.1 have no type */
   setType?: SetType
+  /**
+   * Timed set (P27.3): the seconds done; null or absent = a reps set. A timed set keeps reps at 0
+   * and may carry weight (a weighted plank), but never counts toward volume.
+   */
+  durationSeconds?: number | null
   isCompleted: boolean
 }
 
@@ -25,6 +32,8 @@ export interface SessionExercise {
   /** Rep target from the routine template, if started from one */
   repTargetMin?: number | null
   repTargetMax?: number | null
+  /** Timed target in seconds from the routine (P27.3), copied at start like the rep target (device only) */
+  targetSeconds?: number | null
   /** The routine's coaching cue for this exercise, copied at start (device only, not saved) */
   routineNotes?: string | null
   /** Superset this exercise belongs to (P24.2); null or absent = standalone */
@@ -120,9 +129,43 @@ export function isWorkingSet(set: Pick<SessionSet, 'isCompleted' | 'setType'>): 
   return set.isCompleted && setTypeOf(set) !== 'warmup'
 }
 
-/** Σ weight × reps of the working sets (completed, no warm-ups) */
+/**
+ * A set as saved: a timed set gets whole seconds within bounds and reps 0, so it can't add volume
+ * anywhere (P27.3). Never throws: a workout queued offline must always save.
+ */
+export function normalizeSetForSave(set: SessionSet): SessionSet {
+  if (set.durationSeconds == null) return set
+  return { ...set, durationSeconds: normalizeSeconds(set.durationSeconds) ?? 0, reps: 0 }
+}
+
+/** Whether a set is timed: it records seconds instead of reps (P27.3) */
+export function isTimedSet(set: Pick<SessionSet, 'durationSeconds'>): boolean {
+  return set.durationSeconds != null
+}
+
+/** Whether a workout exercise is timed: it has a timed target, or its sets are timed */
+export function isTimedExercise(exercise: Pick<SessionExercise, 'targetSeconds' | 'sets'>): boolean {
+  return exercise.targetSeconds != null || exercise.sets.some(isTimedSet)
+}
+
+/**
+ * Σ weight × reps of the working sets (completed, no warm-ups). Timed sets have no reps, so
+ * they never add volume, whatever weight they carry (P27.3). Client stats apply the same rule.
+ */
 export function workingVolume(sets: readonly SessionSet[]): number {
   let total = 0
-  for (const set of sets) if (isWorkingSet(set)) total += (set.weightKg ?? 0) * (set.reps ?? 0)
+  for (const set of sets) {
+    if (isWorkingSet(set) && !isTimedSet(set)) total += (set.weightKg ?? 0) * (set.reps ?? 0)
+  }
   return total
+}
+
+/** "45 s", "1:30", "1:00:00": a duration as the workout and history show it */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds))
+  if (total < 60) return `${total} s`
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }

@@ -174,8 +174,8 @@ describe('routine draft notes (P20.1)', () => {
     store.getState().updateExerciseNotes('e-1', 'Brace hard')
     store.getState().addExercises([{ id: 'e-2', name: 'Lunge' }])
     expect(draftExercisesToInput(store.getState().exercises)).toEqual([
-      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: null, notes: 'Brace hard', supersetGroup: null },
-      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null },
+      { exerciseId: 'e-1', orderIndex: 0, sets: 3, repsMin: 5, repsMax: null, notes: 'Brace hard', supersetGroup: null, targetSeconds: null },
+      { exerciseId: 'e-2', orderIndex: 1, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null, targetSeconds: null },
     ])
 
     store.getState().startNewDraft(null)

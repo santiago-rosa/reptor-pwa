@@ -9,6 +9,7 @@ export interface SessionSetRow {
   rpe?: number | null
   /** 'normal' | 'warmup' | 'failure' | 'drop' (P24.1) */
   set_type?: string | null
+  duration_seconds?: number | null
   is_completed: boolean
   created_at?: string | null
 }

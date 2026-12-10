@@ -82,7 +82,7 @@ describe('TrainerRoutineBuilderPage', () => {
         name: 'Push',
         planId: 'p-1',
         notes: '',
-        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null }],
+        exercises: [{ exerciseId: 'e-2', orderIndex: 0, sets: 3, repsMin: 8, repsMax: 12, notes: '', supersetGroup: null, targetSeconds: null }],
       })
     )
     expect(await screen.findByText('Client detail page')).toBeInTheDocument()
@@ -169,7 +169,7 @@ describe('TrainerRoutineBuilderPage', () => {
         name: 'Legs v2',
         planId: 'p-1',
         notes: '',
-        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5, notes: '', supersetGroup: null }],
+        exercises: [{ exerciseId: 'e-1', orderIndex: 0, sets: 4, repsMin: 5, repsMax: 5, notes: '', supersetGroup: null, targetSeconds: null }],
       })
     )
   })

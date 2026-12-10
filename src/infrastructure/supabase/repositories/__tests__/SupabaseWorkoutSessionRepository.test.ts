@@ -205,7 +205,7 @@ describe('SupabaseWorkoutSessionRepository', () => {
     })
     expect(rpc).toHaveBeenCalledWith('edit_finished_session', {
       p_session_id: 's-e', p_title: 'Fixed', p_feeling: 3, p_feeling_note: null,
-      p_exercises: [{ id: 'se-a', notes: 'Belt on', sets: [{ id: 'set-1', weight_kg: 100, reps: 5, rpe: null, set_type: 'warmup', is_completed: true }] }],
+      p_exercises: [{ id: 'se-a', notes: 'Belt on', sets: [{ id: 'set-1', weight_kg: 100, reps: 5, rpe: null, set_type: 'warmup', duration_seconds: null, is_completed: true }] }],
     })
     expect(saved.editedAt).toBe('2026-01-02T09:00:00Z')
     // No upsert and never a delete: an edit can't fall back to the new-workout save path

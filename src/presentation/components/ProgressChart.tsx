@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ExerciseProgressPoint } from '@/presentation/utils/exerciseProgress'
 
-export type ProgressMetric = 'maxWeight' | 'totalVolume'
+export type ProgressMetric = 'maxWeight' | 'totalVolume' | 'maxDuration'
 
 interface ProgressChartProps {
   data: ExerciseProgressPoint[]
@@ -11,6 +11,7 @@ interface ProgressChartProps {
 const METRIC_CONFIG: Record<ProgressMetric, { label: string; unit: string }> = {
   maxWeight: { label: 'Max Weight', unit: 'kg' },
   totalVolume: { label: 'Total Volume', unit: 'kg' },
+  maxDuration: { label: 'Longest Time', unit: 's' },
 }
 
 function formatDate(value: string) {

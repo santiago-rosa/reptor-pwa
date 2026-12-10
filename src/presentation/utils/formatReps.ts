@@ -1,3 +1,5 @@
+import { formatDuration } from '@/domain/entities/WorkoutSession'
+
 /**
  * Formats rep targets cleanly:
  *  - single: formatReps(8)        → "8 reps"
@@ -16,4 +18,9 @@ export function formatReps(repsMin: number, repsMax?: number | null): string {
  */
 export function isRepRange(repsMin: number, repsMax?: number | null): boolean {
   return repsMax != null && repsMax !== repsMin
+}
+
+/** A routine exercise's target: "30 s" when it's timed (P27.3), otherwise its reps */
+export function formatTarget(repsMin: number, repsMax?: number | null, targetSeconds?: number | null): string {
+  return targetSeconds != null ? formatDuration(targetSeconds) : formatReps(repsMin, repsMax)
 }

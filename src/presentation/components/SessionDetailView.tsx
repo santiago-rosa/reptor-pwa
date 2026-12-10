@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { setTypeOf, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { formatDuration, isTimedExercise, isTimedSet, setTypeOf, workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { setTypeOption } from '../utils/setType'
 import { supersetSegments } from '@/domain/entities/Superset'
 import { SupersetBadge, SupersetGroup } from './Superset'
@@ -60,7 +60,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-2">
             <div className="col-span-2">Set</div>
             <div className="col-span-3 text-center">Weight</div>
-            <div className="col-span-3 text-center">Reps</div>
+            <div className="col-span-3 text-center">{isTimedExercise(exercise) ? 'Time' : 'Reps'}</div>
             <div className="col-span-2 text-center">RPE</div>
             <div className="col-span-2 text-right">Status</div>
           </div>
@@ -92,7 +92,13 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                   {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">kg</span>
                 </div>
                 <div className="col-span-3 text-center font-semibold text-white">
-                  {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">reps</span>
+                  {isTimedSet(set) ? (
+                    formatDuration(set.durationSeconds ?? 0)
+                  ) : (
+                    <>
+                      {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">reps</span>
+                    </>
+                  )}
                 </div>
                 <div className="col-span-2 text-center font-semibold">
                   {set.rpe != null ? (

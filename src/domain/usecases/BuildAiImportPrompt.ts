@@ -17,7 +17,7 @@ const RULES = [
   'Never drop an instruction. Anything without its own field goes into that exercise\'s `notes`: load and progression ("5–10 kg per side, +2.5 kg per set"), per side / per leg, machine plates, tempo, rest, technique, alternatives ("free or Smith machine"). When in doubt, put it in `notes`.',
   'A circuit, superset or giant set: give its exercises the same `superset` label (for example "1" or "A"), keep them next to each other, and set each one\'s `sets` to the number of rounds. Exercises that aren\'t in a group have no `superset`.',
   'Reps: a single target is `repsMin`; a range like 8–12 is `repsMin: 8, repsMax: 12`. "12 per leg" is `repsMin: 12` with "per leg" in `notes`.',
-  'Timed work ("30″", "1 min", planks): set `repsMin: 1` and write the time in `notes`.',
+  'Timed work ("30″", "1′", "1 min", planks, holds): give `durationSeconds` (30″ is 30, 1 min is 60) instead of `repsMin`. Per-side holds keep "per side" in `notes`.',
   'Several days or sessions become `{ "routines": [ ... ] }`, one routine per day, in the coach\'s order. Keep the day in the routine name (e.g. "Piernas [Miércoles]"). A note for the whole day goes in the routine\'s `notes`.',
   `Each \`notes\` is at most ${ROUTINE_NOTES_MAX} characters.`,
   'Output raw JSON only: no markdown fences, no comments, no explanation.',
@@ -32,8 +32,9 @@ const FORMAT = `{
         {
           "exerciseName": "string, required: a name from the exercise list",
           "sets": "integer >= 1, required (rounds, for a circuit)",
-          "repsMin": "integer >= 1, required: the rep target, or the low end of a range",
+          "repsMin": "integer >= 1, required unless durationSeconds is given: the rep target, or the low end of a range",
           "repsMax": "integer >= repsMin, optional: the high end of a range",
+          "durationSeconds": "integer >= 1, optional: seconds per set, for timed work, instead of repsMin",
           "superset": "string, optional: the same label on exercises done as one circuit or superset",
           "custom": "object, optional, only when no listed exercise fits: { muscleGroup, equipment }",
           "notes": "string, optional: the coach's cue (load, progression, per side, alternatives...)"
@@ -55,7 +56,7 @@ const EXAMPLE = {
           superset: '1',
           notes: 'Libre o en multi. 5–10 kg por lado, sumando 2,5–5 kg por serie.',
         },
-        { exerciseName: 'Floor Crunch', sets: 3, repsMin: 1, superset: '1', notes: '30″' },
+        { exerciseName: 'Floor Crunch', sets: 3, durationSeconds: 30, superset: '1' },
         { exerciseName: 'Seated Leg Curl Machine', sets: 4, repsMin: 10, repsMax: 12, notes: '5–8 lingotes' },
       ],
     },

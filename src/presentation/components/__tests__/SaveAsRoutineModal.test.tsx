@@ -112,7 +112,7 @@ describe('SaveAsRoutineModal', () => {
             sets: 2,
             repsMin: 8,
             repsMax: 10,
-            supersetGroup: null,
+            supersetGroup: null, targetSeconds: null,
           },
         ],
       })

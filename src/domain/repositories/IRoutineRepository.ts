@@ -9,6 +9,8 @@ export interface CreateRoutineExerciseInput {
   notes?: string | null
   /** P24.2; the use cases normalize it (normalizeSupersetGroups) */
   supersetGroup?: number | null
+  /** P27.3: a timed target in seconds; the use cases normalize it (normalizeExerciseTarget) */
+  targetSeconds?: number | null
 }
 
 export interface CreateRoutineInput {

@@ -1,4 +1,10 @@
-import { normalizeAthleteNotes, normalizeFeeling, normalizeFeelingNote, type WorkoutSession } from '../entities/WorkoutSession'
+import {
+  normalizeAthleteNotes,
+  normalizeFeeling,
+  normalizeFeelingNote,
+  normalizeSetForSave,
+  type WorkoutSession,
+} from '../entities/WorkoutSession'
 import { normalizeSupersetGroups } from '../entities/Superset'
 import type { IWorkoutSessionRepository } from '../repositories/IWorkoutSessionRepository'
 
@@ -19,7 +25,11 @@ export class FinishSession {
       finishedAt: session.finishedAt ?? new Date(),
       feeling: normalizeFeeling(session.feeling),
       feelingNote: normalizeFeelingNote(session.feelingNote),
-      exercises: normalizeSupersetGroups(session.exercises).map((ex) => ({ ...ex, athleteNotes: normalizeAthleteNotes(ex.athleteNotes) })),
+      exercises: normalizeSupersetGroups(session.exercises).map((ex) => ({
+        ...ex,
+        athleteNotes: normalizeAthleteNotes(ex.athleteNotes),
+        sets: ex.sets.map(normalizeSetForSave),
+      })),
     }
 
     return this.workoutSessionRepository.save(finishedSession)

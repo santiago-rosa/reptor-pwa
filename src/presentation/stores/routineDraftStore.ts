@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Routine } from '@/domain/entities/Routine'
+import { DURATION_SECONDS_MAX, type Routine } from '@/domain/entities/Routine'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
 import type { CreateRoutineExerciseInput } from '@/domain/repositories/IRoutineRepository'
 
@@ -14,6 +14,8 @@ export interface DraftExercise {
   notes?: string
   /** Superset group (P24.2); kept so editing a routine never drops its grouping */
   supersetGroup?: number | null
+  /** Timed target in seconds (P27.3); null or missing = reps. The reps stay in the draft while timed. */
+  targetSeconds?: number | null
 }
 
 /**
@@ -39,6 +41,8 @@ export interface RoutineDraftState {
   removeExercise: (exerciseId: string) => void
   updateExerciseSets: (exerciseId: string, sets: number) => void
   updateExerciseReps: (exerciseId: string, repsMin: number, repsMax?: number | null) => void
+  /** Sets a timed target in seconds, or null to go back to reps (P27.3) */
+  updateExerciseTarget: (exerciseId: string, targetSeconds: number | null) => void
   /** Links the exercise at `index` with the next one into a superset, or splits them (P24.2b) */
   toggleSupersetWithNext: (index: number) => void
   /** Moves an exercise to a new position, settling its superset (P24.2c) */
@@ -68,6 +72,7 @@ export function draftExercisesToInput(exercises: DraftExercise[]): CreateRoutine
     repsMax: e.repsMax ?? null,
     notes: e.notes ?? '',
     supersetGroup: e.supersetGroup ?? null,
+    targetSeconds: e.targetSeconds ?? null,
   }))
 }
 
@@ -133,6 +138,15 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
       ),
     })),
 
+  updateExerciseTarget: (exerciseId: string, targetSeconds: number | null) =>
+    set((state) => ({
+      exercises: state.exercises.map((e) =>
+        e.exerciseId === exerciseId
+          ? { ...e, targetSeconds: targetSeconds === null ? null : Math.max(1, Math.min(DURATION_SECONDS_MAX, Math.round(targetSeconds))) }
+          : e
+      ),
+    })),
+
   toggleSupersetWithNext: (index: number) =>
     set((state) => ({ exercises: toggleLinkWithNext(state.exercises, index) })),
 
@@ -153,10 +167,12 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
         exerciseName: re.exerciseName ?? 'Exercise',
         order: re.orderIndex ?? index,
         sets: re.sets,
-        repsMin: re.repsMin,
-        repsMax: re.repsMax ?? null,
+        // A timed exercise's reps are only a placeholder: switching it back to reps offers 8–12
+        repsMin: re.targetSeconds != null ? 8 : re.repsMin,
+        repsMax: re.targetSeconds != null ? 12 : re.repsMax ?? null,
         notes: re.notes ?? '',
         supersetGroup: re.supersetGroup ?? null,
+        targetSeconds: re.targetSeconds ?? null,
       })),
     }),
 

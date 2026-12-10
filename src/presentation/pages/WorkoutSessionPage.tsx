@@ -46,6 +46,7 @@ export function WorkoutSessionPage() {
   const toggleSupersetWithNext = useWorkoutSessionStore((s) => s.toggleSupersetWithNext)
   const moveExercise = useWorkoutSessionStore((s) => s.moveExercise)
   const updateExerciseNotes = useWorkoutSessionStore((s) => s.updateExerciseNotes)
+  const setExerciseTimed = useWorkoutSessionStore((s) => s.setExerciseTimed)
   const [reordering, setReordering] = useState(false)
   const longPress = useLongPress(() => setReordering(true))
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
@@ -182,6 +183,7 @@ export function WorkoutSessionPage() {
         onAddSet={() => addSet(ex.exerciseId)}
         onRemoveLastSet={() => removeLastSet(ex.exerciseId)}
         onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
+        onSetTimed={(timed) => setExerciseTimed(ex.exerciseId, timed)}
       />
       </div>
     )

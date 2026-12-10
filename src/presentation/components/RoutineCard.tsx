@@ -1,5 +1,5 @@
 import type { Routine } from '@/domain/entities/Routine'
-import { formatReps } from '@/presentation/utils/formatReps'
+import { formatTarget } from '@/presentation/utils/formatReps'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
 import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 
@@ -17,11 +17,11 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
   const exercisesCount = routine.exercises.length
   const totalSets = routine.exercises.reduce((sum, ex) => sum + (ex.sets || 0), 0)
 
-  // Rep range summary: show range if any exercise has a range, else first exercise's reps
+  // The first exercise's target: its reps, or its seconds when timed (P27.3)
   const repsSummary = (() => {
     const first = routine.exercises[0]
     if (!first) return null
-    return formatReps(first.repsMin, first.repsMax)
+    return formatTarget(first.repsMin, first.repsMax, first.targetSeconds)
   })()
 
   // Preview names of first 3 exercises
