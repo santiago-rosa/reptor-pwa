@@ -315,6 +315,7 @@ describe('WorkoutSessionPage', () => {
 
     const finishBtn = screen.getByRole('button', { name: /^finish$/i })
     fireEvent.click(finishBtn)
+    fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
 
     await waitFor(() => {
       expect(mockFinish).toHaveBeenCalled()
@@ -336,6 +337,7 @@ describe('WorkoutSessionPage', () => {
       </MemoryRouter>
     )
     fireEvent.click(screen.getByRole('button', { name: /^finish$/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
     await waitFor(() => expect(useInstallPromptStore.getState().hasFinishedWorkout).toBe(true))
   })
 
@@ -390,6 +392,7 @@ describe('WorkoutSessionPage', () => {
     fireEvent.click(finishBtn)
     const confirmFinishBtn = screen.getByRole('button', { name: /finish anyway/i })
     fireEvent.click(confirmFinishBtn)
+    fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
 
     await waitFor(() => {
       expect(mockFinish).toHaveBeenCalled()
@@ -415,6 +418,7 @@ describe('WorkoutSessionPage', () => {
 
     const finishBtn = screen.getByRole('button', { name: /^finish$/i })
     fireEvent.click(finishBtn)
+    fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
 
     await waitFor(() => {
       expect(mockFinish).toHaveBeenCalled()
@@ -425,6 +429,44 @@ describe('WorkoutSessionPage', () => {
     fireEvent.click(skipBtn)
 
     expect(mockNavigate).toHaveBeenCalledWith('/history')
+  })
+
+  it('asks how the workout felt before saving, and saves the rating and note with it (P24.4)', async () => {
+    const routineSession: WorkoutSession = { ...baseSession, routineId: 'routine-123' }
+    const mockFinish = vi.fn(async () => {
+      // The rating is on the workout by the time it is saved
+      expect(useWorkoutSessionStore.getState().activeSession).toMatchObject({ feeling: 4, feelingNote: 'Slept badly' })
+      return routineSession
+    })
+    useWorkoutSessionStore.setState({ activeSession: routineSession, finishSession: mockFinish })
+
+    render(
+      <MemoryRouter initialEntries={['/session']}>
+        <Routes>
+          <Route path="/session" element={<WorkoutSessionPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /^finish$/i }))
+    const sheet = screen.getByRole('dialog', { name: /how did you feel/i })
+    expect(mockFinish).not.toHaveBeenCalled()
+
+    // Back returns to the workout without saving
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }))
+    expect(screen.queryByRole('dialog', { name: /how did you feel/i })).not.toBeInTheDocument()
+    expect(mockFinish).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /^finish$/i }))
+    expect(sheet).toBeDefined()
+    fireEvent.click(screen.getByRole('radio', { name: 'Good' }))
+    fireEvent.change(screen.getByLabelText(/note about how you felt/i), { target: { value: 'Slept badly' } })
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+
+    await waitFor(() => {
+      expect(mockFinish).toHaveBeenCalledTimes(1)
+      expect(mockNavigate).toHaveBeenCalledWith('/history')
+    })
   })
 
   it('displays error message when finishSession fails', async () => {
@@ -445,6 +487,7 @@ describe('WorkoutSessionPage', () => {
 
     const finishBtn = screen.getByRole('button', { name: /^finish$/i })
     fireEvent.click(finishBtn)
+    fireEvent.click(screen.getByRole('button', { name: /^skip$/i }))
 
     expect(await screen.findByText('Network error saving session')).toBeInTheDocument()
     expect(useInstallPromptStore.getState().hasFinishedWorkout).toBe(false)

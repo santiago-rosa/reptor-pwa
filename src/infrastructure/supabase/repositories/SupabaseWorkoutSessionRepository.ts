@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { setTypeOf, type WorkoutSession, type SessionExercise, type SessionSet, type SessionReview, type SetType } from '@/domain/entities/WorkoutSession';
+import { normalizeFeeling, normalizeFeelingNote, setTypeOf, type WorkoutSession, type SessionExercise, type SessionSet, type SessionReview, type SetType } from '@/domain/entities/WorkoutSession';
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository';
 import type { JoinedWorkoutSessionRow, WorkoutSessionRow } from '../types/WorkoutSessionRow';
 import { creatorDisplayName, getCurrentUserId } from '../currentUser';
@@ -69,6 +69,8 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
         user_id: userId,
         started_at: startedAt,
         finished_at: finishedAt,
+        feeling: normalizeFeeling(session.feeling),
+        feeling_note: normalizeFeelingNote(session.feelingNote),
       });
 
     if (sessionError) {
@@ -186,6 +188,8 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       reviewedAt: row.reviewed_at ?? null,
       reviewedBy: row.reviewed_by ?? null,
       reviewerName: creatorDisplayName(row.reviewer),
+      feeling: normalizeFeeling(row.feeling),
+      feelingNote: row.feeling_note ?? null,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };
