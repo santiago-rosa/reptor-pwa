@@ -54,7 +54,7 @@ export interface WorkoutSessionState {
   toggleSetLogged: (exerciseId: string, setNumber: number) => void
   addSet: (exerciseId: string) => void
   removeLastSet: (exerciseId: string) => void
-  addExercise: (exercise: { id: string; name: string }) => void
+  addExercise: (exercise: { id: string; name: string; nameEs?: string }) => void
   /** Links the exercise at `index` with the next one into a superset, or splits them (P24.2b) */
   toggleSupersetWithNext: (index: number) => void
   /** Moves an exercise to a new position, settling its superset (P24.2c) */
@@ -161,7 +161,7 @@ export const createWorkoutSessionStore = (
           })
         },
 
-        addExercise: (exercise: { id: string; name: string }) => {
+        addExercise: (exercise: { id: string; name: string; nameEs?: string }) => {
           set((state) => {
             if (!state.activeSession) return state
 
@@ -184,6 +184,7 @@ export const createWorkoutSessionStore = (
               sessionId: state.activeSession.id,
               exerciseId: exercise.id,
               exerciseName: exercise.name,
+              ...(exercise.nameEs ? { exerciseNameEs: exercise.nameEs } : {}),
               orderIndex: state.activeSession.exercises.length,
               sets: [initialSet],
             }

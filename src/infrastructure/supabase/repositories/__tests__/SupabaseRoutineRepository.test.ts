@@ -30,7 +30,7 @@ describe('SupabaseRoutineRepository', () => {
           sets: 4,
           reps_min: 8,
           reps_max: 10,
-          exercises: { name: 'Bench Press' },
+          exercises: { name: 'Bench Press', name_es: 'Press de banca' },
         },
       ],
     }
@@ -53,6 +53,9 @@ describe('SupabaseRoutineRepository', () => {
     expect(result).toHaveLength(1)
     expect(result[0]!.exercises[0]!.exerciseName).toBe('Bench Press')
     expect(result[0]!.exercises[1]!.exerciseName).toBe('Tricep Pushdown')
+    // The Spanish name comes along when the catalog has one (P25.1)
+    expect(result[0]!.exercises[0]!.exerciseNameEs).toBe('Press de banca')
+    expect(result[0]!.exercises[1]).not.toHaveProperty('exerciseNameEs')
   })
 
   it('rolls back routine insert if inserting exercises fails', async () => {

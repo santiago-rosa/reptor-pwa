@@ -6,6 +6,8 @@ import type { CreateRoutineExerciseInput } from '@/domain/repositories/IRoutineR
 export interface DraftExercise {
   exerciseId: string
   exerciseName: string
+  /** The catalog's Spanish name (P25.1), for display only */
+  exerciseNameEs?: string
   order: number
   sets: number
   repsMin: number
@@ -37,7 +39,7 @@ export interface RoutineDraftState {
   setNotes: (notes: string) => void
   updateExerciseNotes: (exerciseId: string, notes: string) => void
   setPlanId: (planId: string | null) => void
-  addExercises: (exercises: Array<{ id: string; name: string }>) => void
+  addExercises: (exercises: Array<{ id: string; name: string; nameEs?: string }>) => void
   removeExercise: (exerciseId: string) => void
   updateExerciseSets: (exerciseId: string, sets: number) => void
   updateExerciseReps: (exerciseId: string, repsMin: number, repsMax?: number | null) => void
@@ -90,7 +92,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
 
   setPlanId: (planId: string | null) => set({ planId }),
 
-  addExercises: (newExercises: Array<{ id: string; name: string }>) =>
+  addExercises: (newExercises: Array<{ id: string; name: string; nameEs?: string }>) =>
     set((state) => {
       const existingIds = new Set(state.exercises.map((e) => e.exerciseId))
       const toAdd = newExercises.filter((e) => !existingIds.has(e.id))
@@ -101,6 +103,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
       const added: DraftExercise[] = toAdd.map((e) => ({
         exerciseId: e.id,
         exerciseName: e.name,
+        ...(e.nameEs ? { exerciseNameEs: e.nameEs } : {}),
         order: currentOrder++,
         sets: 3,
         repsMin: 8,
@@ -165,6 +168,7 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
       exercises: routine.exercises.map((re, index) => ({
         exerciseId: re.exerciseId,
         exerciseName: re.exerciseName ?? 'Exercise',
+        ...(re.exerciseNameEs ? { exerciseNameEs: re.exerciseNameEs } : {}),
         order: re.orderIndex ?? index,
         sets: re.sets,
         // A timed exercise's reps are only a placeholder: switching it back to reps offers 8–12

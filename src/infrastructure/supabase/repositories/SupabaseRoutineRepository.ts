@@ -5,7 +5,7 @@ import type { JoinedRoutineRow, RoutineRow } from '../types/RoutineRow'
 import { creatorDisplayName, getCurrentUserId } from '../currentUser'
 
 export const ROUTINE_SELECT =
-  '*, creator:profiles!routines_created_by_fkey(full_name, email), routine_exercises(*, exercises(name))'
+  '*, creator:profiles!routines_created_by_fkey(full_name, email), routine_exercises(*, exercises(name, name_es))'
 
 export class SupabaseRoutineRepository implements IRoutineRepository {
   private readonly client: SupabaseClient
@@ -194,6 +194,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         routineId: re.routine_id,
         exerciseId: re.exercise_id,
         exerciseName: re.exercises?.name ?? undefined,
+        ...(re.exercises?.name_es ? { exerciseNameEs: re.exercises.name_es } : {}),
         orderIndex: re.order_index,
         sets: re.sets,
         repsMin: re.reps_min,

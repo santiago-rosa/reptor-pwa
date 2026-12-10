@@ -19,7 +19,7 @@ describe('SupabaseWorkoutSessionRepository', () => {
           session_id: 'session-1',
           exercise_id: 'ex-squat',
           order_index: 0,
-          exercises: { name: 'Squat' },
+          exercises: { name: 'Squat', name_es: 'Sentadilla' },
           session_sets: [
             {
               id: 'set-1',
@@ -51,6 +51,8 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(result).toHaveLength(1)
     expect(result[0]!.title).toBe('Full Body')
     expect(result[0]!.exercises[0]!.exerciseName).toBe('Squat')
+    // The catalog's Spanish name rides along for display (P25.1)
+    expect(result[0]!.exercises[0]!.exerciseNameEs).toBe('Sentadilla')
     expect(result[0]!.exercises[0]!.sets[0]!.weightKg).toBe(100)
     expect(result[0]!.exercises[0]!.sets[0]!.rpe).toBe(8)
     expect(result[0]!.exercises[0]!.sets[0]!.isCompleted).toBe(true)

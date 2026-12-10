@@ -2,6 +2,8 @@ import type React from 'react'
 import { ReviewBadge } from './SessionReview'
 import { FeelingBadge } from './SessionFeeling'
 import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { useLanguage } from '../i18n/useT'
+import { localizedExerciseName } from '../i18n/exerciseName'
 
 interface SessionSummaryCardProps {
   session: WorkoutSession
@@ -71,13 +73,14 @@ export function calculateSessionMetrics(session: WorkoutSession): {
 }
 
 export function SessionSummaryCard({ session, isPendingSync = false, onClick }: SessionSummaryCardProps) {
+  const language = useLanguage()
   const formattedDate = formatSessionDate(session.startedAt)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
   const interactive = Boolean(onClick)
 
   const exerciseNames = session.exercises
-    .map((e) => e.exerciseName)
+    .map((e) => localizedExerciseName({ name: e.exerciseName, nameEs: e.exerciseNameEs }, language))
     .filter((name): name is string => Boolean(name && name.trim()))
 
   return (

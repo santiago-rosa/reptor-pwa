@@ -5,6 +5,7 @@ import { usePlanStore } from '../stores/planStore'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
+import { useExerciseName } from '../i18n/useT'
 
 interface SaveAsRoutineModalProps {
   isOpen: boolean
@@ -25,6 +26,7 @@ export function SaveAsRoutineModal({ isOpen, session, ...props }: SaveAsRoutineM
 type SaveAsRoutineDialogProps = Omit<SaveAsRoutineModalProps, 'isOpen' | 'session'> & { session: WorkoutSession }
 
 function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }: SaveAsRoutineDialogProps) {
+  const nameOf = useExerciseName()
   const [name, setName] = useState(session.title || 'New Routine')
   const [planId, setPlanId] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -153,7 +155,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
               <div key={ex.id || idx} className="flex justify-between truncate">
                 <span className="flex min-w-0 items-center gap-1.5">
                   {labels[idx] && <SupersetBadge label={labels[idx]} />}
-                  <span className="truncate">{ex.exerciseName || 'Exercise'}</span>
+                  <span className="truncate">{nameOf(ex)}</span>
                 </span>
                 <span className="text-gray-500 ml-2 shrink-0">{ex.sets.length} sets</span>
               </div>

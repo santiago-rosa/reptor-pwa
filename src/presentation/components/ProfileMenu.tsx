@@ -5,6 +5,8 @@ import { useProfileStore } from '../stores/profileStore'
 import { MyTrainersSection } from './MyTrainersSection'
 import { InstallCard } from './InstallBanner'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { LanguageSwitch } from './LanguageSwitch'
+import { useT } from '../i18n/useT'
 
 interface ProfileMenuProps {
   isOpen: boolean
@@ -23,10 +25,11 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
   const [enabling, setEnabling] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { platform: installPlatform } = useInstallPrompt()
+  const t = useT()
 
   if (!isOpen || !user) return null
 
-  const displayName = profile?.fullName || user.email || 'Athlete'
+  const displayName = profile?.fullName || user.email || t.profileMenu.fallbackName
 
   const goToTrainerMode = () => {
     onClose()
@@ -40,7 +43,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
       await enableTrainerMode()
       goToTrainerMode()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not enable Trainer Mode')
+      setError(err instanceof Error ? err.message : t.profileMenu.enableFailed)
     } finally {
       setEnabling(false)
     }
@@ -58,7 +61,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Profile menu"
+      aria-label={t.profileMenu.dialogLabel}
     >
       <div
         className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 pb-6 shadow-2xl space-y-4"
@@ -74,7 +77,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
           </div>
           <button
             type="button"
-            aria-label="Close profile menu"
+            aria-label={t.profileMenu.closeLabel}
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
           >
@@ -90,15 +93,13 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
             onClick={goToTrainerMode}
             className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 active:scale-[0.98]"
           >
-            Switch to Trainer Mode
+            {t.profileMenu.switchToTrainer}
           </button>
         ) : (
           <div className="rounded-xl border border-gray-800 bg-gray-950/60 p-3 space-y-3">
             <div>
-              <p className="text-sm font-semibold text-white">Coach other athletes</p>
-              <p className="text-xs text-gray-400">
-                Manage your clients' plans, routines and progress. Your own workouts stay exactly as they are.
-              </p>
+              <p className="text-sm font-semibold text-white">{t.profileMenu.coachTitle}</p>
+              <p className="text-xs text-gray-400">{t.profileMenu.coachBody}</p>
             </div>
             <button
               type="button"
@@ -106,7 +107,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
               disabled={!profile || enabling}
               className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {enabling ? 'Enabling…' : profile ? 'Become a Trainer' : 'Loading profile…'}
+              {enabling ? t.profileMenu.enabling : profile ? t.profileMenu.becomeTrainer : t.profileMenu.loadingProfile}
             </button>
             {error && (
               <p role="alert" className="text-xs text-red-400">
@@ -115,6 +116,8 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
             )}
           </div>
         )}
+
+        <LanguageSwitch />
 
         <MyTrainersSection />
 
@@ -130,7 +133,7 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
           disabled={authLoading}
           className="w-full rounded-xl border border-red-500/30 px-4 py-2.5 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-50"
         >
-          Sign out
+          {t.common.signOut}
         </button>
       </div>
     </div>

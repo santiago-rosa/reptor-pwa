@@ -18,6 +18,7 @@ import { useLongPress } from '../hooks/useLongPress'
 import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
 import type { SessionFeeling, WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { FeelingPickerModal } from '../components/SessionFeeling'
+import { useExerciseName } from '../i18n/useT'
 
 export function formatTimer(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
@@ -35,6 +36,7 @@ export function formatTimer(totalSeconds: number): string {
 }
 
 export function WorkoutSessionPage() {
+  const nameOf = useExerciseName()
   const navigate = useNavigate()
   const activeSession = useWorkoutSessionStore((s) => s.activeSession)
   const hasHydrated = useWorkoutSessionStore((s) => s._hasHydrated)
@@ -201,8 +203,8 @@ export function WorkoutSessionPage() {
     index < exercises.length - 1 ? (
       <SupersetLinkButton
         linked={isLinkedToNext(exercises, index)}
-        upperName={exercises[index]!.exerciseName || 'Exercise'}
-        lowerName={exercises[index + 1]!.exerciseName || 'Exercise'}
+        upperName={nameOf(exercises[index]!)}
+        lowerName={nameOf(exercises[index + 1]!)}
         onToggle={() => toggleSupersetWithNext(index)}
       />
     ) : null
@@ -302,7 +304,7 @@ export function WorkoutSessionPage() {
             {/* Hold an exercise (or "Reorder") to reorder (P24.2c) */}
             {reordering && exercises.length > 1 ? (
               <ExerciseReorderList
-                items={exercises.map((e, i) => ({ id: e.id ?? `idx-${i}`, name: e.exerciseName || 'Exercise', supersetGroup: e.supersetGroup }))}
+                items={exercises.map((e, i) => ({ id: e.id ?? `idx-${i}`, name: nameOf(e), supersetGroup: e.supersetGroup }))}
                 onMove={moveExercise}
                 onDone={() => setReordering(false)}
               />
@@ -329,7 +331,7 @@ export function WorkoutSessionPage() {
                       hint={
                         next && (
                           <p data-testid="superset-up-next" className="mb-2 px-1 ts-xs font-semibold text-purple-200">
-                            Up next: {members[next.position]!.exerciseName || 'Exercise'} · set {next.setNumber}
+                            Up next: {nameOf(members[next.position]!)} · set {next.setNumber}
                           </p>
                         )
                       }

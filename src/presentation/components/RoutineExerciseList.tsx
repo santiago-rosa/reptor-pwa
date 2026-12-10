@@ -5,6 +5,7 @@ import { SupersetGroup, SupersetLinkButton } from './Superset'
 import { useRoutineDraftStore } from '../stores/routineDraftStore'
 import { ExerciseReorderList, ReorderHint } from './ExerciseReorderList'
 import { useLongPress } from '../hooks/useLongPress'
+import { useExerciseName } from '../i18n/useT'
 
 /**
  * The routine draft's exercises, as the athlete and trainer builders show them: each row's
@@ -12,6 +13,7 @@ import { useLongPress } from '../hooks/useLongPress'
  * adjacent exercises (P24.2b). Holding an exercise (or "Reorder") switches to reorder mode (P24.2c).
  */
 export function RoutineExerciseList() {
+  const nameOf = useExerciseName()
   const exercises = useRoutineDraftStore((s) => s.exercises)
   const updateExerciseSets = useRoutineDraftStore((s) => s.updateExerciseSets)
   const updateExerciseReps = useRoutineDraftStore((s) => s.updateExerciseReps)
@@ -44,8 +46,8 @@ export function RoutineExerciseList() {
     index < exercises.length - 1 ? (
       <SupersetLinkButton
         linked={isLinkedToNext(exercises, index)}
-        upperName={exercises[index]!.exerciseName}
-        lowerName={exercises[index + 1]!.exerciseName}
+        upperName={nameOf(exercises[index]!)}
+        lowerName={nameOf(exercises[index + 1]!)}
         onToggle={() => toggleSupersetWithNext(index)}
       />
     ) : null
@@ -53,7 +55,7 @@ export function RoutineExerciseList() {
   if (reordering && exercises.length > 1) {
     return (
       <ExerciseReorderList
-        items={exercises.map((e) => ({ id: e.exerciseId, name: e.exerciseName, supersetGroup: e.supersetGroup }))}
+        items={exercises.map((e) => ({ id: e.exerciseId, name: nameOf(e), supersetGroup: e.supersetGroup }))}
         onMove={moveExercise}
         onDone={() => setReordering(false)}
       />

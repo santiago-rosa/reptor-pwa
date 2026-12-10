@@ -6,7 +6,7 @@ import { creatorDisplayName, getCurrentUserId } from '../currentUser';
 import type { EditFinishedSessionInput, ReviewSessionInput } from '@/domain/repositories/IWorkoutSessionRepository';
 
 export const SESSION_SELECT =
-  '*, reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email), session_exercises(*, exercises(name), session_sets(*))';
+  '*, reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email), session_exercises(*, exercises(name, name_es), session_sets(*))';
 
 export class SupabaseWorkoutSessionRepository implements IWorkoutSessionRepository {
   private readonly client: SupabaseClient;
@@ -199,6 +199,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
           sessionId: se.session_id,
           exerciseId: se.exercise_id,
           exerciseName: se.exercises?.name ?? undefined,
+          ...(se.exercises?.name_es ? { exerciseNameEs: se.exercises.name_es } : {}),
           orderIndex: se.order_index,
           supersetGroup: se.superset_group ?? null,
           athleteNotes: se.notes ?? null,

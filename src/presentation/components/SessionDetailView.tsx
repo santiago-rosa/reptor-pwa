@@ -6,6 +6,7 @@ import { SupersetBadge, SupersetGroup } from './Superset'
 import { FeelingCard } from './SessionFeeling'
 import { EditedMarker } from './EditedMarker'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
+import { useExerciseName } from '../i18n/useT'
 
 interface SessionDetailViewProps {
   session: WorkoutSession
@@ -22,6 +23,7 @@ interface SessionDetailViewProps {
  * trainer's client session view (P19.2), so both always show the same numbers.
  */
 export function SessionDetailView({ session, badge, actions }: SessionDetailViewProps) {
+  const nameOf = useExerciseName()
   const formattedDate = formatSessionDate(session.startedAt)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
@@ -38,7 +40,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
               {exIndex + 1}
             </span>
             {supersetLabel && <SupersetBadge label={supersetLabel} />}
-            <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{exercise.exerciseName || 'Exercise'}</h3>
+            <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{nameOf(exercise)}</h3>
           </div>
           {exerciseVolume > 0 && (
             <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{exerciseVolume.toLocaleString()} kg</span>

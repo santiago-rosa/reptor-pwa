@@ -3,6 +3,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { getLoggedExercises, getExerciseProgressData } from '@/presentation/utils/exerciseProgress'
 import { ProgressChart, type ProgressMetric } from '@/presentation/components/ProgressChart'
 import { searchByName } from '@/presentation/utils/exerciseSearch'
+import { useLanguage } from '@/presentation/i18n/useT'
 
 const METRIC_LABELS: Record<ProgressMetric, string> = {
   maxWeight: 'Max Weight',
@@ -30,7 +31,8 @@ export function ExerciseProgressView({
   /** The metric the user picked; null = the exercise's first one */
   const [metric, setMetric] = useState<ProgressMetric | null>(null)
 
-  const loggedExercises = useMemo(() => getLoggedExercises(sessions), [sessions])
+  const language = useLanguage()
+  const loggedExercises = useMemo(() => getLoggedExercises(sessions, language), [sessions, language])
 
   const filteredExercises = useMemo(
     () => searchByName(loggedExercises, searchQuery, (ex) => [ex.name]),
