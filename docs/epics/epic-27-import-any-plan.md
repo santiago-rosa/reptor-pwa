@@ -1,6 +1,6 @@
 # Epic 27 — Import Any Coach's Plan
 
-MVP 3 · Status: **Not Started** (0/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
+MVP 3 · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](../archive/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](../archive/epic-23-custom-exercises.md) (custom exercises)
 
 ## Epic Goal
 A coach pastes the plan they already send by WhatsApp into their own AI chat, together with our prompt (or skill), and gets JSON that imports cleanly into Reptor. It keeps their circuits, their own exercises, timed work and every load cue. Coaches with "weird" plans are the ones who otherwise won't adopt the app.
@@ -37,7 +37,7 @@ What breaks today:
 - Data changes go through the CI migration workflow (expand-only), with pgTAP and integration coverage. Older apps and queued offline workouts keep working.
 
 ## Stories
-- [ ] **P27.1 — Prompt kit and schema v2 (notes)**
+- [x] **P27.1 — Prompt kit and schema v2 (notes)**
 - [ ] **P27.2 — Resolve unknown exercises at import (custom exercises)**
 - [ ] **P27.3 — Timed sets**
 - [ ] **P27.4 — Prefill sets from last time**
@@ -70,9 +70,16 @@ What breaks today:
 - Golden fixture: the reference plan plus a hand-checked v2 JSON for it. Parser tests prove nothing is lost.
 - No DB change.
 #### Acceptance Criteria
-- [ ] A coach copies the prompt (or downloads the skill) from the import modal, and it contains their own custom exercises.
-- [ ] An exercise's `notes` and a routine's `notes` import as coach cues and show while logging (P20.1).
-- [ ] The reference plan's v2 JSON parses with 4 supersets of 3 rounds each and its load cues in `notes`. Old JSON still parses.
+- [x] A coach copies the prompt (or downloads the skill) from the import modal, and it contains their own custom exercises.
+- [x] An exercise's `notes` and a routine's `notes` import as coach cues and show while logging (P20.1).
+- [x] The reference plan's v2 JSON parses with 4 supersets of 3 rounds each and its load cues in `notes`. Old JSON still parses.
+
+**Implementation notes (2026-12-10):**
+- `buildAiImportPrompt` / `buildAiImportSkill` (`src/domain/usecases/BuildAiImportPrompt.ts`) are pure. They take the modal's `exercises` prop, which every caller already fills from `usePickableExercises`, so no page changed. The list is deduplicated by name (a custom exercise wins, as in the parser) and grouped by muscle slug. It's about 15k tokens for the real catalog, above the 10k estimate, and still fine for current AI chats (ADR 37).
+- **Until P27.2 and P27.3:** the prompt says to use the closest listed exercise and start its notes with the coach's own name for it, and to write timed work as `repsMin: 1` with the time in notes. P27.2 replaces the first rule with `custom`, and P27.3 replaces the second with `durationSeconds`.
+- The parser rejects notes that aren't text or are over 2000 characters, instead of cutting them. `toCreateRoutineInput` moved into the domain, and the integration flow (`aiImport.int.test.ts`) now saves through it and checks both kinds of notes.
+- Golden fixture: `src/domain/usecases/__tests__/fixtures/referencePlan.ts`, using real catalog names. Its "ranita" kickback is a coach custom exercise, since the catalog lacks it (P27.2 adds `custom`). The test checks the 4 circuits (A–D, 3 rounds each) and every load cue.
+- The `ai-exercise-catalog` Edge Function source now has v2 instructions and schema (`exerciseName` instead of `exerciseId`, `superset`, `notes`; payload `version: "2.0"`). CI doesn't deploy Edge Functions, and the app doesn't call it, so it still needs a manual deploy.
 
 ### P27.2 — Resolve unknown exercises at import (custom exercises)
 **Scope:**

@@ -1,4 +1,6 @@
 import type { Exercise } from '../entities/Exercise'
+import { ROUTINE_NOTES_MAX } from '../entities/Routine'
+import type { CreateRoutineInput } from '../repositories/IRoutineRepository'
 
 export type ExerciseMatchKind = 'exact_id' | 'exact_name' | 'fuzzy_name'
 
@@ -16,10 +18,14 @@ export interface ParsedImportExercise {
    * share a group number. CreateRoutine normalizes it (a lone label is standalone).
    */
   supersetGroup: number | null
+  /** The coach's cue for this exercise (P27.1): load, progression, per side, alternatives */
+  notes: string | null
 }
 
 export interface ParsedImportRoutine {
   name: string
+  /** A note for the whole routine (P27.1) */
+  notes: string | null
   exercises: ParsedImportExercise[]
 }
 
@@ -149,6 +155,41 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * An optional "notes" value: a string of at most ROUTINE_NOTES_MAX characters (blank = none).
+ * Too long is an error rather than a silent cut, so a coach's instruction is never lost.
+ */
+function parseNotes(value: unknown, label: string, errors: string[]): string | null | undefined {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'string') {
+    errors.push(`${label}: "notes" must be text.`)
+    return undefined
+  }
+  const trimmed = value.trim()
+  if (trimmed.length > ROUTINE_NOTES_MAX) {
+    errors.push(`${label}: "notes" can be at most ${ROUTINE_NOTES_MAX} characters (it has ${trimmed.length}).`)
+    return undefined
+  }
+  return trimmed || null
+}
+
+/** The routine to save for a parsed one; the import modal and its integration flow share it */
+export function toCreateRoutineInput(routine: ParsedImportRoutine): CreateRoutineInput {
+  return {
+    name: routine.name,
+    notes: routine.notes,
+    exercises: routine.exercises.map((ex, index) => ({
+      exerciseId: ex.exerciseId,
+      orderIndex: index,
+      sets: ex.sets,
+      repsMin: ex.repsMin,
+      repsMax: ex.repsMax,
+      supersetGroup: ex.supersetGroup,
+      notes: ex.notes,
+    })),
+  }
+}
+
 export class ParseWorkoutImportJson {
   execute(rawJson: string, catalog: Exercise[]): WorkoutImportParseResult {
     const errors: string[] = []
@@ -211,6 +252,7 @@ export class ParseWorkoutImportJson {
         errors.push(`${routineLabel}: "name" must be a non-empty string.`)
       }
       const routineName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : routineLabel
+      const routineNotes = parseNotes(rawRoutine.notes, routineName, errors)
 
       const rawExercises = rawRoutine.exercises
       if (!Array.isArray(rawExercises) || rawExercises.length === 0) {
@@ -287,6 +329,9 @@ export class ParseWorkoutImportJson {
           previousSupersetLabel = null
         }
 
+        const notes = parseNotes(rawEx.notes, exLabel, errors)
+        if (notes === undefined) return
+
         const matched = matchExercise(requestedId, requestedName, catalog)
         if (!matched) {
           const ref = requestedName ?? requestedId ?? 'unknown'
@@ -316,12 +361,14 @@ export class ParseWorkoutImportJson {
           repsMin,
           repsMax,
           supersetGroup,
+          notes,
         })
       })
 
       if (parsedExercises.length > 0 && errors.length === 0) {
         routines.push({
           name: routineName,
+          notes: routineNotes ?? null,
           exercises: parsedExercises,
         })
       }

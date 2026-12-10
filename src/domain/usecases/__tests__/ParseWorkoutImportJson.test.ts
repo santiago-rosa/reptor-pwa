@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { ParseWorkoutImportJson } from '../ParseWorkoutImportJson'
+import { ParseWorkoutImportJson, toCreateRoutineInput } from '../ParseWorkoutImportJson'
 import type { Exercise } from '../../entities/Exercise'
+import { normalizeSupersetGroups, supersetLabels } from '../../entities/Superset'
+import {
+  RANITA_KICKBACK,
+  REFERENCE_PLAN_EXERCISES,
+  REFERENCE_PLAN_V2_JSON,
+} from './fixtures/referencePlan'
 
 const catalog: Exercise[] = [
   {
@@ -218,5 +224,98 @@ describe('ParseWorkoutImportJson supersets (P24.2b)', () => {
     const result = parser.execute(JSON.stringify({ name: 'X', exercises: [ex(1, { group: 'A' }), ex(2, true), ex(3, '  ')] }), catalog)
     expect(result.errors).toHaveLength(3)
     expect(result.errors[0]).toMatch(/"superset" must be a label/)
+  })
+})
+
+describe('ParseWorkoutImportJson notes (P27.1)', () => {
+  const parser = new ParseWorkoutImportJson()
+  const benchId = '00000000-0000-4000-8000-000000000001'
+
+  it("carries an exercise's and a routine's notes, trimmed, and leaves them null when missing or blank", () => {
+    const json = JSON.stringify({
+      name: 'Push',
+      notes: '  Calentar 10 min  ',
+      exercises: [
+        { exerciseId: benchId, sets: 3, repsMin: 8, notes: ' 5–10 kg por lado, +2,5 kg por serie ' },
+        { exerciseId: benchId, sets: 3, repsMin: 8, notes: '   ' },
+        { exerciseId: benchId, sets: 3, repsMin: 8 },
+      ],
+    })
+    const result = parser.execute(json, catalog)
+    expect(result.errors).toEqual([])
+    expect(result.routines[0]?.notes).toBe('Calentar 10 min')
+    expect(result.routines[0]?.exercises.map((e) => e.notes)).toEqual(['5–10 kg por lado, +2,5 kg por serie', null, null])
+  })
+
+  it('rejects notes that are not text or too long, instead of cutting a cue short', () => {
+    const json = JSON.stringify({
+      name: 'Push',
+      notes: 'x'.repeat(2001),
+      exercises: [
+        { exerciseId: benchId, sets: 3, repsMin: 8, notes: 42 },
+        { exerciseId: benchId, sets: 3, repsMin: 8, notes: 'y'.repeat(2000) },
+      ],
+    })
+    const result = parser.execute(json, catalog)
+    expect(result.routines).toEqual([])
+    expect(result.errors).toEqual([
+      'Push: "notes" can be at most 2000 characters (it has 2001).',
+      'Push → Exercise #1: "notes" must be text.',
+    ])
+  })
+
+  it('maps a parsed routine to the routine to save, notes and supersets included', () => {
+    const json = JSON.stringify({
+      name: 'Push',
+      notes: 'Día 1',
+      exercises: [
+        { exerciseId: benchId, sets: 3, repsMin: 8, repsMax: 10, superset: 'A', notes: 'Pausa abajo' },
+        { exerciseName: 'Incline Dumbbell Press', sets: 3, repsMin: 12, superset: 'A' },
+      ],
+    })
+    const routine = parser.execute(json, catalog).routines[0]!
+    expect(toCreateRoutineInput(routine)).toEqual({
+      name: 'Push',
+      notes: 'Día 1',
+      exercises: [
+        { exerciseId: benchId, orderIndex: 0, sets: 3, repsMin: 8, repsMax: 10, supersetGroup: 1, notes: 'Pausa abajo' },
+        { exerciseId: '00000000-0000-4000-8000-000000000003', orderIndex: 1, sets: 3, repsMin: 12, repsMax: null, supersetGroup: 1, notes: null },
+      ],
+    })
+  })
+})
+
+describe('the reference plan (Epic 27 golden fixture)', () => {
+  const parser = new ParseWorkoutImportJson()
+  const referenceCatalog: Exercise[] = [
+    ...REFERENCE_PLAN_EXERCISES.map((ex, i) => ({ ...ex, id: `ref-${i}`, muscleGroups: [...ex.muscleGroups] })),
+    { id: 'coach-ranita', name: RANITA_KICKBACK, muscleGroups: ['glutes'], equipment: 'machine', createdBy: 'coach-1' },
+  ]
+
+  it('imports its v2 JSON with 4 circuits of 3 rounds each and every load cue in notes', () => {
+    const result = parser.execute(JSON.stringify(REFERENCE_PLAN_V2_JSON), referenceCatalog)
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toEqual([])
+    const routine = result.routines[0]!
+    expect(routine.name).toBe('Piernas fino: femorales y glúteos [Miércoles]')
+    expect(routine.exercises).toHaveLength(10)
+    expect(routine.exercises.every((e) => e.matchKind === 'exact_name' && e.sets === 3)).toBe(true)
+
+    // Saved the way CreateRoutine saves it: 4 supersets, A to D
+    const saved = normalizeSupersetGroups(toCreateRoutineInput(routine).exercises)
+    expect(saved.map((e) => e.supersetGroup)).toEqual([1, 1, 1, 1, 2, 2, 3, 3, 4, 4])
+    expect(supersetLabels(saved)).toEqual(['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2'])
+    expect(routine.exercises.find((e) => e.exerciseId === 'coach-ranita')?.notes).toBe('50–80 kg. 10 por lado.')
+
+    // Nothing from the plan is lost: every load, plate, side and alternative cue is in a note
+    const notes = routine.exercises.map((e) => e.notes ?? '').join(' | ')
+    for (const cue of [
+      'Libre o en multi', 'pies sumo', '5–10 kg por lado', '2,5–5 kg por serie', '30″ crunch',
+      '30″ codo cruzado con rodilla alternada', '30″ tijeras', 'Barra corta, 10 kg por lado', 'polea baja',
+      '3–5 lingotes', '12 por pierna', '50–80 kg', 'Sillón o camilla', '5–8 lingotes', '10–13 kg',
+    ]) {
+      expect(notes).toContain(cue)
+    }
+    expect(routine.exercises.map((e) => e.repsMin)).toEqual([12, 1, 1, 1, 12, 12, 10, 12, 10, 15])
   })
 })

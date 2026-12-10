@@ -28,13 +28,20 @@ const ROUTINE_ITEM_SCHEMA = {
       minLength: 1,
       description: "Routine or workout name (e.g., 'Upper Body Push').",
     },
+    notes: {
+      type: ["string", "null"],
+      maxLength: 2000,
+      description:
+        "Optional coaching note for the whole routine, in the coach's language.",
+    },
     exercises: {
       type: "array",
       minItems: 1,
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["exerciseId", "sets", "repsMin"],
+        required: ["sets", "repsMin"],
+        anyOf: [{ required: ["exerciseId"] }, { required: ["exerciseName"] }],
         properties: {
           exerciseId: {
             type: "string",
@@ -45,7 +52,7 @@ const ROUTINE_ITEM_SCHEMA = {
           exerciseName: {
             type: "string",
             description:
-              "Optional human-readable exercise name matching exercises[].name.",
+              "Exercise name exactly as in exercises[].name or exercises[].name_es. Required when exerciseId is omitted.",
           },
           sets: {
             type: "integer",
@@ -63,6 +70,17 @@ const ROUTINE_ITEM_SCHEMA = {
             minimum: 1,
             description:
               "Optional maximum reps for a rep range (must be >= repsMin). Omit or set to null for a single rep target.",
+          },
+          superset: {
+            type: ["string", "integer"],
+            description:
+              "Optional label shared by adjacent exercises done as one circuit, superset or giant set (e.g. 'A' or 1). Each one's sets = rounds.",
+          },
+          notes: {
+            type: ["string", "null"],
+            maxLength: 2000,
+            description:
+              "Optional coach cue: load, progression, per side, machine plates, tempo, alternatives. Anything without its own field goes here.",
           },
         },
       },
@@ -92,12 +110,16 @@ const WORKOUT_IMPORT_JSON_SCHEMA = {
   ],
 };
 
+// Schema v2 (P27.1). Keep in step with src/domain/usecases/BuildAiImportPrompt.ts, the in-app prompt.
 const AI_INSTRUCTIONS = [
-  "Generate valid JSON for Reptor PWA using ONLY exercises from the provided `exercises` catalog.",
-  "You may output either a single routine object (`{ name, exercises }`) or an object containing multiple routines (`{ routines: [...] }`).",
-  "Use the exact `id` from `exercises` for `exerciseId` (and optionally include `name` as `exerciseName`).",
+  "Generate valid JSON for Reptor PWA using exercises from the provided `exercises` catalog.",
+  "You may output either a single routine object (`{ name, exercises }`) or an object containing multiple routines (`{ routines: [...] }`), one per day.",
+  "Use the exact `id` from `exercises` for `exerciseId`, or its exact `name` (or `name_es`) as `exerciseName`. If nothing fits, use the closest exercise and start its `notes` with the coach's own name for it.",
   "For a single rep target (e.g., 8 reps), set `repsMin: 8` and omit `repsMax` (or set `repsMax: null`).",
   "For a rep range (e.g., 8-12 reps), set `repsMin: 8` and `repsMax: 12` (where `repsMax >= repsMin`).",
+  "A circuit, superset or giant set: give its adjacent exercises the same `superset` label and set each one's `sets` to the number of rounds.",
+  "Never drop an instruction: load, progression, per side, machine plates, tempo, rest and alternatives go into the exercise's `notes` (at most 2000 characters). Timed work: `repsMin: 1` with the time in `notes`.",
+  "Keep the coach's language for routine names and notes.",
   "Output raw JSON only (no markdown fences or extra commentary) when the user asks to import directly.",
 ].join(" ");
 
@@ -228,7 +250,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const payload = {
-      version: "1.0",
+      version: "2.0",
       generatedAt: new Date().toISOString(),
       instructions: AI_INSTRUCTIONS,
       schema: WORKOUT_IMPORT_JSON_SCHEMA,
