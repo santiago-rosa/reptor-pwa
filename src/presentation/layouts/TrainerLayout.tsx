@@ -142,7 +142,7 @@ export function TrainerLayout() {
       {/* Mobile bottom nav */}
       <nav
         aria-label="Trainer mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center justify-around border-t border-gray-800 bg-gray-900"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-gray-800 bg-gray-900"
       >
         {[...TRAINER_NAV, ATHLETE].map((item) => (
           <NavLink

@@ -44,7 +44,8 @@ export function BottomNav() {
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center z-50">
+      {/* z-40: below the modal layer (z-50), so a bottom sheet's footer is never hidden behind the nav */}
+      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center z-40">
         {navItems.map((item) => (
           <NavLink key={item.to} to={item.to} className={({ isActive }) => itemClass(isActive)}>
             {item.icon}
