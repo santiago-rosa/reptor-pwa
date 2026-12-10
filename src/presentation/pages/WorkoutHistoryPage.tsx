@@ -6,8 +6,11 @@ import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { SessionSummaryCard } from '../components/SessionSummaryCard'
 import { EmptyState } from '../components/EmptyState'
 import { listView } from '../utils/listView'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function WorkoutHistoryPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const navigate = useNavigate()
   const sessions = useWorkoutHistoryStore((s) => s.sessions)
   const loading = useWorkoutHistoryStore((s) => s.loading)
@@ -36,8 +39,8 @@ export function WorkoutHistoryPage() {
       {/* Header */}
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Workout History</h1>
-          <p className="text-sm text-gray-400">Past logged sessions</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t.history.title}</h1>
+          <p className="text-sm text-gray-400">{t.history.subtitle}</p>
         </div>
         {mergedSessions.length > 0 && (
           <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
@@ -49,13 +52,13 @@ export function WorkoutHistoryPage() {
       {/* Error Banner */}
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400 flex items-center justify-between gap-3">
-          <span>{error}</span>
+          <span>{errorOf(error)}</span>
           <button
             type="button"
             onClick={() => fetchSessions(true)}
             className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-300 hover:bg-red-500/30 transition-colors"
           >
-            Retry
+            {t.common.retry}
           </button>
         </div>
       )}
@@ -85,10 +88,10 @@ export function WorkoutHistoryPage() {
       {/* Empty State */}
       {view === 'ready' && mergedSessions.length === 0 && !error && (
         <EmptyState
-          title="No workouts logged yet"
-          description="Complete a workout from your routines to see your session history here."
+          title={t.history.emptyTitle}
+          description={t.history.emptyBody}
           action={{
-            label: 'Go to Routines',
+            label: t.history.goToRoutines,
             onClick: () => navigate('/routines'),
           }}
         />

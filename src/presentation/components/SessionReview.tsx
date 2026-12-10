@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { SESSION_FEEDBACK_MAX, type SessionReview, type WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
+import { formatDate } from '../i18n/format'
+import type { Language } from '../i18n/languages'
 
-const formatReviewDate = (value: string | Date) =>
-  new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const formatReviewDate = (value: string | Date, language: Language) =>
+  formatDate(value, language, { month: 'short', day: 'numeric' })
 
 /** "Reviewed" (or "Coach feedback" when there's feedback but no review mark) for a workout (P20.2). */
 export function ReviewBadge({ session }: { session: Pick<WorkoutSession, 'reviewedAt' | 'trainerFeedback'> }) {
+  const t = useT()
   if (!session.reviewedAt && !session.trainerFeedback) return null
   return (
     <span
@@ -15,21 +19,22 @@ export function ReviewBadge({ session }: { session: Pick<WorkoutSession, 'review
       <svg aria-hidden="true" className="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
       </svg>
-      {session.reviewedAt ? 'Reviewed' : 'Coach feedback'}
+      {session.reviewedAt ? t.review.reviewed : t.review.coachFeedback}
     </span>
   )
 }
 
 /** The coach's feedback on a workout, as the athlete (or an ex-coach) reads it. */
 export function TrainerFeedbackCard({ session }: { session: WorkoutSession }) {
+  const t = useT()
   if (!session.trainerFeedback) return null
   return (
     <section
-      aria-label="Coach feedback"
+      aria-label={t.review.coachFeedback}
       className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-1.5"
     >
       <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-        Feedback from {session.reviewerName ?? 'your coach'}
+        {t.review.feedbackFrom(session.reviewerName ?? t.review.yourCoach)}
       </p>
       <p className="whitespace-pre-line break-words text-sm text-gray-100">{session.trainerFeedback}</p>
     </section>
@@ -44,6 +49,9 @@ interface SessionReviewPanelProps {
 
 /** The coach's side (P20.2): write feedback and mark the workout reviewed. */
 export function SessionReviewPanel({ session, clientName, onReview }: SessionReviewPanelProps) {
+  const errorOf = useErrorText()
+  const t = useT()
+  const language = useLanguage()
   const [feedback, setFeedback] = useState(session.trainerFeedback ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +67,7 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
       await onReview(review)
       setSavedMessage(message)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the review')
+      setError(errorOf(err))
     } finally {
       setSaving(false)
     }
@@ -68,27 +76,27 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
   if (!session.finishedAt) {
     return (
       <p className="rounded-xl border border-gray-800 bg-gray-900/60 p-3 text-xs text-gray-400">
-        This workout isn't finished yet. You can review it once {clientName} finishes it.
+        {t.review.notFinished(clientName)}
       </p>
     )
   }
 
   return (
-    <section aria-label="Review this workout" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+    <section aria-label={t.review.panel} className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">Your feedback</h2>
+        <h2 className="text-sm font-semibold text-white">{t.review.yourFeedback}</h2>
         {reviewed && session.reviewedAt && (
-          <span className="text-xs text-emerald-300">Reviewed {formatReviewDate(session.reviewedAt)}</span>
+          <span className="text-xs text-emerald-300">{t.review.reviewedOn(formatReviewDate(session.reviewedAt, language))}</span>
         )}
       </div>
       <label htmlFor="session-feedback" className="sr-only">
-        Feedback for {clientName}
+        {t.review.feedbackFor(clientName)}
       </label>
       <textarea
         id="session-feedback"
         rows={3}
         maxLength={SESSION_FEEDBACK_MAX}
-        placeholder={`What should ${clientName} keep or change next time?`}
+        placeholder={t.review.placeholder(clientName)}
         value={feedback}
         onChange={(e) => {
           setFeedback(e.target.value)
@@ -100,19 +108,19 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
         <button
           type="button"
           disabled={saving || (unchanged && reviewed)}
-          onClick={() => void run({ feedback, reviewed: true }, feedback.trim() ? 'Feedback saved and marked as reviewed.' : 'Marked as reviewed.')}
+          onClick={() => void run({ feedback, reviewed: true }, feedback.trim() ? t.review.savedAndReviewed : t.review.markedReviewed)}
           className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {feedback.trim() ? (reviewed ? 'Save feedback' : 'Save & mark reviewed') : 'Mark as reviewed'}
+          {feedback.trim() ? (reviewed ? t.review.saveFeedback : t.review.saveAndMark) : t.review.markReviewed}
         </button>
         {reviewed && (
           <button
             type="button"
             disabled={saving}
-            onClick={() => void run({ feedback: session.trainerFeedback ?? null, reviewed: false }, 'No longer marked as reviewed.')}
+            onClick={() => void run({ feedback: session.trainerFeedback ?? null, reviewed: false }, t.review.unmarked)}
             className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-white/5 disabled:opacity-40"
           >
-            Unmark reviewed
+            {t.review.unmark}
           </button>
         )}
       </div>

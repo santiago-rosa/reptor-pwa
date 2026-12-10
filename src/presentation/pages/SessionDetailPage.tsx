@@ -8,8 +8,11 @@ import { SessionDetailView } from '../components/SessionDetailView'
 import { ReviewBadge, TrainerFeedbackCard } from '../components/SessionReview'
 import { SessionEditForm } from '../components/SessionEditForm'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function SessionDetailPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { selectedSession, loading, error, fetchSessionById, clearSelectedSession } =
@@ -52,7 +55,7 @@ export function SessionDetailPage() {
 
   const handleSaveEdit = async (edited: WorkoutSession) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setEditError("You're offline. Editing a workout needs a connection.")
+      setEditError(t.sessionDetail.offlineEdit)
       return
     }
     setEditSaving(true)
@@ -61,7 +64,7 @@ export function SessionDetailPage() {
       await editSession(edited)
       setEditing(false)
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : 'Failed to save your changes')
+      setEditError(errorOf(err))
     } finally {
       setEditSaving(false)
     }
@@ -98,16 +101,16 @@ export function SessionDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
         </div>
-        <h2 className="text-lg font-bold text-white">Workout Session Not Found</h2>
+        <h2 className="text-lg font-bold text-white">{t.sessionDetail.notFoundTitle}</h2>
         <p className="text-sm text-gray-400 max-w-sm mx-auto">
-          {error || 'This workout session could not be found or has been removed.'}
+          {error ? errorOf(error) : t.sessionDetail.notFoundBody}
         </p>
         <button
           type="button"
           onClick={handleBack}
           className="inline-flex items-center gap-2 rounded-xl bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 transition"
         >
-          ← Back to History
+          {t.sessionDetail.backToHistoryArrow}
         </button>
       </div>
     )
@@ -125,7 +128,7 @@ export function SessionDetailPage() {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
-          Back to History
+          {t.sessionDetail.backToHistory}
         </button>
       </div>
 
@@ -143,7 +146,7 @@ export function SessionDetailPage() {
         badge={
           pendingSession ? (
             <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
-              Pending sync
+              {t.history.pendingSync}
             </span>
           ) : (
             <ReviewBadge session={displaySession} />
@@ -162,21 +165,21 @@ export function SessionDetailPage() {
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" />
               </svg>
-              Edit workout
+              {t.sessionDetail.editWorkout}
             </button>
           )}
           {/* Copy a past workout into the athlete's own routines (allowed even from a coach's routine) */}
           {displaySession.exercises.length > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/60 p-3">
               <p className="text-xs text-gray-400">
-                {savedName ? `Saved "${savedName}" to your routines.` : 'Liked this workout? Keep it as your own routine.'}
+                {savedName ? t.sessionDetail.savedToRoutines(savedName) : t.sessionDetail.keepAsRoutine}
               </p>
               <button
                 type="button"
                 onClick={() => setSaveOpen(true)}
                 className="shrink-0 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-gray-700 hover:text-white transition"
               >
-                Save as routine
+                {t.sessionDetail.saveAsRoutine}
               </button>
             </div>
           )}

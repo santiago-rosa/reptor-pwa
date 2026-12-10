@@ -5,8 +5,11 @@ import { mergeSessionsWithQueue } from '@/presentation/utils/sessionMerge'
 import { ExerciseProgressView } from '@/presentation/components/ExerciseProgressView'
 import { EmptyState } from '@/presentation/components/EmptyState'
 import { listView } from '@/presentation/utils/listView'
+import { useErrorText, useT } from '../i18n/useT'
 
 export function ProgressPage() {
+  const t = useT()
+  const errorOf = useErrorText()
   const sessions = useWorkoutHistoryStore((s) => s.sessions)
   const loading = useWorkoutHistoryStore((s) => s.loading)
   const error = useWorkoutHistoryStore((s) => s.error)
@@ -30,19 +33,19 @@ export function ProgressPage() {
   return (
     <div className="space-y-6 pb-12">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Progress</h1>
-        <p className="text-sm text-gray-400">Track strength and volume over time</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white">{t.progress.title}</h1>
+        <p className="text-sm text-gray-400">{t.progress.subtitle}</p>
       </header>
 
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400 flex items-center justify-between gap-3">
-          <span>{error}</span>
+          <span>{errorOf(error)}</span>
           <button
             type="button"
             onClick={() => fetchSessions(true)}
             className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-300 hover:bg-red-500/30 transition-colors"
           >
-            Retry
+            {t.common.retry}
           </button>
         </div>
       )}
@@ -50,7 +53,7 @@ export function ProgressPage() {
       {view === 'loading' && (
         <div className="flex flex-col items-center justify-center py-12 text-gray-500">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-sm">Loading progress...</p>
+          <p className="text-sm">{t.progress.loading}</p>
         </div>
       )}
 
@@ -60,8 +63,8 @@ export function ProgressPage() {
         emptyState={
           view === 'ready' && !error ? (
             <EmptyState
-              title="No progress data yet"
-              description="Complete and finish a workout to start tracking your strength and volume over time."
+              title={t.progress.emptyTitle}
+              description={t.progress.emptyBody}
             />
           ) : null
         }

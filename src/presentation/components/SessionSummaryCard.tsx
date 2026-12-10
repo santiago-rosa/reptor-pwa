@@ -2,8 +2,10 @@ import type React from 'react'
 import { ReviewBadge } from './SessionReview'
 import { FeelingBadge } from './SessionFeeling'
 import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
-import { useLanguage } from '../i18n/useT'
+import { useLanguage, useT } from '../i18n/useT'
 import { localizedExerciseName } from '../i18n/exerciseName'
+import { LOCALE_TAG, type Language } from '../i18n/languages'
+import { formatNumber } from '../i18n/format'
 
 interface SessionSummaryCardProps {
   session: WorkoutSession
@@ -11,12 +13,12 @@ interface SessionSummaryCardProps {
   onClick?: () => void
 }
 
-export function formatSessionDate(dateInput: string | Date): string {
+export function formatSessionDate(dateInput: string | Date, language: Language = 'en'): string {
   try {
     const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput
     if (isNaN(date.getTime())) return String(dateInput)
 
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(LOCALE_TAG[language], {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -74,7 +76,8 @@ export function calculateSessionMetrics(session: WorkoutSession): {
 
 export function SessionSummaryCard({ session, isPendingSync = false, onClick }: SessionSummaryCardProps) {
   const language = useLanguage()
-  const formattedDate = formatSessionDate(session.startedAt)
+  const t = useT()
+  const formattedDate = formatSessionDate(session.startedAt, language)
   const duration = calculateSessionDuration(session.startedAt, session.finishedAt)
   const { totalSets, totalVolumeKg } = calculateSessionMetrics(session)
   const interactive = Boolean(onClick)
@@ -109,7 +112,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
             {formattedDate}
           </span>
           <h3 className={`text-base font-bold text-white truncate transition-colors ${interactive ? 'group-hover:text-blue-400' : ''}`}>
-            {session.title || 'Workout Session'}
+            {session.title || t.history.untitled}
           </h3>
         </div>
 
@@ -118,7 +121,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
           <ReviewBadge session={session} />
           {isPendingSync && (
             <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-              Pending sync
+              {t.history.pendingSync}
             </span>
           )}
           {interactive && (
@@ -141,7 +144,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
         <div className="h-3 w-px bg-gray-800" />
 
         <div className="flex items-center gap-1.5 text-gray-300">
-          <span className="text-gray-500 font-medium">Sets:</span>
+          <span className="text-gray-500 font-medium">{t.history.sets}</span>
           <span className="font-semibold text-white">{totalSets}</span>
         </div>
 
@@ -149,8 +152,8 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
           <>
             <div className="h-3 w-px bg-gray-800" />
             <div className="flex items-center gap-1.5 text-gray-300">
-              <span className="text-gray-500 font-medium">Vol:</span>
-              <span className="font-semibold text-white">{totalVolumeKg.toLocaleString()} kg</span>
+              <span className="text-gray-500 font-medium">{t.history.vol}</span>
+              <span className="font-semibold text-white">{formatNumber(totalVolumeKg, language)} kg</span>
             </div>
           </>
         )}
@@ -160,7 +163,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
       {exerciseNames.length > 0 && (
         <div className="pt-1 text-xs text-gray-400 truncate">
           {exerciseNames.slice(0, 4).join(', ')}
-          {exerciseNames.length > 4 && ` +${exerciseNames.length - 4} more`}
+          {exerciseNames.length > 4 && t.history.more(exerciseNames.length - 4)}
         </div>
       )}
     </div>

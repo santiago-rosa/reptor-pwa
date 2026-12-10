@@ -10,6 +10,7 @@ import { supersetLabels, supersetSegments } from '@/domain/entities/Superset'
 import { SessionExerciseCard } from './SessionExerciseCard'
 import { SupersetGroup } from './Superset'
 import { FeelingFaces } from './SessionFeeling'
+import { useT } from '../i18n/useT'
 
 interface SessionEditFormProps {
   session: WorkoutSession
@@ -24,6 +25,7 @@ interface SessionEditFormProps {
  * the live workout), and "How did you feel?". Exercises themselves can't be added or removed.
  */
 export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: SessionEditFormProps) {
+  const t = useT()
   const [draft, setDraft] = useState<WorkoutSession>(session)
   const exercises = draft.exercises
   const labels = supersetLabels(exercises)
@@ -47,7 +49,7 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
 
   return (
     <form
-      aria-label="Edit workout"
+      aria-label={t.sessionEdit.label}
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
@@ -56,7 +58,7 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
     >
       <div className="space-y-1.5">
         <label htmlFor="edit-title" className="text-xs font-medium uppercase tracking-wider text-gray-400">
-          Workout name
+          {t.sessionEdit.name}
         </label>
         <input
           id="edit-title"
@@ -83,16 +85,16 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
         )}
       </div>
 
-      <section aria-label="How did you feel?" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
-        <h2 className="text-sm font-semibold text-white">How did you feel?</h2>
+      <section aria-label={t.feeling.question} className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+        <h2 className="text-sm font-semibold text-white">{t.feeling.question}</h2>
         <FeelingFaces value={draft.feeling ?? null} onChange={(feeling) => setDraft((d) => ({ ...d, feeling }))} />
         <textarea
           value={draft.feelingNote ?? ''}
           onChange={(e) => setDraft((d) => ({ ...d, feelingNote: e.target.value }))}
           maxLength={FEELING_NOTE_MAX}
           rows={2}
-          aria-label="Note about how you felt"
-          placeholder="Anything to add? (optional)"
+          aria-label={t.feeling.noteLabel}
+          placeholder={t.feeling.notePlaceholder}
           className="w-full resize-none rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none"
         />
       </section>
@@ -110,14 +112,14 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
           disabled={isSaving}
           className="flex-1 rounded-xl bg-gray-800 py-3 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
         >
-          Cancel
+          {t.common.cancel}
         </button>
         <button
           type="submit"
           disabled={isSaving}
           className="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white hover:bg-emerald-500 transition disabled:opacity-50"
         >
-          {isSaving ? 'Saving…' : 'Save changes'}
+          {isSaving ? t.sessionEdit.savingEllipsis : t.sessionEdit.saveChanges}
         </button>
       </div>
     </form>

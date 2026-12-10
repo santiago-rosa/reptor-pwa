@@ -1,5 +1,6 @@
 import type { SetType } from '@/domain/entities/WorkoutSession'
-import { SET_TYPE_OPTIONS } from '../utils/setType'
+import { setTypeOptions } from '../utils/setType'
+import { useLanguage, useT } from '../i18n/useT'
 
 interface SetTypePickerModalProps {
   isOpen: boolean
@@ -11,6 +12,8 @@ interface SetTypePickerModalProps {
 
 /** Bottom sheet to mark a set as normal, warm-up, failure or drop (P24.1). */
 export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, onClose }: SetTypePickerModalProps) {
+  const t = useT()
+  const language = useLanguage()
   if (!isOpen) return null
 
   return (
@@ -19,17 +22,17 @@ export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, o
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Select type for Set ${setNumber}`}
+      aria-label={t.setTypePicker.label(setNumber)}
     >
       <div
         className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
-          <h3 className="text-sm font-bold text-white">Set {setNumber}: type</h3>
+          <h3 className="text-sm font-bold text-white">{t.setTypePicker.title(setNumber)}</h3>
           <button
             type="button"
-            aria-label="Close set type picker"
+            aria-label={t.setTypePicker.close}
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
           >
@@ -40,7 +43,7 @@ export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, o
         </div>
 
         <div className="space-y-1.5">
-          {SET_TYPE_OPTIONS.map((option) => {
+          {setTypeOptions(language).map((option) => {
             const isSelected = currentType === option.value
             return (
               <button

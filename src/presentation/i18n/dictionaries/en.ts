@@ -9,8 +9,12 @@ import { authMessages } from '../messages/auth'
 import { routineMessages } from '../messages/routines'
 import { builderMessages } from '../messages/builder'
 import { exerciseMessages } from '../messages/exercises'
+import { workoutMessages } from '../messages/workout'
+import { historyMessages } from '../messages/history'
 
 export const en = {
+  ...historyMessages.en,
+  ...workoutMessages.en,
   ...exerciseMessages.en,
   ...builderMessages.en,
   ...sharedMessages.en,

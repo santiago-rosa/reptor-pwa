@@ -8,6 +8,7 @@ import { setTypeOption } from '../utils/setType'
 import { selectOnFocus } from '../utils/selectOnFocus'
 import { rpeBadgeColor } from '../utils/rpe'
 import { SetTimer } from './SetTimer'
+import { useLanguage, useT } from '../i18n/useT'
 
 interface SessionSetRowProps {
   set: SessionSet
@@ -23,11 +24,13 @@ interface SessionSetRowProps {
 const DEFAULT_TIMER_SECONDS = 30
 
 export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, timed = false, targetSeconds }: SessionSetRowProps) {
+  const t = useT()
+  const language = useLanguage()
   const isLogged = set.isCompleted
   const [showRpePicker, setShowRpePicker] = useState(false)
   const [showTypePicker, setShowTypePicker] = useState(false)
   const setType = setTypeOf(set)
-  const typeOption = setTypeOption(setType)
+  const typeOption = setTypeOption(setType, language)
   const previousHint = formatPreviousSetHint(previousSet)
   // A suggested value (last time's, or the target) stays muted until typed over or confirmed (P27.4)
   const suggested = Boolean(set.prefilled) && !isLogged
@@ -40,7 +43,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
       <div
         data-testid={`set-row-${set.setNumber}`}
         data-suggested={suggested || undefined}
-        title={suggested ? "Suggested. Type to change it, or tick to log it as is." : undefined}
+        title={suggested ? t.setRow.suggested : undefined}
         className={`p-2 rounded-xl border transition-all ${
           isLogged
             ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
@@ -51,7 +54,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
           {/* Set Number, or W / F / D: tap to pick the set type */}
           <button
             type="button"
-            aria-label={`Set ${set.setNumber} type: ${typeOption.label}`}
+            aria-label={t.setRow.typeLabel(set.setNumber, typeOption.label)}
             onClick={() => setShowTypePicker(true)}
             className={`h-7 w-full rounded-lg text-center ts-xs font-bold transition ${
               setType === 'normal'
@@ -70,7 +73,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
               min="0"
               step="any"
               placeholder="0 kg"
-              aria-label={`Set ${set.setNumber} weight`}
+              aria-label={t.setRow.weight(set.setNumber)}
               value={set.weightKg === 0 ? '' : set.weightKg}
               onChange={(e) => {
                 const val = parseFloat(e.target.value)
@@ -94,7 +97,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
                 step="1"
                 inputMode="numeric"
                 placeholder="0 s"
-                aria-label={`Set ${set.setNumber} seconds`}
+                aria-label={t.setRow.seconds(set.setNumber)}
                 value={!set.durationSeconds ? '' : set.durationSeconds}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10)
@@ -113,7 +116,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
                 min="0"
                 step="1"
                 placeholder="0"
-                aria-label={`Set ${set.setNumber} reps`}
+                aria-label={t.setRow.reps(set.setNumber)}
                 value={set.reps === 0 ? '' : set.reps}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10)
@@ -132,7 +135,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
           <div>
             <button
               type="button"
-              aria-label={`Set ${set.setNumber} RPE`}
+              aria-label={t.setRow.rpe(set.setNumber)}
               onClick={() => setShowRpePicker(true)}
               className={`w-full py-1.5 px-1 text-center ts-xs font-semibold rounded-lg border transition ${
                 set.rpe != null
@@ -150,7 +153,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
           <div className="flex justify-center">
             <button
               type="button"
-              aria-label={`Toggle set ${set.setNumber} logged`}
+              aria-label={t.setRow.toggle(set.setNumber)}
               onClick={onToggleLogged}
               className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
                 isLogged
@@ -169,7 +172,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
           <div className="mt-1 flex items-center justify-between gap-2 pl-[34px]">
             {previousHint ? (
               <span data-testid={`set-hint-${set.setNumber}`} className="ts-2xs text-gray-500">
-                Prev: {previousHint}
+                {t.setRow.prev(previousHint)}
               </span>
             ) : (
               <span />

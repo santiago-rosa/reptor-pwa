@@ -5,9 +5,13 @@ import { authMessages } from '../messages/auth'
 import { routineMessages } from '../messages/routines'
 import { builderMessages } from '../messages/builder'
 import { exerciseMessages } from '../messages/exercises'
+import { workoutMessages } from '../messages/workout'
+import { historyMessages } from '../messages/history'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
+  ...historyMessages.es,
+  ...workoutMessages.es,
   ...exerciseMessages.es,
   ...builderMessages.es,
   ...sharedMessages.es,

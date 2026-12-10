@@ -30,6 +30,7 @@ import {
   type AuthorKind,
   type ClientDetailTab,
 } from '../../utils/clientDetail'
+import { useT } from '../../i18n/useT'
 
 const BADGE_STYLES: Record<AuthorKind, string> = {
   you: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
@@ -72,6 +73,7 @@ const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-gray-400 hover
 const dangerButton = 'rounded-lg px-2 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300'
 
 export function TrainerClientDetailPage() {
+  const t = useT()
   const { clientId = '' } = useParams()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -477,7 +479,7 @@ export function TrainerClientDetailPage() {
             <ExerciseProgressView
               key={clientId}
               sessions={done}
-              selectPrompt={`Select an exercise above to see ${name}'s progress.`}
+              selectPrompt={t.progress.selectPromptFor(name)}
               emptyState={
                 <EmptyState title="No progress data yet" description={`Charts appear once ${name} finishes a workout with completed sets.`} />
               }
