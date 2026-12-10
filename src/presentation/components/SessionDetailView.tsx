@@ -4,6 +4,7 @@ import { setTypeOption } from '../utils/setType'
 import { supersetSegments } from '@/domain/entities/Superset'
 import { SupersetBadge, SupersetGroup } from './Superset'
 import { FeelingCard } from './SessionFeeling'
+import { EditedMarker } from './EditedMarker'
 import { formatSessionDate, calculateSessionDuration, calculateSessionMetrics } from './SessionSummaryCard'
 
 interface SessionDetailViewProps {
@@ -134,6 +135,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           {badge}
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-white">{session.title || 'Workout Session'}</h1>
+        <EditedMarker session={session} />
       </header>
 
       {actions}

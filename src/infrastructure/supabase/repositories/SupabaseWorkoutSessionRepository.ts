@@ -3,7 +3,7 @@ import { normalizeFeeling, normalizeFeelingNote, setTypeOf, type WorkoutSession,
 import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository';
 import type { JoinedWorkoutSessionRow, WorkoutSessionRow } from '../types/WorkoutSessionRow';
 import { creatorDisplayName, getCurrentUserId } from '../currentUser';
-import type { ReviewSessionInput } from '@/domain/repositories/IWorkoutSessionRepository';
+import type { EditFinishedSessionInput, ReviewSessionInput } from '@/domain/repositories/IWorkoutSessionRepository';
 
 export const SESSION_SELECT =
   '*, reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email), session_exercises(*, exercises(name), session_sets(*))';
@@ -146,6 +146,33 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     };
   }
 
+  async editFinished(input: EditFinishedSessionInput): Promise<WorkoutSession> {
+    const { error } = await this.client.rpc('edit_finished_session', {
+      p_session_id: input.sessionId,
+      p_title: input.title,
+      p_feeling: input.feeling,
+      p_feeling_note: input.feelingNote,
+      p_exercises: input.exercises.map((ex) => ({
+        id: ex.id,
+        notes: ex.athleteNotes,
+        sets: ex.sets.map((set) => ({
+          id: set.id,
+          weight_kg: set.weightKg,
+          reps: set.reps,
+          rpe: set.rpe ?? null,
+          set_type: setTypeOf(set),
+          is_completed: set.isCompleted,
+        })),
+      })),
+    });
+    if (error) {
+      throw new Error(error.message || 'Failed to save your changes');
+    }
+    const saved = await this.findById(input.sessionId);
+    if (!saved) throw new Error('Failed to retrieve the edited workout');
+    return saved;
+  }
+
   private toDomain(row: JoinedWorkoutSessionRow): WorkoutSession {
     const exercises: SessionExercise[] = (row.session_exercises ?? [])
       .slice()
@@ -190,6 +217,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       reviewerName: creatorDisplayName(row.reviewer),
       feeling: normalizeFeeling(row.feeling),
       feelingNote: row.feeling_note ?? null,
+      editedAt: row.edited_at ?? null,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };

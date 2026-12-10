@@ -1,4 +1,4 @@
-import type { SessionReview, WorkoutSession } from '../entities/WorkoutSession'
+import type { SessionFeeling, SessionReview, SessionSet, WorkoutSession } from '../entities/WorkoutSession'
 
 export interface ReviewSessionInput {
   sessionId: string
@@ -6,6 +6,16 @@ export interface ReviewSessionInput {
   feedback: string | null
   /** true marks it reviewed (keeping the first review time), false unmarks it */
   reviewed: boolean
+}
+
+/** A cleaned edit of a finished workout (P24.5); see EditFinishedSession */
+export interface EditFinishedSessionInput {
+  sessionId: string
+  title: string
+  feeling: SessionFeeling | null
+  feelingNote: string | null
+  /** Each listed exercise's sets become exactly these, in order. Unlisted exercises stay as they are. */
+  exercises: { id: string; athleteNotes: string | null; sets: SessionSet[] }[]
 }
 
 /**
@@ -19,4 +29,6 @@ export interface IWorkoutSessionRepository {
   findAll(targetUserId?: string): Promise<WorkoutSession[]>
   /** An active coach reviews a client's finished workout (P20.2); the database checks the link */
   review(input: ReviewSessionInput): Promise<SessionReview>
+  /** The owner edits a finished workout in one step, all or nothing (P24.5); returns it re-read */
+  editFinished(input: EditFinishedSessionInput): Promise<WorkoutSession>
 }

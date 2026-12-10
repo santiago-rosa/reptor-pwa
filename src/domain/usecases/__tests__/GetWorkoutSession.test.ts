@@ -15,7 +15,7 @@ describe('GetWorkoutSession', () => {
   it('fetches a workout session by ID successfully', async () => {
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findById: vi.fn().mockResolvedValue(mockSession),
       findAll: vi.fn(),
     }
@@ -30,7 +30,7 @@ describe('GetWorkoutSession', () => {
   it('returns null when session is not found', async () => {
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findById: vi.fn().mockResolvedValue(null),
       findAll: vi.fn(),
     }
@@ -45,7 +45,7 @@ describe('GetWorkoutSession', () => {
   it('throws an error if empty session ID is provided', async () => {
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findById: vi.fn(),
       findAll: vi.fn(),
     }
@@ -59,7 +59,7 @@ describe('GetWorkoutSession', () => {
   it("passes a trainer's targetUserId through to the repository", async () => {
     const mockRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(),
       findById: vi.fn().mockResolvedValue(null),
       findAll: vi.fn(),
     }

@@ -2,10 +2,10 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic 24](epics/epic-24-richer-workout-logging.md) richer workout logging, next **P24.5** edit a finished workout (P24.1 set types, P24.2a/b supersets, P24.2c reorder, P24.3 athlete notes and P24.4 "How did you feel?" are done). After Epic 24 comes [Epic 27](epics/epic-27-import-any-plan.md) import any coach's plan. [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
+**Current focus:** [Epic 27](epics/epic-27-import-any-plan.md) import any coach's plan, next **P27.1** prompt kit and schema v2. [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-10):** `npm test` passes 104 files / 718 tests; `npm run test:integration` passes 14 files / 42 tests and `npm run test:db` passes 13 files / 252 pgTAP checks against the local stack.
+**Last verified (2026-12-10):** `npm test` passes 107 files / 739 tests; `npm run test:integration` passes 15 files / 45 tests and `npm run test:db` passes 14 files / 271 pgTAP checks against the local stack.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -15,7 +15,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | MVP 2 | Trainer side | In Progress | 14 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
-| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 17 / 26 | epics 21–27 below |
+| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 18 / 26 | epics 21–27 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -37,7 +37,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 21 | Quick Fixes & Polish | MVP 3 | Done (7/7) | [archive/epic-21-quick-fixes-polish.md](archive/epic-21-quick-fixes-polish.md) |
 | 22 | Native App Feel (install prompt, instant navigation) | MVP 3 | Done (2/2) | [archive/epic-22-native-app-feel.md](archive/epic-22-native-app-feel.md) |
 | 23 | Custom Exercises (reopens Epic 11; coach + current clients) | MVP 3 | Done (2/2) | [archive/epic-23-custom-exercises.md](archive/epic-23-custom-exercises.md) |
-| 24 | Richer Workout Logging | MVP 3 | In Progress (6/7) | [epics/epic-24-richer-workout-logging.md](epics/epic-24-richer-workout-logging.md) |
+| 24 | Richer Workout Logging | MVP 3 | Done (7/7) | [archive/epic-24-richer-workout-logging.md](archive/epic-24-richer-workout-logging.md) |
 | 25 | Spanish Language | MVP 3 | Not Started (0/2) | [epics/epic-25-spanish-language.md](epics/epic-25-spanish-language.md) |
 | 26 | Exercise Demonstrations (GIFs) | MVP 3 | Not Started (0/2) | [epics/epic-26-exercise-demonstrations.md](epics/epic-26-exercise-demonstrations.md) |
 | 27 | Import Any Coach's Plan (prompt kit, custom exercises at import, timed sets, prefill) | MVP 3 | Not Started (0/4) | [epics/epic-27-import-any-plan.md](epics/epic-27-import-any-plan.md) |
@@ -53,4 +53,5 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 - Transactional invite emails (trainers share links today).
 - Lazy-load `/progress` if the 500KB chunk warning starts to matter.
 - Revisit whether a coach should see co-coaches' plans for a shared client (read-only today, author shown as "Another trainer"). Coach IP vs. training-load coordination. Options: hide them, or a client setting. Raised 2026-12-04.
+- `SupabaseWorkoutSessionRepository.save` deletes the whole workout when a later step (exercises or sets) fails. That's right for a brand-new upload, but an offline *re-sync* of a workout that's already saved would lose it the same way. Only undo when the workout didn't exist before. Found during P24.5 (edits don't use this path).
 - Client can remove their logged history from an ex-coach ("Unlink and remove my history"). Since P18.4, the coach keeps it visible by default.

@@ -237,4 +237,75 @@ describe('SessionDetailPage', () => {
       expect(screen.queryByTestId('review-badge')).not.toBeInTheDocument()
     })
   })
+
+  describe('editing a finished workout (P24.5)', () => {
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/history/session-123']}>
+          <Routes>
+            <Route path="/history/:id" element={<SessionDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it('edits a set and saves; the page shows the saved workout with the Edited marker', async () => {
+      const edited = { ...sampleSession, title: 'Leg Day, fixed', editedAt: '2026-11-21T09:00:00Z' }
+      const editSession = vi.fn(async () => {
+        useWorkoutHistoryStore.setState({ selectedSession: edited })
+        return edited
+      })
+      useWorkoutHistoryStore.setState({ selectedSession: sampleSession, editSession })
+      renderPage()
+
+      fireEvent.click(screen.getByRole('button', { name: /edit workout/i }))
+      fireEvent.change(screen.getByLabelText('Workout name'), { target: { value: 'Leg Day, fixed' } })
+      fireEvent.change(screen.getByLabelText('Set 3 reps'), { target: { value: '6' } })
+      fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+
+      await waitFor(() => expect(screen.queryByRole('form', { name: /edit workout/i })).not.toBeInTheDocument())
+      const sent = (editSession.mock.calls[0] as unknown as [WorkoutSession])[0]
+      expect(sent.title).toBe('Leg Day, fixed')
+      expect(sent.exercises[0]!.sets[2]!.reps).toBe(6)
+      expect(screen.getByText('Leg Day, fixed')).toBeInTheDocument()
+      expect(screen.getByText(/^Edited ·/)).toBeInTheDocument()
+    })
+
+    it('keeps the form open with the error when saving fails, and Cancel discards the changes', async () => {
+      const editSession = vi.fn().mockRejectedValue(new Error('Squat, set 1: RPE must be between 1 and 10'))
+      useWorkoutHistoryStore.setState({ selectedSession: sampleSession, editSession })
+      renderPage()
+
+      fireEvent.click(screen.getByRole('button', { name: /edit workout/i }))
+      fireEvent.change(screen.getByLabelText('Workout name'), { target: { value: 'Changed' } })
+      fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('RPE must be between 1 and 10')
+
+      fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
+      expect(screen.getByText('Leg Day Annihilation')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /edit workout/i }))
+      expect(screen.getByLabelText('Workout name')).toHaveValue('Leg Day Annihilation')
+    })
+
+    it('does not try to save while offline', async () => {
+      const editSession = vi.fn()
+      useWorkoutHistoryStore.setState({ selectedSession: sampleSession, editSession })
+      const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      try {
+        renderPage()
+        fireEvent.click(screen.getByRole('button', { name: /edit workout/i }))
+        fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+        expect(await screen.findByRole('alert')).toHaveTextContent(/needs a connection/i)
+        expect(editSession).not.toHaveBeenCalled()
+      } finally {
+        onLine.mockRestore()
+      }
+    })
+
+    it('offers no editing while the workout is still waiting to sync', () => {
+      useOfflineQueueStore.setState({ pendingSessions: [sampleSession] })
+      renderPage()
+      expect(screen.getByText('Pending sync')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /edit workout/i })).not.toBeInTheDocument()
+    })
+  })
 })

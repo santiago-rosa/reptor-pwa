@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
+import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { idbStorage } from './idbStorage'
@@ -26,11 +27,14 @@ export interface WorkoutHistoryState {
   upsertSession: (session: WorkoutSession) => void
   fetchSessionById: (id: string) => Promise<WorkoutSession | null>
   clearSelectedSession: () => void
+  /** The athlete saves corrections to a finished workout (P24.5): all or nothing, then cached */
+  editSession: (session: WorkoutSession) => Promise<WorkoutSession>
 }
 
 export interface WorkoutHistoryStoreUseCases {
   getWorkoutHistory: GetWorkoutHistory
   getWorkoutSession: GetWorkoutSession
+  editFinishedSession: EditFinishedSession
 }
 
 const newestFirst = (sessions: WorkoutSession[]) =>
@@ -108,6 +112,16 @@ export const createWorkoutHistoryStore = (
         },
 
         clearSelectedSession: () => set({ selectedSession: null }),
+
+        editSession: async (session) => {
+          // Errors (validation, offline, refused) reach the edit form; the cache stays as it was
+          const saved = await usecases.editFinishedSession.execute(session)
+          set((state) => ({
+            sessions: newestFirst([saved, ...state.sessions.filter((s) => s.id !== saved.id)]),
+            selectedSession: state.selectedSession?.id === saved.id ? saved : state.selectedSession,
+          }))
+          return saved
+        },
         }
       },
       {
@@ -124,4 +138,5 @@ const defaultRepo = new SupabaseWorkoutSessionRepository(supabase)
 export const useWorkoutHistoryStore = createWorkoutHistoryStore({
   getWorkoutHistory: new GetWorkoutHistory(defaultRepo),
   getWorkoutSession: new GetWorkoutSession(defaultRepo),
+  editFinishedSession: new EditFinishedSession(defaultRepo),
 })

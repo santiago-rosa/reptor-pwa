@@ -55,6 +55,8 @@ export interface WorkoutSession {
   feeling?: SessionFeeling | null
   /** The athlete's short note with the rating (P24.4) */
   feelingNote?: string | null
+  /** When the athlete last edited it after finishing (P24.5); set by the database */
+  editedAt?: string | Date | null
   createdAt?: string | Date
   updatedAt?: string | Date
 }
@@ -85,6 +87,9 @@ export function normalizeAthleteNotes(notes: string | null | undefined): string 
 export type SessionFeeling = 1 | 2 | 3 | 4 | 5
 
 export const SESSION_FEELINGS: readonly SessionFeeling[] = [1, 2, 3, 4, 5]
+
+/** Longest workout title when editing a finished workout; the database enforces the same cap (P24.5) */
+export const SESSION_TITLE_MAX = 200
 
 /** Longest note with the rating; the database enforces the same cap (P24.4) */
 export const FEELING_NOTE_MAX = 500
