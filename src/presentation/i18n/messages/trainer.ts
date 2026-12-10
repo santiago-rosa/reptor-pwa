@@ -47,6 +47,7 @@ const en = {
     shareLink: 'Share this link with your client:',
     copy: 'Copy',
     noEmails: "Reptor doesn't send emails yet — share the link yourself.",
+    emailPlaceholder: 'athlete@example.com',
   },
   clientDetail: {
     backToClients: '← Back to clients',
@@ -221,6 +222,7 @@ const es: typeof en = {
     shareLink: 'Comparte este enlace con tu cliente:',
     copy: 'Copiar',
     noEmails: 'Reptor todavía no envía correos: comparte el enlace tú mismo.',
+    emailPlaceholder: 'atleta@ejemplo.com',
   },
   clientDetail: {
     backToClients: '← Volver a clientes',

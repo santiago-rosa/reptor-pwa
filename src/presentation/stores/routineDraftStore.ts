@@ -167,7 +167,8 @@ export const useRoutineDraftStore = create<RoutineDraftState>((set, get) => ({
       notes: routine.notes ?? '',
       exercises: routine.exercises.map((re, index) => ({
         exerciseId: re.exerciseId,
-        exerciseName: re.exerciseName ?? 'Exercise',
+        // Empty when unknown: the screens show the translated "Exercise" (P25.2)
+        exerciseName: re.exerciseName ?? '',
         ...(re.exerciseNameEs ? { exerciseNameEs: re.exerciseNameEs } : {}),
         order: re.orderIndex ?? index,
         sets: re.sets,

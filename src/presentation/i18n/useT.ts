@@ -32,11 +32,12 @@ export function useExerciseName() {
     ) || fallback
 }
 
-/** Keeps <html lang> in step with the app language (screen readers, hyphenation, spellcheck). */
+/** Keeps <html lang> and the tab title in step with the app language (screen readers, spellcheck). */
 export function useDocumentLanguage() {
   const language = useLanguage()
   useEffect(() => {
     document.documentElement.lang = language
+    document.title = DICTIONARIES[language].app.title
   }, [language])
 }
 

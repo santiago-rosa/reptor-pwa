@@ -5,6 +5,8 @@ import { useTrainerConnectionsStore } from '../stores/trainerConnectionsStore'
 import { TrainerAccessNote } from '../components/TrainerAccessNote'
 import { trainerLabel } from '../utils/trainerFormat'
 import { useErrorText, useLanguage, useT } from '../i18n/useT'
+import { errorText } from '../i18n/errors'
+import { currentDictionary } from '../i18n/dictionaries'
 
 type ViewState =
   | { kind: 'loading' }
@@ -30,7 +32,8 @@ export function JoinTrainerPage() {
       .then((invite) => !cancelled && setView({ kind: 'ready', invite }))
       .catch((err: unknown) => {
         if (!cancelled) {
-          setView({ kind: 'error', message: errorOf(err) })
+          // The dictionary in use now, so the lookup doesn't re-run when it changes
+          setView({ kind: 'error', message: errorText(err, currentDictionary()) })
         }
       })
     return () => {

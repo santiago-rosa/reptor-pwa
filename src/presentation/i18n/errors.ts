@@ -1,4 +1,4 @@
-import { isAppError, type AppErrorCode } from '@/domain/errors'
+import { isAppError, type AppErrorCode, type Issue } from '@/domain/errors'
 import type { Dictionary } from './dictionaries'
 
 type ServerKey = keyof Dictionary['errors']['server']
@@ -21,7 +21,8 @@ const SERVER_KEYS: [RegExp, ServerKey][] = [
   [/email not confirmed/i, 'emailNotConfirmed'],
   [/password should be at least/i, 'weakPassword'],
 ]
-const OFFLINE = /failed to fetch|networkerror|load failed|network request failed/i
+// The browser's own network-failure text, at the end (stores wrap it: "Failed to fetch routines: TypeError: Failed to fetch")
+const OFFLINE = /(?:^|\s)(?:failed to fetch|load failed|network request failed|networkerror when attempting to fetch resource\.?)$/i
 
 /**
  * The text to show for an error, in the dictionary's language (P25.2): a coded domain error, a
@@ -36,4 +37,20 @@ export function errorText(err: unknown, t: Dictionary): string {
   for (const [pattern, key] of SERVER_KEYS) if (pattern.test(raw)) return t.errors.server[key]
   if (OFFLINE.test(raw)) return t.errors.offline
   return t.errors.unexpected(raw)
+}
+
+/**
+ * An import issue (parser, blocker or AI hint problem) in the dictionary's language (P25.2).
+ * Issues found at a place in the JSON get "Routine → Exercise #n: " in front, like the domain's
+ * English message; an unknown code falls back to that message.
+ */
+export function issueText(issue: Issue, t: Dictionary): string {
+  const blocker = issue.code in t.errors.codes ? t.errors.codes[issue.code as AppErrorCode] : undefined
+  if (blocker) return blocker(issue.params)
+  const format = t.importIssues.codes[issue.code]
+  if (!format) return issue.message
+  const { routine, routineNumber, exercise } = issue.params
+  const located = routine !== undefined || routineNumber !== undefined || exercise !== undefined
+  const text = format(issue.params)
+  return located ? `${t.importIssues.where({ routine, routineNumber, exercise })}: ${text}` : text
 }

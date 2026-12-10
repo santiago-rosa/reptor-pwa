@@ -13,8 +13,10 @@ import { workoutMessages } from '../messages/workout'
 import { historyMessages } from '../messages/history'
 import { coachingMessages } from '../messages/coaching'
 import { trainerMessages } from '../messages/trainer'
+import { importMessages } from '../messages/import'
 
 export const en = {
+  ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,
   ...historyMessages.en,
@@ -25,6 +27,9 @@ export const en = {
   errors: errorMessages.en,
   ...authMessages.en,
   ...routineMessages.en,
+  app: {
+    title: 'Reptor Workout Tracker',
+  },
   common: {
     exercise: 'Exercise',
     signOut: 'Sign out',

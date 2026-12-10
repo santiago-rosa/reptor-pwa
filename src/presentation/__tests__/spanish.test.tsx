@@ -13,6 +13,11 @@ import { useDocumentLanguage } from '../i18n/useT'
 import { getLoggedExercises } from '../utils/exerciseProgress'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import type { Routine } from '@/domain/entities/Routine'
+import { InstallInstructions } from '../components/InstallInstructions'
+import { DICTIONARIES } from '../i18n/dictionaries'
+import { errorText, issueText } from '../i18n/errors'
+import { AppError } from '@/domain/errors'
+import { ParseWorkoutImportJson } from '@/domain/usecases/ParseWorkoutImportJson'
 
 const BENCH = { exerciseId: 'ex-bench', exerciseName: 'Flat Barbell Bench Press', exerciseNameEs: 'Press de banca plano con barra' }
 const CUSTOM = { exerciseId: 'ex-custom', exerciseName: 'Landmine Press' }
@@ -110,5 +115,79 @@ describe('exercise names follow the language (P25.1)', () => {
   it('the Progress exercise list names and sorts exercises in the chosen language', () => {
     expect(getLoggedExercises([session]).map((e) => e.name)).toEqual(['Flat Barbell Bench Press', 'Landmine Press'])
     expect(getLoggedExercises([session], 'es').map((e) => e.name)).toEqual(['Landmine Press', 'Press de banca plano con barra'])
+  })
+})
+
+describe('every screen reads in Spanish (P25.2)', () => {
+  it('a workout detail is labelled in Spanish, with Spanish dates and numbers', () => {
+    const heavy: WorkoutSession = {
+      ...session,
+      exercises: [{ id: 'se-1', ...BENCH, orderIndex: 0, sets: [{ id: 'a', setNumber: 1, weightKg: 12500, reps: 2, isCompleted: true }] }],
+    }
+    useLanguageStore.getState().setLanguage('es')
+    render(<SessionDetailView session={heavy} />)
+    for (const label of ['Duración', 'Series totales', 'Volumen', 'Peso', 'Estado', 'Hecha']) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0)
+    }
+    expect(screen.getByText('Ejercicios (1)')).toBeInTheDocument()
+    expect(screen.getAllByText('25.000 kg').length).toBeGreaterThan(0)
+    expect(screen.getByText(/^(lun|mar|mié|jue|vie|sáb|dom)/i)).toBeInTheDocument()
+  })
+
+  it('the picker names muscle groups and equipment in Spanish', () => {
+    useLanguageStore.getState().setLanguage('es')
+    render(
+      <ExerciseListItem
+        exercise={{ id: 'ex-1', name: 'Landmine Press', muscleGroups: ['shoulders'], equipment: 'smith_machine', createdBy: 'u-1' }}
+        isSelected={false}
+        isAlreadyAdded={false}
+        onToggle={vi.fn()}
+      />
+    )
+    expect(screen.getByText('Máquina Smith')).toBeInTheDocument()
+    expect(screen.getByText('Propio')).toBeInTheDocument()
+  })
+
+  it('install steps use the browser’s Spanish labels', () => {
+    useLanguageStore.getState().setLanguage('es')
+    render(<InstallInstructions platform="ios-safari" />)
+    const steps = screen.getByTestId('install-instructions')
+    expect(steps).toHaveTextContent('Agregar a pantalla de inicio')
+    expect(within(steps).getByText('Compartir').tagName).toBe('STRONG')
+  })
+})
+
+describe('errors read in Spanish (P25.2)', () => {
+  const es = DICTIONARIES.es
+  const en = DICTIONARIES.en
+
+  it('a coded domain error is translated; its English message is unchanged', () => {
+    const err = new AppError('exerciseNameTaken', 'You already have an exercise called "Landmine"', { name: 'Landmine' })
+    expect(errorText(err, en)).toBe('You already have an exercise called "Landmine"')
+    expect(errorText(err, es)).toBe('Ya tienes un ejercicio llamado "Landmine"')
+  })
+
+  it('known server and network messages are translated; anything else is wrapped, never bare English', () => {
+    expect(errorText(new Error('This athlete is already your client'), es)).toBe('Este atleta ya es tu cliente')
+    expect(errorText(new Error('Invalid login credentials'), es)).toBe('Correo o contraseña incorrectos')
+    expect(errorText(new TypeError('Failed to fetch'), es)).toBe(es.errors.offline)
+    expect(errorText(new Error('Failed to fetch routines: TypeError: Failed to fetch'), es)).toBe(es.errors.offline)
+    expect(errorText(new Error('Failed to fetch routines: boom'), en)).toBe('Failed to fetch routines: boom')
+    expect(errorText(new Error('boom'), es)).toBe('Algo salió mal. Inténtalo de nuevo. (boom)')
+    expect(errorText(null, es)).toBe(es.errors.generic)
+  })
+
+  it('import problems are shown in Spanish, with where they are in the JSON', () => {
+    const result = new ParseWorkoutImportJson().execute(
+      JSON.stringify({ routines: [{ name: 'Piernas', exercises: [{ exerciseName: 'Sentadilla', sets: 0 }] }, { exercises: [] }] }),
+      []
+    )
+    expect(result.issues!.map((issue) => issueText(issue, en))).toEqual(result.errors)
+    expect(result.issues!.map((issue) => issueText(issue, es))).toEqual([
+      'Piernas → Ejercicio n.º 1: "sets" debe ser un número entero mayor o igual a 1.',
+      'Rutina n.º 2: "name" debe ser un texto no vacío.',
+      'Rutina n.º 2: "exercises" debe ser una lista no vacía.',
+    ])
+    expect(issueText({ code: 'importChooseOne', params: { name: 'Ranita' }, message: '' }, es)).toBe('Elige qué hacer con "Ranita".')
   })
 })

@@ -48,6 +48,7 @@ const en = {
   },
   assignPlan: {
     title: 'Move to Plan',
+    choose: (name: string) => `Choose a plan folder for "${name}"`,
     noPlan: 'No Plan (Individual Routine)',
     createNew: '+ Create New Plan Folder',
   },
@@ -102,6 +103,7 @@ const es: typeof en = {
   },
   assignPlan: {
     title: 'Mover a un plan',
+    choose: (name) => `Elige una carpeta de plan para "${name}"`,
     noPlan: 'Sin plan (rutina suelta)',
     createNew: '+ Crear nueva carpeta de plan',
   },

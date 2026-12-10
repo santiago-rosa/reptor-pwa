@@ -91,7 +91,7 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
                 autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="athlete@example.com"
+                placeholder={t.inviteModal.emailPlaceholder}
                 className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
               />
               <p className="text-[11px] text-gray-500">{t.inviteModal.emailHelp}</p>

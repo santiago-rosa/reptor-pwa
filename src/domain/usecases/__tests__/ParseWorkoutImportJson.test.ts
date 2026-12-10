@@ -362,11 +362,16 @@ describe('unknown exercises and the "custom" hint (P27.2)', () => {
     ])
     expect(result.errors).toEqual([])
     const [bad, notObject, exact] = result.routines[0]!.exercises
-    expect(bad?.custom).toEqual({
+    expect(bad?.custom).toMatchObject({
       muscleGroup: null,
       equipment: null,
       problems: ['unknown muscle group "legs"', 'unknown equipment "frog machine"'],
     })
+    // The same problems, coded for translation (P25.2)
+    expect(bad?.custom?.problemIssues?.map((i) => [i.code, i.params.value])).toEqual([
+      ['unknownMuscleGroup', 'legs'],
+      ['unknownEquipment', 'frog machine'],
+    ])
     expect(notObject?.custom?.problems).toEqual(['"custom" should be { muscleGroup, equipment }'])
     expect(exact).toMatchObject({ exerciseId: '00000000-0000-4000-8000-000000000001', matchKind: 'exact_name' })
   })
@@ -374,6 +379,9 @@ describe('unknown exercises and the "custom" hint (P27.2)', () => {
   it('still fails an unknown exerciseId with no name, since there is nothing to create', () => {
     const result = parse([{ exerciseId: 'nope', sets: 3, repsMin: 8 }])
     expect(result.errors).toEqual(['Día → Exercise #1: Unknown exerciseId "nope". Give the exercise\'s name too.'])
+    expect(result.issues).toEqual([
+      { code: 'unknownExerciseId', params: { routine: 'Día', exercise: 1, id: 'nope' }, message: result.errors[0] },
+    ])
   })
 
   it('matches names whatever their accents or spacing', () => {

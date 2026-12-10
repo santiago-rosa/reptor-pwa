@@ -2,11 +2,11 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic 25](epics/epic-25-spanish-language.md) Spanish: P25.1 (translation setup, language switch, Spanish exercise names) is done; next is P25.2, translating every screen. [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
+**Current focus:** [Epic 26](epics/epic-26-exercise-demonstrations.md) exercise demos is the last MVP 3 epic. [Epic 25](archive/epic-25-spanish-language.md) Spanish (2/2), [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Fixed 2026-12-10 (outside the epics):** on phones the bottom nav bar covered the bottom of every modal sheet, hiding e.g. the AI import's Save button. Both nav bars and the modals were at z-50, and the nav is drawn later. The nav bars are now z-40, and `src/presentation/__tests__/layering.test.ts` guards the rule (overlays ≥ z-50, nav bars at z-40).
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-10):** `npm test` passes 115 files / 820 tests; `npm run test:integration` passes 18 files / 49 tests and `npm run test:db` passes 15 files / 287 pgTAP checks against the local stack.
+**Last verified (2026-12-10):** `npm test` passes 116 files / 895 tests; `npm run test:integration` passes 18 files / 49 tests and `npm run test:db` passes 15 files / 287 pgTAP checks against the local stack.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -16,7 +16,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | MVP 2 | Trainer side | In Progress | 14 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
-| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 23 / 26 | epics 21–27 below |
+| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 24 / 26 | epics 21–27 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -39,7 +39,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 22 | Native App Feel (install prompt, instant navigation) | MVP 3 | Done (2/2) | [archive/epic-22-native-app-feel.md](archive/epic-22-native-app-feel.md) |
 | 23 | Custom Exercises (reopens Epic 11; coach + current clients) | MVP 3 | Done (2/2) | [archive/epic-23-custom-exercises.md](archive/epic-23-custom-exercises.md) |
 | 24 | Richer Workout Logging | MVP 3 | Done (7/7) | [archive/epic-24-richer-workout-logging.md](archive/epic-24-richer-workout-logging.md) |
-| 25 | Spanish Language | MVP 3 | In Progress (1/2) | [epics/epic-25-spanish-language.md](epics/epic-25-spanish-language.md) |
+| 25 | Spanish Language | MVP 3 | Done (2/2) | [archive/epic-25-spanish-language.md](archive/epic-25-spanish-language.md) |
 | 26 | Exercise Demonstrations (GIFs) | MVP 3 | Not Started (0/2) | [epics/epic-26-exercise-demonstrations.md](epics/epic-26-exercise-demonstrations.md) |
 | 27 | Import Any Coach's Plan (prompt kit, custom exercises at import, timed sets, prefill) | MVP 3 | Done (4/4) | [archive/epic-27-import-any-plan.md](archive/epic-27-import-any-plan.md) |
 

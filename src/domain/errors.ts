@@ -45,3 +45,13 @@ export class AppError extends Error {
 }
 
 export const isAppError = (err: unknown): err is AppError => err instanceof AppError
+
+/**
+ * A problem found while checking input that isn't thrown, such as an import's validation
+ * messages (P25.2): the English `message` plus a `code` and `params` the UI can translate.
+ */
+export interface Issue {
+  code: string
+  params: AppErrorParams
+  message: string
+}

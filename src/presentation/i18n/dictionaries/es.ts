@@ -9,9 +9,11 @@ import { workoutMessages } from '../messages/workout'
 import { historyMessages } from '../messages/history'
 import { coachingMessages } from '../messages/coaching'
 import { trainerMessages } from '../messages/trainer'
+import { importMessages } from '../messages/import'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
+  ...importMessages.es,
   ...trainerMessages.es,
   ...coachingMessages.es,
   ...historyMessages.es,
@@ -22,6 +24,9 @@ export const es: Dictionary = {
   errors: errorMessages.es,
   ...authMessages.es,
   ...routineMessages.es,
+  app: {
+    title: 'Reptor · Registro de entrenamientos',
+  },
   common: {
     exercise: 'Ejercicio',
     signOut: 'Cerrar sesión',

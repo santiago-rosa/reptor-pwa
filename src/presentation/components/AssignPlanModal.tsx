@@ -69,7 +69,7 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
         <div className="border-b border-gray-800 pb-3">
           <h3 className="text-base font-semibold text-white">{t.assignPlan.title}</h3>
           <p className="text-xs text-gray-400">
-            Choose a plan folder for &quot;{routine.name}&quot;
+            {t.assignPlan.choose(routine.name)}
           </p>
         </div>
 
