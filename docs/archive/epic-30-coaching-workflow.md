@@ -1,6 +1,6 @@
 # Epic 30 — Coaching Workflow
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/2) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (2/2) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Coaches see only their own work for a client and know at a glance which workouts still need feedback. With coaches arriving from outside, each coach's plans are their own.
@@ -11,7 +11,7 @@ Coaches see only their own work for a client and know at a glance which workouts
 
 ## Stories
 - [x] **P30.1 — Hide other coaches' plans from a client's trainer**
-- [ ] **P30.2 — Pending feedback: finished workouts awaiting review**
+- [x] **P30.2 — Pending feedback: finished workouts awaiting review**
 
 ---
 
@@ -26,5 +26,7 @@ Coaches see only their own work for a client and know at a glance which workouts
 ### P30.2 — Pending feedback: finished workouts awaiting review
 **Scope:** P20.2 already lets a coach leave feedback or mark a workout reviewed. Add a "Pending feedback" list to Trainer Mode: finished workouts from active clients in the last ~14 days that aren't reviewed, newest first, each linking to the session detail review. Show a count on the clients page or sidebar. It's built from reviewed-state data the coach can already read. Check whether a single query or RPC is needed so it doesn't fetch every client's history.
 #### Acceptance Criteria
-- [ ] A coach sees which recent client workouts still need feedback, and opens each one in a tap.
-- [ ] Reviewing a workout removes it from the list.
+- [x] A coach sees which recent client workouts still need feedback, and opens each one in a tap.
+- [x] Reviewing a workout removes it from the list.
+
+**Implementation notes (2026-12-11):** no migration. "Pending" means finished, `reviewed_at` null, started in the last 14 days (`PENDING_REVIEW_DAYS`), from an **active** client. Feedback saved without the reviewed mark (or an unmarked review) stays pending, because the mark is the coach's "done" signal. A workout has one review slot (ADR 28), so a co-coach's review clears it for every coach. `GetPendingReviews` takes the roster the coach already loaded and makes **one** query (`IWorkoutSessionRepository.findAwaitingReview`: `in(user_id)`, light columns, max 200); RLS still limits it, and the active-client filter keeps an ex-coach's readable pre-unlink history (ADR 15) out. `trainerClientsStore` loads `pendingReviews` right after the roster (a failure leaves the list empty, never the roster), and `syncPendingReview` drops a workout as soon as it's reviewed on the session page, or puts it back when unmarked. UI: a "Needs your feedback" list at the top of Clients (client, workout, feeling, relative day; each opens the session review) and a count on the Clients item of the sidebar and the mobile nav, hidden at zero. Tests: `GetPendingReviews.test.ts`, `trainerStores.test.ts`, `TrainerClientsPage`, `TrainerLayout` and `TrainerSessionDetailPage` tests, integration flow `pendingReviews.int.test.ts` (active only, 14-day window, in-progress excluded, ex-client excluded, review and co-coach review clear it, a stranger gets nothing). ADR 44.

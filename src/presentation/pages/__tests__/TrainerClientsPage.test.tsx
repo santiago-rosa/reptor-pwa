@@ -36,6 +36,34 @@ describe('TrainerClientsPage', () => {
     })
   })
 
+  describe('needs your feedback (P30.2)', () => {
+    const today = new Date()
+    const yesterday = new Date(today.getTime() - 86_400_000)
+
+    it('lists unreviewed workouts newest first, each opening its review page', () => {
+      useTrainerClientsStore.setState({
+        pendingReviews: [
+          { sessionId: 's-2', clientId: 'c-2', title: 'Leg Day', startedAt: today.toISOString(), feeling: 5 },
+          { sessionId: 's-1', clientId: 'c-1', title: null, startedAt: yesterday.toISOString() },
+        ],
+      })
+      renderPage()
+      const section = screen.getByRole('region', { name: /Needs your feedback/ })
+      expect(section).toHaveTextContent('2')
+      const links = within(section).getAllByRole('link')
+      expect(links.map((l) => l.getAttribute('href'))).toEqual(['/trainer/clients/c-2/history/s-2', '/trainer/clients/c-1/history/s-1'])
+      expect(links[0]).toHaveAccessibleName('Review Leg Day by John Smith, Today')
+      // A workout without a title gets the usual name
+      expect(links[1]).toHaveAccessibleName('Review Workout Session by Maria Lopez, Yesterday')
+    })
+
+    it('is hidden when nothing is waiting', () => {
+      useTrainerClientsStore.setState({ pendingReviews: [] })
+      renderPage()
+      expect(screen.queryByRole('region', { name: /Needs your feedback/ })).not.toBeInTheDocument()
+    })
+  })
+
   it('refreshes the roster on visit', () => {
     renderPage()
     expect(useTrainerClientsStore.getState().fetchClients).toHaveBeenCalledWith(true)

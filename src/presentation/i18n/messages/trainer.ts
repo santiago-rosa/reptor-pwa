@@ -17,6 +17,12 @@ const en = {
       archived: { title: 'Nothing archived', description: 'Unlinked clients and closed invites appear here.' },
     } as Record<'active' | 'pending' | 'archived', { title: string; description: string }>,
   },
+  pendingFeedback: {
+    title: 'Needs your feedback',
+    subtitle: (days: number) => `Finished workouts from the last ${days} days that nobody has reviewed yet.`,
+    openLabel: (workout: string, client: string, when: string) => `Review ${workout} by ${client}, ${when}`,
+    navCount: (n: number) => `${n} ${n === 1 ? 'workout needs' : 'workouts need'} your feedback`,
+  },
   clientCard: {
     lastWorkout: 'Last workout',
     last7: 'Last 7 days',
@@ -190,6 +196,12 @@ const es: typeof en = {
       pending: { title: 'No hay invitaciones pendientes', description: 'Las invitaciones que envías aparecen aquí hasta que las aceptan.' },
       archived: { title: 'Nada archivado', description: 'Aquí aparecen los clientes desvinculados y las invitaciones cerradas.' },
     },
+  },
+  pendingFeedback: {
+    title: 'Pendientes de revisión',
+    subtitle: (days) => `Entrenamientos terminados en los últimos ${days} días que nadie revisó todavía.`,
+    openLabel: (workout, client, when) => `Revisar ${workout} de ${client}, ${when}`,
+    navCount: (n) => `${n} ${n === 1 ? 'entrenamiento espera' : 'entrenamientos esperan'} tu revisión`,
   },
   clientCard: {
     lastWorkout: 'Último entrenamiento',

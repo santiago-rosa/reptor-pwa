@@ -42,7 +42,7 @@ describe('workoutHistoryStore', () => {
   beforeEach(() => {
     mockRepo = {
       save: vi.fn(),
-      review: vi.fn(), editFinished: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn(),
       findById: vi.fn().mockImplementation((id: string) => {
         const found = sampleSessions.find((s) => s.id === id)
         return Promise.resolve(found ?? null)
@@ -109,7 +109,7 @@ describe('workoutHistoryStore', () => {
 
     const failingRepo: IWorkoutSessionRepository = {
       save: vi.fn(),
-      review: vi.fn(), editFinished: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn(),
       findAll: vi.fn().mockRejectedValue(new Error('Network error')),
       findById: vi.fn().mockRejectedValue(new Error('Network error')),
     }

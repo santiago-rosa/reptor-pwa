@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
+import { useTrainerClientsStore } from '../stores/trainerClientsStore'
 import { useT } from '../i18n/useT'
 import type { Dictionary } from '../i18n/dictionaries/en'
 
@@ -10,6 +11,17 @@ interface NavItem {
   /** Picks the label from the current dictionary */
   label: (t: Dictionary) => string
   icon: ReactNode
+}
+
+/** Workouts awaiting the coach's feedback (P30.2), shown on the Clients item. Hidden at zero. */
+function PendingCount({ count, className }: { count: number; className: string }) {
+  const t = useT()
+  if (count === 0) return null
+  return (
+    <span aria-label={t.pendingFeedback.navCount(count)} className={className}>
+      {count > 99 ? '99+' : count}
+    </span>
+  )
 }
 
 const iconClass = 'h-5 w-5 shrink-0'
@@ -52,6 +64,7 @@ export function TrainerLayout() {
   const signOut = useAuthStore((s) => s.signOut)
   const authLoading = useAuthStore((s) => s.loading)
   const profile = useProfileStore((s) => s.profile)
+  const pendingCount = useTrainerClientsStore((s) => s.pendingReviews.length)
   const t = useT()
 
   const displayName = profile?.fullName || user?.email || t.nav.trainerBadge
@@ -87,7 +100,10 @@ export function TrainerLayout() {
               }
             >
               {item.icon}
-              {item.label(t)}
+              <span className="flex-1">{item.label(t)}</span>
+              {item === CLIENTS && (
+                <PendingCount count={pendingCount} className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300" />
+              )}
             </NavLink>
           ))}
         </nav>
@@ -158,7 +174,15 @@ export function TrainerLayout() {
               }`
             }
           >
-            {item.icon}
+            <span className="relative">
+              {item.icon}
+              {item === CLIENTS && (
+                <PendingCount
+                  count={pendingCount}
+                  className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[10px] font-bold leading-4 text-gray-950"
+                />
+              )}
+            </span>
             <span>{item.label(t)}</span>
           </NavLink>
         ))}

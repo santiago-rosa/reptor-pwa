@@ -10,6 +10,9 @@ import { DeclineTrainerInvite } from '@/domain/usecases/DeclineTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { InviteClient } from '@/domain/usecases/InviteClient'
 import { GetClientStats } from '@/domain/usecases/GetClientStats'
+import { GetPendingReviews } from '@/domain/usecases/GetPendingReviews'
+import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSessionRepository'
+import type { PendingReview } from '@/domain/entities/PendingReview'
 import type { ITrainerClientRepository } from '@/domain/repositories/ITrainerClientRepository'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
@@ -108,13 +111,60 @@ describe('trainerConnectionsStore', () => {
 })
 
 describe('trainerClientsStore', () => {
-  const clientsStore = (repo: ITrainerClientRepository) =>
+  const clientsStore = (repo: ITrainerClientRepository, findAwaitingReview = vi.fn().mockResolvedValue([])) =>
     createTrainerClientsStore({
       getMyClients: new GetMyClients(repo),
       getClientStats: new GetClientStats(repo),
       inviteClient: new InviteClient(repo),
       archiveLink: new ArchiveTrainerLink(repo),
+      getPendingReviews: new GetPendingReviews({ findAwaitingReview } as unknown as IWorkoutSessionRepository),
     })
+
+  const pending = (sessionId: string, startedAt: string): PendingReview => ({ sessionId, clientId: 'me', title: sessionId, startedAt })
+
+  it('loads the pending reviews for active clients, and survives their failure (P30.2)', async () => {
+    const items = [pending('s-1', new Date().toISOString())]
+    const findAwaitingReview = vi.fn().mockResolvedValue(items)
+    const repo = mockRepo({
+      getClientsForTrainer: vi.fn().mockResolvedValue([link(), link({ id: 'tc-2', clientId: 'old', status: 'archived' })]),
+    })
+    const ok = clientsStore(repo, findAwaitingReview)
+    await ok.getState().fetchClients()
+    expect(findAwaitingReview).toHaveBeenCalledWith(['me'], expect.any(Date))
+    expect(ok.getState().pendingReviews).toEqual(items)
+
+    const failing = clientsStore(repo, vi.fn().mockRejectedValue(new Error('boom')))
+    await failing.getState().fetchClients()
+    expect(failing.getState().clients).toHaveLength(2)
+    expect(failing.getState().pendingReviews).toEqual([])
+    expect(failing.getState().error).toBeNull()
+  })
+
+  it('syncPendingReview drops a reviewed workout and puts back an unmarked recent one, newest first', () => {
+    const now = new Date('2026-12-11T12:00:00Z')
+    const store = clientsStore(mockRepo())
+    store.setState({ pendingReviews: [pending('new', '2026-12-10T10:00:00Z'), pending('old', '2026-12-01T10:00:00Z')] })
+
+    const middle = pending('mid', '2026-12-05T10:00:00Z')
+    store.getState().syncPendingReview(middle, false, now)
+    expect(store.getState().pendingReviews.map((p) => p.sessionId)).toEqual(['new', 'mid', 'old'])
+    store.getState().syncPendingReview(middle, false, now)
+    expect(store.getState().pendingReviews).toHaveLength(3)
+
+    store.getState().syncPendingReview(pending('new', '2026-12-10T10:00:00Z'), true, now)
+    expect(store.getState().pendingReviews.map((p) => p.sessionId)).toEqual(['mid', 'old'])
+
+    // Unmarking a workout older than the window doesn't bring it back
+    store.getState().syncPendingReview(pending('ancient', '2026-11-01T10:00:00Z'), false, now)
+    expect(store.getState().pendingReviews.map((p) => p.sessionId)).toEqual(['mid', 'old'])
+  })
+
+  it('reset clears the pending reviews', () => {
+    const store = clientsStore(mockRepo())
+    store.setState({ pendingReviews: [pending('s-1', '2026-12-10T10:00:00Z')] })
+    store.getState().reset()
+    expect(store.getState().pendingReviews).toEqual([])
+  })
 
   it('fetches once unless forced', async () => {
     const repo = mockRepo({ getClientsForTrainer: vi.fn().mockResolvedValue([link()]) })

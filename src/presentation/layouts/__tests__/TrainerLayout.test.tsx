@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { TrainerLayout } from '../TrainerLayout'
 import { useAuthStore } from '../../stores/authStore'
 import { useProfileStore } from '../../stores/profileStore'
+import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 
 const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async () => {
@@ -29,6 +30,24 @@ describe('TrainerLayout', () => {
     useProfileStore.setState({
       profile: { id: 'u-1', email: 'coach@example.com', fullName: 'Coach Alex', isTrainer: true },
     })
+
+    useTrainerClientsStore.setState({ pendingReviews: [] })
+  })
+
+  it('counts workouts awaiting feedback on Clients, in the sidebar and the mobile nav (P30.2)', () => {
+    const item = (sessionId: string) => ({ sessionId, clientId: 'c-1', title: null, startedAt: new Date().toISOString() })
+    useTrainerClientsStore.setState({ pendingReviews: [item('s-1'), item('s-2'), item('s-3')] })
+    renderLayout()
+    const sidebar = screen.getByTestId('trainer-sidebar')
+    expect(within(sidebar).getByLabelText('3 workouts need your feedback')).toHaveTextContent('3')
+    const mobile = screen.getByRole('navigation', { name: 'Trainer mobile navigation' })
+    expect(within(mobile).getByLabelText('3 workouts need your feedback')).toHaveTextContent('3')
+  })
+
+  it('shows no count when nothing is waiting', () => {
+    useTrainerClientsStore.setState({ pendingReviews: [] })
+    renderLayout()
+    expect(screen.queryByLabelText(/need(s)? your feedback/)).not.toBeInTheDocument()
   })
 
   it('renders the page inside a wide workspace, not the max-w-md mobile column', () => {

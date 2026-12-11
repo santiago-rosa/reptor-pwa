@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TrainerSessionDetailPage } from '../trainer/TrainerSessionDetailPage'
@@ -90,6 +90,7 @@ describe('TrainerSessionDetailPage', () => {
       useClientDetailStore.setState({ fetchSession: vi.fn().mockResolvedValue(session) })
       const reviewSession = vi.fn().mockResolvedValue({ trainerFeedback: 'Great depth', reviewedAt: '2026-11-21T09:00:00Z', reviewedBy: 't' })
       useClientDetailStore.setState({ reviewSession })
+      useTrainerClientsStore.setState({ pendingReviews: [{ sessionId: 's-1', clientId: 'c-1', title: null, startedAt: new Date().toISOString() }] })
       renderPage()
 
       fireEvent.change(await screen.findByLabelText('Feedback for Maria Lopez'), { target: { value: 'Great depth' } })
@@ -99,6 +100,8 @@ describe('TrainerSessionDetailPage', () => {
       expect(await screen.findByRole('status')).toHaveTextContent('Feedback saved and marked as reviewed.')
       expect(screen.getByTestId('review-badge')).toHaveTextContent('Reviewed')
       expect(screen.getByRole('button', { name: 'Unmark reviewed' })).toBeInTheDocument()
+      // P30.2: it leaves the "needs your feedback" list
+      expect(useTrainerClientsStore.getState().pendingReviews).toEqual([])
     })
 
     it('can unmark a review and keeps the feedback', async () => {
@@ -106,12 +109,18 @@ describe('TrainerSessionDetailPage', () => {
         fetchSession: vi.fn().mockResolvedValue({ ...session, trainerFeedback: 'Brace', reviewedAt: '2026-11-21T09:00:00Z' }),
         reviewSession: vi.fn().mockResolvedValue({ trainerFeedback: 'Brace', reviewedAt: null, reviewedBy: 't' }),
       })
+      const syncPendingReview = vi.fn()
+      const realSync = useTrainerClientsStore.getState().syncPendingReview
+      useTrainerClientsStore.setState({ syncPendingReview })
+      onTestFinished(() => useTrainerClientsStore.setState({ syncPendingReview: realSync }))
       renderPage()
       fireEvent.click(await screen.findByRole('button', { name: 'Unmark reviewed' }))
       await waitFor(() =>
         expect(useClientDetailStore.getState().reviewSession).toHaveBeenCalledWith('s-1', { feedback: 'Brace', reviewed: false })
       )
       expect(await screen.findByTestId('review-badge')).toHaveTextContent('Coach feedback')
+      // P30.2: unmarked, it's pending again
+      expect(syncPendingReview).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 's-1', clientId: 'c-1' }), false)
     })
 
     it('shows the server error', async () => {

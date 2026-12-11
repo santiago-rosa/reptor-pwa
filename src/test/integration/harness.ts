@@ -28,6 +28,7 @@ import { DeleteRoutine } from '@/domain/usecases/DeleteRoutine'
 import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
 import { FinishSession } from '@/domain/usecases/FinishSession'
 import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
+import { GetPendingReviews } from '@/domain/usecases/GetPendingReviews'
 import { GetAllExercises } from '@/domain/usecases/GetAllExercises'
 import { GetAllPlans } from '@/domain/usecases/GetAllPlans'
 import { GetAllRoutines } from '@/domain/usecases/GetAllRoutines'
@@ -109,6 +110,7 @@ const buildUseCases = (r: Repos) => ({
   getWorkoutHistory: new GetWorkoutHistory(r.sessions),
   getWorkoutSession: new GetWorkoutSession(r.sessions),
   reviewClientSession: new ReviewClientSession(r.sessions),
+  getPendingReviews: new GetPendingReviews(r.sessions),
   inviteClient: new InviteClient(r.links),
   getInviteByCode: new GetTrainerInviteByCode(r.links),
   getPendingInvites: new GetPendingTrainerInvites(r.links),
