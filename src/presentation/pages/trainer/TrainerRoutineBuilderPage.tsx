@@ -186,15 +186,10 @@ export function TrainerRoutineBuilderPage() {
     )
   }
 
-  // Only the author edits a routine: client-made and co-coach routines are read-only (P18.4)
+  // Only the author edits a routine: client-made routines are read-only (P18.4)
   if (existing && !isAuthoredBy(existing, trainerId)) {
     const owner = authorOf(existing, trainerId, language)
-    const madeBy =
-      owner.kind === 'client'
-        ? t.trainerBuilder.madeByClient(clientName)
-        : owner.kind === 'trainer'
-          ? t.trainerBuilder.madeByTrainer(existing.createdByName ?? t.author.anotherTrainer)
-          : t.trainerBuilder.notYours
+    const madeBy = owner.kind === 'client' ? t.trainerBuilder.madeByClient(clientName) : t.trainerBuilder.notYours
     return (
       <div className="space-y-6">
         {backLink}

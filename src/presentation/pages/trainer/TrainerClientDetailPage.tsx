@@ -36,7 +36,6 @@ import { formatDate } from '../../i18n/format'
 const BADGE_STYLES: Record<AuthorKind, string> = {
   you: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
   client: 'bg-gray-800 text-gray-300 border-gray-700',
-  trainer: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
   unknown: 'bg-gray-800 text-gray-500 border-gray-700',
 }
 
@@ -427,7 +426,7 @@ export function TrainerClientDetailPage() {
                             <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
                             <AuthorBadge {...authorOf(plan, trainerId, language)} />
                           </div>
-                          {/* Only the plan's author manages it; client-made and co-coach plans are read-only */}
+                          {/* Only the plan's author manages it; client-made plans are read-only */}
                           {isAuthoredBy(plan, trainerId) && (
                             <div className="-ml-2 flex flex-wrap gap-1">
                               {!isArchived && (

@@ -72,7 +72,7 @@ select is((select count(*)::int from public.session_exercises where session_id =
 select lives_ok($$ insert into public.plans (name, user_id) values ('T plan for C', tests.uid('p16_c')) $$, 'an active trainer creates a plan for the client');
 select is((select created_by from public.plans where name = 'T plan for C'), tests.uid('p16_t'), 'the trainer''s plan is attributed to the trainer');
 select tests.act_as('p16_t2');
-select is((select count(*)::int from public.plans where user_id = tests.uid('p16_c')), 3, 'a second trainer reads the client''s plans too');
+select is((select count(*)::int from public.plans where user_id = tests.uid('p16_c')), 2, 'a second trainer reads the client''s own plans, not the first trainer''s (P30.1)');
 
 -- Trainers never write a client's sessions (ADR 4)
 select tests.act_as('p16_t');

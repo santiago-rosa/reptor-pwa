@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { attempt, createUser, exerciseIds, linkByEmail, ownRoutine, type TestUser } from './harness'
+import { attempt, createUser, exerciseIds, linkByEmail, logWorkout, ownRoutine, type TestUser } from './harness'
 
 /** A trainer linked to a client, with a coach plan holding one coach routine in the client's account. */
 async function coachedClient() {
@@ -88,19 +88,40 @@ describe('coach-owned items (P18.4)', () => {
     expect((await client.uc.getAllPlans.execute()).map((p) => p.name)).toEqual(['Client Plan'])
   })
 
-  it("a co-coach reads the other coach's items but can't change them", async () => {
+  it("a co-coach can't see or change the other coach's items (P30.1)", async () => {
     const { coach, client, plan, routine } = await coachedClient()
     const coCoach = await createUser('CoCoach', { trainer: true })
     await linkByEmail(coCoach, client)
+    const clientPlan = await client.uc.createPlan.execute({ name: 'Client Plan' })
+    const coPlan = await coCoach.uc.createPlan.execute({ name: 'CoCoach Plan', userId: client.id })
 
-    expect(await planOf(coCoach, plan.id, client)).toMatchObject({ createdBy: coach.id })
-    expect(await routineOf(coCoach, routine.id, client)).toMatchObject({ createdBy: coach.id })
+    // Hidden through the API, not just the UI
+    expect(await planOf(coCoach, plan.id, client)).toBeUndefined()
+    expect(await routineOf(coCoach, routine.id, client)).toBeNull()
+    expect((await coCoach.uc.getAllPlans.execute(client.id)).map((p) => p.id).sort()).toEqual([clientPlan.id, coPlan.id].sort())
+    expect((await coCoach.uc.getAllRoutines.execute(client.id)).map((r) => r.id)).not.toContain(routine.id)
 
-    expect(await attempt(() => coCoach.uc.updatePlan.execute({ id: plan.id, name: 'X', targetUserId: client.id }))).not.toBeNull()
+    await attempt(() => coCoach.uc.updatePlan.execute({ id: plan.id, name: 'X', targetUserId: client.id }))
     await attempt(() => coCoach.uc.updateRoutine.execute({ id: routine.id, name: 'X', targetUserId: client.id }))
     await attempt(() => coCoach.uc.deleteRoutine.execute(routine.id, client.id))
     await attempt(() => coCoach.uc.deletePlan.execute(plan.id, client.id))
     expect(await planOf(client, plan.id, client)).toMatchObject({ name: 'Coach Plan' })
     expect(await routineOf(client, routine.id, client)).toMatchObject({ name: 'Coach Routine' })
+
+    // The client still sees every coach's plans, and the first coach doesn't see the co-coach's
+    expect((await client.uc.getAllPlans.execute()).map((p) => p.name).sort()).toEqual(['Client Plan', 'CoCoach Plan', 'Coach Plan'])
+    expect((await coach.uc.getAllPlans.execute(client.id)).map((p) => p.name).sort()).toEqual(['Client Plan', 'Coach Plan'])
+  })
+
+  it("a workout logged from another coach's routine stays visible to every coach (P18.4, P30.1)", async () => {
+    const { client, routine } = await coachedClient()
+    const coCoach = await createUser('CoCoach', { trainer: true })
+    await linkByEmail(coCoach, client)
+    const saved = await logWorkout(client, (await routineOf(client, routine.id, client))!)
+
+    const coView = await coCoach.uc.getWorkoutSession.execute(saved.id, client.id)
+    expect(coView).toMatchObject({ id: saved.id, routineId: routine.id })
+    expect(coView!.exercises).toHaveLength(1)
+    expect(coView!.exercises[0]!.exerciseName).toBeTruthy()
   })
 })

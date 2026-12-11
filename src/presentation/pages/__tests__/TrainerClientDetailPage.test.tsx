@@ -52,7 +52,7 @@ describe('TrainerClientDetailPage', () => {
       ],
       routines: [
         { id: 'r-1', name: 'Upper A', planId: 'p-1', userId: 'c-1', createdBy: 't', exercises: [] },
-        { id: 'r-2', name: 'Mobility', planId: null, userId: 'c-1', createdBy: 't2', createdByName: 'Coach Alex', exercises: [] },
+        { id: 'r-2', name: 'Mobility', planId: null, userId: 'c-1', createdBy: 'c-1', createdByName: 'Maria Lopez', exercises: [] },
       ],
       sessions: [finished('s-1', new Date().toISOString()), { ...finished('s-open', new Date().toISOString(), 'In progress'), finishedAt: null }],
       loading: false,
@@ -119,7 +119,8 @@ describe('TrainerClientDetailPage', () => {
     expect(within(strength).getAllByText('By you')).toHaveLength(1)
     expect(within(own).getByText('Self-created')).toBeInTheDocument()
     expect(screen.getByText('Routines not in a plan')).toBeInTheDocument()
-    expect(screen.getByText('By Coach Alex')).toBeInTheDocument()
+    // A loose routine the client made
+    expect(screen.getAllByText('Self-created')).toHaveLength(2)
   })
 
   it('shows "not available" for someone who is not (and never was) a client, without loading their data', () => {
@@ -268,16 +269,15 @@ describe('TrainerClientDetailPage', () => {
       expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('permission denied')
     })
 
-    it('keeps client-made and co-coach plans/routines read-only', () => {
+    it('keeps client-made plans/routines read-only', () => {
       renderPage('/trainer/clients/c-1?tab=plans')
       // The client's own plan
       expect(screen.queryByRole('button', { name: 'Rename My Own Plan' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Delete My Own Plan' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'Add routine to My Own Plan' })).not.toBeInTheDocument()
-      // A co-coach's routine
+      // The client's own loose routine
       expect(screen.queryByRole('link', { name: 'Edit Mobility' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Delete Mobility' })).not.toBeInTheDocument()
-      expect(screen.getByText('By Coach Alex')).toBeInTheDocument()
     })
 
     it('offers create actions even when the client has nothing yet', () => {
