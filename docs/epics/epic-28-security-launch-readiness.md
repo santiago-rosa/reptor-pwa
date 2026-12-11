@@ -3,25 +3,30 @@
 MVP 4 (Reptor 2.0) · Status: **Not Started** · [Roadmap](../roadmap.md)
 
 ## Epic Goal
-Close the security hole from the exposed credentials and let anyone with a Google account sign in. This comes before any new feature.
+Tidy up the key that reached GitHub and let anyone with a Google account sign in. This comes before any new feature.
 
 ## Definition of Done
 - Every story's acceptance criteria are checked below.
-- No secret is in the repository or its history that still works on live.
+- No key in the repository or its history still works on live.
 
 ## Stories
-- [ ] **P28.1 — Rotate the exposed Supabase credentials** (**top priority: next story**)
+- [ ] **P28.1 — Retire the publishable key from git history and turn on push protection** (low risk, small)
 - [ ] **P28.2 — Google sign-in for every user**
 - [ ] **P28.3 — Confirm the AI import's Save button is visible on phones** (bug check)
 
 ---
 
-### P28.1 — Rotate the exposed Supabase credentials
-**Scope:** find which credential reached GitHub: the anon/publishable key, the service-role/secret key, the database password, or an access token. The anon key is public by design, because it ships in the app bundle and RLS protects the data. The service-role key and the DB password bypass RLS, so they are urgent. Rotate every credential that bypasses RLS in the Supabase dashboard, then update the GitHub Actions secrets (`ci.yml` deploy job) and the Vercel env vars. Redeploy and check the live app. Add a secret-scanning guard: GitHub secret scanning / push protection, and make sure `.env*` stays in `.gitignore`.
+### P28.1 — Retire the publishable key from git history and turn on push protection
+**Finding (2026-12-11):** a scan of every commit on every branch and PR of the **public** repo, plus the last 15 CI logs, found only:
+- the live **publishable** key and project URL in `.env.example` (commits `6753031`, 2026-11-22, until `239b59e` on 2026-11-25). This key is public by design: it ships in the app bundle, and RLS protects the data.
+- `sb_secret_N7UN…` in CI logs. It's the local stack's built-in key, the same on every Supabase CLI install, printed by `supabase start`. It doesn't work on live.
+
+No service-role key, database password or access token was found. `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN` are GitHub Actions secrets, which GitHub masks in logs.
+
+**Scope:** optional tidiness. Create a new publishable key in the Supabase dashboard, switch Vercel's env vars and `.env.local` to it, redeploy and smoke-check, then retire the old key. Turn on GitHub secret scanning and push protection for the repo. Keep `.env*` ignored (except `.env.example`).
 #### Acceptance Criteria
-- [ ] The leaked credential no longer works against the live project.
-- [ ] CI deploys and the live app work with the new credentials, checked with a smoke test after the deploy.
-- [ ] Push protection or an equivalent check blocks committing a Supabase secret.
+- [ ] The publishable key in git history no longer works, and the live app works with the new key.
+- [ ] Push protection blocks committing a Supabase secret.
 
 ### P28.2 — Google sign-in for every user
 **Scope:** while the Google Cloud OAuth consent screen is in **Testing**, only up to 100 listed test users can sign in. Publishing it ("In production") opens it to every Google account. We ask only for basic scopes (`openid`, `email`, `profile`), so there's no security audit. To show our app name and logo instead of an "unverified" look, Google verifies the brand, and that needs a home page, a privacy policy and a domain we own.
