@@ -2,7 +2,7 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** [Epic 26](epics/epic-26-exercise-demonstrations.md) exercise demos is the last MVP 3 epic. [Epic 25](archive/epic-25-spanish-language.md) Spanish (2/2), [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
+**Current focus:** MVP 4 (Reptor 2.0), starting with **P28.1** rotate the exposed credentials; see the [priority order](#mvp-4-priority-order-agreed-2026-12-11). [Epic 26](epics/epic-26-exercise-demonstrations.md) exercise demos is parked (research recorded). [Epic 25](archive/epic-25-spanish-language.md) Spanish (2/2), [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Fixed 2026-12-10 (outside the epics):** on phones the bottom nav bar covered the bottom of every modal sheet, hiding e.g. the AI import's Save button. Both nav bars and the modals were at z-50, and the nav is drawn later. The nav bars are now z-40, and `src/presentation/__tests__/layering.test.ts` guards the rule (overlays ≥ z-50, nav bars at z-40).
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
@@ -16,7 +16,8 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1-progress-offline-import.md](archive/mvp-1-progress-offline-import.md) |
 | MVP 2 | Trainer side | In Progress | 14 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
-| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 24 / 26 | epics 21–27 below |
+| MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 24 / 26 (Epic 26 parked) | epics 21–27 below |
+| MVP 4 | Reptor 2.0: security & launch readiness, admin mode, coaching workflow, workout flexibility, profile & mode switching, light mode | Not Started | 0 / 19 | epics 28–33 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -40,8 +41,14 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 23 | Custom Exercises (reopens Epic 11; coach + current clients) | MVP 3 | Done (2/2) | [archive/epic-23-custom-exercises.md](archive/epic-23-custom-exercises.md) |
 | 24 | Richer Workout Logging | MVP 3 | Done (7/7) | [archive/epic-24-richer-workout-logging.md](archive/epic-24-richer-workout-logging.md) |
 | 25 | Spanish Language | MVP 3 | Done (2/2) | [archive/epic-25-spanish-language.md](archive/epic-25-spanish-language.md) |
-| 26 | Exercise Demonstrations (GIFs) | MVP 3 | Not Started (0/2) | [epics/epic-26-exercise-demonstrations.md](epics/epic-26-exercise-demonstrations.md) |
+| 26 | Exercise Demonstrations (GIFs) | MVP 3 | Parked (0/2), 2026-12-11 | [epics/epic-26-exercise-demonstrations.md](epics/epic-26-exercise-demonstrations.md) |
 | 27 | Import Any Coach's Plan (prompt kit, custom exercises at import, timed sets, prefill) | MVP 3 | Done (4/4) | [archive/epic-27-import-any-plan.md](archive/epic-27-import-any-plan.md) |
+| 28 | Security & Launch Readiness (rotate exposed creds, Google sign-in for all, import button check) | MVP 4 | Not Started (0/3) | [epics/epic-28-security-launch-readiness.md](epics/epic-28-security-launch-readiness.md) |
+| 29 | Workout Flexibility (edit live workout, last note, superset colors, delete workout) | MVP 4 | Not Started (0/4) | [epics/epic-29-workout-flexibility.md](epics/epic-29-workout-flexibility.md) |
+| 30 | Coaching Workflow (hide co-coach plans, pending feedback) | MVP 4 | Not Started (0/2) | [epics/epic-30-coaching-workflow.md](epics/epic-30-coaching-workflow.md) |
+| 31 | Profile & Mode Switching (Profile page, athlete/coach switch) | MVP 4 | Not Started (0/2) | [epics/epic-31-profile-mode-switching.md](epics/epic-31-profile-mode-switching.md) |
+| 32 | Light Mode (color tokens, light palette + choice, visual QA) | MVP 4 | Not Started (0/3) | [epics/epic-32-light-mode.md](epics/epic-32-light-mode.md) |
+| 33 | Admin Mode (coaches, their clients, payment status, suspend) | MVP 4 | Not Started (0/5) | [epics/epic-33-admin-mode.md](epics/epic-33-admin-mode.md) |
 
 ## MVP 2 delivery principles
 1. Trainers are regular users: no role lock, and a trainer can have their own trainer.
@@ -53,6 +60,37 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 - Leaked-password protection (needs Supabase Pro).
 - Transactional invite emails (trainers share links today).
 - Lazy-load `/progress` if the 500KB chunk warning starts to matter.
-- Revisit whether a coach should see co-coaches' plans for a shared client (read-only today, author shown as "Another trainer"). Coach IP vs. training-load coordination. Options: hide them, or a client setting. Raised 2026-12-04.
+- ~~Revisit whether a coach should see co-coaches' plans for a shared client~~ **Decided 2026-12-11: hide them.** A coach won't see plans another coach made for a shared client. Today they show read-only, with the author shown as "Another trainer". Tracked under Reptor 2.0 notes below.
 - `SupabaseWorkoutSessionRepository.save` deletes the whole workout when a later step (exercises or sets) fails. That's right for a brand-new upload, but an offline *re-sync* of a workout that's already saved would lose it the same way. Only undo when the workout didn't exist before. Found during P24.5 (edits don't use this path).
 - Client can remove their logged history from an ex-coach ("Unlink and remove my history"). Since P18.4, the coach keeps it visible by default.
+
+## Reptor 2.0 notes (raised 2026-12-11)
+Every note is now a story in Epics 28–33.
+- Remove/replace exercises in an ongoing workout → P29.1
+- Light mode → Epic 32 (its own epic: color tokens first)
+- Improve the athlete/coach mode switch (minor) → P31.2
+- Profile as its own page → P31.1
+- Hide other coaches' plans from a client's trainer → P30.1
+- Pending feedback from clients' recent workouts → P30.2
+- Remove logged workouts → P29.4
+- See my previous exercise note in the next session → P29.2
+- A color per superset → P29.3
+- Google sign-in for more users → P28.2 (steps in the story)
+- Rotate the Supabase credentials exposed on GitHub → P28.1 (**top priority**)
+- Bug: import JSON on a phone hides Save routine → P28.3 (probably fixed 2026-12-10; Santiago to check)
+- Admin mode to oversee coaches, clients and payments before going public → Epic 33
+
+## MVP 4 priority order (agreed 2026-12-11)
+**Before going public (Instagram etc.):**
+1. **P28.1** rotate the exposed credentials (next story)
+2. **P28.3** check the import Save button on a phone (Santiago)
+3. **P28.2** Google sign-in for everyone + `/privacy` and `/terms`
+4. **P30.1** hide other coaches' plans (coach IP once unknown coaches share clients)
+5. **Epic 33** admin mode: P33.1 → P33.4 (P33.5 suspend can follow right after launch)
+
+**After launch, by user value:**
+6. **P30.2** pending feedback for coaches
+7. **Epic 29** workout flexibility (P29.1 → P29.4)
+8. **Epic 31** Profile page, then the mode switch
+9. **Epic 32** light mode
+10. Epic 26 exercise demos (parked)
