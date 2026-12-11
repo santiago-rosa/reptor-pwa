@@ -11,7 +11,7 @@ Tidy up the key that reached GitHub and let anyone with a Google account sign in
 
 ## Stories
 - [ ] **P28.1 — Retire the publishable key from git history and turn on push protection** (low risk, small)
-- [ ] **P28.2 — Google sign-in for every user**
+- [ ] **P28.2 — Google sign-in for every user** (parked until the public launch, 2026-12-11)
 - [ ] **P28.3 — Confirm the AI import's Save button is visible on phones** (bug check)
 
 ---
@@ -30,6 +30,10 @@ No service-role key, database password or access token was found. `SUPABASE_DB_P
 
 ### P28.2 — Google sign-in for every user
 **Scope:** while the Google Cloud OAuth consent screen is in **Testing**, only up to 100 listed test users can sign in. Publishing it ("In production") opens it to every Google account. We ask only for basic scopes (`openid`, `email`, `profile`), so there's no security audit. To show our app name and logo instead of an "unverified" look, Google verifies the brand, and that needs a home page, a privacy policy and a domain we own.
+
+**Status (checked 2026-12-11): parked until the public launch.** The consent screen (project number `1023792927420`, OAuth client `1023792927420-c09gbsv0…`) is in **Testing** with 0 test users, yet 10 Google accounts have signed in on live. Google appears not to enforce the test-user list for apps that ask only for basic scopes (it documents a similar exception for the 7-day refresh-token limit). So sign-in already works for anyone, and early customers need nothing. Risk: if Google starts enforcing it, new users fall back to email sign-up until the app is published. **Publishing needs** an app name, support email, home page URL and privacy policy URL (the Publish button is disabled without them), so it waits for steps 2–4.
+
+**Moving to a custom domain later:** accounts and data are tied to the user, not the address, and Google's callback goes to Supabase, so nothing is lost. Per-domain browser state resets: users sign in once more, reinstall the PWA, and lose device settings (language, text size). Unsynced offline workouts live in the old domain's storage, so keep the old domain serving the app (Vercel can serve both) with a "we moved" banner for a few weeks before redirecting it. Add the new domain to Supabase Auth's redirect URLs next to the old one. Buying the domain before onboarding many clients keeps this small.
 
 **Steps:**
 1. **Check the current state** in Google Cloud Console → Google Auth Platform (formerly "OAuth consent screen") → *Audience*: publishing status and user cap. *Clients*: the Supabase callback `https://chxafsotrojcurokygrl.supabase.co/auth/v1/callback` is listed.
