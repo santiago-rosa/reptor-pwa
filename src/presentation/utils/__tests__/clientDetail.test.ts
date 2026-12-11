@@ -17,8 +17,8 @@ describe('clientDetail utils', () => {
   it('labels the author from the trainer’s point of view', () => {
     expect(authorOf({ createdBy: 't', userId: 'c' }, 't')).toEqual({ kind: 'you', label: 'By you' })
     expect(authorOf({ createdBy: 'c', userId: 'c' }, 't')).toEqual({ kind: 'client', label: 'Self-created' })
-    expect(authorOf({ createdBy: 't2', createdByName: 'Coach Alex', userId: 'c' }, 't')).toEqual({ kind: 'trainer', label: 'By Coach Alex' })
-    expect(authorOf({ createdBy: 't2', userId: 'c' }, 't').label).toBe('Another trainer')
+    // A co-coach's items never reach a coach since P30.1 (RLS); if one did, it isn't attributed
+    expect(authorOf({ createdBy: 't2', createdByName: 'Coach Alex', userId: 'c' }, 't')).toEqual({ kind: 'unknown', label: 'Unknown author' })
     expect(authorOf({ createdBy: null, userId: 'c' }, 't').kind).toBe('unknown')
   })
 

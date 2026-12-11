@@ -4,7 +4,7 @@
 begin;
 \ir _helpers.psql
 
-select plan(33);
+select plan(37);
 
 select tests.create_user('p184_k', true);
 select tests.create_user('p184_k2', true);
@@ -51,10 +51,17 @@ select is((select count(*)::int from public.workout_sessions where user_id = tes
 select throws_ok($$ update public.routines set plan_id = tests.plan('C plan') where id = tests.routine('K loose') $$, '42501', null, 'T1g coach cannot file their routine into the client''s plan');
 select isnt_empty($$ delete from public.routines where id = tests.routine('K loose') returning id $$, 'T1h coach deletes their routine');
 
--- T2a–b: a co-coach reads but can't change the other coach's items
+-- T2a–f: a co-coach can't read or change the other coach's items (P30.1), only the client's own
 select tests.act_as('p184_k2');
-select is((select count(*)::int from public.plans where id = tests.plan('K plan')), 1, 'T2a co-coach reads the other coach''s plan');
+select is((select count(*)::int from public.plans where id = tests.plan('K plan')), 0, 'T2a co-coach cannot read the other coach''s plan');
 select is_empty($$ delete from public.plans where id = tests.plan('K plan') returning id $$, 'T2b co-coach cannot delete it');
+select is((select count(*)::int from public.routines where created_by = tests.uid('p184_k')), 0, 'T2c co-coach cannot read the other coach''s routines');
+select is((select count(*)::int from public.routine_exercises where routine_id = tests.routine('K routine')), 0, 'T2d ... nor their exercises');
+select results_eq($$ select name from public.plans where user_id = tests.uid('p184_c') order by name $$,
+  $$ values ('C plan'), ('K2 plan') $$, 'T2e co-coach reads the client''s own plan and their own');
+select tests.act_as('p184_c');
+select results_eq($$ select name from public.plans order by name $$,
+  $$ values ('C plan'), ('K plan'), ('K plan 2'), ('K2 plan') $$, 'T2f the client reads the plans of every coach');
 
 -- Unlink through the real RPC; the client logs a workout during the gap
 select tests.act_as('p184_c');

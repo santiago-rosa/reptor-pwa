@@ -14,9 +14,12 @@ export const CLIENT_DETAIL_TABS = clientDetailTabs('en')
 export const isClientDetailTab = (value: string | null): value is ClientDetailTab =>
   CLIENT_DETAIL_TABS.some((t) => t.id === value)
 
-export type AuthorKind = 'you' | 'client' | 'trainer' | 'unknown'
+export type AuthorKind = 'you' | 'client' | 'unknown'
 
-/** Who wrote a plan/routine, from the viewing trainer's point of view. */
+/**
+ * Who wrote a plan/routine, from the viewing trainer's point of view. A coach reads only their
+ * own items and the client's (P30.1, RLS), so anything else is shown as unknown.
+ */
 export function authorOf(
   item: Pick<Plan, 'createdBy' | 'createdByName' | 'userId'>,
   trainerId: string | null | undefined,
@@ -26,12 +29,12 @@ export function authorOf(
   if (!item.createdBy) return { kind: 'unknown', label: t.unknown }
   if (trainerId && item.createdBy === trainerId) return { kind: 'you', label: t.you }
   if (item.createdBy === item.userId) return { kind: 'client', label: t.client }
-  return { kind: 'trainer', label: item.createdByName ? t.trainer(item.createdByName) : t.anotherTrainer }
+  return { kind: 'unknown', label: t.unknown }
 }
 
 /**
- * Trainer view: only the author manages a plan/routine (P18.4). Client-made and
- * co-coach items are read-only. RLS enforces this; the UI only hides the actions.
+ * Trainer view: only the author manages a plan/routine (P18.4). Client-made items are
+ * read-only. RLS enforces this; the UI only hides the actions.
  */
 export const isAuthoredBy = (item: Pick<Plan, 'createdBy'>, trainerId: string | null | undefined): boolean =>
   !!trainerId && item.createdBy === trainerId

@@ -117,11 +117,10 @@ select lives_ok(
 
 -- ---- "Used by": whoever can read the routine or workout reads the exercise ----
 select tests.act_as('p231_b');
-select results_eq(
+select is_empty(
   $$ select e.name from public.routine_exercises re join public.exercises e on e.id = re.exercise_id
-      where re.routine_id = tests.routine('K Day') order by e.name $$,
-  $$ values ('C Hold'), ('K Press') $$,
-  'U1 a co-coach reads the exercises in the client''s routine');
+      where re.routine_id = tests.routine('K Day') $$,
+  'U1 a co-coach no longer reads another coach''s routine for the client, so not its exercises (P30.1)');
 select results_eq(
   $$ select e.name from public.session_exercises se join public.exercises e on e.id = se.exercise_id
       where se.session_id = tests.session('C Workout') $$,
