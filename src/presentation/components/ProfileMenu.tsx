@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
+import { useAdminStore } from '../stores/adminStore'
 import { MyTrainersSection } from './MyTrainersSection'
 import { InstallCard } from './InstallBanner'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
@@ -25,7 +26,13 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
   const [enabling, setEnabling] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { platform: installPlatform } = useInstallPrompt()
+  const isAdmin = useAdminStore((s) => s.isAdmin)
   const t = useT()
+
+  // Admin mode entry (P33.1): asked once per session, only when the menu opens
+  useEffect(() => {
+    if (isOpen && user) void useAdminStore.getState().checkAccess()
+  }, [isOpen, user])
 
   if (!isOpen || !user) return null
 
@@ -115,6 +122,19 @@ export function ProfileMenu({ isOpen, onClose }: ProfileMenuProps) {
               </p>
             )}
           </div>
+        )}
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              navigate('/admin')
+            }}
+            className="w-full rounded-xl border border-amber-500/30 px-4 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/10"
+          >
+            {t.admin.openAdmin}
+          </button>
         )}
 
         <LanguageSwitch />
