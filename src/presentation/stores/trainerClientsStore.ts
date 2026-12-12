@@ -5,7 +5,10 @@ import { GetMyClients } from '@/domain/usecases/GetMyClients'
 import { GetClientStats } from '@/domain/usecases/GetClientStats'
 import { InviteClient } from '@/domain/usecases/InviteClient'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
+import { GetPendingReviews } from '@/domain/usecases/GetPendingReviews'
+import { PENDING_REVIEW_DAYS, type PendingReview } from '@/domain/entities/PendingReview'
 import { SupabaseTrainerClientRepository } from '@/infrastructure/supabase/repositories/SupabaseTrainerClientRepository'
+import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
 /** Trainer side: my client roster and invites (all statuses). Online-only. */
@@ -13,6 +16,8 @@ export interface TrainerClientsState {
   clients: TrainerClient[]
   /** Activity stats keyed by client id (active clients only) */
   stats: Record<string, ClientActivityStats>
+  /** Active clients' recent finished workouts no coach has marked reviewed, newest first (P30.2) */
+  pendingReviews: PendingReview[]
   loading: boolean
   error: string | null
   hasFetched: boolean
@@ -20,6 +25,8 @@ export interface TrainerClientsState {
   inviteClient: (email?: string | null) => Promise<TrainerClient>
   /** Cancel a pending invite (or unlink a client) */
   archiveLink: (linkId: string) => Promise<void>
+  /** After a review on the session page: drop the workout from the list, or put it back when unmarked */
+  syncPendingReview: (item: PendingReview, reviewed: boolean, now?: Date) => void
   reset: () => void
 }
 
@@ -28,9 +35,12 @@ export interface TrainerClientsUseCases {
   getClientStats: GetClientStats
   inviteClient: InviteClient
   archiveLink: ArchiveTrainerLink
+  getPendingReviews: GetPendingReviews
 }
 
-const initialState = { clients: [], stats: {}, loading: false, error: null, hasFetched: false }
+const initialState = { clients: [], stats: {}, pendingReviews: [] as PendingReview[], loading: false, error: null, hasFetched: false }
+
+const newestFirst = (a: PendingReview, b: PendingReview) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
 
 export const createTrainerClientsStore = (usecases: TrainerClientsUseCases) =>
   create<TrainerClientsState>()((set, get) => ({
@@ -46,7 +56,9 @@ export const createTrainerClientsStore = (usecases: TrainerClientsUseCases) =>
           usecases.getClientStats.execute().catch(() => [] as ClientActivityStats[]),
         ])
         const stats = Object.fromEntries(statsList.map((s) => [s.clientId, s]))
-        set({ clients, stats, loading: false, hasFetched: true })
+        // Needs the roster's active clients. Like stats, a failure leaves the list empty, never the roster.
+        const pendingReviews = await usecases.getPendingReviews.execute(clients).catch(() => [] as PendingReview[])
+        set({ clients, stats, pendingReviews, loading: false, hasFetched: true })
       } catch (err) {
         set({ loading: false, error: err instanceof Error ? err.message : 'Failed to load clients' })
       }
@@ -64,6 +76,12 @@ export const createTrainerClientsStore = (usecases: TrainerClientsUseCases) =>
       set({ clients: get().clients.map((c) => (c.id === linkId ? { ...c, status: archived.status, endedAt: archived.endedAt ?? null } : c)) })
     },
 
+    syncPendingReview: (item, reviewed, now = new Date()) => {
+      const rest = get().pendingReviews.filter((p) => p.sessionId !== item.sessionId)
+      const recent = now.getTime() - new Date(item.startedAt).getTime() <= PENDING_REVIEW_DAYS * 86_400_000
+      set({ pendingReviews: reviewed || !recent ? rest : [...rest, item].sort(newestFirst) })
+    },
+
     reset: () => set({ ...initialState }),
   }))
 
@@ -73,4 +91,5 @@ export const useTrainerClientsStore = createTrainerClientsStore({
   getClientStats: new GetClientStats(repo),
   inviteClient: new InviteClient(repo),
   archiveLink: new ArchiveTrainerLink(repo),
+  getPendingReviews: new GetPendingReviews(new SupabaseWorkoutSessionRepository(supabase)),
 })

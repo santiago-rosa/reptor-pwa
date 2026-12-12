@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { InviteClientModal } from '../../components/InviteClientModal'
 import { ClientCard } from '../../components/ClientCard'
+import { PendingFeedbackList } from '../../components/PendingFeedbackList'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { countByStatus, filterRoster, rosterTabs, type RosterTab } from '../../utils/clientRoster'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
@@ -16,6 +17,7 @@ export function TrainerClientsPage() {
   const error = useTrainerClientsStore((s) => s.error)
   const hasFetched = useTrainerClientsStore((s) => s.hasFetched)
   const archiveLink = useTrainerClientsStore((s) => s.archiveLink)
+  const pendingReviews = useTrainerClientsStore((s) => s.pendingReviews)
 
   const [tab, setTab] = useState<RosterTab>('active')
   const [query, setQuery] = useState('')
@@ -51,6 +53,8 @@ export function TrainerClientsPage() {
           {t.clients.addClient}
         </button>
       </header>
+
+      <PendingFeedbackList items={pendingReviews} clients={clients} />
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div role="tablist" aria-label={t.clients.statusTabs} className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">

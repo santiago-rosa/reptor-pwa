@@ -118,6 +118,11 @@ export function TrainerSessionDetailPage() {
                 onReview={async (review) => {
                   const result = await useClientDetailStore.getState().reviewSession(state.session.id, review)
                   setResult({ key, status: 'ready', session: { ...state.session, ...result } })
+                  // Keep the "needs your feedback" list in step (P30.2): reviewed drops it, unmarked brings it back
+                  const { id, title, startedAt, feeling } = state.session
+                  useTrainerClientsStore
+                    .getState()
+                    .syncPendingReview({ sessionId: id, clientId, title, startedAt, feeling }, Boolean(result.reviewedAt))
                   return result
                 }}
               />

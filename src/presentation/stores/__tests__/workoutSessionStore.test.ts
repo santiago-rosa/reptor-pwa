@@ -20,7 +20,7 @@ describe('useWorkoutSessionStore', () => {
 
   const mockRepo: IWorkoutSessionRepository = {
     save: vi.fn().mockImplementation((s) => Promise.resolve(s)),
-    review: vi.fn(), editFinished: vi.fn(),
+    review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn(),
     findById: vi.fn(),
     findAll: vi.fn(),
   }
@@ -316,7 +316,7 @@ describe('useWorkoutSessionStore', () => {
   it('queues finished session locally when save fails with a network error', async () => {
     const failingRepo: IWorkoutSessionRepository = {
       save: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
-      review: vi.fn(), editFinished: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn(),
       findById: vi.fn(),
       findAll: vi.fn(),
     }
@@ -344,7 +344,7 @@ describe('useWorkoutSessionStore', () => {
   it('rethrows non-network errors and keeps activeSession', async () => {
     const failingRepo: IWorkoutSessionRepository = {
       save: vi.fn().mockRejectedValue(new Error('Permission denied')),
-      review: vi.fn(), editFinished: vi.fn(),
+      review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn(),
       findById: vi.fn(),
       findAll: vi.fn(),
     }

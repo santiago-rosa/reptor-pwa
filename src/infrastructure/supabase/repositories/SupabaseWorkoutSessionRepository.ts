@@ -4,6 +4,7 @@ import type { IWorkoutSessionRepository } from '@/domain/repositories/IWorkoutSe
 import type { JoinedWorkoutSessionRow, WorkoutSessionRow } from '../types/WorkoutSessionRow';
 import { creatorDisplayName, getCurrentUserId } from '../currentUser';
 import type { EditFinishedSessionInput, ReviewSessionInput } from '@/domain/repositories/IWorkoutSessionRepository';
+import type { PendingReview } from '@/domain/entities/PendingReview';
 
 export const SESSION_SELECT =
   '*, reviewer:profiles!workout_sessions_reviewed_by_fkey(full_name, email), session_exercises(*, exercises(name, name_es), session_sets(*))';
@@ -32,6 +33,32 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     }
 
     return ((data ?? []) as JoinedWorkoutSessionRow[]).map((row) => this.toDomain(row));
+  }
+
+  /** RLS limits it to sessions the coach can read; the use case passes only active clients. */
+  async findAwaitingReview(clientIds: string[], since: Date): Promise<PendingReview[]> {
+    if (clientIds.length === 0) return [];
+    const { data, error } = await this.client
+      .from('workout_sessions')
+      .select('id, user_id, title, started_at, feeling')
+      .in('user_id', clientIds)
+      .not('finished_at', 'is', null)
+      .is('reviewed_at', null)
+      .gte('started_at', since.toISOString())
+      .order('started_at', { ascending: false })
+      .limit(200);
+
+    if (error) {
+      throw new Error(`Failed to fetch workouts awaiting review: ${error.message}`);
+    }
+    type Row = Pick<WorkoutSessionRow, 'id' | 'user_id' | 'title' | 'started_at' | 'feeling'>;
+    return ((data ?? []) as Row[]).map((row) => ({
+      sessionId: row.id,
+      clientId: row.user_id as string,
+      title: row.title ?? null,
+      startedAt: row.started_at,
+      feeling: normalizeFeeling(row.feeling),
+    }));
   }
 
   async findById(id: string, targetUserId?: string): Promise<WorkoutSession | null> {

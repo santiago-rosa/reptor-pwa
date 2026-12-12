@@ -1,4 +1,5 @@
 import type { SessionFeeling, SessionReview, SessionSet, WorkoutSession } from '../entities/WorkoutSession'
+import type { PendingReview } from '../entities/PendingReview'
 
 export interface ReviewSessionInput {
   sessionId: string
@@ -31,4 +32,6 @@ export interface IWorkoutSessionRepository {
   review(input: ReviewSessionInput): Promise<SessionReview>
   /** The owner edits a finished workout in one step, all or nothing (P24.5); returns it re-read */
   editFinished(input: EditFinishedSessionInput): Promise<WorkoutSession>
+  /** Coach: these clients' finished, unreviewed workouts started since `since` (P30.2), in one query */
+  findAwaitingReview(clientIds: string[], since: Date): Promise<PendingReview[]>
 }

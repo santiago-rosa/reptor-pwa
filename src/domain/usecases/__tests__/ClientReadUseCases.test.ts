@@ -26,7 +26,7 @@ describe('read use cases with targetUserId', () => {
   })
 
   it('GetWorkoutHistory forwards targetUserId', async () => {
-    const repo = { findAll: vi.fn().mockResolvedValue([]), save: vi.fn(), findById: vi.fn(), review: vi.fn(), editFinished: vi.fn() } as IWorkoutSessionRepository
+    const repo = { findAll: vi.fn().mockResolvedValue([]), save: vi.fn(), findById: vi.fn(), review: vi.fn(), editFinished: vi.fn(), findAwaitingReview: vi.fn() } as IWorkoutSessionRepository
     const uc = new GetWorkoutHistory(repo)
     await uc.execute()
     expect(repo.findAll).toHaveBeenLastCalledWith()
