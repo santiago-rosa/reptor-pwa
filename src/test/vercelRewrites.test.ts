@@ -30,7 +30,7 @@ describe('vercel.json SPA rewrite', () => {
     }
   )
 
-  it('keeps Vercel git deploys for main off (CI deploys after the migration)', () => {
-    expect(JSON.parse(raw)).toMatchObject({ git: { deploymentEnabled: { main: false } } })
+  it('keeps every Vercel git deploy off: main deploys from CI after the migration, and previews are unused', () => {
+    expect(JSON.parse(raw)).toMatchObject({ git: { deploymentEnabled: false } })
   })
 })

@@ -39,7 +39,9 @@ jobs:
       - run: npx tsc -b
 
       - name: Unit tests (must stay network-free)
+        # pipefail: without it the step takes tee's exit code and a failing test passes (2026-12-12)
         run: |
+          set -o pipefail
           npm test 2>&1 | tee unit.log
           if grep -q 'supabase.co' unit.log; then echo "::error::npm test output mentions supabase.co"; exit 1; fi
 
