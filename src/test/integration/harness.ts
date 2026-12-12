@@ -15,6 +15,9 @@ import { SupabaseProfileRepository } from '@/infrastructure/supabase/repositorie
 import { SupabaseRoutineRepository } from '@/infrastructure/supabase/repositories/SupabaseRoutineRepository'
 import { SupabaseTrainerClientRepository } from '@/infrastructure/supabase/repositories/SupabaseTrainerClientRepository'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
+import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
+import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
+import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { AcceptTrainerInvite } from '@/domain/usecases/AcceptTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
@@ -81,6 +84,7 @@ const buildRepos = (client: SupabaseClient) => ({
   routines: new SupabaseRoutineRepository(client),
   links: new SupabaseTrainerClientRepository(client),
   sessions: new SupabaseWorkoutSessionRepository(client),
+  admin: new SupabaseAdminRepository(client),
 })
 
 type Repos = ReturnType<typeof buildRepos>
@@ -118,6 +122,8 @@ const buildUseCases = (r: Repos) => ({
   getMyClients: new GetMyClients(r.links),
   getMyTrainers: new GetMyTrainers(r.links),
   getClientStats: new GetClientStats(r.links),
+  checkAdminAccess: new CheckAdminAccess(r.admin),
+  getAdminOverview: new GetAdminOverview(r.admin),
 })
 
 export interface TestUser {
@@ -152,6 +158,12 @@ export async function createUser(label: string, opts: { trainer?: boolean } = {}
   const user: TestUser = { id: data.user.id, email, fullName, client, repos, uc: buildUseCases(repos) }
   if (opts.trainer) await user.uc.enableTrainerMode.execute()
   return user
+}
+
+/** Adds the user to `app_admins` the way the live admin is added: by SQL as the database owner, never by the app. */
+export async function makeAdmin(user: TestUser): Promise<void> {
+  const { error } = await adminClient().from('app_admins').insert({ user_id: user.id })
+  if (error) throw new Error(`Could not make ${user.email} an admin: ${error.message}`)
 }
 
 /** Trainer invites the client by email; the client accepts from their pending invites. */
