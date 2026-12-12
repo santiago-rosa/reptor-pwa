@@ -1,0 +1,71 @@
+import { useEffect } from 'react'
+import { useAdminStore } from '../../stores/adminStore'
+import type { AdminOverview } from '@/domain/entities/AdminOverview'
+import { formatNumber } from '../../i18n/format'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
+
+const STATS: (keyof AdminOverview)[] = [
+  'totalUsers',
+  'totalCoaches',
+  'activeLinks',
+  'pendingInvites',
+  'signupsLast7Days',
+  'workoutsLast7Days',
+  'activeAthletesLast7Days',
+]
+
+/** `/admin` (P33.1): the whole app at a glance. Counts only. */
+export function AdminOverviewPage() {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
+  const overview = useAdminStore((s) => s.overview)
+  const loading = useAdminStore((s) => s.loading)
+  const error = useAdminStore((s) => s.error)
+
+  useEffect(() => {
+    void useAdminStore.getState().fetchOverview()
+  }, [])
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t.admin.overviewTitle}</h1>
+          <p className="text-sm text-gray-400">{t.admin.overviewSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void useAdminStore.getState().fetchOverview()}
+          disabled={loading}
+          className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
+        >
+          {loading ? t.admin.refreshing : t.admin.refresh}
+        </button>
+      </header>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorOf(error)}
+        </div>
+      )}
+
+      {overview ? (
+        <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {STATS.map((key) => (
+            <div key={key} data-testid="admin-stat" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+              <dt className="text-xs font-medium text-gray-400">{t.admin.stats[key]}</dt>
+              <dd className="mt-1 text-3xl font-bold tabular-nums text-white">{formatNumber(overview[key], language)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        !error && (
+          <div className="flex justify-center py-12" aria-label={t.shell.loading}>
+            <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+          </div>
+        )
+      )}
+    </div>
+  )
+}

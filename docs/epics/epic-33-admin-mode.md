@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **Not Started** · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/5) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -11,7 +11,7 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 - Admins see account and coaching **metadata** (names, emails, counts, dates, payment status), not clients' workout contents. The privacy policy (P28.2) says so.
 
 ## Stories
-- [ ] **P33.1 — Admin role and access foundation**
+- [x] **P33.1 — Admin role and access foundation**
 - [ ] **P33.2 — Coaches overview**
 - [ ] **P33.3 — Coach detail: their clients and activity**
 - [ ] **P33.4 — Payment status (manual tracking first)**
@@ -22,7 +22,9 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 ### P33.1 — Admin role and access foundation
 **Scope:** an `app_admins` table (user id) that no client can write. Seed it by migration or SQL, never from the app. Add an `is_admin()` security-definer helper, admin-only RPCs that return aggregated data, a `RequireAdmin` guard, and an `/admin` area in the desktop `TrainerLayout`-style shell. Show the entry point only to admins. Admin views aren't persisted and are cleared in `resetUserStores()`.
 #### Acceptance Criteria
-- [ ] The owner's account can open `/admin`. Any other account gets nothing, through the UI or by calling the RPCs directly (pgTAP).
+- [x] The owner's account can open `/admin`. Any other account gets nothing, through the UI or by calling the RPCs directly (pgTAP).
+
+**Implementation notes (2026-12-12):** migration `20261212140947_p33_1_admin_foundation`. `public.app_admins` (user id) has RLS on, no policies and no privileges for `anon`/`authenticated`, so nobody reads or writes it through the API, not even an admin. **Seeding:** never in a migration (no account id in the public repo) and never from the app: the owner's row is added by SQL on live after the deploy. `private.is_admin()` (SECURITY DEFINER) is the check every admin RPC starts with; `public.is_app_admin()` (invoker) only answers for the caller. `public.admin_get_overview()` (SECURITY DEFINER, `42501 Not allowed` for non-admins) returns counts only: users, coaches, active links, pending invites, sign-ups / workouts / training athletes in the last 7 days. App: `IAdminRepository` + `CheckAdminAccess` / `GetAdminOverview`, `adminStore` (not persisted, cleared in `resetUserStores()`, one check per session, a failed check counts as "not admin"), `RequireAdmin`, `AdminLayout` (desktop top bar, `max-w-6xl`), `/admin` overview page, and an "Open admin mode" entry in the profile menu shown only to admins (the check runs when the menu opens, not for every user at startup). Unit tests start as "not admin" (`src/test/setup.ts`) so they stay network-free. Tests: pgTAP `16_admin` (14 checks), integration `admin.int.test.ts`, unit tests for the store, guard, page and menu entry. Rollback `supabase/rollbacks/p33_1_rollback.sql`.
 
 ### P33.2 — Coaches overview
 **Scope:** a table of every account with Trainer Mode on. Name, email, sign-up date, active clients, pending invites, last activity (last plan edit or feedback), and payment status once P33.4 exists. Search, sort and a few headline numbers: total coaches, total clients, sign-ups this week.

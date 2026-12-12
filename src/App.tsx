@@ -20,6 +20,9 @@ import { TrainerTemplatesPage } from './presentation/pages/trainer/TrainerTempla
 import { TemplateRoutineBuilderPage } from './presentation/pages/trainer/TemplateRoutineBuilderPage'
 import { TrainerRoutineBuilderPage } from './presentation/pages/trainer/TrainerRoutineBuilderPage'
 import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSessionDetailPage'
+import { RequireAdmin } from './presentation/components/RequireAdmin'
+import { AdminLayout } from './presentation/layouts/AdminLayout'
+import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -60,6 +63,13 @@ export function App() {
               <Route path="/trainer/templates/routines/new" element={<TemplateRoutineBuilderPage />} />
               <Route path="/trainer/templates/routines/:routineId/edit" element={<TemplateRoutineBuilderPage />} />
               <Route path="/trainer/*" element={<Navigate to="/trainer/clients" replace />} />
+            </Route>
+          </Route>
+          {/* Admin mode (P33.1): the database refuses admin reads to anyone else */}
+          <Route element={<RequireAdmin />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
         </Route>

@@ -5,6 +5,7 @@ import { BottomNav } from '../BottomNav'
 import { useAuthStore } from '../../stores/authStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
+import { useAdminStore } from '../../stores/adminStore'
 import type { UserProfile } from '@/domain/entities/UserProfile'
 
 const mockNavigate = vi.fn()
@@ -38,6 +39,33 @@ describe('BottomNav profile menu', () => {
     useAuthStore.setState({ user: null })
     renderNav()
     expect(screen.queryByRole('button', { name: /profile/i })).not.toBeInTheDocument()
+  })
+
+  describe('admin mode entry (P33.1)', () => {
+    it('shows "Open admin mode" to an admin and goes to /admin', () => {
+      useAdminStore.setState({ isAdmin: true })
+      renderNav()
+      fireEvent.click(screen.getByRole('button', { name: /profile/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'Open admin mode' }))
+      expect(mockNavigate).toHaveBeenCalledWith('/admin')
+    })
+
+    it('hides it from everyone else', () => {
+      renderNav()
+      fireEvent.click(screen.getByRole('button', { name: /profile/i }))
+      expect(screen.queryByRole('button', { name: 'Open admin mode' })).not.toBeInTheDocument()
+    })
+
+    it('asks the database only once the menu opens', () => {
+      const checkAccess = vi.fn().mockResolvedValue(false)
+      const real = useAdminStore.getState().checkAccess
+      useAdminStore.setState({ isAdmin: null, checkAccess })
+      renderNav()
+      expect(checkAccess).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: /profile/i }))
+      expect(checkAccess).toHaveBeenCalledTimes(1)
+      useAdminStore.setState({ checkAccess: real })
+    })
   })
 
   it('opens the menu with the user name and email', () => {

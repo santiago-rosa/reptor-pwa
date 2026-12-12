@@ -10,9 +10,11 @@ import { historyMessages } from '../messages/history'
 import { coachingMessages } from '../messages/coaching'
 import { trainerMessages } from '../messages/trainer'
 import { importMessages } from '../messages/import'
+import { adminMessages } from '../messages/admin'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
+  ...adminMessages.es,
   ...importMessages.es,
   ...trainerMessages.es,
   ...coachingMessages.es,

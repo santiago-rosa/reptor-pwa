@@ -1,0 +1,27 @@
+import { Link, Outlet } from 'react-router-dom'
+import { useT } from '../i18n/useT'
+
+/** Desktop-first shell for admin mode (P33.1): a top bar and a wide workspace. */
+export function AdminLayout() {
+  const t = useT()
+  return (
+    <div className="min-h-screen bg-gray-950 text-white">
+      <header className="sticky top-0 z-40 border-b border-gray-800 bg-gray-900/95 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-8">
+          <div className="flex items-center gap-2">
+            <span className="text-base font-bold tracking-tight">Reptor</span>
+            <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+              {t.admin.badge}
+            </span>
+          </div>
+          <Link to="/routines" className="rounded-lg px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+            {t.admin.backToApp}
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
