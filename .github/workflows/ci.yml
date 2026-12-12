@@ -1,7 +1,8 @@
 name: CI
 
 # Every PR and push: all suites. Push to main, after they pass: migrations to live, THEN the app to Vercel.
-# Vercel's own git deploys for main are off (vercel.json), so the app never goes live before its database change.
+# Vercel's own git deploys are off for every branch (vercel.json): main so the app never goes live before its
+# database change, the rest because preview deployments aren't used.
 
 on:
   pull_request:

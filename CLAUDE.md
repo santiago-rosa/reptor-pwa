@@ -47,7 +47,7 @@ npx tsc -b       # type-check only
 ## Git & delivery workflow
 - One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.** Merging into `main` deploys to production (migrations, then the app); `main` is protected and requires the CI **Test** check.
 - Before handing off, all of these must pass: `npm test`, `npm run test:integration` and `npm run test:db` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
-- Hand off with a concise summary and a **manual test plan**. When asked, push the branch and open a PR (`gh pr create`); CI runs every suite and Vercel posts a preview. The user does the manual regression on the preview and merges the PR on GitHub. Afterwards, sync local `main` and delete the branch.
+- Hand off with a concise summary and a **manual test plan**. When asked, push the branch and open a PR (`gh pr create`); CI runs every suite (there are no Vercel preview deployments). The user does the manual regression locally and merges the PR on GitHub. Afterwards, sync local `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 
 ## Workflow & Tracking
