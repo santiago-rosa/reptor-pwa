@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAdminStore } from '../../stores/adminStore'
+import { AdminCoachesTable } from '../../components/AdminCoachesTable'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { formatNumber } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
@@ -14,7 +15,13 @@ const STATS: (keyof AdminOverview)[] = [
   'activeAthletesLast7Days',
 ]
 
-/** `/admin` (P33.1): the whole app at a glance. Counts only. */
+const refreshAll = () => {
+  const { fetchOverview, fetchCoaches } = useAdminStore.getState()
+  void fetchOverview()
+  void fetchCoaches()
+}
+
+/** `/admin` (P33.1, P33.2): the whole app at a glance, then every coach. Counts and dates only. */
 export function AdminOverviewPage() {
   const t = useT()
   const errorOf = useErrorText()
@@ -22,10 +29,12 @@ export function AdminOverviewPage() {
   const overview = useAdminStore((s) => s.overview)
   const loading = useAdminStore((s) => s.loading)
   const error = useAdminStore((s) => s.error)
+  const coaches = useAdminStore((s) => s.coaches)
+  const coachesLoading = useAdminStore((s) => s.coachesLoading)
+  const coachesError = useAdminStore((s) => s.coachesError)
+  const busy = loading || coachesLoading
 
-  useEffect(() => {
-    void useAdminStore.getState().fetchOverview()
-  }, [])
+  useEffect(refreshAll, [])
 
   return (
     <div className="space-y-6">
@@ -36,11 +45,11 @@ export function AdminOverviewPage() {
         </div>
         <button
           type="button"
-          onClick={() => void useAdminStore.getState().fetchOverview()}
-          disabled={loading}
+          onClick={refreshAll}
+          disabled={busy}
           className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
         >
-          {loading ? t.admin.refreshing : t.admin.refresh}
+          {busy ? t.admin.refreshing : t.admin.refresh}
         </button>
       </header>
 
@@ -66,6 +75,13 @@ export function AdminOverviewPage() {
           </div>
         )
       )}
+
+      {coachesError && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorOf(coachesError)}
+        </div>
+      )}
+      {coaches && <AdminCoachesTable coaches={coaches} />}
     </div>
   )
 }

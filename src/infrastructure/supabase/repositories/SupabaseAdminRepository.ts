@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminOverviewRow } from '../types/AdminRow'
+import type { AdminCoachRow, AdminOverviewRow } from '../types/AdminRow'
 
 export class SupabaseAdminRepository implements IAdminRepository {
   private readonly client: SupabaseClient
@@ -34,5 +35,21 @@ export class SupabaseAdminRepository implements IAdminRepository {
       workoutsLast7Days: row.workouts_last_7_days ?? 0,
       activeAthletesLast7Days: row.active_athletes_last_7_days ?? 0,
     }
+  }
+
+  async listCoaches(): Promise<AdminCoach[]> {
+    const { data, error } = await this.client.rpc('admin_list_coaches')
+    if (error) {
+      throw new Error(`Failed to fetch the coaches: ${error.message}`)
+    }
+    return ((data ?? []) as AdminCoachRow[]).map((row) => ({
+      id: row.coach_id,
+      email: row.email,
+      fullName: row.full_name,
+      signedUpAt: row.signed_up_at,
+      activeClients: row.active_clients ?? 0,
+      pendingInvites: row.pending_invites ?? 0,
+      lastActivityAt: row.last_activity_at,
+    }))
   }
 }

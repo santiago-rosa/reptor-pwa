@@ -38,3 +38,40 @@ describe('admin mode foundation (P33.1)', () => {
     expect(await user.uc.checkAdminAccess.execute()).toBe(false)
   })
 })
+
+/** P33.2: the coaches overview, as the admin reads it. */
+describe('admin coaches overview (P33.2)', () => {
+  it('lists each coach with clients, pending invites and last coaching activity; nobody else can', async () => {
+    const admin = await createUser('CoachesAdmin')
+    const coach = await createUser('OverviewCoach', { trainer: true })
+    const client = await createUser('OverviewClient')
+    const athlete = await createUser('OverviewAthlete')
+    await makeAdmin(admin)
+    await linkByEmail(coach, client)
+    await coach.uc.inviteClient.execute('not-yet-signed-up@test.local')
+
+    const find = async () => (await admin.uc.listAdminCoaches.execute()).find((c) => c.id === coach.id)
+
+    // The coach's own training is not coaching work
+    await ownRoutine(coach, 'My own day')
+    const before = await find()
+    expect(before).toMatchObject({ email: coach.email, fullName: coach.fullName, activeClients: 1, pendingInvites: 1, lastActivityAt: null })
+    expect(before?.signedUpAt).toBeTruthy()
+
+    // A routine written for the client, then feedback on the client's workout
+    const forClient = await coach.uc.createRoutine.execute({ name: 'For you', userId: client.id, exercises: [] })
+    const afterRoutine = await find()
+    expect(afterRoutine?.lastActivityAt).not.toBeNull()
+    const session = await logWorkout(client, forClient)
+    await coach.uc.reviewClientSession.execute({ sessionId: session.id, feedback: 'Strong work', reviewed: true })
+    const afterReview = await find()
+    expect(Date.parse(afterReview!.lastActivityAt!)).toBeGreaterThanOrEqual(Date.parse(afterRoutine!.lastActivityAt!))
+
+    const ids = (await admin.uc.listAdminCoaches.execute()).map((c) => c.id)
+    expect(ids).not.toContain(athlete.id)
+    expect(ids).not.toContain(client.id)
+
+    expect((await attempt(() => coach.uc.listAdminCoaches.execute()))?.message).toMatch(/Not allowed/)
+    expect((await attempt(() => athlete.uc.listAdminCoaches.execute()))?.message).toMatch(/Not allowed/)
+  })
+})

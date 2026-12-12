@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/5) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/5) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -12,7 +12,7 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 
 ## Stories
 - [x] **P33.1 — Admin role and access foundation**
-- [ ] **P33.2 — Coaches overview**
+- [x] **P33.2 — Coaches overview**
 - [ ] **P33.3 — Coach detail: their clients and activity**
 - [ ] **P33.4 — Payment status (manual tracking first)**
 - [ ] **P33.5 — Account actions: suspend and reactivate**
@@ -29,7 +29,9 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 ### P33.2 — Coaches overview
 **Scope:** a table of every account with Trainer Mode on. Name, email, sign-up date, active clients, pending invites, last activity (last plan edit or feedback), and payment status once P33.4 exists. Search, sort and a few headline numbers: total coaches, total clients, sign-ups this week.
 #### Acceptance Criteria
-- [ ] The admin sees every coach with their client count and last activity, and can search and sort the list.
+- [x] The admin sees every coach with their client count and last activity, and can search and sort the list.
+
+**Implementation notes (2026-12-12):** migration `20261212165032_p33_2_admin_coaches` adds `public.admin_list_coaches()` (SECURITY DEFINER, `42501 Not allowed` unless `private.is_admin()`), one row per `profiles.is_trainer` account: id, email, name, sign-up date, active clients, pending invites, last activity. **Last activity** is coaching work only: the latest `updated_at` of plans and routines the coach wrote for a client or as a template, or `reviewed_at` of feedback they left. Their own training doesn't count, and a coach with none shows "No activity yet". No table or policy changes. App: `IAdminRepository.listCoaches` + `ListAdminCoaches`, `adminStore.fetchCoaches` (its own loading/error), `AdminCoachesTable` under the headline numbers on `/admin` (search by name or email, sortable columns with `aria-sort`, most recently active first, no-activity rows always last). Pure helpers in `utils/adminCoaches.ts`. The headline numbers asked for (coaches, coached clients, sign-ups this week) are P33.1's overview cards; "Coached clients" counts active links, so a client with two coaches counts twice. Payment status joins the table with P33.4. Tests: pgTAP `17_admin_coaches` (13 checks), integration flow in `admin.int.test.ts`, unit tests for the helpers, store and table. Rollback `supabase/rollbacks/p33_2_rollback.sql`.
 
 ### P33.3 — Coach detail: their clients and activity
 **Scope:** open a coach to see their clients (name, email, linked since, workouts logged in the last 30 days, last workout date), their plans and templates count, and recent coaching activity. It shows counts and dates only, no workout contents.

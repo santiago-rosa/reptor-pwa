@@ -2,11 +2,12 @@
 
 High-level status of MVPs and epics. Story-level tracking lives in each epic file. Statuses: `Not Started`, `In Progress`, `Blocked`, `Done`.
 
-**Current focus:** MVP 4 (Reptor 2.0). [Epic 30](archive/epic-30-coaching-workflow.md) coaching workflow is done (P30.1 live, **P30.2** pending feedback in review); P28.2 Google sign-in is parked until the public launch (sign-in already works for any Google account). See the [priority order](#mvp-4-priority-order-agreed-2026-12-11). [Epic 26](epics/epic-26-exercise-demonstrations.md) exercise demos is parked (research recorded). [Epic 25](archive/epic-25-spanish-language.md) Spanish (2/2), [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
+**Current focus:** MVP 4 (Reptor 2.0). [Epic 33](epics/epic-33-admin-mode.md) admin mode: P33.1 foundation is live, **P33.2** coaches overview in review, P33.3 coach detail next. [Epic 30](archive/epic-30-coaching-workflow.md) coaching workflow is done; P28.2 Google sign-in is parked until the public launch (sign-in already works for any Google account). See the [priority order](#mvp-4-priority-order-agreed-2026-12-11). [Epic 26](epics/epic-26-exercise-demonstrations.md) exercise demos is parked (research recorded). [Epic 25](archive/epic-25-spanish-language.md) Spanish (2/2), [Epic 27](archive/epic-27-import-any-plan.md) import any coach's plan (4/4), [Epic 24](archive/epic-24-richer-workout-logging.md) richer workout logging (7/7), [Epic 23](archive/epic-23-custom-exercises.md) custom exercises (2/2), [Epic 20](archive/epic-20-coaching-notes-feedback.md) coaching notes & feedback (2/2), [Epic 21](archive/epic-21-quick-fixes-polish.md) quick fixes (7/7) and [Epic 22](archive/epic-22-native-app-feel.md) native app feel (2/2) are done. MVP 2 closes once **P19.1** passes its manual check of the client Progress tab.
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Fixed 2026-12-10 (outside the epics):** on phones the bottom nav bar covered the bottom of every modal sheet, hiding e.g. the AI import's Save button. Both nav bars and the modals were at z-50, and the nav is drawn later. The nav bars are now z-40, and `src/presentation/__tests__/layering.test.ts` guards the rule (overlays ≥ z-50, nav bars at z-40).
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-11):** `npm test` passes 117 files / 906 tests; `npm run test:integration` passes 19 files / 52 tests and `npm run test:db` passes 15 files / 291 pgTAP checks against the local stack.
+**Last verified (2026-12-12):** `npm test` passes 120 files / 931 tests; `npm run test:integration` passes 20 files / 55 tests and `npm run test:db` passes 17 files / 318 pgTAP checks against the local stack.
+**Fixed 2026-12-12 (outside the epics):** the CI unit-test step piped `npm test` into `tee` without `pipefail`, so a failing unit test still passed the **Test** check (PR #39 merged that way). The step now sets `pipefail`.
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -17,7 +18,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 2 | Trainer side | In Progress | 14 / 15 | epics 16–20 below |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/epic-test-infrastructure.md](archive/epic-test-infrastructure.md) |
 | MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 24 / 26 (Epic 26 parked) | epics 21–27 below |
-| MVP 4 | Reptor 2.0: security & launch readiness, admin mode, coaching workflow, workout flexibility, profile & mode switching, light mode | In Progress | 2 / 19 | epics 28–33 below |
+| MVP 4 | Reptor 2.0: security & launch readiness, admin mode, coaching workflow, workout flexibility, profile & mode switching, light mode | In Progress | 4 / 19 | epics 28–33 below |
 
 ## Epics
 | Epic | Title | MVP | Status | File |
@@ -48,7 +49,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 30 | Coaching Workflow (hide co-coach plans, pending feedback) | MVP 4 | Done (2/2) | [archive/epic-30-coaching-workflow.md](archive/epic-30-coaching-workflow.md) |
 | 31 | Profile & Mode Switching (Profile page, athlete/coach switch) | MVP 4 | Not Started (0/2) | [epics/epic-31-profile-mode-switching.md](epics/epic-31-profile-mode-switching.md) |
 | 32 | Light Mode (color tokens, light palette + choice, visual QA) | MVP 4 | Not Started (0/3) | [epics/epic-32-light-mode.md](epics/epic-32-light-mode.md) |
-| 33 | Admin Mode (coaches, their clients, payment status, suspend) | MVP 4 | Not Started (0/5) | [epics/epic-33-admin-mode.md](epics/epic-33-admin-mode.md) |
+| 33 | Admin Mode (coaches, their clients, payment status, suspend) | MVP 4 | In Progress (2/5) | [epics/epic-33-admin-mode.md](epics/epic-33-admin-mode.md) |
 
 ## MVP 2 delivery principles
 1. Trainers are regular users: no role lock, and a trainer can have their own trainer.

@@ -25,5 +25,13 @@ afterEach(() => {
 // Tests stay network-free (P33.1): the profile menu asks the database whether the user is an
 // admin, so every test starts as "not an admin". Admin tests set the state they need.
 beforeEach(() => {
-  useAdminStore.setState({ isAdmin: false, overview: null, loading: false, error: null })
+  useAdminStore.setState({
+    isAdmin: false,
+    overview: null,
+    loading: false,
+    error: null,
+    coaches: null,
+    coachesLoading: false,
+    coachesError: null,
+  })
 })
