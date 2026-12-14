@@ -16,9 +16,10 @@ const STATS: (keyof AdminOverview)[] = [
 ]
 
 const refreshAll = () => {
-  const { fetchOverview, fetchCoaches } = useAdminStore.getState()
+  const { fetchOverview, fetchCoaches, fetchSubscriptions } = useAdminStore.getState()
   void fetchOverview()
   void fetchCoaches()
+  void fetchSubscriptions()
 }
 
 /** `/admin` (P33.1, P33.2): the whole app at a glance, then every coach. Counts and dates only. */
@@ -32,6 +33,8 @@ export function AdminOverviewPage() {
   const coaches = useAdminStore((s) => s.coaches)
   const coachesLoading = useAdminStore((s) => s.coachesLoading)
   const coachesError = useAdminStore((s) => s.coachesError)
+  const subscriptions = useAdminStore((s) => s.subscriptions)
+  const subscriptionsError = useAdminStore((s) => s.subscriptionsError)
   const busy = loading || coachesLoading
 
   useEffect(refreshAll, [])
@@ -81,7 +84,12 @@ export function AdminOverviewPage() {
           {errorOf(coachesError)}
         </div>
       )}
-      {coaches && <AdminCoachesTable coaches={coaches} />}
+      {subscriptionsError && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorOf(subscriptionsError)}
+        </div>
+      )}
+      {coaches && <AdminCoachesTable coaches={coaches} subscriptions={subscriptions} />}
     </div>
   )
 }

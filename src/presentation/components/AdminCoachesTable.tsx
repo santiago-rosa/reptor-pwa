@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
+import type { CoachSubscription } from '@/domain/entities/CoachSubscription'
+import { PaymentBadge } from './AdminPayment'
 import { formatDate, formatNumber } from '../i18n/format'
 import { useLanguage, useT } from '../i18n/useT'
 import {
@@ -8,7 +10,10 @@ import {
   defaultDirection,
   filterCoaches,
   formatLastActivity,
+  localDate,
+  needsPayment,
   sortCoaches,
+  type CoachRow,
   type CoachSortKey,
   type SortDirection,
 } from '../utils/adminCoaches'
@@ -19,21 +24,36 @@ const COLUMNS: { key: CoachSortKey; numeric?: boolean }[] = [
   { key: 'activeClients', numeric: true },
   { key: 'pendingInvites', numeric: true },
   { key: 'lastActivityAt' },
+  { key: 'paidUntil' },
 ]
 
 /** The admin's coaches overview (P33.2): search, sort, counts and dates only. A name opens the coach (P33.3). */
-export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
+export function AdminCoachesTable({
+  coaches,
+  subscriptions,
+}: {
+  coaches: AdminCoach[]
+  /** Payment records by coach id (P33.4); null until loaded, and then the payment column waits */
+  subscriptions: Record<string, CoachSubscription> | null
+}) {
   const t = useT()
   const language = useLanguage()
   const [query, setQuery] = useState('')
   const [sortKey, setSortKey] = useState<CoachSortKey>('lastActivityAt')
   const [direction, setDirection] = useState<SortDirection>('desc')
-
-  const visible = useMemo(
-    () => sortCoaches(filterCoaches(coaches, query), sortKey, direction),
-    [coaches, query, sortKey, direction]
-  )
+  const [onlyNeedsPayment, setOnlyNeedsPayment] = useState(false)
   const [now] = useState(() => new Date())
+  const today = localDate(now)
+
+  const rows = useMemo<CoachRow[]>(
+    () => coaches.map((c) => ({ ...c, subscription: subscriptions?.[c.id] })),
+    [coaches, subscriptions]
+  )
+  const unpaid = useMemo(() => (subscriptions ? needsPayment(rows, today) : []), [rows, subscriptions, today])
+  const visible = useMemo(
+    () => sortCoaches(filterCoaches(onlyNeedsPayment ? unpaid : rows, query), sortKey, direction),
+    [rows, unpaid, onlyNeedsPayment, query, sortKey, direction]
+  )
 
   const sortBy = (key: CoachSortKey) => {
     if (key === sortKey) {
@@ -63,13 +83,31 @@ export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
         />
       </div>
 
+      {subscriptions && (
+        <div className="flex gap-2" role="group">
+          {[false, true].map((only) => (
+            <button
+              key={String(only)}
+              type="button"
+              aria-pressed={onlyNeedsPayment === only}
+              onClick={() => setOnlyNeedsPayment(only)}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                onlyNeedsPayment === only ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+              }`}
+            >
+              {only ? t.admin.filterNeedsPayment(unpaid.length) : t.admin.filterAll}
+            </button>
+          ))}
+        </div>
+      )}
+
       {visible.length === 0 ? (
         <p className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-8 text-center text-sm text-gray-400">
-          {coaches.length === 0 ? t.admin.noCoaches : t.admin.noCoachesMatch}
+          {coaches.length === 0 ? t.admin.noCoaches : onlyNeedsPayment && !query.trim() ? t.admin.noCoachesNeedPayment : t.admin.noCoachesMatch}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-800 bg-gray-900">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-gray-800 text-xs text-gray-400">
               <tr>
                 {COLUMNS.map(({ key, numeric }) => {
@@ -112,6 +150,7 @@ export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
                   <td className={`px-4 py-3 ${c.lastActivityAt ? 'text-gray-300' : 'text-gray-500'}`}>
                     {formatLastActivity(c.lastActivityAt, now, language)}
                   </td>
+                  <td className="px-4 py-3">{subscriptions && <PaymentBadge subscription={c.subscription} today={today} />}</td>
                 </tr>
               ))}
             </tbody>

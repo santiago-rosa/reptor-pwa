@@ -2,8 +2,18 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
+import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow } from '../types/AdminRow'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachSubscriptionRow } from '../types/AdminRow'
+
+const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
+  coachId: row.coach_id,
+  plan: row.plan,
+  status: row.status as SubscriptionStatus,
+  paidUntil: row.paid_until,
+  note: row.note,
+  updatedAt: row.updated_at,
+})
 
 export class SupabaseAdminRepository implements IAdminRepository {
   private readonly client: SupabaseClient
@@ -90,5 +100,29 @@ export class SupabaseAdminRepository implements IAdminRepository {
       workoutsLast30Days: row.workouts_last_30_days ?? 0,
       lastWorkoutAt: row.last_workout_at,
     }))
+  }
+
+  async listSubscriptions(): Promise<CoachSubscription[]> {
+    const { data, error } = await this.client.rpc('admin_list_coach_subscriptions')
+    if (error) {
+      throw new Error(`Failed to fetch payment status: ${error.message}`)
+    }
+    return ((data ?? []) as CoachSubscriptionRow[]).map(toSubscription)
+  }
+
+  async setSubscription(input: SetCoachSubscriptionInput): Promise<CoachSubscription> {
+    const { data, error } = await this.client.rpc('admin_set_coach_subscription', {
+      p_coach_id: input.coachId,
+      p_plan: input.plan,
+      p_status: input.status,
+      p_paid_until: input.paidUntil,
+      p_note: input.note,
+    })
+    if (error) {
+      throw new Error(`Failed to save payment status: ${error.message}`)
+    }
+    const row = ((data ?? []) as CoachSubscriptionRow[])[0]
+    if (!row) throw new Error('Failed to save payment status: no data')
+    return toSubscription(row)
   }
 }

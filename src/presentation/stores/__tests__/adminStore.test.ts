@@ -4,6 +4,8 @@ import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
+import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
+import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -18,7 +20,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -26,6 +28,8 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       getAdminOverview: new GetAdminOverview(full),
       listAdminCoaches: new ListAdminCoaches(full),
       getAdminCoachDetail: new GetAdminCoachDetail(full),
+      listCoachSubscriptions: new ListCoachSubscriptions(full),
+      setCoachSubscription: new SetCoachSubscription(full),
     }),
   }
 }
@@ -101,6 +105,30 @@ describe('adminStore (P33.1)', () => {
     expect(failing.store.getState()).toMatchObject({ coachDetail: null, coachDetailLoading: false, coachDetailError: 'Not allowed' })
   })
 
+  it('loads payment records by coach, and a save updates that coach only (P33.4)', async () => {
+    const sub = (coachId: string, status: 'active' | 'past_due') =>
+      ({ coachId, plan: null, status, paidUntil: null, note: null, updatedAt: '2026-12-01T00:00:00Z' })
+    const { store } = storeWith({
+      listSubscriptions: vi.fn().mockResolvedValue([sub('a', 'active'), sub('b', 'past_due')]),
+      setSubscription: vi.fn(async (input) => ({ ...sub(input.coachId, input.status), plan: input.plan })),
+    })
+    await store.getState().fetchSubscriptions()
+    expect(Object.keys(store.getState().subscriptions ?? {})).toEqual(['a', 'b'])
+    await store.getState().saveSubscription({ coachId: 'b', plan: 'Pro', status: 'active', paidUntil: null, note: null })
+    expect(store.getState().subscriptions?.b).toMatchObject({ status: 'active', plan: 'Pro' })
+    expect(store.getState().subscriptions?.a?.status).toBe('active')
+  })
+
+  it('keeps a failed load as an error, and lets a failed save reach the form', async () => {
+    const { store } = storeWith({
+      listSubscriptions: vi.fn().mockRejectedValue(new Error('Not allowed')),
+      setSubscription: vi.fn().mockRejectedValue(new Error('Not allowed')),
+    })
+    await store.getState().fetchSubscriptions()
+    expect(store.getState()).toMatchObject({ subscriptions: null, subscriptionsError: 'Not allowed' })
+    await expect(store.getState().saveSubscription({ coachId: 'a', plan: null, status: 'trial', paidUntil: null, note: null })).rejects.toThrow('Not allowed')
+  })
+
   it('reset forgets the access and the data (sign-out)', async () => {
     const { store } = storeWith({
       isAdmin: vi.fn().mockResolvedValue(true),
@@ -111,6 +139,6 @@ describe('adminStore (P33.1)', () => {
     await store.getState().fetchOverview()
     await store.getState().fetchCoaches()
     store.getState().reset()
-    expect(store.getState()).toMatchObject({ isAdmin: null, overview: null, error: null, coaches: null, coachesError: null, coachDetail: null })
+    expect(store.getState()).toMatchObject({ isAdmin: null, overview: null, error: null, coaches: null, coachesError: null, coachDetail: null, subscriptions: null })
   })
 })

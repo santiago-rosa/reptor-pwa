@@ -5,7 +5,8 @@ import { useAdminStore } from '../../stores/adminStore'
 import { formatDate, formatNumber } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 import { formatLastWorkout } from '../../utils/clientRoster'
-import { coachDisplayName, formatLastActivity, sortCoachClients } from '../../utils/adminCoaches'
+import { coachDisplayName, formatLastActivity, localDate, sortCoachClients } from '../../utils/adminCoaches'
+import { AdminPaymentPanel } from '../../components/AdminPayment'
 
 const COUNT_STATS = [
   'activeClients',
@@ -27,9 +28,12 @@ export function AdminCoachDetailPage() {
   const error = useAdminStore((s) => s.coachDetailError)
   const [now] = useState(() => new Date())
 
-  useEffect(() => {
-    void useAdminStore.getState().fetchCoachDetail(coachId)
-  }, [coachId])
+  const refresh = () => {
+    const { fetchCoachDetail, fetchSubscriptions } = useAdminStore.getState()
+    void fetchCoachDetail(coachId)
+    void fetchSubscriptions()
+  }
+  useEffect(refresh, [coachId])
 
   const detail = entry?.coachId === coachId ? entry.detail : undefined
   const clients = useMemo(() => (detail ? sortCoachClients(detail.clients) : []), [detail])
@@ -42,7 +46,7 @@ export function AdminCoachDetailPage() {
         </Link>
         <button
           type="button"
-          onClick={() => void useAdminStore.getState().fetchCoachDetail(coachId)}
+          onClick={refresh}
           disabled={loading}
           className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
         >
@@ -94,6 +98,8 @@ export function AdminCoachDetailPage() {
               <dd className="mt-2 text-lg font-semibold text-white">{formatLastActivity(detail.coach.lastActivityAt, now, language)}</dd>
             </div>
           </dl>
+
+          <AdminPaymentPanel coachId={coachId} today={localDate(now)} />
 
           <section className="space-y-3" aria-labelledby="admin-coach-clients-title">
             <h2 id="admin-coach-clients-title" className="text-lg font-semibold text-white">

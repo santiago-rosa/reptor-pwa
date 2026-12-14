@@ -29,6 +29,7 @@ export type AppErrorCode =
   | 'importChooseOne'
   | 'importChooseMany'
   | 'importRoutineEmpty'
+  | 'paymentPlanTooLong'
 
 export type AppErrorParams = Record<string, string | number>
 

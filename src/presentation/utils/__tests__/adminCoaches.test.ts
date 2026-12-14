@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
-import { coachDisplayName, defaultDirection, filterCoaches, formatLastActivity, sortCoachClients, sortCoaches } from '../adminCoaches'
+import {
+  coachDisplayName,
+  defaultDirection,
+  filterCoaches,
+  formatLastActivity,
+  localDate,
+  needsPayment,
+  sortCoachClients,
+  sortCoaches,
+} from '../adminCoaches'
 
 const coach = (id: string, over: Partial<AdminCoach> = {}): AdminCoach => ({
   id,
@@ -58,5 +67,23 @@ describe('admin coaches utilities (P33.2)', () => {
       ({ id, email: `${id}@x.test`, fullName, linkedSince: '2026-11-01T00:00:00Z', workoutsLast30Days: 0, lastWorkoutAt })
     const list = [client('z', 'Zoe', null), client('old', 'Old', '2026-12-01T00:00:00Z'), client('a', null, null), client('new', 'New', '2026-12-10T00:00:00Z')]
     expect(sortCoachClients(list).map((c) => c.id)).toEqual(['new', 'old', 'a', 'z'])
+  })
+
+  it('finds who needs chasing and sorts by paid-until, soonest first (P33.4)', () => {
+    const sub = (paidUntil: string | null, status: 'active' | 'cancelled' = 'active') =>
+      ({ coachId: 'x', plan: null, status, paidUntil, note: null, updatedAt: '2026-12-01T00:00:00Z' })
+    const rows = [
+      { ...ana, subscription: sub('2027-01-31') },
+      { ...beto },
+      { ...cruz, subscription: sub('2026-12-01') },
+      { ...coach('dani'), subscription: sub(null, 'cancelled') },
+    ]
+    expect(needsPayment(rows, '2026-12-14').map((c) => c.id)).toEqual(['beto', 'cruz', 'dani'])
+    expect(defaultDirection('paidUntil')).toBe('asc')
+    expect(sortCoaches(rows, 'paidUntil', 'asc').map((c) => c.id)).toEqual(['cruz', 'ana', 'beto', 'dani'])
+  })
+
+  it('gives today as a local calendar date', () => {
+    expect(localDate(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
   })
 })

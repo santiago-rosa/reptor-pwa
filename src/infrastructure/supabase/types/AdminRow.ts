@@ -45,3 +45,13 @@ export interface AdminCoachClientRow {
   workouts_last_30_days: number | null
   last_workout_at: string | null
 }
+
+/** One row of `admin_list_coach_subscriptions()` / `admin_set_coach_subscription(...)` (P33.4) */
+export interface CoachSubscriptionRow {
+  coach_id: string
+  plan: string | null
+  status: string
+  paid_until: string | null
+  note: string | null
+  updated_at: string
+}
