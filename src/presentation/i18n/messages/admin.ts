@@ -1,4 +1,4 @@
-/** Admin mode, for the app owner (P33.1). */
+/** Admin mode, for the app owner (P33.1, P33.2). */
 const en = {
   admin: {
     badge: 'Admin',
@@ -17,6 +17,20 @@ const en = {
       workoutsLast7Days: 'Workouts, 7 days',
       activeAthletesLast7Days: 'Athletes training, 7 days',
     },
+    coachesTitle: 'Coaches',
+    coachesCount: (n: number) => (n === 1 ? '1 coach' : `${n} coaches`),
+    searchCoaches: 'Search by name or email',
+    noCoaches: 'No coaches yet',
+    noCoachesMatch: 'No coaches match your search',
+    noActivity: 'No activity yet',
+    columns: {
+      name: 'Coach',
+      signedUpAt: 'Signed up',
+      activeClients: 'Clients',
+      pendingInvites: 'Pending invites',
+      lastActivityAt: 'Last activity',
+    },
+    lastActivityHint: 'Last plan, routine or template edit, or workout feedback',
   },
 }
 
@@ -38,6 +52,20 @@ const es: typeof en = {
       workoutsLast7Days: 'Entrenamientos, 7 días',
       activeAthletesLast7Days: 'Atletas entrenando, 7 días',
     },
+    coachesTitle: 'Entrenadores',
+    coachesCount: (n) => (n === 1 ? '1 entrenador' : `${n} entrenadores`),
+    searchCoaches: 'Buscar por nombre o email',
+    noCoaches: 'Todavía no hay entrenadores',
+    noCoachesMatch: 'Ningún entrenador coincide con la búsqueda',
+    noActivity: 'Sin actividad todavía',
+    columns: {
+      name: 'Entrenador',
+      signedUpAt: 'Registro',
+      activeClients: 'Clientes',
+      pendingInvites: 'Invitaciones pendientes',
+      lastActivityAt: 'Última actividad',
+    },
+    lastActivityHint: 'Última edición de un plan, rutina o plantilla, o comentario sobre un entrenamiento',
   },
 }
 

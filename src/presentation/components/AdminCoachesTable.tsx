@@ -1,0 +1,120 @@
+import { useMemo, useState } from 'react'
+import type { AdminCoach } from '@/domain/entities/AdminCoach'
+import { formatDate, formatNumber } from '../i18n/format'
+import { useLanguage, useT } from '../i18n/useT'
+import {
+  coachDisplayName,
+  defaultDirection,
+  filterCoaches,
+  formatLastActivity,
+  sortCoaches,
+  type CoachSortKey,
+  type SortDirection,
+} from '../utils/adminCoaches'
+
+const COLUMNS: { key: CoachSortKey; numeric?: boolean }[] = [
+  { key: 'name' },
+  { key: 'signedUpAt' },
+  { key: 'activeClients', numeric: true },
+  { key: 'pendingInvites', numeric: true },
+  { key: 'lastActivityAt' },
+]
+
+/** The admin's coaches overview (P33.2): search, sort, counts and dates only. */
+export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
+  const t = useT()
+  const language = useLanguage()
+  const [query, setQuery] = useState('')
+  const [sortKey, setSortKey] = useState<CoachSortKey>('lastActivityAt')
+  const [direction, setDirection] = useState<SortDirection>('desc')
+
+  const visible = useMemo(
+    () => sortCoaches(filterCoaches(coaches, query), sortKey, direction),
+    [coaches, query, sortKey, direction]
+  )
+  const [now] = useState(() => new Date())
+
+  const sortBy = (key: CoachSortKey) => {
+    if (key === sortKey) {
+      setDirection((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortKey(key)
+      setDirection(defaultDirection(key))
+    }
+  }
+
+  return (
+    <section className="space-y-3" aria-labelledby="admin-coaches-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="admin-coaches-title" className="text-lg font-semibold text-white">
+            {t.admin.coachesTitle}
+          </h2>
+          <p className="text-xs text-gray-400">{t.admin.coachesCount(coaches.length)}</p>
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t.admin.searchCoaches}
+          aria-label={t.admin.searchCoaches}
+          className="w-full rounded-xl border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none md:w-72"
+        />
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-8 text-center text-sm text-gray-400">
+          {coaches.length === 0 ? t.admin.noCoaches : t.admin.noCoachesMatch}
+        </p>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-gray-800 bg-gray-900">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-b border-gray-800 text-xs text-gray-400">
+              <tr>
+                {COLUMNS.map(({ key, numeric }) => {
+                  const active = key === sortKey
+                  return (
+                    <th
+                      key={key}
+                      scope="col"
+                      aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                      className={`px-4 py-3 font-medium ${numeric ? 'text-right' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => sortBy(key)}
+                        title={key === 'lastActivityAt' ? t.admin.lastActivityHint : undefined}
+                        className={`inline-flex items-center gap-1 hover:text-white ${active ? 'text-white' : ''}`}
+                      >
+                        {t.admin.columns[key]}
+                        <span aria-hidden="true" className="w-3 text-[10px]">
+                          {active ? (direction === 'asc' ? '▲' : '▼') : ''}
+                        </span>
+                      </button>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-800">
+              {visible.map((c) => (
+                <tr key={c.id} data-testid="admin-coach-row">
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-white">{coachDisplayName(c)}</div>
+                    {c.fullName?.trim() && <div className="text-xs text-gray-400">{c.email}</div>}
+                  </td>
+                  <td className="px-4 py-3 text-gray-300">{formatDate(c.signedUpAt, language)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-white">{formatNumber(c.activeClients, language)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-gray-300">{formatNumber(c.pendingInvites, language)}</td>
+                  <td className={`px-4 py-3 ${c.lastActivityAt ? 'text-gray-300' : 'text-gray-500'}`}>
+                    {formatLastActivity(c.lastActivityAt, now, language)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}

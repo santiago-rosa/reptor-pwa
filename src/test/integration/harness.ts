@@ -18,6 +18,7 @@ import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repo
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
+import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { AcceptTrainerInvite } from '@/domain/usecases/AcceptTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
@@ -126,6 +127,7 @@ const buildUseCases = (r: Repos) => ({
   getClientStats: new GetClientStats(r.links),
   checkAdminAccess: new CheckAdminAccess(r.admin),
   getAdminOverview: new GetAdminOverview(r.admin),
+  listAdminCoaches: new ListAdminCoaches(r.admin),
 })
 
 export interface TestUser {

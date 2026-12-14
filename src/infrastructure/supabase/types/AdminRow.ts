@@ -8,3 +8,14 @@ export interface AdminOverviewRow {
   workouts_last_7_days: number | null
   active_athletes_last_7_days: number | null
 }
+
+/** One row of `admin_list_coaches()` (P33.2) */
+export interface AdminCoachRow {
+  coach_id: string
+  email: string
+  full_name: string | null
+  signed_up_at: string
+  active_clients: number | null
+  pending_invites: number | null
+  last_activity_at: string | null
+}

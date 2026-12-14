@@ -1,7 +1,9 @@
 import { create } from 'zustand'
+import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
+import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -15,18 +17,32 @@ export interface AdminState {
   overview: AdminOverview | null
   loading: boolean
   error: string | null
+  /** Every coach (P33.2); null until loaded */
+  coaches: AdminCoach[] | null
+  coachesLoading: boolean
+  coachesError: string | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
+  fetchCoaches: () => Promise<void>
   reset: () => void
 }
 
 export interface AdminUseCases {
   checkAdminAccess: CheckAdminAccess
   getAdminOverview: GetAdminOverview
+  listAdminCoaches: ListAdminCoaches
 }
 
-const initialState = { isAdmin: null, overview: null, loading: false, error: null }
+const initialState = {
+  isAdmin: null,
+  overview: null,
+  loading: false,
+  error: null,
+  coaches: null,
+  coachesLoading: false,
+  coachesError: null,
+}
 
 export const createAdminStore = (usecases: AdminUseCases) => {
   let inFlight: Promise<boolean> | null = null
@@ -59,6 +75,16 @@ export const createAdminStore = (usecases: AdminUseCases) => {
       }
     },
 
+    fetchCoaches: async () => {
+      set({ coachesLoading: true, coachesError: null })
+      try {
+        const coaches = await usecases.listAdminCoaches.execute()
+        set({ coaches, coachesLoading: false })
+      } catch (err) {
+        set({ coachesLoading: false, coachesError: err instanceof Error ? err.message : 'Failed to load the coaches' })
+      }
+    },
+
     reset: () => {
       inFlight = null
       set({ ...initialState })
@@ -70,4 +96,5 @@ const repo = new SupabaseAdminRepository(supabase)
 export const useAdminStore = createAdminStore({
   checkAdminAccess: new CheckAdminAccess(repo),
   getAdminOverview: new GetAdminOverview(repo),
+  listAdminCoaches: new ListAdminCoaches(repo),
 })
