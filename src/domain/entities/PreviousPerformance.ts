@@ -25,6 +25,26 @@ export function previousExerciseSets(
 }
 
 /**
+ * The athlete's most recent note on `exerciseId` (P29.2): from the newest finished workout where
+ * they left a non-blank note on it, even if a later workout had none. Same history source as the
+ * previous sets, so it works offline from cached and queued workouts. Null when there is none.
+ */
+export function previousExerciseNote(
+  sessions: readonly WorkoutSession[],
+  exerciseId: string,
+  excludeSessionId?: string
+): { notes: string; date: Date | string } | null {
+  const newestFirst = [...sessions].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+  for (const session of newestFirst) {
+    if (excludeSessionId && session.id === excludeSessionId) continue
+    if (!session.finishedAt) continue
+    const notes = session.exercises.find((ex) => ex.exerciseId === exerciseId)?.athleteNotes?.trim()
+    if (notes) return { notes, date: session.startedAt }
+  }
+  return null
+}
+
+/**
  * What a suggested set becomes from last time's set with the same number (P27.4): its weight,
  * and its reps, or its seconds for a timed exercise. A previous set of the other kind (reps for
  * a timed exercise, or the reverse) only gives its weight. Returns the same set when nothing changes.

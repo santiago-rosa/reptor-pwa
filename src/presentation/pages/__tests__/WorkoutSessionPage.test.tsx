@@ -871,4 +871,45 @@ describe('WorkoutSessionPage', () => {
       expect(useWorkoutSessionStore.getState().activeSession!.exercises).toHaveLength(2)
     })
   })
+
+  describe('last time\'s note (P29.2)', () => {
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it('shows the newest note on the exercise with its date, including one still in the offline queue', () => {
+      useWorkoutSessionStore.setState({ activeSession: baseSession })
+      useWorkoutHistoryStore.setState({
+        sessions: [
+          {
+            id: 'old', title: 'Old', startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T11:00:00Z',
+            exercises: [{ exerciseId: 'ex-1', orderIndex: 0, athleteNotes: 'Seat on 4', sets: [] }],
+          },
+        ],
+      })
+      useOfflineQueueStore.setState({
+        pendingSessions: [
+          {
+            id: 'queued', title: 'Queued', startedAt: '2026-12-10T10:00:00Z', finishedAt: '2026-12-10T11:00:00Z',
+            exercises: [{ exerciseId: 'ex-1', orderIndex: 0, athleteNotes: 'Grip felt weak', sets: [] }],
+          },
+        ],
+      })
+      renderPage()
+      const note = screen.getByRole('note', { name: 'Your note from Dec 10, 2026' })
+      expect(note).toHaveTextContent('Grip felt weak')
+      expect(screen.queryByText('Seat on 4')).not.toBeInTheDocument()
+    })
+
+    it('shows nothing for an exercise without a past note', () => {
+      useWorkoutSessionStore.setState({ activeSession: baseSession })
+      renderPage()
+      expect(screen.queryByRole('note', { name: /Your note from/ })).not.toBeInTheDocument()
+    })
+  })
 })

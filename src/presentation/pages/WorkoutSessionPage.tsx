@@ -10,6 +10,7 @@ import { TextSizeControl } from '../components/TextSizeControl'
 import { useDisplayPrefsStore } from '../stores/displayPrefsStore'
 import { textScaleStyle } from '../utils/textSize'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
+import { previousExerciseNote } from '@/domain/entities/PreviousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { useInstallPromptStore } from '../stores/installPromptStore'
 import { CoachingNote } from '../components/CoachingNote'
@@ -131,6 +132,15 @@ export function WorkoutSessionPage() {
     return map
   }, [currentSession, allHistorySessions])
 
+  const previousNoteByExercise = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof previousExerciseNote>>()
+    if (!currentSession) return map
+    for (const ex of currentSession.exercises) {
+      map.set(ex.exerciseId, previousExerciseNote(allHistorySessions, ex.exerciseId, currentSession.id))
+    }
+    return map
+  }, [currentSession, allHistorySessions])
+
   if (!currentSession) {
     return null
   }
@@ -196,6 +206,7 @@ export function WorkoutSessionPage() {
         exercise={ex}
         supersetLabel={supersetLabel}
         previousSets={previousSetsByExercise.get(ex.exerciseId)}
+        previousNote={previousNoteByExercise.get(ex.exerciseId)}
         onUpdateSet={(setNumber, data) => updateSet(ex.exerciseId, setNumber, data)}
         onToggleSetLogged={(setNumber) => toggleSetLogged(ex.exerciseId, setNumber)}
         onAddSet={() => addSet(ex.exerciseId)}
