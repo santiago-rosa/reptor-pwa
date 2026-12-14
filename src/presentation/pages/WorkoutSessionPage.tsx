@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
+import { SessionExerciseActions } from '../components/SessionExerciseActions'
 import { SessionExerciseCard } from '../components/SessionExerciseCard'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import { TextSizeControl } from '../components/TextSizeControl'
@@ -51,6 +52,9 @@ export function WorkoutSessionPage() {
   const moveExercise = useWorkoutSessionStore((s) => s.moveExercise)
   const updateExerciseNotes = useWorkoutSessionStore((s) => s.updateExerciseNotes)
   const setExerciseTimed = useWorkoutSessionStore((s) => s.setExerciseTimed)
+  const removeExercise = useWorkoutSessionStore((s) => s.removeExercise)
+  // The exercise whose replace / remove sheet is open (P29.1)
+  const [actionsFor, setActionsFor] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const longPress = useLongPress(() => setReordering(true))
   const finishSession = useWorkoutSessionStore((s) => s.finishSession)
@@ -75,10 +79,11 @@ export function WorkoutSessionPage() {
   // Suggested sets take last time's numbers as soon as history is at hand, including a late fetch,
   // a resumed workout and an exercise added mid-workout. Typed or confirmed sets are never touched (P27.4).
   const applyPrefill = useWorkoutSessionStore((s) => s.applyPrefill)
-  const activeExerciseCount = activeSession?.exercises.length ?? 0
+  // Keyed by the exercises themselves, so a replaced exercise (same count) is filled too (P29.1)
+  const exerciseKey = activeSession?.exercises.map((e) => e.exerciseId).join('|') ?? ''
   useEffect(() => {
-    if (activeExerciseCount > 0) applyPrefill(allHistorySessions)
-  }, [allHistorySessions, activeExerciseCount, applyPrefill])
+    if (exerciseKey) applyPrefill(allHistorySessions)
+  }, [allHistorySessions, exerciseKey, applyPrefill])
 
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false)
@@ -181,6 +186,7 @@ export function WorkoutSessionPage() {
 
   const displayedError = localError || sessionError
   const exercises = currentSession.exercises
+  const actionsExercise = actionsFor ? exercises.find((e) => e.exerciseId === actionsFor) : undefined
 
   const exerciseCard = (index: number, supersetLabel?: string) => {
     const ex = exercises[index]!
@@ -196,6 +202,7 @@ export function WorkoutSessionPage() {
         onRemoveLastSet={() => removeLastSet(ex.exerciseId)}
         onUpdateNotes={(notes) => updateExerciseNotes(ex.exerciseId, notes)}
         onSetTimed={(timed) => setExerciseTimed(ex.exerciseId, timed)}
+        onOpenActions={() => setActionsFor(ex.exerciseId)}
       />
       </div>
     )
@@ -419,6 +426,23 @@ export function WorkoutSessionPage() {
         onFinish={handleFeelingFinish}
         onBack={() => setShowFeelingPicker(false)}
       />
+
+      {/* Replace / remove an exercise (P29.1) */}
+      {actionsExercise && (
+        <SessionExerciseActions
+          exercise={actionsExercise}
+          name={nameOf(actionsExercise)}
+          onClose={() => setActionsFor(null)}
+          onRemove={() => {
+            removeExercise(actionsExercise.exerciseId)
+            setActionsFor(null)
+          }}
+          onReplace={() => {
+            setActionsFor(null)
+            navigate(`/exercises/pick?mode=session&replace=${encodeURIComponent(actionsExercise.exerciseId)}`)
+          }}
+        />
+      )}
 
       {/* Discard Confirmation Modal */}
       {showDiscardConfirm && (

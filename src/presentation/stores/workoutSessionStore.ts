@@ -11,6 +11,7 @@ import {
   type SetUpdateData,
 } from '@/domain/entities/SessionSets'
 import { prefillFromHistory } from '@/domain/entities/PreviousPerformance'
+import { removeExerciseFrom, replaceExerciseIn, type ReplacementExercise } from '@/domain/entities/SessionExerciseEdits'
 import type { Routine } from '@/domain/entities/Routine'
 import { StartSession } from '@/domain/usecases/StartSession'
 import { moveWithSupersets, toggleLinkWithNext } from '@/domain/entities/Superset'
@@ -55,6 +56,10 @@ export interface WorkoutSessionState {
   addSet: (exerciseId: string) => void
   removeLastSet: (exerciseId: string) => void
   addExercise: (exercise: { id: string; name: string; nameEs?: string }) => void
+  /** Removes an exercise from the workout; the routine is untouched (P29.1) */
+  removeExercise: (exerciseId: string) => void
+  /** Swaps an exercise for another in place, keeping its position and superset (P29.1) */
+  replaceExercise: (exerciseId: string, replacement: ReplacementExercise) => void
   /** Links the exercise at `index` with the next one into a superset, or splits them (P24.2b) */
   toggleSupersetWithNext: (index: number) => void
   /** Moves an exercise to a new position, settling its superset (P24.2c) */
@@ -195,6 +200,22 @@ export const createWorkoutSessionStore = (
                 exercises: [...state.activeSession.exercises, newExercise],
               },
             }
+          })
+        },
+
+        removeExercise: (exerciseId: string) => {
+          set((state) => {
+            if (!state.activeSession) return state
+            const exercises = removeExerciseFrom(state.activeSession.exercises, exerciseId)
+            return exercises === state.activeSession.exercises ? state : { activeSession: { ...state.activeSession, exercises } }
+          })
+        },
+
+        replaceExercise: (exerciseId: string, replacement: ReplacementExercise) => {
+          set((state) => {
+            if (!state.activeSession) return state
+            const exercises = replaceExerciseIn(state.activeSession.exercises, exerciseId, replacement, () => crypto.randomUUID())
+            return exercises === state.activeSession.exercises ? state : { activeSession: { ...state.activeSession, exercises } }
           })
         },
 

@@ -1,6 +1,6 @@
 # Epic 28 — Security & Launch Readiness
 
-MVP 4 (Reptor 2.0) · Status: **Not Started** · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Tidy up the key that reached GitHub and let anyone with a Google account sign in. This comes before any new feature.
@@ -10,7 +10,7 @@ Tidy up the key that reached GitHub and let anyone with a Google account sign in
 - No key in the repository or its history still works on live.
 
 ## Stories
-- [ ] **P28.1 — Retire the publishable key from git history and turn on push protection** (low risk, small)
+- [x] **P28.1 — Retire the publishable key from git history and turn on push protection** (low risk, small; rotation decided against 2026-12-14)
 - [ ] **P28.2 — Google sign-in for every user** (parked until the public launch, 2026-12-11)
 - [ ] **P28.3 — Confirm the AI import's Save button is visible on phones** (bug check)
 
@@ -25,8 +25,14 @@ No service-role key, database password or access token was found. `SUPABASE_DB_P
 
 **Scope:** optional tidiness. Create a new publishable key in the Supabase dashboard, switch Vercel's env vars and `.env.local` to it, redeploy and smoke-check, then retire the old key. Turn on GitHub secret scanning and push protection for the repo. Keep `.env*` ignored (except `.env.example`).
 #### Acceptance Criteria
-- [ ] The publishable key in git history no longer works, and the live app works with the new key.
-- [ ] Push protection blocks committing a Supabase secret.
+- [x] ~~The publishable key in git history no longer works, and the live app works with the new key.~~ **Not done, by decision (2026-12-14).**
+- [x] Push protection blocks committing a Supabase secret.
+
+**Implementation notes (2026-12-14):**
+- **Push protection:** secret scanning and push protection were already on for the public repo, and there are no open alerts. Proven by pushing a commit with a Supabase secret-format key (the local stack's built-in `sb_secret_N7UN…`, public and useless on live) to a throwaway branch: GitHub refused it with GH013 "Supabase Secret Key", and nothing reached the remote.
+- **Key rotation, decided against:** the key in history (`sb_publishable_ke2F…`, the "default" key) is the one the live app ships today. It only identifies the project. Every request still runs as `anon` or `authenticated` under RLS, and a live check found that `anon` reads no rows (every SELECT policy is `to authenticated`), while a signed-up account reads only its own data, linked coaching data and the exercise catalog. Rotating would only stop scraped-key traffic, so the owner kept it. A second publishable key, `web_2026_12`, was created during the attempt. Both keys are enabled, so the app works with either. Whichever Vercel's `VITE_SUPABASE_PUBLISHABLE_KEY` holds ships on the next deploy. Delete the unused one, never the one the live bundle uses.
+- **Possible hardening, not done:** `anon` still has the Supabase-default table-level SELECT grant on 7 tables (exercises, plans, routines, routine_exercises, workout_sessions, session_exercises, session_sets). It's harmless while no policy targets `anon`, but revoking it would add defense in depth.
+- **What must stay secret:** the secret key (bypasses RLS; not used by the app), `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN` (GitHub Actions secrets), and the owner's sign-in, since it opens admin mode.
 
 ### P28.2 — Google sign-in for every user
 **Scope:** while the Google Cloud OAuth consent screen is in **Testing**, only up to 100 listed test users can sign in. Publishing it ("In production") opens it to every Google account. We ask only for basic scopes (`openid`, `email`, `profile`), so there's no security audit. To show our app name and logo instead of an "unverified" look, Google verifies the brand, and that needs a home page, a privacy policy and a domain we own.

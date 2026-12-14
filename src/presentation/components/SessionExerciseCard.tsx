@@ -26,6 +26,8 @@ interface SessionExerciseCardProps {
   onUpdateNotes?: (notes: string) => void
   /** Switch between reps and time (P27.3); offered only for exercises without a routine target */
   onSetTimed?: (timed: boolean) => void
+  /** Opens replace / remove for this exercise (P29.1) */
+  onOpenActions?: () => void
 }
 
 export function SessionExerciseCard({
@@ -38,6 +40,7 @@ export function SessionExerciseCard({
   supersetLabel,
   onUpdateNotes,
   onSetTimed,
+  onOpenActions,
 }: SessionExerciseCardProps) {
   const t = useT()
   const language = useLanguage()
@@ -80,9 +83,25 @@ export function SessionExerciseCard({
             </button>
           )}
         </div>
-        <span className="ts-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full shrink-0">
-          {completedCount} / {totalCount} completed
-        </span>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="ts-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full">
+            {completedCount} / {totalCount} completed
+          </span>
+          {onOpenActions && (
+            <button
+              type="button"
+              onClick={onOpenActions}
+              aria-label={t.exerciseActions.open(exerciseName)}
+              className="-mr-1 rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
       {exercise.routineNotes && <CoachingNote notes={exercise.routineNotes} label={t.exerciseCard.coachingCue} />}
