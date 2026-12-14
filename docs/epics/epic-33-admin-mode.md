@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (3/5) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (4/5) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -14,7 +14,7 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 - [x] **P33.1 — Admin role and access foundation**
 - [x] **P33.2 — Coaches overview**
 - [x] **P33.3 — Coach detail: their clients and activity**
-- [ ] **P33.4 — Payment status (manual tracking first)**
+- [x] **P33.4 — Payment status (manual tracking first)**
 - [ ] **P33.5 — Account actions: suspend and reactivate**
 
 ---
@@ -43,8 +43,10 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 ### P33.4 — Payment status (manual tracking first)
 **Scope:** the app has no billing today. Start with a `coach_subscriptions` record per coach (plan, status: trial/active/past_due/cancelled, paid until, note) that **only the admin can edit**, set by hand after a bank transfer or Mercado Pago payment. It's shown in the overview and detail, with a filter for "expired". The coach only sees their own status. Payment-provider integration (Stripe, Mercado Pago subscriptions with webhooks updating the same record) is a later epic. Decide whether an expired coach gets limits, and which ones, before enforcing any.
 #### Acceptance Criteria
-- [ ] The admin can set and see each coach's payment status and paid-until date, and list everyone who's expired or unpaid.
-- [ ] A coach can't change their own payment status (pgTAP).
+- [x] The admin can set and see each coach's payment status and paid-until date, and list everyone who's expired or unpaid.
+- [x] A coach can't change their own payment status (pgTAP).
+
+**Implementation notes (2026-12-14):** migration `20261214153005_p33_4_coach_subscriptions` adds `public.coach_subscriptions` (one row per coach: `plan` ≤ 60, `status` trial/active/past_due/cancelled, `paid_until` date, admin `note` ≤ 500, `updated_at`, `updated_by`). It's written only by `admin_set_coach_subscription` (SECURITY DEFINER upsert, `42501` unless admin, `P0002 Coach not found`, blank plan/note → null) and listed only by `admin_list_coach_subscriptions`. A coach can read their own plan, status and paid-until date (one SELECT policy + column grants), never the note or who changed it, and has no insert/update/delete rights. **Expired or unpaid** = no record, past due, cancelled, or paid-until before today (`paymentStanding`, the admin's local date). App: `ListCoachSubscriptions` / `SetCoachSubscription` (trims, `paymentPlanTooLong` / `notesTooLong` codes), `adminStore.subscriptions` (by coach id) with `fetchSubscriptions` / `saveSubscription`. The coaches table gets a sortable Payment column (soonest paid-until first) and an "All / Expired or unpaid (n)" filter. The coach page gets a Payment panel with the record and an edit form. **Decisions:** nothing is enforced on expiry (the panel says so), and coaches don't see their status in the app yet; both are open product decisions (ADR 45). Tests: pgTAP `19_coach_subscriptions` (24 checks), integration flow in `admin.int.test.ts`, unit tests for the standing rule, use case, store, helpers, table and form. Rollback `supabase/rollbacks/p33_4_rollback.sql` (drops the records).
 
 ### P33.5 — Account actions: suspend and reactivate
 **Scope:** let the admin suspend a coach, which turns off their Trainer Mode access and hides their entry point, and reactivate them. Their clients' own data and athlete access stay untouched. Record who did what and when in a small audit log.

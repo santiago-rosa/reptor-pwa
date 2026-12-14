@@ -36,5 +36,7 @@ beforeEach(() => {
     coachDetail: null,
     coachDetailLoading: false,
     coachDetailError: null,
+    subscriptions: null,
+    subscriptionsError: null,
   })
 })

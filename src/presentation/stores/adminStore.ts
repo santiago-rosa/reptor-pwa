@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
+import type { CoachSubscription, SetCoachSubscriptionInput } from '@/domain/entities/CoachSubscription'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
+import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
+import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -27,11 +30,17 @@ export interface AdminState {
   coachDetail: { coachId: string; detail: AdminCoachDetail | null } | null
   coachDetailLoading: boolean
   coachDetailError: string | null
+  /** Payment records by coach id (P33.4); null until loaded. A coach with no entry has no record. */
+  subscriptions: Record<string, CoachSubscription> | null
+  subscriptionsError: string | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
   fetchCoaches: () => Promise<void>
   fetchCoachDetail: (coachId: string) => Promise<void>
+  fetchSubscriptions: () => Promise<void>
+  /** Saves a coach's payment record; throws so the form can show the error */
+  saveSubscription: (input: SetCoachSubscriptionInput) => Promise<void>
   reset: () => void
 }
 
@@ -40,6 +49,8 @@ export interface AdminUseCases {
   getAdminOverview: GetAdminOverview
   listAdminCoaches: ListAdminCoaches
   getAdminCoachDetail: GetAdminCoachDetail
+  listCoachSubscriptions: ListCoachSubscriptions
+  setCoachSubscription: SetCoachSubscription
 }
 
 const initialState = {
@@ -53,6 +64,8 @@ const initialState = {
   coachDetail: null,
   coachDetailLoading: false,
   coachDetailError: null,
+  subscriptions: null,
+  subscriptionsError: null,
 }
 
 export const createAdminStore = (usecases: AdminUseCases) => {
@@ -113,6 +126,21 @@ export const createAdminStore = (usecases: AdminUseCases) => {
       }
     },
 
+    fetchSubscriptions: async () => {
+      set({ subscriptionsError: null })
+      try {
+        const list = await usecases.listCoachSubscriptions.execute()
+        set({ subscriptions: Object.fromEntries(list.map((s) => [s.coachId, s])) })
+      } catch (err) {
+        set({ subscriptionsError: err instanceof Error ? err.message : 'Failed to load payment status' })
+      }
+    },
+
+    saveSubscription: async (input) => {
+      const saved = await usecases.setCoachSubscription.execute(input)
+      set((s) => ({ subscriptions: { ...(s.subscriptions ?? {}), [saved.coachId]: saved } }))
+    },
+
     reset: () => {
       inFlight = null
       latestCoachId = null
@@ -127,4 +155,6 @@ export const useAdminStore = createAdminStore({
   getAdminOverview: new GetAdminOverview(repo),
   listAdminCoaches: new ListAdminCoaches(repo),
   getAdminCoachDetail: new GetAdminCoachDetail(repo),
+  listCoachSubscriptions: new ListCoachSubscriptions(repo),
+  setCoachSubscription: new SetCoachSubscription(repo),
 })

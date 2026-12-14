@@ -9,6 +9,8 @@ import { useAdminStore } from '../../stores/adminStore'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
+import type { CoachSubscription } from '@/domain/entities/CoachSubscription'
+import { localDate } from '../../utils/adminCoaches'
 
 const overview: AdminOverview = {
   totalUsers: 1234, totalCoaches: 2, activeLinks: 5, pendingInvites: 1,
@@ -35,6 +37,7 @@ describe('admin mode (P33.1)', () => {
     useAdminStore.setState({
       fetchOverview: vi.fn().mockResolvedValue(undefined),
       fetchCoaches: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
     })
   })
 
@@ -93,6 +96,7 @@ describe('admin coaches overview (P33.2)', () => {
       coaches,
       fetchOverview: vi.fn().mockResolvedValue(undefined),
       fetchCoaches: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
     })
   })
 
@@ -169,6 +173,7 @@ describe('admin coach detail (P33.3)', () => {
       coachDetail: { coachId: 'k', detail },
       coachDetailError: null,
       fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
     })
   })
 
@@ -213,5 +218,97 @@ describe('admin coach detail (P33.3)', () => {
     useAdminStore.setState({ coachDetail: null, coachDetailError: 'Not allowed' })
     renderAt('/admin/coaches/k')
     expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('admin payment status (P33.4)', () => {
+  const day = (offset: number) => localDate(new Date(Date.now() + offset * 86_400_000))
+  const sub = (coachId: string, over: Partial<CoachSubscription> = {}): CoachSubscription =>
+    ({ coachId, plan: null, status: 'active', paidUntil: null, note: null, updatedAt: '2026-12-01T12:00:00Z', ...over })
+  const coach = (id: string, fullName: string): AdminCoach =>
+    ({ id, email: `${id}@x.test`, fullName, signedUpAt: '2026-10-01T12:00:00Z', activeClients: 1, pendingInvites: 0, lastActivityAt: null })
+
+  beforeEach(() => {
+    useAdminStore.setState({
+      isAdmin: true,
+      overview,
+      coaches: [coach('paid', 'Paid Coach'), coach('late', 'Late Coach'), coach('none', 'New Coach')],
+      subscriptions: { paid: sub('paid', { paidUntil: day(10) }), late: sub('late', { paidUntil: day(-3) }) },
+      fetchOverview: vi.fn().mockResolvedValue(undefined),
+      fetchCoaches: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
+      fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr') as HTMLElement
+  const standing = (name: string) => rowOf(name).querySelector('[data-testid="payment-badge"]')?.getAttribute('data-standing')
+
+  it('shows each coach\'s payment in the table, and filters to expired or unpaid', () => {
+    renderAt()
+    expect(useAdminStore.getState().fetchSubscriptions).toHaveBeenCalledTimes(1)
+    expect(standing('Paid Coach')).toBe('ok')
+    expect(rowOf('Paid Coach')).toHaveTextContent(/Active.*Paid until/)
+    expect(standing('Late Coach')).toBe('expired')
+    expect(rowOf('Late Coach')).toHaveTextContent('Expired')
+    expect(standing('New Coach')).toBe('none')
+    expect(rowOf('New Coach')).toHaveTextContent('No record')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expired or unpaid (2)' }))
+    expect(screen.queryByRole('link', { name: 'Paid Coach' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Late Coach' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New Coach' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getByRole('link', { name: 'Paid Coach' })).toBeInTheDocument()
+  })
+
+  it('says everyone is paid up when the filter is empty', () => {
+    useAdminStore.setState({ coaches: [coach('paid', 'Paid Coach')] })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Expired or unpaid (0)' }))
+    expect(screen.getByText('Everyone is paid up')).toBeInTheDocument()
+  })
+
+  const detailOf = (id: string): AdminCoachDetail => ({
+    coach: { id, email: `${id}@x.test`, fullName: 'Late Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
+      activeClients: 0, pendingInvites: 0, clientPlans: 0, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0, lastActivityAt: null },
+    clients: [],
+  })
+
+  it('shows the record on the coach page and saves an edit', async () => {
+    useAdminStore.setState({
+      coachDetail: { coachId: 'late', detail: detailOf('late') },
+      subscriptions: { late: sub('late', { paidUntil: day(-3), plan: 'Monthly', note: 'Transfer pending' }) },
+    })
+    const saveSubscription = vi.fn().mockResolvedValue(undefined)
+    useAdminStore.setState({ saveSubscription })
+    renderAt('/admin/coaches/late')
+    expect(useAdminStore.getState().fetchSubscriptions).toHaveBeenCalled()
+    const panel = screen.getByRole('region', { name: 'Payment' })
+    expect(panel).toHaveTextContent('Monthly')
+    expect(panel).toHaveTextContent('Transfer pending')
+    expect(panel).toHaveTextContent('Nothing is blocked')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit payment' }))
+    expect(screen.getByLabelText('Plan')).toHaveValue('Monthly')
+    fireEvent.change(screen.getByLabelText('Paid until'), { target: { value: '2027-01-31' } })
+    fireEvent.change(screen.getByLabelText('Note (only you see it)'), { target: { value: 'Paid Jan' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
+    expect(saveSubscription).toHaveBeenCalledWith({ coachId: 'late', status: 'active', plan: 'Monthly', paidUntil: '2027-01-31', note: 'Paid Jan' })
+  })
+
+  it('offers to record a first payment, and keeps the form open with the error when a save fails', async () => {
+    useAdminStore.setState({
+      coachDetail: { coachId: 'none', detail: detailOf('none') },
+      subscriptions: {},
+      saveSubscription: vi.fn().mockRejectedValue(new Error('Not allowed')),
+    })
+    renderAt('/admin/coaches/none')
+    expect(screen.getByRole('region', { name: 'Payment' })).toHaveTextContent('No record')
+    fireEvent.click(screen.getByRole('button', { name: 'Record a payment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 })

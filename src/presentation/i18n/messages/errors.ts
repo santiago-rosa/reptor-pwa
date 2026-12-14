@@ -31,6 +31,7 @@ const en = {
     importChooseOne: (p) => `Choose what to do with "${p.name}".`,
     importChooseMany: (p) => `Choose what to do with ${p.count} exercises.`,
     importRoutineEmpty: (p) => `"${p.name}" has no exercises left. Keep at least one.`,
+    paymentPlanTooLong: (p) => `The plan can be at most ${p.max} characters`,
   } as Codes,
   server: {
     alreadyClient: 'This athlete is already your client',
@@ -76,6 +77,7 @@ const es: typeof en = {
     importChooseOne: (p) => `Elige qué hacer con "${p.name}".`,
     importChooseMany: (p) => `Elige qué hacer con ${p.count} ejercicios.`,
     importRoutineEmpty: (p) => `"${p.name}" se quedó sin ejercicios. Deja al menos uno.`,
+    paymentPlanTooLong: (p) => `El plan puede tener como máximo ${p.max} caracteres`,
   },
   server: {
     alreadyClient: 'Este atleta ya es tu cliente',

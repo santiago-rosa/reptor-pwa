@@ -20,6 +20,8 @@ import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
+import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
+import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { AcceptTrainerInvite } from '@/domain/usecases/AcceptTrainerInvite'
 import { ArchiveTrainerLink } from '@/domain/usecases/ArchiveTrainerLink'
 import { AssignRoutineToPlan } from '@/domain/usecases/AssignRoutineToPlan'
@@ -130,6 +132,8 @@ const buildUseCases = (r: Repos) => ({
   getAdminOverview: new GetAdminOverview(r.admin),
   listAdminCoaches: new ListAdminCoaches(r.admin),
   getAdminCoachDetail: new GetAdminCoachDetail(r.admin),
+  listCoachSubscriptions: new ListCoachSubscriptions(r.admin),
+  setCoachSubscription: new SetCoachSubscription(r.admin),
 })
 
 export interface TestUser {

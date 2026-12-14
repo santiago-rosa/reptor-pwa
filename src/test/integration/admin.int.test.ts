@@ -117,3 +117,37 @@ describe('admin coach detail (P33.3)', () => {
     expect((await attempt(() => busy.uc.getAdminCoachDetail.execute(coach.id)))?.message).toMatch(/Not allowed/)
   })
 })
+
+/** P33.4: payment status, set by the admin only; a coach reads their own status, never the note. */
+describe('admin payment status (P33.4)', () => {
+  it('the admin records and lists payments; a coach sees their own status and cannot change it', async () => {
+    const admin = await createUser('PayAdmin')
+    const coach = await createUser('PayCoach', { trainer: true })
+    const other = await createUser('OtherPayCoach', { trainer: true })
+    await makeAdmin(admin)
+
+    const saved = await admin.uc.setCoachSubscription.execute({
+      coachId: coach.id, plan: ' Monthly ', status: 'active', paidUntil: '2026-12-31', note: 'Bank transfer',
+    })
+    expect(saved).toMatchObject({ coachId: coach.id, plan: 'Monthly', status: 'active', paidUntil: '2026-12-31', note: 'Bank transfer' })
+    const listed = (await admin.uc.listCoachSubscriptions.execute()).find((s) => s.coachId === coach.id)
+    expect(listed).toMatchObject({ status: 'active', note: 'Bank transfer' })
+
+    // The coach reads their own plan, status and date, not the note
+    const own = await coach.client.from('coach_subscriptions').select('plan, status, paid_until')
+    expect(own.data).toEqual([{ plan: 'Monthly', status: 'active', paid_until: '2026-12-31' }])
+    expect((await coach.client.from('coach_subscriptions').select('note')).error?.code).toBe('42501')
+    expect((await other.client.from('coach_subscriptions').select('status')).data).toEqual([])
+
+    // ...and cannot change it, directly or through the admin RPC
+    const update = await coach.client.from('coach_subscriptions').update({ paid_until: '2099-01-01' }).eq('coach_id', coach.id)
+    expect(update.error?.code).toBe('42501')
+    const viaRpc = await attempt(() =>
+      coach.uc.setCoachSubscription.execute({ coachId: coach.id, plan: null, status: 'active', paidUntil: '2099-01-01', note: null })
+    )
+    expect(viaRpc?.message).toMatch(/Not allowed/)
+    expect((await attempt(() => coach.uc.listCoachSubscriptions.execute()))?.message).toMatch(/Not allowed/)
+    const after = await admin.uc.listCoachSubscriptions.execute()
+    expect(after.find((s) => s.coachId === coach.id)?.paidUntil).toBe('2026-12-31')
+  })
+})
