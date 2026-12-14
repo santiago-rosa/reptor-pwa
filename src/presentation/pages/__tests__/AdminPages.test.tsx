@@ -4,9 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { RequireAdmin } from '../../components/RequireAdmin'
 import { AdminLayout } from '../../layouts/AdminLayout'
 import { AdminOverviewPage } from '../admin/AdminOverviewPage'
+import { AdminCoachDetailPage } from '../admin/AdminCoachDetailPage'
 import { useAdminStore } from '../../stores/adminStore'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
+import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 
 const overview: AdminOverview = {
   totalUsers: 1234, totalCoaches: 2, activeLinks: 5, pendingInvites: 1,
@@ -20,6 +22,7 @@ const renderAt = (path = '/admin') =>
         <Route element={<RequireAdmin />}>
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<AdminOverviewPage />} />
+            <Route path="/admin/coaches/:coachId" element={<AdminCoachDetailPage />} />
           </Route>
         </Route>
         <Route path="/routines" element={<div>Athlete home</div>} />
@@ -81,7 +84,7 @@ describe('admin coaches overview (P33.2)', () => {
     { id: 'b', email: 'bruno@x.test', fullName: null, signedUpAt: '2026-11-01T12:00:00Z', activeClients: 7, pendingInvites: 2, lastActivityAt: null },
     { id: 'c', email: 'carla@x.test', fullName: 'Carla', signedUpAt: '2026-12-01T12:00:00Z', activeClients: 0, pendingInvites: 1, lastActivityAt: daysAgo(0) },
   ]
-  const names = () => screen.getAllByTestId('admin-coach-row').map((r) => r.querySelector('td div')?.textContent)
+  const names = () => screen.getAllByTestId('admin-coach-row').map((r) => r.querySelector('td a')?.textContent)
 
   beforeEach(() => {
     useAdminStore.setState({
@@ -105,6 +108,11 @@ describe('admin coaches overview (P33.2)', () => {
     expect(bruno).toHaveTextContent('No activity yet')
     expect([...bruno!.querySelectorAll('td')].map((td) => td.textContent).slice(2, 4)).toEqual(['7', '2'])
     expect(ana).toHaveTextContent('ana@x.test')
+  })
+
+  it('links each coach to their detail page', () => {
+    renderAt()
+    expect(screen.getByRole('link', { name: 'Ana Coach' })).toHaveAttribute('href', '/admin/coaches/a')
   })
 
   it('sorts by a column and flips the direction on a second click', () => {
@@ -136,6 +144,74 @@ describe('admin coaches overview (P33.2)', () => {
     unmount()
     useAdminStore.setState({ coaches: null, coachesError: 'Not allowed' })
     renderAt()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('admin coach detail (P33.3)', () => {
+  const today = new Date()
+  const daysAgo = (n: number) => new Date(today.getTime() - n * 86_400_000).toISOString()
+  const detail: AdminCoachDetail = {
+    coach: {
+      id: 'k', email: 'kim@x.test', fullName: 'Kim Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
+      activeClients: 2, pendingInvites: 1, clientPlans: 4, templates: 3, planEditsLast30Days: 6, feedbackLast30Days: 5,
+      lastActivityAt: daysAgo(1),
+    },
+    clients: [
+      { id: 'c1', email: 'idle@x.test', fullName: null, linkedSince: '2026-11-01T12:00:00Z', workoutsLast30Days: 0, lastWorkoutAt: null },
+      { id: 'c2', email: 'lu@x.test', fullName: 'Lu', linkedSince: '2026-11-15T12:00:00Z', workoutsLast30Days: 9, lastWorkoutAt: daysAgo(0) },
+    ],
+  }
+
+  beforeEach(() => {
+    useAdminStore.setState({
+      isAdmin: true,
+      coachDetail: { coachId: 'k', detail },
+      coachDetailError: null,
+      fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('shows the coach, their numbers and their clients, most recent trainer first', () => {
+    renderAt('/admin/coaches/k')
+    expect(useAdminStore.getState().fetchCoachDetail).toHaveBeenCalledWith('k')
+    expect(screen.getByRole('heading', { name: 'Kim Coach' })).toBeInTheDocument()
+    expect(screen.getByText(/kim@x\.test · Signed up Oct 1, 2026/)).toBeInTheDocument()
+    expect(screen.queryByText('Trainer Mode off')).not.toBeInTheDocument()
+    const stats = screen.getAllByTestId('admin-coach-stat')
+    expect(stats).toHaveLength(7)
+    expect(stats[2]).toHaveTextContent('Plans for clients4')
+    expect(stats[3]).toHaveTextContent('Templates3')
+    expect(stats[5]).toHaveTextContent('Feedback given, 30 days5')
+    expect(stats[6]).toHaveTextContent('Yesterday')
+    const rows = screen.getAllByTestId('admin-client-row')
+    expect(rows[0]).toHaveTextContent('Lu')
+    expect(rows[0]).toHaveTextContent('Today')
+    expect(rows[1]).toHaveTextContent('idle@x.test')
+    expect(rows[1]).toHaveTextContent('No workouts yet')
+    expect(screen.getByRole('link', { name: /All coaches/ })).toHaveAttribute('href', '/admin')
+  })
+
+  it('marks a coach who turned Trainer Mode off, and says when there are no clients', () => {
+    useAdminStore.setState({ coachDetail: { coachId: 'k', detail: { coach: { ...detail.coach, isTrainer: false }, clients: [] } } })
+    renderAt('/admin/coaches/k')
+    expect(screen.getByText('Trainer Mode off')).toBeInTheDocument()
+    expect(screen.getByText('No active clients')).toBeInTheDocument()
+  })
+
+  it('never shows another coach while this one loads', () => {
+    renderAt('/admin/coaches/other')
+    expect(screen.queryByText('Kim Coach')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+  })
+
+  it('says so for an account that does not exist, and shows a failed load', () => {
+    useAdminStore.setState({ coachDetail: { coachId: 'gone', detail: null } })
+    const { unmount } = renderAt('/admin/coaches/gone')
+    expect(screen.getByText("This account doesn't exist anymore")).toBeInTheDocument()
+    unmount()
+    useAdminStore.setState({ coachDetail: null, coachDetailError: 'Not allowed' })
+    renderAt('/admin/coaches/k')
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 })

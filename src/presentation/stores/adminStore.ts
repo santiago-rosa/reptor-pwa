@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
+import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
+import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -21,10 +23,15 @@ export interface AdminState {
   coaches: AdminCoach[] | null
   coachesLoading: boolean
   coachesError: string | null
+  /** The coach open in the detail page (P33.3); `detail` null with no error means "no such account" */
+  coachDetail: { coachId: string; detail: AdminCoachDetail | null } | null
+  coachDetailLoading: boolean
+  coachDetailError: string | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
   fetchCoaches: () => Promise<void>
+  fetchCoachDetail: (coachId: string) => Promise<void>
   reset: () => void
 }
 
@@ -32,6 +39,7 @@ export interface AdminUseCases {
   checkAdminAccess: CheckAdminAccess
   getAdminOverview: GetAdminOverview
   listAdminCoaches: ListAdminCoaches
+  getAdminCoachDetail: GetAdminCoachDetail
 }
 
 const initialState = {
@@ -42,10 +50,14 @@ const initialState = {
   coaches: null,
   coachesLoading: false,
   coachesError: null,
+  coachDetail: null,
+  coachDetailLoading: false,
+  coachDetailError: null,
 }
 
 export const createAdminStore = (usecases: AdminUseCases) => {
   let inFlight: Promise<boolean> | null = null
+  let latestCoachId: string | null = null
   return create<AdminState>()((set, get) => ({
     ...initialState,
 
@@ -85,8 +97,25 @@ export const createAdminStore = (usecases: AdminUseCases) => {
       }
     },
 
+    fetchCoachDetail: async (coachId) => {
+      latestCoachId = coachId
+      // Another coach's data never shows while this one loads
+      if (get().coachDetail?.coachId !== coachId) set({ coachDetail: null })
+      set({ coachDetailLoading: true, coachDetailError: null })
+      try {
+        const detail = await usecases.getAdminCoachDetail.execute(coachId)
+        // A slower answer for a coach the admin already left is dropped
+        if (latestCoachId !== coachId) return
+        set({ coachDetail: { coachId, detail }, coachDetailLoading: false })
+      } catch (err) {
+        if (latestCoachId !== coachId) return
+        set({ coachDetailLoading: false, coachDetailError: err instanceof Error ? err.message : 'Failed to load the coach' })
+      }
+    },
+
     reset: () => {
       inFlight = null
+      latestCoachId = null
       set({ ...initialState })
     },
   }))
@@ -97,4 +126,5 @@ export const useAdminStore = createAdminStore({
   checkAdminAccess: new CheckAdminAccess(repo),
   getAdminOverview: new GetAdminOverview(repo),
   listAdminCoaches: new ListAdminCoaches(repo),
+  getAdminCoachDetail: new GetAdminCoachDetail(repo),
 })

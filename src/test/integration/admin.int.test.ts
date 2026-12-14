@@ -75,3 +75,45 @@ describe('admin coaches overview (P33.2)', () => {
     expect((await attempt(() => athlete.uc.listAdminCoaches.execute()))?.message).toMatch(/Not allowed/)
   })
 })
+
+/** P33.3: one coach's detail, as the admin reads it. */
+describe('admin coach detail (P33.3)', () => {
+  it('shows the coach\'s numbers and active clients with their training; nobody else can read it', async () => {
+    const admin = await createUser('DetailAdmin')
+    const coach = await createUser('DetailCoach', { trainer: true })
+    const busy = await createUser('BusyClient')
+    const idle = await createUser('IdleClient')
+    await makeAdmin(admin)
+    await linkByEmail(coach, busy)
+    await linkByEmail(coach, idle)
+
+    await coach.uc.createPlan.execute({ name: 'Busy block', userId: busy.id })
+    const forBusy = await coach.uc.createRoutine.execute({ name: 'Busy day', userId: busy.id, exercises: [] })
+    const session = await logWorkout(busy, forBusy)
+    await logWorkout(busy, forBusy, { startedAt: new Date(Date.now() - 40 * 86_400_000) })
+    await coach.uc.reviewClientSession.execute({ sessionId: session.id, feedback: 'Good', reviewed: true })
+
+    const detail = await admin.uc.getAdminCoachDetail.execute(coach.id)
+    expect(detail?.coach).toMatchObject({
+      id: coach.id,
+      email: coach.email,
+      isTrainer: true,
+      activeClients: 2,
+      clientPlans: 1,
+      templates: 0,
+      planEditsLast30Days: 2,
+      feedbackLast30Days: 1,
+    })
+    expect(detail?.coach.lastActivityAt).not.toBeNull()
+    const byId = new Map(detail?.clients.map((c) => [c.id, c]))
+    expect(byId.size).toBe(2)
+    expect(byId.get(busy.id)).toMatchObject({ email: busy.email, workoutsLast30Days: 1 })
+    expect(Date.parse(byId.get(busy.id)!.lastWorkoutAt!)).toBe(new Date(session.startedAt).getTime())
+    expect(byId.get(idle.id)).toMatchObject({ workoutsLast30Days: 0, lastWorkoutAt: null })
+    expect(byId.get(idle.id)?.linkedSince).toBeTruthy()
+
+    expect(await admin.uc.getAdminCoachDetail.execute(crypto.randomUUID())).toBeNull()
+    expect((await attempt(() => coach.uc.getAdminCoachDetail.execute(coach.id)))?.message).toMatch(/Not allowed/)
+    expect((await attempt(() => busy.uc.getAdminCoachDetail.execute(coach.id)))?.message).toMatch(/Not allowed/)
+  })
+})

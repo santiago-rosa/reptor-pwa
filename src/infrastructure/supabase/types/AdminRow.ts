@@ -19,3 +19,29 @@ export interface AdminCoachRow {
   pending_invites: number | null
   last_activity_at: string | null
 }
+
+/** One row of `admin_get_coach(p_coach_id)` (P33.3) */
+export interface AdminCoachDetailRow {
+  coach_id: string
+  email: string
+  full_name: string | null
+  is_trainer: boolean | null
+  signed_up_at: string
+  active_clients: number | null
+  pending_invites: number | null
+  client_plans: number | null
+  templates: number | null
+  plan_edits_last_30_days: number | null
+  feedback_last_30_days: number | null
+  last_activity_at: string | null
+}
+
+/** One row of `admin_list_coach_clients(p_coach_id)` (P33.3) */
+export interface AdminCoachClientRow {
+  client_id: string
+  email: string
+  full_name: string | null
+  linked_since: string
+  workouts_last_30_days: number | null
+  last_workout_at: string | null
+}

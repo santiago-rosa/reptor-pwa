@@ -1,13 +1,15 @@
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
+import type { AdminCoachClient } from '@/domain/entities/AdminCoachDetail'
 import type { Language } from '../i18n/languages'
 import { DICTIONARIES } from '../i18n/dictionaries'
 import { formatLastWorkout } from './clientRoster'
 
-/** Admin coaches overview (P33.2): plain data in, plain data out. */
+/** Admin coaches overview and coach detail (P33.2, P33.3): plain data in, plain data out. */
 export type CoachSortKey = 'name' | 'signedUpAt' | 'activeClients' | 'pendingInvites' | 'lastActivityAt'
 export type SortDirection = 'asc' | 'desc'
 
-export const coachDisplayName = (c: AdminCoach) => c.fullName?.trim() || c.email
+/** Full name, or the email when the name is blank (coaches and clients alike) */
+export const coachDisplayName = (c: Pick<AdminCoach, 'fullName' | 'email'>) => c.fullName?.trim() || c.email
 
 /** Coaches whose name or email contains `query` (case-insensitive). */
 export function filterCoaches(coaches: AdminCoach[], query: string): AdminCoach[] {
@@ -52,4 +54,18 @@ export const defaultDirection = (key: CoachSortKey): SortDirection => (key === '
 export function formatLastActivity(value: string | null, now = new Date(), language: Language = 'en'): string {
   if (!value) return DICTIONARIES[language].admin.noActivity
   return formatLastWorkout(value, now, language)
+}
+
+/** Most recent trainer first; clients who haven't trained yet go last, by name. */
+export function sortCoachClients(clients: AdminCoachClient[]): AdminCoachClient[] {
+  return [...clients].sort((a, b) => {
+    const va = a.lastWorkoutAt ? Date.parse(a.lastWorkoutAt) : null
+    const vb = b.lastWorkoutAt ? Date.parse(b.lastWorkoutAt) : null
+    if (va !== vb) {
+      if (va === null) return 1
+      if (vb === null) return -1
+      return vb - va
+    }
+    return coachDisplayName(a).localeCompare(coachDisplayName(b))
+  })
 }

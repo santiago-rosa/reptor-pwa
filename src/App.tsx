@@ -23,6 +23,7 @@ import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSe
 import { RequireAdmin } from './presentation/components/RequireAdmin'
 import { AdminLayout } from './presentation/layouts/AdminLayout'
 import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
+import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetailPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -69,6 +70,7 @@ export function App() {
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/coaches/:coachId" element={<AdminCoachDetailPage />} />
               <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
