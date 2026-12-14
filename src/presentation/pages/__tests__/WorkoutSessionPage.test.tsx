@@ -809,4 +809,66 @@ describe('WorkoutSessionPage', () => {
       expect(screen.getByTestId('set-row-1')).not.toHaveAttribute('data-suggested')
     })
   })
+
+  describe('remove and replace (P29.1)', () => {
+    const twoExercises = (benchLogged: boolean): WorkoutSession => ({
+      ...baseSession,
+      exercises: [
+        { ...baseSession.exercises[0]!, sets: [{ ...baseSession.exercises[0]!.sets[0]!, isCompleted: benchLogged }] },
+        {
+          id: 'se-2', sessionId: 'session-123', exerciseId: 'ex-2', exerciseName: 'Barbell Row', orderIndex: 1,
+          sets: [{ id: 'set-2', sessionExerciseId: 'se-2', setNumber: 1, weightKg: 60, reps: 10, isCompleted: false }],
+        },
+      ],
+    })
+    const renderPage = () =>
+      render(
+        <MemoryRouter initialEntries={['/session']}>
+          <Routes>
+            <Route path="/session" element={<WorkoutSessionPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it('removes an exercise with nothing logged at once, saying the routine is unchanged', () => {
+      useWorkoutSessionStore.setState({ activeSession: twoExercises(false) })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Options for Barbell Row' }))
+      const sheet = screen.getByRole('dialog', { name: 'Barbell Row' })
+      expect(sheet).toHaveTextContent('Your routine stays as it is')
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Remove from workout' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises.map((e) => e.exerciseId)).toEqual(['ex-1'])
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByText('Barbell Row')).not.toBeInTheDocument()
+    })
+
+    it('asks before removing an exercise with logged sets, and cancelling keeps it', () => {
+      useWorkoutSessionStore.setState({ activeSession: twoExercises(true) })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Options for Bench Press' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Remove from workout' }))
+      const confirm = screen.getByRole('dialog', { name: 'Remove Bench Press?' })
+      expect(confirm).toHaveTextContent('1 logged set will be lost.')
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises).toHaveLength(2)
+      fireEvent.click(screen.getByRole('button', { name: 'Remove from workout' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises.map((e) => e.exerciseId)).toEqual(['ex-2'])
+    })
+
+    it('opens the picker to replace, after confirming when sets are logged', () => {
+      useWorkoutSessionStore.setState({ activeSession: twoExercises(true) })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Options for Barbell Row' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Replace exercise' }))
+      expect(mockNavigate).toHaveBeenCalledWith('/exercises/pick?mode=session&replace=ex-2')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Options for Bench Press' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Replace exercise' }))
+      expect(screen.getByRole('dialog', { name: 'Replace Bench Press?' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Choose replacement' }))
+      expect(mockNavigate).toHaveBeenLastCalledWith('/exercises/pick?mode=session&replace=ex-1')
+      expect(useWorkoutSessionStore.getState().activeSession!.exercises).toHaveLength(2)
+    })
+  })
 })

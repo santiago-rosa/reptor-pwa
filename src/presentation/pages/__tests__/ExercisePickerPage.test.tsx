@@ -186,6 +186,39 @@ describe('ExercisePickerPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith(-1)
   })
 
+  it('replaces one exercise of the workout, picking exactly one (P29.1)', () => {
+    useWorkoutSessionStore.setState({
+      activeSession: {
+        id: 'session-1',
+        title: 'Current Workout',
+        startedAt: '2026-11-21T10:00:00Z',
+        exercises: [
+          { id: 'se-1', sessionId: 'session-1', exerciseId: 'ex-1', exerciseName: 'Barbell Bench Press', orderIndex: 0, sets: [] },
+          { id: 'se-3', sessionId: 'session-1', exerciseId: 'ex-3', exerciseName: 'Pull Up', orderIndex: 1, sets: [] },
+        ],
+      },
+    })
+    render(
+      <MemoryRouter initialEntries={['/exercises/pick?mode=session&replace=ex-1']}>
+        <Routes>
+          <Route path="/exercises/pick" element={<ExercisePickerPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('heading', { name: 'Replace Barbell Bench Press' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose an exercise' })).toBeDisabled()
+
+    fireEvent.click(screen.getByText('Pull Up').closest('[role="button"]')!)
+    expect(screen.getByRole('button', { name: 'Choose an exercise' })).toBeDisabled()
+    fireEvent.click(screen.getByText('Incline Dumbbell Press').closest('[role="button"]')!)
+    fireEvent.click(screen.getByText('Barbell Bench Press').closest('[role="button"]')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Replace with Incline Dumbbell Press' }))
+
+    const exercises = useWorkoutSessionStore.getState().activeSession!.exercises
+    expect(exercises.map((e) => e.exerciseId)).toEqual(['ex-2', 'ex-3'])
+    expect(mockNavigate).toHaveBeenCalledWith(-1)
+  })
+
   it('searches by Spanish name and displays bilingual name and muscle group label', () => {
     useExerciseStore.setState({
       exercises: [

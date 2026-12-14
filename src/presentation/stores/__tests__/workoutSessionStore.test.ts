@@ -365,4 +365,65 @@ describe('useWorkoutSessionStore', () => {
     expect(storeWithValidationError.getState().error).toBe('Permission denied')
     expect(queued).toHaveLength(0)
   })
+
+  describe('remove and replace mid-workout (P29.1)', () => {
+    const routine: Routine = {
+      id: 'r-push',
+      name: 'Push',
+      exercises: [
+        { exerciseId: 'bench', exerciseName: 'Bench Press', orderIndex: 0, sets: 2, repsMin: 8, supersetGroup: 1 },
+        { exerciseId: 'fly', exerciseName: 'Cable Fly', orderIndex: 1, sets: 2, repsMin: 12, supersetGroup: 1 },
+        { exerciseId: 'dips', exerciseName: 'Dips', orderIndex: 2, sets: 3, repsMin: 10 },
+      ],
+    }
+    const routineCopy = JSON.parse(JSON.stringify(routine))
+
+    it('removes and replaces in the workout, never in the routine, and saves the result', async () => {
+      store.getState().startFromRoutine(routine)
+      store.getState().removeExercise('fly')
+      store.getState().replaceExercise('dips', { id: 'pushdown', name: 'Triceps Pushdown' })
+      const exercises = store.getState().activeSession!.exercises
+      expect(exercises.map((e) => [e.exerciseId, e.orderIndex, e.supersetGroup ?? null])).toEqual([
+        ['bench', 0, null],
+        ['pushdown', 1, null],
+      ])
+      expect(exercises[1]!.sets).toHaveLength(3)
+      expect(routine).toEqual(routineCopy)
+
+      const saved = await store.getState().finishSession()
+      expect(mockRepo.save).toHaveBeenCalledTimes(1)
+      expect(saved.exercises.map((e) => e.exerciseId)).toEqual(['bench', 'pushdown'])
+    })
+
+    it('a replaced exercise takes last time\'s numbers for the new exercise', () => {
+      store.getState().startFromRoutine(routine)
+      store.getState().replaceExercise('dips', { id: 'pushdown', name: 'Triceps Pushdown' })
+      store.getState().applyPrefill([
+        {
+          id: 'old', title: 'Old', startedAt: '2026-12-01T10:00:00Z', finishedAt: '2026-12-01T11:00:00Z',
+          exercises: [{ exerciseId: 'pushdown', orderIndex: 0, sets: [{ setNumber: 1, weightKg: 35, reps: 12, isCompleted: true }] }],
+        },
+      ])
+      const set1 = store.getState().activeSession!.exercises[2]!.sets[0]!
+      expect(set1).toMatchObject({ weightKg: 35, reps: 12, prefilled: true, isCompleted: false })
+    })
+
+    it('queues the changed workout when offline', async () => {
+      const queued: { exercises: { exerciseId: string }[] }[] = []
+      const offline = createWorkoutSessionStore(
+        { startSession: new StartSession(), finishSession: new FinishSession(mockRepo) },
+        mockStorage,
+        (s) => queued.push(s)
+      )
+      const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      try {
+        offline.getState().startFromRoutine(routine)
+        offline.getState().removeExercise('bench')
+        await offline.getState().finishSession()
+        expect(queued[0]!.exercises.map((e) => e.exerciseId)).toEqual(['fly', 'dips'])
+      } finally {
+        onLineSpy.mockRestore()
+      }
+    })
+  })
 })

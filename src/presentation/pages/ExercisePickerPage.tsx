@@ -12,7 +12,7 @@ import { useLanguage } from '@/presentation/i18n/useT'
 import { localizedExerciseName } from '@/presentation/i18n/exerciseName'
 import { LOCALE_TAG } from '@/presentation/i18n/languages'
 import { pickableExercises, pickScopeFromDraft, type PickScope } from '@/presentation/utils/pickableExercises'
-import { useErrorText, useT } from '../i18n/useT'
+import { useErrorText, useExerciseName, useT } from '../i18n/useT'
 
 export function ExercisePickerPage() {
   const t = useT()
@@ -20,6 +20,9 @@ export function ExercisePickerPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const mode = searchParams.get('mode') === 'session' ? 'session' : 'routine'
+  // Replacing one exercise of the live workout (P29.1): pick exactly one
+  const replaceId = mode === 'session' ? searchParams.get('replace') : null
+  const nameOf = useExerciseName()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -51,6 +54,8 @@ export function ExercisePickerPage() {
 
   const activeSession = useWorkoutSessionStore((s) => s.activeSession)
   const addSessionExercise = useWorkoutSessionStore((s) => s.addExercise)
+  const replaceSessionExercise = useWorkoutSessionStore((s) => s.replaceExercise)
+  const replaceTarget = replaceId ? activeSession?.exercises.find((e) => e.exerciseId === replaceId) : undefined
 
   const alreadyAddedIds = useMemo(() => {
     if (mode === 'session') {
@@ -88,6 +93,10 @@ export function ExercisePickerPage() {
   }, [filteredExercises, language, t])
 
   const handleToggle = (id: string) => {
+    if (replaceId) {
+      setSelectedIds((prev) => (prev.has(id) ? new Set() : new Set([id])))
+      return
+    }
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) {
@@ -103,7 +112,10 @@ export function ExercisePickerPage() {
     const selectedList = exercises.filter((ex) => selectedIds.has(ex.id))
     if (selectedList.length === 0) return
 
-    if (mode === 'session') {
+    if (replaceId) {
+      const ex = selectedList[0]!
+      if (replaceTarget) replaceSessionExercise(replaceTarget.exerciseId, { id: ex.id, name: ex.name, nameEs: ex.nameEs })
+    } else if (mode === 'session') {
       selectedList.forEach((ex) => {
         addSessionExercise({ id: ex.id, name: ex.name, nameEs: ex.nameEs })
       })
@@ -118,7 +130,7 @@ export function ExercisePickerPage() {
   const handleCreated = (exercise: Exercise) => {
     setCreating(false)
     setSearchQuery(exercise.name)
-    setSelectedIds((prev) => new Set(prev).add(exercise.id))
+    setSelectedIds((prev) => (replaceId ? new Set([exercise.id]) : new Set(prev).add(exercise.id)))
   }
 
   const createButton = (
@@ -145,7 +157,12 @@ export function ExercisePickerPage() {
   )
 
   const selectedCount = selectedIds.size
-  const buttonText = t.picker.addSelected(selectedCount)
+  const selectedForReplace = replaceId ? exercises.find((ex) => selectedIds.has(ex.id)) : undefined
+  const buttonText = replaceId
+    ? selectedForReplace
+      ? t.picker.replaceWith(localizedExerciseName(selectedForReplace, language) ?? selectedForReplace.name)
+      : t.picker.chooseReplacement
+    : t.picker.addSelected(selectedCount)
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
@@ -162,7 +179,9 @@ export function ExercisePickerPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <h1 className="text-lg font-bold text-white">{t.picker.title}</h1>
+          <h1 className="min-w-0 truncate px-2 text-lg font-bold text-white">
+            {replaceTarget ? t.picker.replaceTitle(nameOf(replaceTarget)) : t.picker.title}
+          </h1>
           <div className="w-6" /> {/* spacer */}
         </div>
 
