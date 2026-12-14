@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import type { AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
+import { useAdminStore } from '../../stores/adminStore'
+import { formatDate, formatNumber } from '../../i18n/format'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
+import { formatLastWorkout } from '../../utils/clientRoster'
+import { coachDisplayName, formatLastActivity, sortCoachClients } from '../../utils/adminCoaches'
+
+const COUNT_STATS = [
+  'activeClients',
+  'pendingInvites',
+  'clientPlans',
+  'templates',
+  'planEditsLast30Days',
+  'feedbackLast30Days',
+] as const satisfies readonly (keyof AdminCoachProfile)[]
+
+/** `/admin/coaches/:coachId` (P33.3): one coach's numbers and their active clients. Counts and dates only. */
+export function AdminCoachDetailPage() {
+  const { coachId = '' } = useParams()
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
+  const entry = useAdminStore((s) => s.coachDetail)
+  const loading = useAdminStore((s) => s.coachDetailLoading)
+  const error = useAdminStore((s) => s.coachDetailError)
+  const [now] = useState(() => new Date())
+
+  useEffect(() => {
+    void useAdminStore.getState().fetchCoachDetail(coachId)
+  }, [coachId])
+
+  const detail = entry?.coachId === coachId ? entry.detail : undefined
+  const clients = useMemo(() => (detail ? sortCoachClients(detail.clients) : []), [detail])
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/admin" className="text-sm text-gray-400 hover:text-white">
+          ← {t.admin.allCoaches}
+        </Link>
+        <button
+          type="button"
+          onClick={() => void useAdminStore.getState().fetchCoachDetail(coachId)}
+          disabled={loading}
+          className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
+        >
+          {loading ? t.admin.refreshing : t.admin.refresh}
+        </button>
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorOf(error)}
+        </div>
+      )}
+
+      {detail === null && (
+        <p className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-8 text-center text-sm text-gray-400">
+          {t.admin.coachNotFound}
+        </p>
+      )}
+
+      {detail === undefined && !error && (
+        <div className="flex justify-center py-12" aria-label={t.shell.loading}>
+          <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+        </div>
+      )}
+
+      {detail && (
+        <>
+          <header>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-white">{coachDisplayName(detail.coach)}</h1>
+              {!detail.coach.isTrainer && (
+                <span className="rounded-md bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-300">{t.admin.trainerModeOff}</span>
+              )}
+            </div>
+            <p className="text-sm text-gray-400">
+              {detail.coach.email} · {t.admin.signedUpOn(formatDate(detail.coach.signedUpAt, language))}
+            </p>
+          </header>
+
+          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {COUNT_STATS.map((key) => (
+              <div key={key} data-testid="admin-coach-stat" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+                <dt className="text-xs font-medium text-gray-400">{t.admin.coachStats[key]}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-white">{formatNumber(detail.coach[key], language)}</dd>
+              </div>
+            ))}
+            <div data-testid="admin-coach-stat" className="rounded-2xl border border-gray-800 bg-gray-900 p-4" title={t.admin.lastActivityHint}>
+              <dt className="text-xs font-medium text-gray-400">{t.admin.coachStats.lastActivityAt}</dt>
+              <dd className="mt-2 text-lg font-semibold text-white">{formatLastActivity(detail.coach.lastActivityAt, now, language)}</dd>
+            </div>
+          </dl>
+
+          <section className="space-y-3" aria-labelledby="admin-coach-clients-title">
+            <h2 id="admin-coach-clients-title" className="text-lg font-semibold text-white">
+              {t.admin.clientsTitle}
+            </h2>
+            {clients.length === 0 ? (
+              <p className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-8 text-center text-sm text-gray-400">
+                {t.admin.noClients}
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-gray-800 bg-gray-900">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <thead className="border-b border-gray-800 text-xs text-gray-400">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">{t.admin.clientColumns.name}</th>
+                      <th scope="col" className="px-4 py-3 font-medium">{t.admin.clientColumns.linkedSince}</th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">{t.admin.clientColumns.workoutsLast30Days}</th>
+                      <th scope="col" className="px-4 py-3 font-medium">{t.admin.clientColumns.lastWorkoutAt}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-800">
+                    {clients.map((c) => (
+                      <tr key={c.id} data-testid="admin-client-row">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-white">{coachDisplayName(c)}</div>
+                          {c.fullName?.trim() && <div className="text-xs text-gray-400">{c.email}</div>}
+                        </td>
+                        <td className="px-4 py-3 text-gray-300">{formatDate(c.linkedSince, language)}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-white">{formatNumber(c.workoutsLast30Days, language)}</td>
+                        <td className={`px-4 py-3 ${c.lastWorkoutAt ? 'text-gray-300' : 'text-gray-500'}`}>
+                          {c.lastWorkoutAt ? formatLastWorkout(c.lastWorkoutAt, now, language) : t.admin.noWorkoutsYet}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  )
+}

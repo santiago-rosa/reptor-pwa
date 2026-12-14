@@ -1,4 +1,4 @@
-/** Admin mode, for the app owner (P33.1, P33.2). */
+/** Admin mode, for the app owner (P33.1–P33.3). */
 const en = {
   admin: {
     badge: 'Admin',
@@ -31,6 +31,28 @@ const en = {
       lastActivityAt: 'Last activity',
     },
     lastActivityHint: 'Last plan, routine or template edit, or workout feedback',
+    allCoaches: 'All coaches',
+    coachNotFound: "This account doesn't exist anymore",
+    trainerModeOff: 'Trainer Mode off',
+    signedUpOn: (date: string) => `Signed up ${date}`,
+    coachStats: {
+      activeClients: 'Active clients',
+      pendingInvites: 'Pending invites',
+      clientPlans: 'Plans for clients',
+      templates: 'Templates',
+      planEditsLast30Days: 'Plan edits, 30 days',
+      feedbackLast30Days: 'Feedback given, 30 days',
+      lastActivityAt: 'Last activity',
+    },
+    clientsTitle: 'Clients',
+    noClients: 'No active clients',
+    clientColumns: {
+      name: 'Client',
+      linkedSince: 'Coached since',
+      workoutsLast30Days: 'Workouts, 30 days',
+      lastWorkoutAt: 'Last workout',
+    },
+    noWorkoutsYet: 'No workouts yet',
   },
 }
 
@@ -66,6 +88,28 @@ const es: typeof en = {
       lastActivityAt: 'Última actividad',
     },
     lastActivityHint: 'Última edición de un plan, rutina o plantilla, o comentario sobre un entrenamiento',
+    allCoaches: 'Todos los entrenadores',
+    coachNotFound: 'Esta cuenta ya no existe',
+    trainerModeOff: 'Modo entrenador desactivado',
+    signedUpOn: (date) => `Registrado el ${date}`,
+    coachStats: {
+      activeClients: 'Clientes activos',
+      pendingInvites: 'Invitaciones pendientes',
+      clientPlans: 'Planes para clientes',
+      templates: 'Plantillas',
+      planEditsLast30Days: 'Ediciones de planes, 30 días',
+      feedbackLast30Days: 'Comentarios dados, 30 días',
+      lastActivityAt: 'Última actividad',
+    },
+    clientsTitle: 'Clientes',
+    noClients: 'Sin clientes activos',
+    clientColumns: {
+      name: 'Cliente',
+      linkedSince: 'Cliente desde',
+      workoutsLast30Days: 'Entrenamientos, 30 días',
+      lastWorkoutAt: 'Último entrenamiento',
+    },
+    noWorkoutsYet: 'Sin entrenamientos todavía',
   },
 }
 

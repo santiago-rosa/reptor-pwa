@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import { formatDate, formatNumber } from '../i18n/format'
 import { useLanguage, useT } from '../i18n/useT'
@@ -20,7 +21,7 @@ const COLUMNS: { key: CoachSortKey; numeric?: boolean }[] = [
   { key: 'lastActivityAt' },
 ]
 
-/** The admin's coaches overview (P33.2): search, sort, counts and dates only. */
+/** The admin's coaches overview (P33.2): search, sort, counts and dates only. A name opens the coach (P33.3). */
 export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
   const t = useT()
   const language = useLanguage()
@@ -100,7 +101,9 @@ export function AdminCoachesTable({ coaches }: { coaches: AdminCoach[] }) {
               {visible.map((c) => (
                 <tr key={c.id} data-testid="admin-coach-row">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-white">{coachDisplayName(c)}</div>
+                    <Link to={`/admin/coaches/${c.id}`} className="font-medium text-white hover:text-blue-300 hover:underline">
+                      {coachDisplayName(c)}
+                    </Link>
                     {c.fullName?.trim() && <div className="text-xs text-gray-400">{c.email}</div>}
                   </td>
                   <td className="px-4 py-3 text-gray-300">{formatDate(c.signedUpAt, language)}</td>

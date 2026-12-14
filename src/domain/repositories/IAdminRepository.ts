@@ -1,4 +1,5 @@
 import type { AdminCoach } from '../entities/AdminCoach'
+import type { AdminCoachClient, AdminCoachProfile } from '../entities/AdminCoachDetail'
 import type { AdminOverview } from '../entities/AdminOverview'
 
 /**
@@ -11,4 +12,8 @@ export interface IAdminRepository {
   getOverview(): Promise<AdminOverview>
   /** Every account with Trainer Mode on (P33.2) */
   listCoaches(): Promise<AdminCoach[]>
+  /** One coach (P33.3); null when the account doesn't exist */
+  getCoach(coachId: string): Promise<AdminCoachProfile | null>
+  /** The coach's active clients (P33.3) */
+  listCoachClients(coachId: string): Promise<AdminCoachClient[]>
 }

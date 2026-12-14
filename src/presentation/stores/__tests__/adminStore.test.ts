@@ -3,6 +3,7 @@ import { createAdminStore } from '../adminStore'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
+import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -17,13 +18,14 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
       checkAdminAccess: new CheckAdminAccess(full),
       getAdminOverview: new GetAdminOverview(full),
       listAdminCoaches: new ListAdminCoaches(full),
+      getAdminCoachDetail: new GetAdminCoachDetail(full),
     }),
   }
 }
@@ -67,6 +69,38 @@ describe('adminStore (P33.1)', () => {
     expect(failing.store.getState()).toMatchObject({ coaches: null, coachesLoading: false, coachesError: 'Not allowed', error: null })
   })
 
+  it('loads a coach with their clients (P33.3); null for an unknown account', async () => {
+    const profile = { id: 'k1', email: 'k1@x.test', fullName: 'Kim', isTrainer: true, signedUpAt: '2026-11-01T10:00:00Z',
+      activeClients: 1, pendingInvites: 0, clientPlans: 2, templates: 1, planEditsLast30Days: 3, feedbackLast30Days: 4, lastActivityAt: null }
+    const clients = [{ id: 'c1', email: 'c1@x.test', fullName: null, linkedSince: '2026-11-02T10:00:00Z', workoutsLast30Days: 5, lastWorkoutAt: null }]
+    const { repo, store } = storeWith({
+      getCoach: vi.fn(async (id: string) => (id === 'k1' ? profile : null)),
+      listCoachClients: vi.fn().mockResolvedValue(clients),
+    })
+    await store.getState().fetchCoachDetail('k1')
+    expect(repo.listCoachClients).toHaveBeenCalledWith('k1')
+    expect(store.getState().coachDetail).toEqual({ coachId: 'k1', detail: { coach: profile, clients } })
+    await store.getState().fetchCoachDetail('gone')
+    expect(store.getState()).toMatchObject({ coachDetail: { coachId: 'gone', detail: null }, coachDetailLoading: false })
+  })
+
+  it('drops a slow answer for a coach the admin already left, and keeps the error', async () => {
+    let finishFirst: (v: null) => void = () => {}
+    const getCoach = vi.fn()
+      .mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+      .mockResolvedValueOnce(null)
+    const { store } = storeWith({ getCoach, listCoachClients: vi.fn().mockResolvedValue([]) })
+    const first = store.getState().fetchCoachDetail('a')
+    await store.getState().fetchCoachDetail('b')
+    finishFirst(null)
+    await first
+    expect(store.getState().coachDetail?.coachId).toBe('b')
+
+    const failing = storeWith({ getCoach: vi.fn().mockRejectedValue(new Error('Not allowed')), listCoachClients: vi.fn().mockResolvedValue([]) })
+    await failing.store.getState().fetchCoachDetail('a')
+    expect(failing.store.getState()).toMatchObject({ coachDetail: null, coachDetailLoading: false, coachDetailError: 'Not allowed' })
+  })
+
   it('reset forgets the access and the data (sign-out)', async () => {
     const { store } = storeWith({
       isAdmin: vi.fn().mockResolvedValue(true),
@@ -77,6 +111,6 @@ describe('adminStore (P33.1)', () => {
     await store.getState().fetchOverview()
     await store.getState().fetchCoaches()
     store.getState().reset()
-    expect(store.getState()).toMatchObject({ isAdmin: null, overview: null, error: null, coaches: null, coachesError: null })
+    expect(store.getState()).toMatchObject({ isAdmin: null, overview: null, error: null, coaches: null, coachesError: null, coachDetail: null })
   })
 })

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
-import { coachDisplayName, defaultDirection, filterCoaches, formatLastActivity, sortCoaches } from '../adminCoaches'
+import { coachDisplayName, defaultDirection, filterCoaches, formatLastActivity, sortCoachClients, sortCoaches } from '../adminCoaches'
 
 const coach = (id: string, over: Partial<AdminCoach> = {}): AdminCoach => ({
   id,
@@ -51,5 +51,12 @@ describe('admin coaches utilities (P33.2)', () => {
     expect(formatLastActivity(null, now, 'es')).toBe('Sin actividad todavía')
     expect(formatLastActivity('2026-12-11T15:00:00', now)).toBe('Yesterday')
     expect(formatLastActivity('2026-12-09T15:00:00', now, 'es')).toBe('Hace 3 días')
+  })
+
+  it('orders a coach\'s clients by last workout, those who never trained last by name (P33.3)', () => {
+    const client = (id: string, fullName: string | null, lastWorkoutAt: string | null) =>
+      ({ id, email: `${id}@x.test`, fullName, linkedSince: '2026-11-01T00:00:00Z', workoutsLast30Days: 0, lastWorkoutAt })
+    const list = [client('z', 'Zoe', null), client('old', 'Old', '2026-12-01T00:00:00Z'), client('a', null, null), client('new', 'New', '2026-12-10T00:00:00Z')]
+    expect(sortCoachClients(list).map((c) => c.id)).toEqual(['new', 'old', 'a', 'z'])
   })
 })

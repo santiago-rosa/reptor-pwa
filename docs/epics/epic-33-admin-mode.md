@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/5) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (3/5) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -13,7 +13,7 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 ## Stories
 - [x] **P33.1 — Admin role and access foundation**
 - [x] **P33.2 — Coaches overview**
-- [ ] **P33.3 — Coach detail: their clients and activity**
+- [x] **P33.3 — Coach detail: their clients and activity**
 - [ ] **P33.4 — Payment status (manual tracking first)**
 - [ ] **P33.5 — Account actions: suspend and reactivate**
 
@@ -36,7 +36,9 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 ### P33.3 — Coach detail: their clients and activity
 **Scope:** open a coach to see their clients (name, email, linked since, workouts logged in the last 30 days, last workout date), their plans and templates count, and recent coaching activity. It shows counts and dates only, no workout contents.
 #### Acceptance Criteria
-- [ ] For any coach, the admin sees who their clients are and how active each one is.
+- [x] For any coach, the admin sees who their clients are and how active each one is.
+
+**Implementation notes (2026-12-14):** migration `20261214150035_p33_3_admin_coach_detail`. Two SECURITY DEFINER RPCs, both refused with `42501 Not allowed` unless `private.is_admin()`. `admin_get_coach(p_coach_id)` returns the coach (email, name, Trainer Mode on/off, sign-up date), active clients and pending invites, plans for clients (current or former), templates (template plans plus template routines outside a plan, as the Templates page shows them), plan/routine edits and feedback in the last 30 days, and last activity. No row for an unknown id; an account that turned Trainer Mode off still opens. `admin_list_coach_clients(p_coach_id)` returns the active clients: email, name, coached since (`trainer_clients.updated_at`: accepting is the last change an active link gets), finished workouts in the last 30 days and last finished workout. The P33.2 last-activity rule moved into `private.admin_coach_last_activity()` (invoker, no API access), used by the list and the detail; `admin_list_coaches` keeps its signature and results. App: `IAdminRepository.getCoach` / `listCoachClients`, `GetAdminCoachDetail` (both in parallel, null when the account doesn't exist), `adminStore.fetchCoachDetail` (never shows another coach while loading, drops a slower answer for a coach already left), `/admin/coaches/:coachId` (`AdminCoachDetailPage`: header, 7 stat cards, clients table, most recent trainer first). Coach names in the coaches table link there. Tests: pgTAP `18_admin_coach_detail` (21 checks), integration flow in `admin.int.test.ts`, unit tests for the store, page and sort helper. Rollback `supabase/rollbacks/p33_3_rollback.sql` (restores the P33.2 body of `admin_list_coaches`).
 
 ### P33.4 — Payment status (manual tracking first)
 **Scope:** the app has no billing today. Start with a `coach_subscriptions` record per coach (plan, status: trial/active/past_due/cancelled, paid until, note) that **only the admin can edit**, set by hand after a bank transfer or Mercado Pago payment. It's shown in the overview and detail, with a filter for "expired". The coach only sees their own status. Payment-provider integration (Stripe, Mercado Pago subscriptions with webhooks updating the same record) is a later epic. Decide whether an expired coach gets limits, and which ones, before enforcing any.
