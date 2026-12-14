@@ -10,12 +10,15 @@ import type { SetUpdateData } from '@/presentation/stores/workoutSessionStore'
 import { SessionSetRow } from './SessionSetRow'
 import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
+import { formatDate } from '../i18n/format'
 import { SupersetBadge } from './Superset'
 import { useExerciseName, useLanguage, useT } from '../i18n/useT'
 
 interface SessionExerciseCardProps {
   exercise: SessionExercise
   previousSets?: Map<number, SessionSet>
+  /** The athlete's most recent note on this exercise from an earlier workout (P29.2) */
+  previousNote?: { notes: string; date: Date | string } | null
   onUpdateSet: (setNumber: number, data: SetUpdateData) => void
   onToggleSetLogged: (setNumber: number) => void
   onAddSet: () => void
@@ -33,6 +36,7 @@ interface SessionExerciseCardProps {
 export function SessionExerciseCard({
   exercise,
   previousSets,
+  previousNote,
   onUpdateSet,
   onToggleSetLogged,
   onAddSet,
@@ -105,6 +109,14 @@ export function SessionExerciseCard({
       </div>
 
       {exercise.routineNotes && <CoachingNote notes={exercise.routineNotes} label={t.exerciseCard.coachingCue} />}
+
+      {/* What the athlete told themselves last time (P29.2), read-only */}
+      {previousNote && (
+        <div role="note" aria-label={t.exerciseCard.lastNote(formatDate(previousNote.date, language))} className="rounded-xl border border-sky-500/20 bg-sky-500/10 px-3 py-2">
+          <p className="ts-2xs font-semibold text-sky-300">{t.exerciseCard.lastNote(formatDate(previousNote.date, language))}</p>
+          <p className="ts-xs mt-0.5 min-w-0 whitespace-pre-line break-words text-sky-50">{previousNote.notes}</p>
+        </div>
+      )}
 
       {/* Table Column Headers */}
       <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">

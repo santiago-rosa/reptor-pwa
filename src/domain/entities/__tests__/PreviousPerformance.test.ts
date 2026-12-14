@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { prefillFromHistory, previousExerciseSets } from '../PreviousPerformance'
+import { prefillFromHistory, previousExerciseNote, previousExerciseSets } from '../PreviousPerformance'
 import { normalizeSetForSave, type SessionExercise, type SessionSet, type WorkoutSession } from '../WorkoutSession'
 import { toggleSetLoggedIn, updateSetIn } from '../SessionSets'
 import { StartSession } from '../../usecases/StartSession'
@@ -93,5 +93,34 @@ describe('prefilling a workout from last time (P27.4)', () => {
     // Un-ticking keeps the values as the athlete's own, not a suggestion again
     expect(toggleSetLoggedIn(toggleSetLoggedIn(filled, 'squat', 1), 'squat', 1)[0]!.sets[0]!.prefilled).toBe(false)
     expect(normalizeSetForSave(filled[0]!.sets[0]!)).not.toHaveProperty('prefilled')
+  })
+})
+
+describe('the note from last time (P29.2)', () => {
+  const workout = (id: string, startedAt: string, notes: string | null, opts: { finished?: boolean; exerciseId?: string } = {}): WorkoutSession => ({
+    id,
+    title: id,
+    startedAt,
+    finishedAt: opts.finished === false ? null : startedAt,
+    exercises: [{ exerciseId: opts.exerciseId ?? 'squat', orderIndex: 0, athleteNotes: notes, sets: [] }],
+  })
+
+  it('takes the newest non-blank note on the exercise, with its workout date', () => {
+    const history = [
+      workout('w1', '2026-12-01T10:00:00Z', 'Seat on 4'),
+      workout('w3', '2026-12-10T10:00:00Z', '   '),
+      workout('w2', '2026-12-05T10:00:00Z', ' Left knee felt off '),
+    ]
+    expect(previousExerciseNote(history, 'squat')).toEqual({ notes: 'Left knee felt off', date: '2026-12-05T10:00:00Z' })
+  })
+
+  it('ignores the workout in progress, unfinished workouts and other exercises; null when there is none', () => {
+    const history = [
+      workout('now', '2026-12-14T10:00:00Z', 'Typing right now'),
+      workout('open', '2026-12-13T10:00:00Z', 'Never finished', { finished: false }),
+      workout('other', '2026-12-12T10:00:00Z', 'Bench note', { exerciseId: 'bench' }),
+    ]
+    expect(previousExerciseNote(history, 'squat', 'now')).toBeNull()
+    expect(previousExerciseNote([], 'squat')).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 # Epic 29 — Workout Flexibility
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 The live workout adapts to the gym floor: athletes can change what they're doing mid-session, see what they told themselves last time, tell supersets apart at a glance, and clean up their history.
@@ -11,7 +11,7 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 
 ## Stories
 - [x] **P29.1 — Remove and replace exercises in an ongoing workout**
-- [ ] **P29.2 — See last session's exercise note in the next session**
+- [x] **P29.2 — See last session's exercise note in the next session**
 - [ ] **P29.3 — A distinct color for each superset**
 - [ ] **P29.4 — Delete a logged workout**
 
@@ -39,7 +39,9 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 ### P29.2 — See last session's exercise note in the next session
 **Scope:** the athlete's own note per exercise is already saved (P24.3, `athleteNotes`). When an exercise starts, show the most recent saved note for that exercise next to "previous performance", read-only, with its date. It comes from the same history source as previous performance, so it also works offline from cached history.
 #### Acceptance Criteria
-- [ ] Logging an exercise shows the note left the last time it was done, if any. Exercises without a past note show nothing.
+- [x] Logging an exercise shows the note left the last time it was done, if any. Exercises without a past note show nothing.
+
+**Implementation notes (2026-12-14):** no schema change. `previousExerciseNote` (domain, next to `previousExerciseSets`) returns the newest **finished** workout's non-blank `athleteNotes` for the exercise and that workout's date. It skips the workout in progress and unfinished ones. **Decision:** it's the most recent note, not strictly the last workout's: a workout without a note doesn't hide an older one ("Seat on 4" stays useful), and the date shows how old it is. It reads the same merged history as previous performance (cached history + offline queue), so it works offline and shows a note from a queued workout. The exercise card shows it read-only under the coach's cue, in a sky-blue box ("Your note from Dec 10, 2026"), distinct from the coach's amber cue. A replaced exercise (P29.1) shows the new exercise's note. Tests: domain, page (newest note incl. a queued workout, nothing when none), integration (`athleteNotes.int.test.ts`: the next workout finds the saved note in history).
 
 ### P29.3 — A distinct color for each superset
 **Scope:** today every superset uses purple (`Superset.tsx`, `ExerciseReorderList.tsx`). Purple also marks the trainer badge and custom exercises, so supersets currently blur with them. Add a fixed palette of about 5 dark-theme colors, picked by superset letter (A, B, C…). Use it in the session, the routine builder and the history detail, and keep the letter label so color isn't the only cue. If light mode (Epic 32) lands first, use its tokens.

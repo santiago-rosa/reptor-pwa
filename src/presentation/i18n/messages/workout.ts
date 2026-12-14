@@ -47,6 +47,7 @@ const en = {
     yourNoteOn: (name: string) => `Your note on ${name}`,
     notePlaceholder: 'Your note, e.g. Seat on 4, left knee felt off',
     addNote: '+ Add note',
+    lastNote: (date: string) => `Your note from ${date}`,
   },
   setRow: {
     suggested: 'Suggested. Type to change it, or tick to log it as is.',
@@ -149,6 +150,7 @@ const es: typeof en = {
     yourNoteOn: (name) => `Tu nota sobre ${name}`,
     notePlaceholder: 'Tu nota, p. ej. Asiento en 4, la rodilla izquierda se sintió rara',
     addNote: '+ Agregar nota',
+    lastNote: (date) => `Tu nota del ${date}`,
   },
   setRow: {
     suggested: 'Sugerido. Escribe para cambiarlo, o márcalo para registrarlo así.',
