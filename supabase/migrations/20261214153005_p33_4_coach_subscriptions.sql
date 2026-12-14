@@ -3,10 +3,10 @@
 -- write the same record from a webhook.
 --
 -- Only the admin writes it, through admin_set_coach_subscription (SECURITY DEFINER, 42501 unless
--- private.is_admin()); there are no insert/update/delete privileges or policies. A coach can read
--- their own plan, status and paid-until date (one SELECT policy, column grants), never the
--- admin's note or who changed it. Nothing is enforced on expiry yet. New table and RPCs only:
--- expand-only.
+-- private.is_admin()) and read only by admin_list_coach_subscriptions. Nobody else reads or
+-- writes it through the API, not even the coach it's about: RLS is on with no policies and anon /
+-- authenticated have no privileges. Nothing is enforced on expiry and nobody is notified.
+-- New table and RPCs only: expand-only.
 -- Rollback: supabase/rollbacks/p33_4_rollback.sql
 
 create table public.coach_subscriptions (
@@ -26,12 +26,6 @@ create index idx_coach_subscriptions_updated_by on public.coach_subscriptions us
 
 alter table public.coach_subscriptions enable row level security;
 revoke all on table public.coach_subscriptions from public, anon, authenticated;
-grant select (coach_id, plan, status, paid_until) on public.coach_subscriptions to authenticated;
-
--- A coach reads their own record (not the note: no column privilege)
-create policy coach_subscriptions_select_own on public.coach_subscriptions
-  as permissive for select to authenticated
-  using (coach_id = (select auth.uid()));
 
 -- Every record, for the coaches table and the coach detail. Small: one row per paying coach.
 create function public.admin_list_coach_subscriptions()

@@ -118,9 +118,9 @@ describe('admin coach detail (P33.3)', () => {
   })
 })
 
-/** P33.4: payment status, set by the admin only; a coach reads their own status, never the note. */
+/** P33.4: payment status, set and read by the admin only; private even from the coach it's about. */
 describe('admin payment status (P33.4)', () => {
-  it('the admin records and lists payments; a coach sees their own status and cannot change it', async () => {
+  it('the admin records and lists payments; a coach can neither read nor change their own', async () => {
     const admin = await createUser('PayAdmin')
     const coach = await createUser('PayCoach', { trainer: true })
     const other = await createUser('OtherPayCoach', { trainer: true })
@@ -133,11 +133,10 @@ describe('admin payment status (P33.4)', () => {
     const listed = (await admin.uc.listCoachSubscriptions.execute()).find((s) => s.coachId === coach.id)
     expect(listed).toMatchObject({ status: 'active', note: 'Bank transfer' })
 
-    // The coach reads their own plan, status and date, not the note
-    const own = await coach.client.from('coach_subscriptions').select('plan, status, paid_until')
-    expect(own.data).toEqual([{ plan: 'Monthly', status: 'active', paid_until: '2026-12-31' }])
+    // Private to the admin: the coach can't read their own record, nor can anyone else
+    expect((await coach.client.from('coach_subscriptions').select('status')).error?.code).toBe('42501')
     expect((await coach.client.from('coach_subscriptions').select('note')).error?.code).toBe('42501')
-    expect((await other.client.from('coach_subscriptions').select('status')).data).toEqual([])
+    expect((await other.client.from('coach_subscriptions').select('status')).error?.code).toBe('42501')
 
     // ...and cannot change it, directly or through the admin RPC
     const update = await coach.client.from('coach_subscriptions').update({ paid_until: '2099-01-01' }).eq('coach_id', coach.id)

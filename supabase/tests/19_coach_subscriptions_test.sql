@@ -1,5 +1,5 @@
--- P33.4: payment status. Only the admin sets and lists it; a coach reads their own plan, status
--- and paid-until date (not the note) and can't change it; nobody reads anyone else's.
+-- P33.4: payment status. Only the admin sets and lists it. Nobody else reads or changes it through
+-- the API, not even the coach it's about (private to the admin until that's decided).
 -- Actors: admin A; coaches K and K2; athlete U.
 begin;
 \ir _helpers.psql
@@ -55,11 +55,10 @@ select throws_ok($$ select * from public.admin_list_coach_subscriptions() $$, '4
 select tests.act_as_anon();
 select throws_ok($$ select * from public.admin_list_coach_subscriptions() $$, '42501', null, 'L4 anon cannot');
 
--- A coach reads their own status, and nothing else
+-- The coach can't read their own record at all
 select tests.act_as('p334_k');
-select is((select (plan, status, paid_until)::text from public.coach_subscriptions), '(,past_due,2026-11-30)',
-  'C1 a coach sees only their own plan, status and paid-until date');
-select throws_ok($$ select note from public.coach_subscriptions $$, '42501', null, 'C2 ... not the admin''s note');
+select throws_ok($$ select status from public.coach_subscriptions $$, '42501', null, 'C1 a coach cannot read their own status');
+select throws_ok($$ select note from public.coach_subscriptions $$, '42501', null, 'C2 ... nor the admin''s note');
 select throws_ok($$ select updated_by from public.coach_subscriptions $$, '42501', null, 'C3 ... nor who changed it');
 select throws_ok($$ update public.coach_subscriptions set status = 'active', paid_until = '2099-01-01' $$,
   '42501', null, 'C4 a coach cannot change their own payment status');
@@ -67,7 +66,7 @@ select throws_ok($$ insert into public.coach_subscriptions (coach_id, status) va
   '42501', null, 'C5 ... nor create one');
 select throws_ok($$ delete from public.coach_subscriptions $$, '42501', null, 'C6 ... nor delete it');
 select tests.act_as('p334_u');
-select is((select count(*)::int from public.coach_subscriptions), 0, 'C7 an athlete sees no records');
+select throws_ok($$ select status from public.coach_subscriptions $$, '42501', null, 'C7 an athlete cannot read them');
 select tests.act_as_anon();
 select throws_ok($$ select status from public.coach_subscriptions $$, '42501', null, 'C8 anon cannot read them');
 
