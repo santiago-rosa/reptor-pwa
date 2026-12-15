@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
+import { deleteWorkout } from '../stores/deleteWorkout'
 import { usePlanStore } from '../stores/planStore'
 import { SaveAsRoutineModal } from '../components/SaveAsRoutineModal'
 import { SessionDetailView } from '../components/SessionDetailView'
@@ -29,6 +30,10 @@ export function SessionDetailPage() {
   const [editing, setEditing] = useState(false)
   const [editSaving, setEditSaving] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+  // Deleting a workout (P29.4)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Plans for the "Save as routine" folder picker (cached; never blocks the page)
   useEffect(() => {
@@ -67,6 +72,19 @@ export function SessionDetailPage() {
       setEditError(errorOf(err))
     } finally {
       setEditSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!id) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await deleteWorkout(id)
+      navigate('/history', { replace: true })
+    } catch (err) {
+      setDeleteError(errorOf(err))
+      setDeleting(false)
     }
   }
 
@@ -183,9 +201,65 @@ export function SessionDetailPage() {
               </button>
             </div>
           )}
+          {/* Delete (P29.4): a queued workout is only taken out of the queue */}
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null)
+              setConfirmingDelete(true)
+            }}
+            className="inline-flex items-center gap-1.5 self-start rounded-lg px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-950/30 hover:text-red-300 transition"
+          >
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            {t.sessionDetail.deleteWorkout}
+          </button>
           </>
         }
       />
+      )}
+
+      {confirmingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-workout-title"
+            className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3"
+          >
+            <h3 id="delete-workout-title" className="text-base font-semibold text-white">
+              {t.sessionDetail.deleteTitle}
+            </h3>
+            <p className="text-xs text-gray-300">{pendingSession ? t.sessionDetail.deleteBodyPending : t.sessionDetail.deleteBody}</p>
+            {!pendingSession && (displaySession.trainerFeedback || displaySession.reviewedAt) && (
+              <p className="text-xs text-amber-200">{t.sessionDetail.deleteFeedback}</p>
+            )}
+            {deleteError && (
+              <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex items-center gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmingDelete(false)}
+                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white disabled:opacity-50 transition"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleDelete()}
+                className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50 transition"
+              >
+                {deleting ? t.sessionDetail.deleting : t.sessionDetail.deleteWorkout}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <SaveAsRoutineModal

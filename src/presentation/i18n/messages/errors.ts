@@ -32,6 +32,8 @@ const en = {
     importChooseMany: (p) => `Choose what to do with ${p.count} exercises.`,
     importRoutineEmpty: (p) => `"${p.name}" has no exercises left. Keep at least one.`,
     paymentPlanTooLong: (p) => `The plan can be at most ${p.max} characters`,
+    deleteNeedsConnection: () => "You're offline. Deleting a synced workout needs a connection.",
+    workoutSyncing: () => 'This workout is syncing right now. Try again in a moment.',
   } as Codes,
   server: {
     alreadyClient: 'This athlete is already your client',
@@ -78,6 +80,8 @@ const es: typeof en = {
     importChooseMany: (p) => `Elige qué hacer con ${p.count} ejercicios.`,
     importRoutineEmpty: (p) => `"${p.name}" se quedó sin ejercicios. Deja al menos uno.`,
     paymentPlanTooLong: (p) => `El plan puede tener como máximo ${p.max} caracteres`,
+    deleteNeedsConnection: () => 'Estás sin conexión. Para borrar un entrenamiento ya sincronizado necesitas conexión.',
+    workoutSyncing: () => 'Este entrenamiento se está sincronizando. Inténtalo de nuevo en un momento.',
   },
   server: {
     alreadyClient: 'Este atleta ya es tu cliente',

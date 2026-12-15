@@ -34,6 +34,7 @@ import { DeletePlan } from '@/domain/usecases/DeletePlan'
 import { DeleteRoutine } from '@/domain/usecases/DeleteRoutine'
 import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
 import { FinishSession } from '@/domain/usecases/FinishSession'
+import { DeleteWorkoutSession } from '@/domain/usecases/DeleteWorkoutSession'
 import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
 import { GetPendingReviews } from '@/domain/usecases/GetPendingReviews'
 import { GetAllExercises } from '@/domain/usecases/GetAllExercises'
@@ -115,6 +116,7 @@ const buildUseCases = (r: Repos) => ({
   startSession: new StartSession(),
   finishSession: new FinishSession(r.sessions),
   editFinishedSession: new EditFinishedSession(r.sessions),
+  deleteWorkoutSession: new DeleteWorkoutSession(r.sessions),
   getWorkoutHistory: new GetWorkoutHistory(r.sessions),
   getWorkoutSession: new GetWorkoutSession(r.sessions),
   reviewClientSession: new ReviewClientSession(r.sessions),

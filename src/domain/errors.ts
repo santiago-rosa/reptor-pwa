@@ -30,6 +30,8 @@ export type AppErrorCode =
   | 'importChooseMany'
   | 'importRoutineEmpty'
   | 'paymentPlanTooLong'
+  | 'deleteNeedsConnection'
+  | 'workoutSyncing'
 
 export type AppErrorParams = Record<string, string | number>
 

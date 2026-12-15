@@ -174,6 +174,15 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
     };
   }
 
+  async delete(id: string): Promise<void> {
+    // RLS lets only the owner delete; the database cascades to exercises and sets
+    const userId = await this.getUserId()
+    const { error } = await this.client.from('workout_sessions').delete().eq('id', id).eq('user_id', userId)
+    if (error) {
+      throw new Error(`Failed to delete workout session: ${error.message}`)
+    }
+  }
+
   async editFinished(input: EditFinishedSessionInput): Promise<WorkoutSession> {
     const { error } = await this.client.rpc('edit_finished_session', {
       p_session_id: input.sessionId,

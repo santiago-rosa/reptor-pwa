@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createUser, exerciseIds, linkByEmail } from './harness'
+import { createUser, exerciseIds, linkByEmail, logWorkout, ownRoutine } from './harness'
 import { removeExerciseFrom, replaceExerciseIn } from '@/domain/entities/SessionExerciseEdits'
 
 /** P29.1: what's saved is the edited workout; the routine it started from never changes. */
@@ -60,5 +60,31 @@ describe('remove and replace exercises mid-workout (P29.1)', () => {
 
     const seen = await coach.uc.getWorkoutSession.execute(saved.id!, client.id)
     expect(seen?.exercises.map((e) => e.exerciseId)).toEqual([b])
+  })
+})
+
+/** P29.4: only the athlete deletes their workout; it's gone for the coach too, feedback included. */
+describe('delete a logged workout (P29.4)', () => {
+  it('the coach cannot delete it; the athlete can, and it disappears for both', async () => {
+    const coach = await createUser('DelCoach', { trainer: true })
+    const athlete = await createUser('DelAthlete')
+    await linkByEmail(coach, athlete)
+    const routine = await ownRoutine(athlete, 'Legs', 2)
+    const doomed = await logWorkout(athlete, routine, { startedAt: new Date(Date.now() - 86_400_000) })
+    const kept = await logWorkout(athlete, routine)
+    await coach.uc.reviewClientSession.execute({ sessionId: doomed.id!, feedback: 'Great depth', reviewed: true })
+
+    // The coach's direct delete matches nothing under RLS
+    await coach.client.from('workout_sessions').delete().eq('id', doomed.id!)
+    expect(await athlete.uc.getWorkoutSession.execute(doomed.id!)).not.toBeNull()
+
+    await athlete.uc.deleteWorkoutSession.execute(doomed.id!)
+    expect(await athlete.uc.getWorkoutSession.execute(doomed.id!)).toBeNull()
+    expect((await athlete.uc.getWorkoutHistory.execute()).map((s) => s.id)).toEqual([kept.id])
+    expect(await coach.uc.getWorkoutSession.execute(doomed.id!, athlete.id)).toBeNull()
+
+    // Deleting again (a second device, a retry) is a no-op
+    await expect(athlete.uc.deleteWorkoutSession.execute(doomed.id!)).resolves.toBeUndefined()
+    expect(await athlete.uc.getWorkoutSession.execute(kept.id!)).not.toBeNull()
   })
 })

@@ -4,6 +4,7 @@ import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import { GetWorkoutHistory } from '@/domain/usecases/GetWorkoutHistory'
 import { GetWorkoutSession } from '@/domain/usecases/GetWorkoutSession'
 import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
+import { DeleteWorkoutSession } from '@/domain/usecases/DeleteWorkoutSession'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 import { idbStorage } from './idbStorage'
@@ -29,12 +30,17 @@ export interface WorkoutHistoryState {
   clearSelectedSession: () => void
   /** The athlete saves corrections to a finished workout (P24.5): all or nothing, then cached */
   editSession: (session: WorkoutSession) => Promise<WorkoutSession>
+  /** Deletes a synced workout on the server, then drops it from the cache (P29.4). Errors reach the caller */
+  deleteSession: (id: string) => Promise<void>
+  /** Drops a workout from the cache only (one that never reached the server) */
+  forgetSession: (id: string) => void
 }
 
 export interface WorkoutHistoryStoreUseCases {
   getWorkoutHistory: GetWorkoutHistory
   getWorkoutSession: GetWorkoutSession
   editFinishedSession: EditFinishedSession
+  deleteWorkoutSession: DeleteWorkoutSession
 }
 
 const newestFirst = (sessions: WorkoutSession[]) =>
@@ -122,6 +128,17 @@ export const createWorkoutHistoryStore = (
           }))
           return saved
         },
+
+        deleteSession: async (id) => {
+          await usecases.deleteWorkoutSession.execute(id)
+          get().forgetSession(id)
+        },
+
+        forgetSession: (id) =>
+          set((state) => ({
+            sessions: state.sessions.filter((s) => s.id !== id),
+            selectedSession: state.selectedSession?.id === id ? null : state.selectedSession,
+          })),
         }
       },
       {
@@ -139,4 +156,5 @@ export const useWorkoutHistoryStore = createWorkoutHistoryStore({
   getWorkoutHistory: new GetWorkoutHistory(defaultRepo),
   getWorkoutSession: new GetWorkoutSession(defaultRepo),
   editFinishedSession: new EditFinishedSession(defaultRepo),
+  deleteWorkoutSession: new DeleteWorkoutSession(defaultRepo),
 })
