@@ -11,6 +11,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { SupersetBadge } from './Superset'
+import { supersetTone } from '../utils/supersetTone'
 import { useT } from '../i18n/useT'
 
 export interface ReorderItem {
@@ -99,7 +100,7 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`flex items-center gap-2 rounded-xl border bg-gray-900 px-2 py-2 ${
         isDragging ? 'relative z-10 border-blue-500 shadow-lg shadow-black/40' : 'border-gray-800'
-      } ${label ? 'border-l-2 border-l-purple-500/70' : ''}`}
+      } ${label ? `border-l-2 ${supersetTone(label).rowBorder}` : ''}`}
     >
       <button
         type="button"

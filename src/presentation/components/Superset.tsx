@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { useT } from '../i18n/useT'
+import { supersetTone } from '../utils/supersetTone'
 
-/** "A1"-style label on an exercise that's part of a superset (P24.2) */
+/** "A1"-style label on an exercise that's part of a superset (P24.2), in its superset's color (P29.3) */
 export function SupersetBadge({ label }: { label: string }) {
+  const tone = supersetTone(label)
   return (
     <span
       data-testid="superset-badge"
-      className="inline-flex shrink-0 items-center rounded-md border border-purple-500/30 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"
+      data-tone={tone.index}
+      className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${tone.badge}`}
     >
       {label}
     </span>
@@ -23,10 +26,11 @@ interface SupersetGroupProps {
 /** The bracket around a superset's exercises: builder, workout and history share it (P24.2) */
 export function SupersetGroup({ letter, hint, children }: SupersetGroupProps) {
   const t = useT()
+  const tone = supersetTone(letter)
   return (
-    <section aria-label={t.superset.label(letter)} className="rounded-2xl border-l-2 border-purple-500/70 bg-purple-500/[0.04] py-2 pl-2.5 pr-0.5">
+    <section aria-label={t.superset.label(letter)} data-tone={tone.index} className={`rounded-2xl border-l-2 py-2 pl-2.5 pr-0.5 ${tone.group}`}>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 px-1">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300">{t.superset.label(letter)}</span>
+        <span className={`text-[11px] font-bold uppercase tracking-wider ${tone.title}`}>{t.superset.label(letter)}</span>
         <span className="text-[11px] text-gray-500">{t.superset.alternate}</span>
       </div>
       {hint}
@@ -37,14 +41,17 @@ export function SupersetGroup({ letter, hint, children }: SupersetGroupProps) {
 
 interface SupersetLinkButtonProps {
   linked: boolean
+  /** The superset the two exercises share when linked, for its color (P29.3) */
+  letter?: string
   upperName: string
   lowerName: string
   onToggle: () => void
 }
 
 /** Sits between two adjacent exercises: links them into a superset, or splits it there (P24.2) */
-export function SupersetLinkButton({ linked, upperName, lowerName, onToggle }: SupersetLinkButtonProps) {
+export function SupersetLinkButton({ linked, letter, upperName, lowerName, onToggle }: SupersetLinkButtonProps) {
   const t = useT()
+  const tone = supersetTone(letter ?? 'A')
   return (
     <div className="flex justify-center">
       <button
@@ -54,7 +61,7 @@ export function SupersetLinkButton({ linked, upperName, lowerName, onToggle }: S
         onClick={onToggle}
         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
           linked
-            ? 'border-purple-500/40 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25'
+            ? tone.link
             : 'border-gray-800 bg-gray-900 text-gray-500 hover:border-gray-600 hover:text-gray-300'
         }`}
       >

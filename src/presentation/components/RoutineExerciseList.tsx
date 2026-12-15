@@ -42,10 +42,11 @@ export function RoutineExerciseList() {
     )
   }
 
-  const link = (index: number): ReactNode =>
+  const link = (index: number, letter?: string): ReactNode =>
     index < exercises.length - 1 ? (
       <SupersetLinkButton
         linked={isLinkedToNext(exercises, index)}
+        letter={letter}
         upperName={nameOf(exercises[index]!)}
         lowerName={nameOf(exercises[index + 1]!)}
         onToggle={() => toggleSupersetWithNext(index)}
@@ -77,7 +78,7 @@ export function RoutineExerciseList() {
               {segment.indices.map((index, position) => (
                 <Fragment key={exercises[index]!.exerciseId}>
                   {row(index, `${segment.letter}${position + 1}`)}
-                  {position < segment.indices.length - 1 && link(index)}
+                  {position < segment.indices.length - 1 && link(index, segment.letter)}
                 </Fragment>
               ))}
             </SupersetGroup>

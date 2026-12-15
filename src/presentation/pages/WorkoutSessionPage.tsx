@@ -15,6 +15,7 @@ import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { useInstallPromptStore } from '../stores/installPromptStore'
 import { CoachingNote } from '../components/CoachingNote'
 import { SupersetGroup, SupersetLinkButton } from '../components/Superset'
+import { supersetTone } from '../utils/supersetTone'
 import { ExerciseReorderList, ReorderHint } from '../components/ExerciseReorderList'
 import { useLongPress } from '../hooks/useLongPress'
 import { isLinkedToNext, nextSupersetSet, supersetSegments } from '@/domain/entities/Superset'
@@ -219,10 +220,11 @@ export function WorkoutSessionPage() {
     )
   }
 
-  const linkButton = (index: number) =>
+  const linkButton = (index: number, letter?: string) =>
     index < exercises.length - 1 ? (
       <SupersetLinkButton
         linked={isLinkedToNext(exercises, index)}
+        letter={letter}
         upperName={nameOf(exercises[index]!)}
         lowerName={nameOf(exercises[index + 1]!)}
         onToggle={() => toggleSupersetWithNext(index)}
@@ -350,7 +352,7 @@ export function WorkoutSessionPage() {
                       letter={segment.letter}
                       hint={
                         next && (
-                          <p data-testid="superset-up-next" className="mb-2 px-1 ts-xs font-semibold text-purple-200">
+                          <p data-testid="superset-up-next" className={`mb-2 px-1 ts-xs font-semibold ${supersetTone(segment.letter).hint}`}>
                             {t.workout.upNext(nameOf(members[next.position]!), next.setNumber)}
                           </p>
                         )
@@ -359,7 +361,7 @@ export function WorkoutSessionPage() {
                       {segment.indices.map((index, position) => (
                         <Fragment key={exercises[index]!.id ?? index}>
                           {exerciseCard(index, `${segment.letter}${position + 1}`)}
-                          {position < segment.indices.length - 1 && linkButton(index)}
+                          {position < segment.indices.length - 1 && linkButton(index, segment.letter)}
                         </Fragment>
                       ))}
                     </SupersetGroup>
