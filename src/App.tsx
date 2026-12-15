@@ -5,6 +5,7 @@ import { CreateRoutinePage } from './presentation/pages/CreateRoutinePage'
 import { EditRoutinePage } from './presentation/pages/EditRoutinePage'
 import { WorkoutHistoryPage } from './presentation/pages/WorkoutHistoryPage'
 import { SessionDetailPage } from './presentation/pages/SessionDetailPage'
+import { ProfilePage } from './presentation/pages/ProfilePage'
 import { ProgressPage } from './presentation/pages/ProgressPage'
 import { WorkoutSessionPage } from './presentation/pages/WorkoutSessionPage'
 import { ExercisePickerPage } from './presentation/pages/ExercisePickerPage'
@@ -49,6 +50,7 @@ export function App() {
             <Route path="/history" element={<WorkoutHistoryPage />} />
             <Route path="/history/:id" element={<SessionDetailPage />} />
             <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/join/:code" element={<JoinTrainerPage />} />
           </Route>
           {/* Trainer Mode */}

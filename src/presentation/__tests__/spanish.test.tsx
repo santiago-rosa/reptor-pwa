@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, renderHook, act, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { BottomNav } from '../components/BottomNav'
+import { ProfilePage } from '../pages/ProfilePage'
 import { SessionDetailView } from '../components/SessionDetailView'
 import { RoutineCard } from '../components/RoutineCard'
 import { ExerciseListItem } from '../components/ExerciseListItem'
@@ -42,25 +43,29 @@ describe('language switch (P25.1)', () => {
     useTrainerConnectionsStore.setState({ trainers: [], pendingInvites: [], fetchConnections: vi.fn().mockResolvedValue(undefined) })
   })
 
-  it('switching to Español in the profile menu turns the nav and the menu Spanish, and saves the choice', () => {
+  it('switching to Español on the Profile page turns the nav and the page Spanish, and saves the choice', () => {
     render(
       <MemoryRouter initialEntries={['/routines']}>
+        <Routes>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={null} />
+        </Routes>
         <BottomNav />
       </MemoryRouter>
     )
     expect(screen.getByRole('link', { name: /routines/i })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /profile/i }))
+    fireEvent.click(screen.getByRole('link', { name: /profile/i }))
     const english = screen.getByRole('radio', { name: 'English' })
     expect(english).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByRole('radio', { name: 'Español' }))
 
-    const menu = screen.getByRole('dialog', { name: 'Menú de perfil' })
-    expect(within(menu).getByRole('radio', { name: 'Español' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(menu).getByText('Idioma')).toBeInTheDocument()
-    expect(within(menu).getByRole('button', { name: 'Hacerme entrenador' })).toBeInTheDocument()
-    expect(within(menu).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
-    for (const label of ['Rutinas', 'Historial', 'Progreso']) {
+    expect(screen.getByRole('heading', { name: 'Perfil' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Español' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('Idioma')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hacerme entrenador' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    for (const label of ['Rutinas', 'Historial', 'Progreso', 'Perfil']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
     expect(JSON.parse(localStorage.getItem(LANGUAGE_KEY) ?? '{}').state).toEqual({ chosen: 'es' })

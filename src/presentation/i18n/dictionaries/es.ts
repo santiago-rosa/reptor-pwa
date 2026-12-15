@@ -62,8 +62,10 @@ export const es: Dictionary = {
     trainerMobileNavigation: 'Navegación móvil del entrenador',
   },
   profileMenu: {
-    dialogLabel: 'Menú de perfil',
-    closeLabel: 'Cerrar menú de perfil',
+    pageTitle: 'Perfil',
+    coaching: 'Entrenamiento de clientes',
+    trainerModeOn: 'Eres entrenador en Reptor.',
+    openProfile: 'Abrir tu perfil',
     fallbackName: 'Atleta',
     switchToTrainer: 'Cambiar a modo entrenador',
     coachTitle: 'Entrena a otros atletas',

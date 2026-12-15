@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from '../../layouts/AppLayout'
-import { ProfileMenu } from '../ProfileMenu'
+import { ProfilePage } from '../../pages/ProfilePage'
 import { useInstallPromptStore } from '../../stores/installPromptStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
@@ -122,7 +122,7 @@ describe('install prompt (P22.1)', () => {
     const renderMenu = () =>
       render(
         <MemoryRouter>
-          <ProfileMenu isOpen onClose={vi.fn()} />
+          <ProfilePage />
         </MemoryRouter>
       )
 

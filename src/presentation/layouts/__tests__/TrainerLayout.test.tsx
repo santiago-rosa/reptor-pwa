@@ -76,6 +76,14 @@ describe('TrainerLayout', () => {
     expect(links).toEqual(['/trainer/clients', '/trainer/templates', '/routines'])
   })
 
+  it('opens the Profile page from the sidebar account and the mobile avatar (P31.1)', () => {
+    renderLayout()
+    expect(within(screen.getByTestId('trainer-sidebar')).getByRole('link', { name: 'Open your profile' })).toHaveAttribute('href', '/profile')
+    const links = screen.getAllByRole('link', { name: 'Open your profile' })
+    expect(links).toHaveLength(2)
+    expect(links.every((l) => l.getAttribute('href') === '/profile')).toBe(true)
+  })
+
   it('signs out from the sidebar', async () => {
     const signOut = vi.fn().mockResolvedValue(undefined)
     useAuthStore.setState({ signOut })
