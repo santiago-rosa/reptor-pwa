@@ -1,4 +1,8 @@
-import { Outlet, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ModeSwitch } from '../components/ModeSwitch'
+import { useProfileStore } from '../stores/profileStore'
+import { rememberAthletePath } from '../utils/modeMemory'
 import { BottomNav } from '../components/BottomNav'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
@@ -18,12 +22,23 @@ export function AppLayout() {
   const syncError = useOfflineQueueStore((s) => s.syncError)
   const syncPending = useOfflineQueueStore((s) => s.syncPending)
   const install = useInstallPrompt()
+  const isTrainer = useProfileStore((s) => s.profile?.isTrainer ?? false)
+  const { pathname } = useLocation()
+
+  // Switching back from Trainer Mode returns here (P31.2)
+  useEffect(() => rememberAthletePath(pathname), [pathname])
 
   const showStatusBanner = !isOnline || isSyncing || pendingCount > 0 || syncError != null
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-950 text-white pb-20">
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-6">
+        {/* Coaches see which mode they're in, and switch in one tap (P31.2) */}
+        {isTrainer && (
+          <div className="mb-4 flex justify-end">
+            <ModeSwitch current="athlete" />
+          </div>
+        )}
         {showStatusBanner && (
           <div
             data-testid="offline-sync-banner"

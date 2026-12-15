@@ -1,3 +1,4 @@
+import { forgetAthletePath } from '../utils/modeMemory';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { supabase } from '../../infrastructure/supabase/client';
@@ -31,6 +32,7 @@ export const resetUserStores = () => {
   // Holds the user's (and their coaches' and clients') custom exercises since P23.2
   useExerciseStore.getState().reset();
   useAdminStore.getState().reset();
+  forgetAthletePath();
 };
 
 export interface AuthState {

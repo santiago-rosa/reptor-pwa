@@ -57,7 +57,7 @@ export const es: Dictionary = {
     templates: 'Plantillas',
     athlete: 'Atleta',
     trainerBadge: 'Entrenador',
-    switchToAthlete: 'Cambiar a modo atleta',
+    modeSwitch: 'Modo',
     trainerNavigation: 'Navegación del entrenador',
     trainerMobileNavigation: 'Navegación móvil del entrenador',
   },

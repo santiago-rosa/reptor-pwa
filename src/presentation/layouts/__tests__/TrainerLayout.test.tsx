@@ -58,22 +58,34 @@ describe('TrainerLayout', () => {
     expect(main.className).not.toContain('max-w-md')
   })
 
-  it('has a desktop sidebar with trainer nav, athlete switch and the user', () => {
+  it('has a desktop sidebar with trainer nav, the mode switch and the user', () => {
     renderLayout()
     const sidebar = screen.getByTestId('trainer-sidebar')
     expect(sidebar.className).toContain('md:flex')
     expect(within(sidebar).getByRole('link', { name: /clients/i })).toHaveAttribute('href', '/trainer/clients')
     expect(within(sidebar).getByRole('link', { name: /templates/i })).toHaveAttribute('href', '/trainer/templates')
-    expect(within(sidebar).getByRole('link', { name: /switch to athlete mode/i })).toHaveAttribute('href', '/routines')
+    expect(within(within(sidebar).getByRole('navigation', { name: 'Mode' })).getByRole('button', { name: 'Trainer' })).toHaveAttribute('aria-current', 'page')
     expect(sidebar).toHaveTextContent('Coach Alex')
   })
 
-  it('has a mobile bottom nav with Clients, Templates and Athlete', () => {
+  it('has a mobile bottom nav with Clients and Templates; the mode switch is in the header (P31.2)', () => {
     renderLayout()
     const mobileNav = screen.getByRole('navigation', { name: /trainer mobile navigation/i })
     expect(mobileNav.className).toContain('md:hidden')
     const links = within(mobileNav).getAllByRole('link').map((l) => l.getAttribute('href'))
-    expect(links).toEqual(['/trainer/clients', '/trainer/templates', '/routines'])
+    expect(links).toEqual(['/trainer/clients', '/trainer/templates'])
+    expect(screen.getAllByRole('navigation', { name: 'Mode' })).toHaveLength(2)
+  })
+
+  it('switches to athlete mode in one tap, back to the last athlete page (P31.2)', () => {
+    sessionStorage.setItem('reptor:last-athlete-path', '/history')
+    renderLayout()
+    const [switcher] = screen.getAllByRole('navigation', { name: 'Mode' })
+    fireEvent.click(within(switcher!).getByRole('button', { name: 'Athlete' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/history')
+    fireEvent.click(within(switcher!).getByRole('button', { name: 'Trainer' }))
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    sessionStorage.clear()
   })
 
   it('opens the Profile page from the sidebar account and the mobile avatar (P31.1)', () => {

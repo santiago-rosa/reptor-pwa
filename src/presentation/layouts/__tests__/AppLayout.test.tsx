@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { useProfileStore } from '../../stores/profileStore'
 import { AppLayout } from '../AppLayout'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
@@ -153,5 +154,47 @@ describe('AppLayout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /sync now/i }))
     expect(syncPending).toHaveBeenCalledTimes(1)
+  })
+
+  describe('mode switch (P31.2)', () => {
+    const renderAt = (path: string) =>
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="*" element={<div>Page</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      )
+    const coach = { id: 'u-1', email: 'c@x.test', fullName: 'Coach', isTrainer: true }
+
+    afterEach(() => {
+      sessionStorage.clear()
+      useProfileStore.setState({ profile: null })
+    })
+
+    it('shows coaches which mode they are in, and switches to Trainer Mode in one tap', () => {
+      useProfileStore.setState({ profile: coach })
+      renderAt('/routines')
+      const switcher = screen.getByRole('navigation', { name: 'Mode' })
+      expect(within(switcher).getByRole('button', { name: 'Athlete' })).toHaveAttribute('aria-current', 'page')
+      fireEvent.click(within(switcher).getByRole('button', { name: 'Trainer' }))
+      expect(mockNavigate).toHaveBeenCalledWith('/trainer/clients')
+    })
+
+    it('is not shown to athletes who are not coaches', () => {
+      useProfileStore.setState({ profile: { ...coach, isTrainer: false } })
+      renderAt('/routines')
+      expect(screen.queryByRole('navigation', { name: 'Mode' })).not.toBeInTheDocument()
+    })
+
+    it('remembers the last athlete page to come back to, but not Profile', () => {
+      const { unmount } = renderAt('/history/abc')
+      expect(sessionStorage.getItem('reptor:last-athlete-path')).toBe('/history/abc')
+      unmount()
+      renderAt('/profile')
+      expect(sessionStorage.getItem('reptor:last-athlete-path')).toBe('/history/abc')
+    })
   })
 })

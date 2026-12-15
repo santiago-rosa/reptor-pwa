@@ -8,8 +8,7 @@ import { InstallCard } from '../components/InstallBanner'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useT } from '../i18n/useT'
-
-const TRAINER_HOME = '/trainer/clients'
+import { TRAINER_HOME } from '../utils/modeMemory'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
