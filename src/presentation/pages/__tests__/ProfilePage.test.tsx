@@ -1,0 +1,149 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BottomNav } from '../../components/BottomNav'
+import { ProfilePage } from '../ProfilePage'
+import { useAuthStore } from '../../stores/authStore'
+import { useProfileStore } from '../../stores/profileStore'
+import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
+import { useAdminStore } from '../../stores/adminStore'
+import type { UserProfile } from '@/domain/entities/UserProfile'
+
+const mockNavigate = vi.fn()
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom')
+  return { ...actual, useNavigate: () => mockNavigate }
+})
+
+const athlete: UserProfile = { id: 'u-1', email: 'me@example.com', fullName: 'Sam', isTrainer: false }
+
+const renderNav = () =>
+  render(
+    <MemoryRouter initialEntries={['/routines']}>
+      <BottomNav />
+    </MemoryRouter>
+  )
+
+/** The page as reached from another screen (`from`), or opened directly when `from` is null */
+const renderPage = (from: string | null = '/history') =>
+  render(
+    <MemoryRouter initialEntries={from ? [from, '/profile'] : ['/profile']} initialIndex={from ? 1 : 0}>
+      <Routes>
+        <Route path="/profile" element={<ProfilePage />} />
+      </Routes>
+    </MemoryRouter>
+  )
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
+  useProfileStore.setState({ profile: athlete, hasFetched: true, error: null })
+  useTrainerConnectionsStore.setState({
+    trainers: [],
+    pendingInvites: [],
+    fetchConnections: vi.fn().mockResolvedValue(undefined),
+  })
+})
+
+describe('Profile tab (P31.1)', () => {
+  it('links to the Profile page', () => {
+    renderNav()
+    expect(screen.getByRole('link', { name: /profile/i })).toHaveAttribute('href', '/profile')
+  })
+
+  it('is hidden when signed out', () => {
+    useAuthStore.setState({ user: null })
+    renderNav()
+    expect(screen.queryByRole('link', { name: /profile/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('Profile page (P31.1)', () => {
+  it('shows the user name and email as a page', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.getByText('Sam')).toBeInTheDocument()
+    expect(screen.getByText('me@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('goes back to where the user was, or home when opened directly', () => {
+    const { unmount } = renderPage('/history')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(mockNavigate).toHaveBeenCalledWith(-1)
+    unmount()
+    renderPage(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(mockNavigate).toHaveBeenLastCalledWith('/routines')
+  })
+
+  it('lets an athlete become a trainer and lands in Trainer Mode', async () => {
+    const enableTrainerMode = vi.fn().mockResolvedValue({ ...athlete, isTrainer: true })
+    useProfileStore.setState({ enableTrainerMode })
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /become a trainer/i }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/trainer/clients'))
+    expect(enableTrainerMode).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an error and stays put when enabling fails', async () => {
+    useProfileStore.setState({ enableTrainerMode: vi.fn().mockRejectedValue(new Error('Network down')) })
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /become a trainer/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('disables Become a Trainer until the profile is loaded', () => {
+    useProfileStore.setState({ profile: null })
+    renderPage()
+    expect(screen.getByRole('button', { name: /loading profile/i })).toBeDisabled()
+  })
+
+  it('offers Switch to Trainer Mode for trainers', () => {
+    useProfileStore.setState({ profile: { ...athlete, isTrainer: true } })
+    renderPage()
+    expect(screen.queryByRole('button', { name: /become a trainer/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /switch to trainer mode/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/trainer/clients')
+  })
+
+  it('keeps the language switch', () => {
+    renderPage()
+    expect(screen.getByText('Language')).toBeInTheDocument()
+  })
+
+  it('signs out', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined)
+    useAuthStore.setState({ signOut })
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+  })
+
+  describe('admin mode entry (P33.1)', () => {
+    it('shows "Open admin mode" to an admin and goes to /admin', () => {
+      useAdminStore.setState({ isAdmin: true })
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Open admin mode' }))
+      expect(mockNavigate).toHaveBeenCalledWith('/admin')
+    })
+
+    it('hides it from everyone else', () => {
+      renderPage()
+      expect(screen.queryByRole('button', { name: 'Open admin mode' })).not.toBeInTheDocument()
+    })
+
+    it('asks the database when the profile opens, not before', () => {
+      const checkAccess = vi.fn().mockResolvedValue(false)
+      const real = useAdminStore.getState().checkAccess
+      useAdminStore.setState({ isAdmin: null, checkAccess })
+      renderNav()
+      expect(checkAccess).not.toHaveBeenCalled()
+      renderPage()
+      expect(checkAccess).toHaveBeenCalledTimes(1)
+      useAdminStore.setState({ checkAccess: real })
+    })
+  })
+})

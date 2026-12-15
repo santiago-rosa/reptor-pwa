@@ -65,8 +65,10 @@ export const en = {
     trainerMobileNavigation: 'Trainer mobile navigation',
   },
   profileMenu: {
-    dialogLabel: 'Profile menu',
-    closeLabel: 'Close profile menu',
+    pageTitle: 'Profile',
+    coaching: 'Coaching',
+    trainerModeOn: "You're a coach on Reptor.",
+    openProfile: 'Open your profile',
     fallbackName: 'Athlete',
     switchToTrainer: 'Switch to Trainer Mode',
     coachTitle: 'Coach other athletes',

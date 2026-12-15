@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-import { ProfileMenu } from './ProfileMenu';
 import { useT } from '../i18n/useT';
 
 const itemClass = (isActive: boolean) =>
@@ -42,7 +40,6 @@ export function BottomNav() {
   ];
 
   const user = useAuthStore((s) => s.user);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <>
@@ -54,21 +51,16 @@ export function BottomNav() {
             <span>{item.label}</span>
           </NavLink>
         ))}
+        {/* Profile is a page of its own (P31.1) */}
         {user && (
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-haspopup="dialog"
-            className={itemClass(menuOpen)}
-          >
+          <NavLink to="/profile" className={({ isActive }) => itemClass(isActive)}>
             <svg className="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
             <span>{t.nav.profile}</span>
-          </button>
+          </NavLink>
         )}
       </nav>
-      <ProfileMenu isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }

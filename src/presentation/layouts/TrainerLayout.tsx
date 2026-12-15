@@ -116,7 +116,12 @@ export function TrainerLayout() {
             {ATHLETE.icon}
             {t.nav.switchToAthlete}
           </NavLink>
-          <div className="flex items-center gap-3 px-3 py-2">
+          {/* The account opens the Profile page (P31.1) */}
+          <NavLink
+            to="/profile"
+            aria-label={t.profileMenu.openProfile}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-gray-800"
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300">
               {displayName.charAt(0).toUpperCase()}
             </div>
@@ -124,7 +129,7 @@ export function TrainerLayout() {
               <p className="truncate text-sm font-medium text-white">{displayName}</p>
               {profile?.fullName && <p className="truncate text-xs text-gray-500">{user?.email}</p>}
             </div>
-          </div>
+          </NavLink>
           <button
             type="button"
             onClick={() => void handleSignOut()}
@@ -144,12 +149,13 @@ export function TrainerLayout() {
             {t.nav.trainerBadge}
           </span>
         </div>
-        <div
-          aria-label={displayName}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300"
+        <NavLink
+          to="/profile"
+          aria-label={t.profileMenu.openProfile}
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300 hover:bg-blue-600/30"
         >
           {displayName.charAt(0).toUpperCase()}
-        </div>
+        </NavLink>
       </header>
 
       {/* Workspace */}
