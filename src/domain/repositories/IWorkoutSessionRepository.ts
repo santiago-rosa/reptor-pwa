@@ -34,4 +34,6 @@ export interface IWorkoutSessionRepository {
   editFinished(input: EditFinishedSessionInput): Promise<WorkoutSession>
   /** Coach: these clients' finished, unreviewed workouts started since `since` (P30.2), in one query */
   findAwaitingReview(clientIds: string[], since: Date): Promise<PendingReview[]>
+  /** The owner deletes their workout (P29.4); its exercises, sets and any coach review go with it. A no-op if it's already gone */
+  delete(id: string): Promise<void>
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionDetailPage } from '../SessionDetailPage'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
@@ -306,6 +306,57 @@ describe('SessionDetailPage', () => {
       renderPage()
       expect(screen.getByText('Pending sync')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /edit workout/i })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('deleting the workout (P29.4)', () => {
+    const renderAt = (id = 'session-123') =>
+      render(
+        <MemoryRouter initialEntries={[`/history/${id}`]}>
+          <Routes>
+            <Route path="/history/:id" element={<SessionDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+    it('asks first, mentions the coach\'s feedback, then deletes and goes back to History', async () => {
+      const deleteSession = vi.fn().mockResolvedValue(undefined)
+      useWorkoutHistoryStore.setState({ selectedSession: { ...sampleSession, trainerFeedback: 'Nice depth' }, deleteSession })
+      renderAt()
+      fireEvent.click(screen.getByRole('button', { name: 'Delete workout' }))
+      const dialog = screen.getByRole('dialog', { name: 'Delete this workout?' })
+      expect(dialog).toHaveTextContent('on all your devices')
+      expect(dialog).toHaveTextContent("Your coach's feedback on it is deleted too.")
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(deleteSession).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete workout' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete workout' }))
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/history', { replace: true }))
+      expect(deleteSession).toHaveBeenCalledWith('session-123')
+    })
+
+    it('a workout waiting to sync is only taken out of the queue', async () => {
+      const deleteSession = vi.fn()
+      useWorkoutHistoryStore.setState({ deleteSession })
+      useOfflineQueueStore.setState({ pendingSessions: [sampleSession], isSyncing: false })
+      renderAt()
+      fireEvent.click(screen.getByRole('button', { name: 'Delete workout' }))
+      const dialog = screen.getByRole('dialog', { name: 'Delete this workout?' })
+      expect(dialog).toHaveTextContent("it's only on this device")
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete workout' }))
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/history', { replace: true }))
+      expect(useOfflineQueueStore.getState().pendingSessions).toEqual([])
+      expect(deleteSession).not.toHaveBeenCalled()
+    })
+
+    it('keeps the dialog open with the reason when it fails', async () => {
+      useWorkoutHistoryStore.setState({ selectedSession: sampleSession, deleteSession: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) })
+      renderAt()
+      fireEvent.click(screen.getByRole('button', { name: 'Delete workout' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete workout' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent("You're offline. Deleting a synced workout needs a connection.")
+      expect(mockNavigate).not.toHaveBeenCalledWith('/history', { replace: true })
     })
   })
 })

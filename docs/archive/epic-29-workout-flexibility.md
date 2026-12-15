@@ -1,6 +1,6 @@
 # Epic 29 — Workout Flexibility
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (4/4) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 The live workout adapts to the gym floor: athletes can change what they're doing mid-session, see what they told themselves last time, tell supersets apart at a glance, and clean up their history.
@@ -13,7 +13,7 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 - [x] **P29.1 — Remove and replace exercises in an ongoing workout**
 - [x] **P29.2 — See last session's exercise note in the next session**
 - [x] **P29.3 — A distinct color for each superset**
-- [ ] **P29.4 — Delete a logged workout**
+- [x] **P29.4 — Delete a logged workout**
 
 ---
 
@@ -53,6 +53,20 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 ### P29.4 — Delete a logged workout
 **Scope:** the history repository has no delete today. Add a delete from session detail with a confirmation. Use the existing cascade (sets → exercises → session) via a `delete` RLS policy for the owner only, proven with pgTAP. Edge cases: a workout still in the offline queue is removed from the queue instead of the server, and progress charts and previous performance update. Decide what a coach sees: the workout disappears for them too, which is the simple and honest option, and any feedback on it goes with it.
 #### Acceptance Criteria
-- [ ] The athlete can delete their own logged workout. It disappears from history, progress and previous performance on every device after sync.
-- [ ] A coach can't delete a client's workout. pgTAP proves it.
-- [ ] Deleting a workout that hasn't synced yet removes it from the queue, and it never reaches the server.
+- [x] The athlete can delete their own logged workout. It disappears from history, progress and previous performance on every device after sync.
+- [x] A coach can't delete a client's workout. pgTAP proves it.
+- [x] Deleting a workout that hasn't synced yet removes it from the queue, and it never reaches the server.
+
+**Implementation notes (2026-12-15):**
+- **No migration:** the baseline already had the owner-only `workout_sessions_delete_own` policy and `on delete cascade` from sessions to exercises to sets. pgTAP `20_delete_workout` (12 checks) proves it:
+  - the coach, another athlete and anon delete nothing (anon still has the default table grant, see P28.1);
+  - the owner deletes a reviewed workout, and its exercises and sets go with it, leaving no orphans;
+  - the other workout is untouched, and the coach no longer sees the deleted one, feedback included.
+- **Decision:** a deleted workout disappears for coaches too, with their feedback (ADR 46).
+- **App:**
+  - `IWorkoutSessionRepository.delete` deletes by id and owner. It's a no-op if the workout is already gone, so a second device or a retry is harmless.
+  - `DeleteWorkoutSession` use case, plus `workoutHistoryStore.deleteSession` / `forgetSession`, which drop it from the cache and the open workout.
+  - `stores/deleteWorkout.ts` decides between the queue and the server. A workout in the offline queue is removed from the queue (offline too) and never uploaded, unless it's uploading right now (`workoutSyncing`, "try again in a moment"), so the upload can't bring it back. A synced workout needs a connection (`deleteNeedsConnection`). It's a separate helper because the queue store already imports the history store.
+  - History, progress and previous performance all read the merged history and queue, so they update at once. Other devices drop it on their next history refresh, which replaces the cached list.
+- **UI:** a red "Delete workout" on the workout detail page, for synced and queued workouts alike. A confirmation explains the result: "on all your devices… your coaches won't see it" for a synced workout, or "only on this device… never uploaded" for a queued one. It adds "Your coach's feedback on it is deleted too" when the workout was reviewed. Errors show in the dialog, and success returns to History.
+- **Tests:** pgTAP `20_delete_workout`; unit tests for the delete helper (queue, uploading, offline, network error), the history store and the detail page (confirm, feedback line, queued workout, failure). Integration in `workoutFlexibility.int.test.ts`: the coach's delete changes nothing, the athlete's removes it for both, and deleting again is a no-op.
