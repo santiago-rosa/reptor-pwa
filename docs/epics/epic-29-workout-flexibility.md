@@ -1,6 +1,6 @@
 # Epic 29 — Workout Flexibility
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 The live workout adapts to the gym floor: athletes can change what they're doing mid-session, see what they told themselves last time, tell supersets apart at a glance, and clean up their history.
@@ -12,7 +12,7 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 ## Stories
 - [x] **P29.1 — Remove and replace exercises in an ongoing workout**
 - [x] **P29.2 — See last session's exercise note in the next session**
-- [ ] **P29.3 — A distinct color for each superset**
+- [x] **P29.3 — A distinct color for each superset**
 - [ ] **P29.4 — Delete a logged workout**
 
 ---
@@ -46,7 +46,9 @@ The live workout adapts to the gym floor: athletes can change what they're doing
 ### P29.3 — A distinct color for each superset
 **Scope:** today every superset uses purple (`Superset.tsx`, `ExerciseReorderList.tsx`). Purple also marks the trainer badge and custom exercises, so supersets currently blur with them. Add a fixed palette of about 5 dark-theme colors, picked by superset letter (A, B, C…). Use it in the session, the routine builder and the history detail, and keep the letter label so color isn't the only cue. If light mode (Epic 32) lands first, use its tokens.
 #### Acceptance Criteria
-- [ ] Each superset in a routine or workout has its own color. The same letter has the same color everywhere, and the letter is still shown.
+- [x] Each superset in a routine or workout has its own color. The same letter has the same color everywhere, and the letter is still shown.
+
+**Implementation notes (2026-12-15):** UI only. `utils/supersetTone.ts` holds a fixed palette of 5 dark-theme tones (teal, fuchsia, orange, lime, indigo), picked by superset letter (A = teal, B = fuchsia…, cycling after E). It deliberately avoids the app's other color meanings: purple (trainer badge, custom exercise, drop set), blue (actions), red (danger), amber (coach cue), sky (your last note, P29.2) and emerald (done, paid). A test guards this. The tone follows the letter, so a member's badge ("B2") matches its group. It's applied in the shared `Superset.tsx` pieces (badge, group bracket and title, linked button), the reorder list's row border and the workout's "Up next" hint. So the workout, both builders, history detail, workout edit, save-as-routine and AI import all agree. Letters stay on every badge and group title, so color is never the only cue. Light mode (Epic 32) hasn't landed, so these are plain Tailwind classes, written out in full so the build keeps them (checked in the built CSS). Tests: palette (letters, members, cycling, no reserved colors) and component (same letter same tone, different letters differ, the link button takes its superset's color).
 
 ### P29.4 — Delete a logged workout
 **Scope:** the history repository has no delete today. Add a delete from session detail with a confirmation. Use the existing cascade (sets → exercises → session) via a `delete` RLS policy for the owner only, proven with pgTAP. Edge cases: a workout still in the offline queue is removed from the queue instead of the server, and progress charts and previous performance update. Decide what a coach sees: the workout disappears for them too, which is the simple and honest option, and any feedback on it goes with it.
