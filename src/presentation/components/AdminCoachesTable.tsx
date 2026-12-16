@@ -142,6 +142,12 @@ export function AdminCoachesTable({
                     <Link to={`/admin/coaches/${c.id}`} className="font-medium text-fg hover:text-blue-300 hover:underline">
                       {coachDisplayName(c)}
                     </Link>
+                    {!c.isTrainer && (
+                      <span className="ml-2 rounded-md bg-raised px-1.5 py-0.5 text-xs font-medium text-tertiary">{t.admin.trainerModeOff}</span>
+                    )}
+                    {c.blocked && (
+                      <span className="ml-2 rounded-md bg-red-500/15 px-1.5 py-0.5 text-xs font-medium text-red-400">{t.admin.blocked}</span>
+                    )}
                     {c.fullName?.trim() && <div className="text-xs text-muted">{c.email}</div>}
                   </td>
                   <td className="px-4 py-3 text-tertiary">{formatDate(c.signedUpAt, language)}</td>

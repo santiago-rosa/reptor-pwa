@@ -8,6 +8,8 @@ import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
+import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
+import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -18,11 +20,11 @@ const overview: AdminOverview = {
 }
 
 const coaches: AdminCoach[] = [
-  { id: 'k1', email: 'k1@x.test', fullName: 'Kim', signedUpAt: '2026-11-01T10:00:00Z', activeClients: 3, pendingInvites: 1, lastActivityAt: null },
+  { id: 'k1', email: 'k1@x.test', fullName: 'Kim', signedUpAt: '2026-11-01T10:00:00Z', activeClients: 3, pendingInvites: 1, lastActivityAt: null, isTrainer: true, blocked: false },
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -34,6 +36,8 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       setCoachSubscription: new SetCoachSubscription(full),
       listCoachRequests: new ListCoachRequests(full),
       decideCoachRequest: new DecideCoachRequest(full),
+      setTrainerMode: new SetTrainerMode(full),
+      setAccountBlocked: new SetAccountBlocked(full),
     }),
   }
 }
@@ -79,7 +83,7 @@ describe('adminStore (P33.1)', () => {
 
   it('loads a coach with their clients (P33.3); null for an unknown account', async () => {
     const profile = { id: 'k1', email: 'k1@x.test', fullName: 'Kim', isTrainer: true, signedUpAt: '2026-11-01T10:00:00Z',
-      activeClients: 1, pendingInvites: 0, clientPlans: 2, templates: 1, planEditsLast30Days: 3, feedbackLast30Days: 4, lastActivityAt: null }
+      activeClients: 1, pendingInvites: 0, clientPlans: 2, templates: 1, planEditsLast30Days: 3, feedbackLast30Days: 4, lastActivityAt: null , blocked: false, isAdmin: false}
     const clients = [{ id: 'c1', email: 'c1@x.test', fullName: null, linkedSince: '2026-11-02T10:00:00Z', workoutsLast30Days: 5, lastWorkoutAt: null }]
     const { repo, store } = storeWith({
       getCoach: vi.fn(async (id: string) => (id === 'k1' ? profile : null)),
@@ -187,5 +191,44 @@ describe('adminStore coach requests (P35.1)', () => {
     expect(repo.listCoaches).not.toHaveBeenCalled()
     await expect(store.getState().decideCoachRequest('u2', true)).rejects.toThrow('offline')
     expect(store.getState().coachRequests?.map((r) => r.userId)).toEqual(['u2'])
+  })
+})
+
+describe('adminStore account actions (P33.5)', () => {
+  const profile = { id: 'k1', email: 'k1@x.test', fullName: 'Kim', isTrainer: true, signedUpAt: '2026-11-01T10:00:00Z',
+    activeClients: 1, pendingInvites: 0, clientPlans: 2, templates: 1, planEditsLast30Days: 3, feedbackLast30Days: 4, lastActivityAt: null,
+    blocked: false, isAdmin: false }
+
+  const loaded = async (repo: Partial<IAdminRepository>) => {
+    const s = storeWith({
+      getCoach: vi.fn().mockResolvedValue(profile),
+      listCoachClients: vi.fn().mockResolvedValue([]),
+      listCoaches: vi.fn().mockResolvedValue(coaches.map((c) => ({ ...c, id: 'k1' }))),
+      getOverview: vi.fn().mockResolvedValue(overview),
+      ...repo,
+    })
+    await s.store.getState().fetchCoachDetail('k1')
+    await s.store.getState().fetchCoaches()
+    return s
+  }
+
+  it('revoking updates the detail and the list, and refreshes the numbers', async () => {
+    const { repo, store } = await loaded({ setTrainerMode: vi.fn().mockResolvedValue(false) })
+    await store.getState().setTrainerMode('k1', false)
+    expect(repo.setTrainerMode).toHaveBeenCalledWith('k1', false)
+    expect(store.getState().coachDetail?.detail?.coach.isTrainer).toBe(false)
+    expect(store.getState().coaches?.[0]?.isTrainer).toBe(false)
+    expect(repo.getOverview).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocking marks the account blocked; a failure changes nothing and throws', async () => {
+    const { store } = await loaded({
+      setAccountBlocked: vi.fn().mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('An admin cannot be blocked')),
+    })
+    await store.getState().setAccountBlocked('k1', true)
+    expect(store.getState().coachDetail?.detail?.coach.blocked).toBe(true)
+    expect(store.getState().coaches?.[0]?.blocked).toBe(true)
+    await expect(store.getState().setAccountBlocked('k1', false)).rejects.toThrow('An admin cannot be blocked')
+    expect(store.getState().coachDetail?.detail?.coach.blocked).toBe(true)
   })
 })

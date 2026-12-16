@@ -12,6 +12,8 @@ const en = {
     declinedTitle: "Your request wasn't approved",
     declinedBody: "Message us on WhatsApp if you think that's a mistake, or ask again.",
     requestAgain: 'Ask again',
+    revokedTitle: 'Trainer Mode is off',
+    revokedBody: 'Reptor turned off Trainer Mode for this account. Message us on WhatsApp if you want to talk about it.',
   },
   coachRequests: {
     title: 'Coach requests',
@@ -34,6 +36,8 @@ const es: typeof en = {
     declinedTitle: 'Tu solicitud no fue aprobada',
     declinedBody: 'Escríbenos por WhatsApp si crees que es un error, o vuelve a pedirlo.',
     requestAgain: 'Volver a pedir',
+    revokedTitle: 'El modo entrenador está desactivado',
+    revokedBody: 'Reptor desactivó el modo entrenador en esta cuenta. Escríbenos por WhatsApp si quieres hablarlo.',
   },
   coachRequests: {
     title: 'Solicitudes de entrenador',

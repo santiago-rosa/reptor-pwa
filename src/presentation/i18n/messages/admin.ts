@@ -35,6 +35,25 @@ const en = {
     allCoaches: 'All coaches',
     coachNotFound: "This account doesn't exist anymore",
     trainerModeOff: 'Trainer Mode off',
+    blocked: 'Blocked',
+    account: {
+      title: 'Account',
+      trainerOn: 'Trainer Mode is on.',
+      trainerOff: 'Trainer Mode is off: they use Reptor as an athlete.',
+      revoke: 'Revoke Trainer Mode',
+      revokeExplain:
+        "They go back to being an athlete. Trainer Mode and all their clients' data close to them right away. Their clients keep their plans and workouts, and restoring brings everything back.",
+      confirmRevoke: 'Yes, revoke',
+      restore: 'Restore Trainer Mode',
+      notBlocked: 'They can sign in.',
+      isBlocked: "Blocked: they can't sign in.",
+      block: 'Block account',
+      blockExplain:
+        "They can't sign in anymore and their sessions end; an app already open keeps working for up to an hour. Nothing is deleted, and unblocking restores access.",
+      confirmBlock: 'Yes, block',
+      unblock: 'Unblock account',
+      adminNote: "This is an admin account: it can't be blocked.",
+    },
     signedUpOn: (date: string) => `Signed up ${date}`,
     coachStats: {
       activeClients: 'Active clients',
@@ -116,6 +135,25 @@ const es: typeof en = {
     allCoaches: 'Todos los entrenadores',
     coachNotFound: 'Esta cuenta ya no existe',
     trainerModeOff: 'Modo entrenador desactivado',
+    blocked: 'Bloqueado',
+    account: {
+      title: 'Cuenta',
+      trainerOn: 'El modo entrenador está activado.',
+      trainerOff: 'El modo entrenador está desactivado: usa Reptor como atleta.',
+      revoke: 'Quitar modo entrenador',
+      revokeExplain:
+        'Vuelve a ser atleta. El modo entrenador y los datos de todos sus clientes se le cierran al instante. Sus clientes conservan sus planes y entrenamientos, y al restaurarlo vuelve todo.',
+      confirmRevoke: 'Sí, quitar',
+      restore: 'Restaurar modo entrenador',
+      notBlocked: 'Puede iniciar sesión.',
+      isBlocked: 'Bloqueado: no puede iniciar sesión.',
+      block: 'Bloquear cuenta',
+      blockExplain:
+        'Ya no puede iniciar sesión y sus sesiones se cierran; una app ya abierta sigue funcionando hasta una hora. No se borra nada, y al desbloquear recupera el acceso.',
+      confirmBlock: 'Sí, bloquear',
+      unblock: 'Desbloquear cuenta',
+      adminNote: 'Es una cuenta de administrador: no se puede bloquear.',
+    },
     signedUpOn: (date) => `Registrado el ${date}`,
     coachStats: {
       activeClients: 'Clientes activos',

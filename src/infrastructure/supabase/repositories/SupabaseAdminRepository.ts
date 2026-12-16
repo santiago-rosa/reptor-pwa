@@ -62,6 +62,8 @@ export class SupabaseAdminRepository implements IAdminRepository {
       activeClients: row.active_clients ?? 0,
       pendingInvites: row.pending_invites ?? 0,
       lastActivityAt: row.last_activity_at,
+      isTrainer: row.is_trainer ?? true,
+      blocked: row.blocked ?? false,
     }))
   }
 
@@ -77,6 +79,8 @@ export class SupabaseAdminRepository implements IAdminRepository {
       email: row.email,
       fullName: row.full_name,
       isTrainer: row.is_trainer ?? false,
+      blocked: row.blocked ?? false,
+      isAdmin: row.is_admin ?? false,
       signedUpAt: row.signed_up_at,
       activeClients: row.active_clients ?? 0,
       pendingInvites: row.pending_invites ?? 0,
@@ -125,6 +129,22 @@ export class SupabaseAdminRepository implements IAdminRepository {
     const row = ((data ?? []) as CoachSubscriptionRow[])[0]
     if (!row) throw new Error('Failed to save payment status: no data')
     return toSubscription(row)
+  }
+
+  async setTrainerMode(userId: string, on: boolean): Promise<boolean> {
+    const { data, error } = await this.client.rpc('admin_set_trainer_mode', { p_user_id: userId, p_on: on })
+    if (error) {
+      throw new Error(`Failed to change Trainer Mode: ${error.message}`)
+    }
+    return data === true
+  }
+
+  async setAccountBlocked(userId: string, blocked: boolean): Promise<boolean> {
+    const { data, error } = await this.client.rpc('admin_set_account_blocked', { p_user_id: userId, p_blocked: blocked })
+    if (error) {
+      throw new Error(`Failed to ${blocked ? 'block' : 'unblock'} the account: ${error.message}`)
+    }
+    return data === true
   }
 
   async listCoachRequests(): Promise<CoachAccessRequest[]> {

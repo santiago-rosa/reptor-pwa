@@ -8,4 +8,8 @@ export interface AdminCoach {
   pendingInvites: number
   /** Last coaching work (a client's plan or routine, a template, or feedback); null if none yet */
   lastActivityAt: string | null
+  /** False when the admin revoked Trainer Mode (P33.5): the coach stays listed so it can be restored */
+  isTrainer: boolean
+  /** Blocked by the admin: can't sign in (P33.5) */
+  blocked: boolean
 }

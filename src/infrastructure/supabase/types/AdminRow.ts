@@ -18,6 +18,9 @@ export interface AdminCoachRow {
   active_clients: number | null
   pending_invites: number | null
   last_activity_at: string | null
+  /** P33.5 */
+  is_trainer: boolean | null
+  blocked: boolean | null
 }
 
 /** One row of `admin_get_coach(p_coach_id)` (P33.3) */
@@ -34,6 +37,9 @@ export interface AdminCoachDetailRow {
   plan_edits_last_30_days: number | null
   feedback_last_30_days: number | null
   last_activity_at: string | null
+  /** P33.5 */
+  blocked: boolean | null
+  is_admin: boolean | null
 }
 
 /** One row of `admin_list_coach_clients(p_coach_id)` (P33.3) */

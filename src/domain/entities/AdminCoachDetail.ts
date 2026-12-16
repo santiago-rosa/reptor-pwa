@@ -3,8 +3,12 @@ export interface AdminCoachProfile {
   id: string
   email: string
   fullName: string | null
-  /** False when the account has since turned Trainer Mode off */
+  /** False when Trainer Mode is off (revoked by the admin, P33.5) */
   isTrainer: boolean
+  /** Blocked by the admin: can't sign in (P33.5) */
+  blocked: boolean
+  /** An admin account can't be blocked */
+  isAdmin: boolean
   signedUpAt: string
   activeClients: number
   pendingInvites: number

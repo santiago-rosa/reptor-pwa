@@ -175,6 +175,9 @@ describe('errors read in Spanish (P25.2)', () => {
   it('known server and network messages are translated; anything else is wrapped, never bare English', () => {
     expect(errorText(new Error('This athlete is already your client'), es)).toBe('Este atleta ya es tu cliente')
     expect(errorText(new Error('Invalid login credentials'), es)).toBe('Correo o contraseña incorrectos')
+    // P33.5: a blocked account signing in, and an admin trying to block an admin
+    expect(errorText(new Error('User is banned'), es)).toBe('Esta cuenta está bloqueada. Contacta a Reptor si crees que es un error.')
+    expect(errorText(new Error('Failed to block the account: An admin cannot be blocked'), en)).toBe('An admin account cannot be blocked')
     expect(errorText(new TypeError('Failed to fetch'), es)).toBe(es.errors.offline)
     expect(errorText(new Error('Failed to fetch routines: TypeError: Failed to fetch'), es)).toBe(es.errors.offline)
     expect(errorText(new Error('Failed to fetch routines: boom'), en)).toBe('Failed to fetch routines: boom')
