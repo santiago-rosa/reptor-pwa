@@ -13,7 +13,7 @@ Legend: ✅ ready · ⚠️ partly / needs a manual check · ❌ missing
   - Prove it: register on live with a non-team email address.
 - [ ] ❌ **No "forgot password".** There is no reset flow in the app (`resetPasswordForEmail` is never called). It needs working email (b above). With Google-first it only affects email accounts, but those users would be locked out for good.
 - [x] ✅ **Privacy policy and terms.** *Done in P34.2: `/privacy` and `/terms`.* Coaches will enter their clients' training data, and a coach sees a client's workouts. A short page in English and Spanish, reachable without signing in, linked from sign-in: what we store (account, workouts, notes, coach access), who sees it, that it's a free beta with no guarantees, how to delete your account (email you for now), and a contact. Also needed later for Google publishing (P28.2).
-- [ ] ❌ **A way to reach you from the app.** There is no feedback or support link. Add one in Profile (WhatsApp, Instagram DM or email). Beta feedback is the point of the beta.
+- [x] ✅ **A way to reach you from the app.** *Done in P34.3: Help & feedback in Profile (WhatsApp).* There is no feedback or support link. Add one in Profile (WhatsApp, Instagram DM or email). Beta feedback is the point of the beta.
 - [ ] ⚠️ **End-to-end dry run on live, on real phones.** With two fresh Google accounts (not yours): coach signs up → turns on Trainer Mode → creates a plan → sends the invite link → client opens it on a phone without the app → joins → installs the PWA → logs a workout (also once offline) → coach sees it and leaves feedback. Do it once on iPhone (Safari) and once on Android (Chrome), in Spanish.
   - Includes the open manual checks: **P28.3** (AI import's Save button on phones) and **P19.1** (client Progress tab).
 
@@ -25,7 +25,7 @@ Legend: ✅ ready · ⚠️ partly / needs a manual check · ❌ missing
 - [ ] ⚠️ **Free-plan pausing.** Free projects pause after about 7 days of low activity. Active beta users prevent it, but a quiet week (holidays) could take the app down until you resume it in the dashboard. Pro removes the risk.
 - [ ] ❌ **Crash safety net.** There is no error boundary, so a render error shows a blank screen (as in the 2026-12-05 black-screen incident), and unknown top-level URLs render nothing. Add a top-level "Something went wrong · Reload" screen and a not-found route.
 - [ ] ❌ **Knowing when it breaks.** There is no error tracking. Sentry's free tier (or similar) tells you about crashes before a coach does. Its privacy section must be in the privacy policy.
-- [ ] ⚠️ **"Beta" framing in the app.** A small "Beta" tag, and a line on sign-in or the coach screen saying it's free during the beta. It sets expectations and explains rough edges.
+- [x] ✅ **"Beta" framing in the app.** *Done in P34.3: Beta tag and "Free during the beta".* A small "Beta" tag, and a line on sign-in or the coach screen saying it's free during the beta. It sets expectations and explains rough edges.
 - [ ] ⚠️ **Coach "how to start" guide.** One short page or pinned post in Spanish: turn on Trainer Mode, create a plan (or import one with AI), invite a client, what the client sees. The first coaches will mostly ask you on WhatsApp anyway.
 
 ## 3. Already in place ✅

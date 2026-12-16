@@ -10,6 +10,8 @@ import { LanguageSwitch } from '../components/LanguageSwitch'
 import { ThemeSwitch } from '../components/ThemeSwitch'
 import { useT } from '../i18n/useT'
 import { TRAINER_HOME } from '../utils/modeMemory'
+import { supportWhatsAppUrl } from '../utils/support'
+import { BetaTag } from '../components/BetaTag'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -47,6 +49,8 @@ export function ProfilePage() {
   if (!user) return null
 
   const displayName = profile?.fullName || user.email || t.profileMenu.fallbackName
+  // Help & feedback (P34.3): WhatsApp, prefilled with the account so the reply can find it
+  const helpUrl = supportWhatsAppUrl(t.support.prefill(user.email ?? ''))
 
   // Opened straight from a link, there's nothing to go back to: land on the athlete home
   const goBack = () => (location.key === 'default' ? navigate('/routines') : navigate(-1))
@@ -157,7 +161,20 @@ export function ProfilePage() {
         </div>
       )}
 
-      <Section>
+      <Section title={t.support.helpTitle}>
+        {helpUrl && (
+          <>
+            <p className="text-sm text-muted">{t.support.helpBody}</p>
+            <a
+              href={helpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full rounded-xl bg-green-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-green-700"
+            >
+              {t.support.helpButton}
+            </a>
+          </>
+        )}
         <Link
           to="/privacy"
           className="flex items-center justify-between text-sm font-medium text-fg hover:text-blue-400"
@@ -177,6 +194,10 @@ export function ProfilePage() {
       >
         {t.common.signOut}
       </button>
+
+      <p className="flex items-center justify-center gap-2 text-xs text-subtle">
+        Reptor <BetaTag /> · {t.support.freeDuringBeta}
+      </p>
     </div>
   )
 }

@@ -44,6 +44,12 @@ describe('TrainerLayout', () => {
     expect(within(mobile).getByLabelText('3 workouts need your feedback')).toHaveTextContent('3')
   })
 
+  it('tags the app name as Beta in the sidebar and the mobile header (P34.3)', () => {
+    renderLayout()
+    expect(within(screen.getByTestId('trainer-sidebar')).getByText('Beta')).toBeInTheDocument()
+    expect(screen.getAllByText('Beta')).toHaveLength(2)
+  })
+
   it('shows no count when nothing is waiting', () => {
     useTrainerClientsStore.setState({ pendingReviews: [] })
     renderLayout()
