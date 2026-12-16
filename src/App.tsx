@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AppLayout } from './presentation/layouts/AppLayout'
 import { RoutineLibraryPage } from './presentation/pages/RoutineLibraryPage'
 import { CreateRoutinePage } from './presentation/pages/CreateRoutinePage'
@@ -13,6 +13,8 @@ import { LoginPage } from './presentation/pages/LoginPage'
 import { RegisterPage } from './presentation/pages/RegisterPage'
 import { JoinTrainerPage } from './presentation/pages/JoinTrainerPage'
 import { LegalPage } from './presentation/pages/LegalPage'
+import { NotFoundPage } from './presentation/pages/NotFoundPage'
+import { ErrorBoundary } from './presentation/components/ErrorBoundary'
 import { RequireAuth } from './presentation/components/RequireAuth'
 import { RequireTrainer } from './presentation/components/RequireTrainer'
 import { TrainerLayout } from './presentation/layouts/TrainerLayout'
@@ -39,6 +41,16 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  )
+}
+
+/** Every route, inside the crash screen's boundary (P34.4). Navigating clears a crash. */
+export function AppRoutes() {
+  const location = useLocation()
+  return (
+    <ErrorBoundary resetKey={location.pathname}>
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
@@ -87,8 +99,10 @@ export function App() {
           <Route path="/exercises/pick" element={<ExercisePickerPage />} />
           <Route path="/session" element={<WorkoutSessionPage />} />
         </Route>
+        {/* Anything else (P34.4), signed in or out */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </BrowserRouter>
+    </ErrorBoundary>
   )
 }
 

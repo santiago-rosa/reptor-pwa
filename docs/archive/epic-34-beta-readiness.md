@@ -1,6 +1,6 @@
 # Epic 34 — Beta Readiness
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (4/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
 
 ## Epic Goal
 Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.
@@ -13,7 +13,7 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 - [x] **P34.1 — Google-first sign-in** (blocker: email sign-up can't deliver confirmation emails)
 - [x] **P34.2 — Privacy policy and terms pages** (blocker)
 - [x] **P34.3 — Contact and feedback link** (blocker)
-- [ ] **P34.4 — Crash screen and not-found page**
+- [x] **P34.4 — Crash screen and not-found page**
 
 ---
 
@@ -68,5 +68,13 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 ### P34.4 — Crash screen and not-found page
 **Scope:** a top-level error boundary that shows "Something went wrong" with Reload and Go home, instead of a blank screen. A catch-all route for unknown URLs with a link home. Optional: report the error to an error tracker later (not in this story).
 #### Acceptance Criteria
-- [ ] A render error in any page shows the crash screen, in the user's language, and Reload recovers.
-- [ ] An unknown URL shows the not-found page, signed in or out.
+- [x] A render error in any page shows the crash screen, in the user's language, and Reload recovers.
+- [x] An unknown URL shows the not-found page, signed in or out.
+
+**Implementation notes (2026-12-16):**
+- `ErrorBoundary` (class, `components/ErrorBoundary.tsx`) wraps every route in the new `AppRoutes` (exported from `App.tsx` for tests). The crash screen offers Reload, Go to home and, when `VITE_SUPPORT_WHATSAPP` is set, "Tell us what happened": WhatsApp prefilled with the error name, message and path. It says a workout in progress is safe, which is true because `workoutSessionStore` is persisted on the device.
+- `resetKey` is the current path: navigating away clears a crash without a reload, and the layouts aren't remounted on every navigation (no `key` on the boundary).
+- Errors go to `console.error`; an error tracker can hook into `componentDidCatch` later.
+- `NotFoundPage` is the top-level `*` route, outside `RequireAuth`, so it works signed in or out; its button goes to `/`, which sends a signed-out visitor to sign-in.
+- Not covered: crashes in the hooks `App` runs above the router (offline sync, background refresh, theme). Those aren't render errors of a page.
+- Flaky test seen once: `spanish.test.tsx` ("switching to Español on the Profile page…") failed in one full `npm test` run and passed alone and in three further full runs. Unrelated to this story; watch it.
