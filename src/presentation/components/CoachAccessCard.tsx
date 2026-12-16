@@ -65,6 +65,18 @@ export function CoachAccessCard({ email }: { email: string }) {
     )
   }
 
+  if (coachAccess === 'revoked') {
+    return (
+      <>
+        <div>
+          <p className="text-sm font-semibold text-fg">{t.coachAccess.revokedTitle}</p>
+          <p className="text-xs text-muted">{t.coachAccess.revokedBody}</p>
+        </div>
+        {whatsApp}
+      </>
+    )
+  }
+
   if (coachAccess === 'declined') {
     return (
       <>

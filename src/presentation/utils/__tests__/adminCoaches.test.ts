@@ -19,6 +19,8 @@ const coach = (id: string, over: Partial<AdminCoach> = {}): AdminCoach => ({
   activeClients: 0,
   pendingInvites: 0,
   lastActivityAt: null,
+  isTrainer: true,
+  blocked: false,
   ...over,
 })
 

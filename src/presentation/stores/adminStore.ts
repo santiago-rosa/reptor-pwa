@@ -12,6 +12,8 @@ import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
+import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
+import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -50,6 +52,10 @@ export interface AdminState {
   fetchCoachRequests: () => Promise<void>
   /** Approves or declines a request; throws so the row can show the error */
   decideCoachRequest: (userId: string, approve: boolean) => Promise<void>
+  /** Revokes or restores Trainer Mode (P33.5); throws so the panel can show the error */
+  setTrainerMode: (userId: string, on: boolean) => Promise<void>
+  /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
+  setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
   reset: () => void
 }
 
@@ -62,6 +68,8 @@ export interface AdminUseCases {
   setCoachSubscription: SetCoachSubscription
   listCoachRequests: ListCoachRequests
   decideCoachRequest: DecideCoachRequest
+  setTrainerMode: SetTrainerMode
+  setAccountBlocked: SetAccountBlocked
 }
 
 const initialState = {
@@ -84,101 +92,124 @@ const initialState = {
 export const createAdminStore = (usecases: AdminUseCases) => {
   let inFlight: Promise<boolean> | null = null
   let latestCoachId: string | null = null
-  return create<AdminState>()((set, get) => ({
-    ...initialState,
+  return create<AdminState>()((set, get) => {
+    /** Applies an account change to the open coach detail and the coaches list, without a refetch */
+    const patchAccount = (userId: string, change: { isTrainer?: boolean; blocked?: boolean }) =>
+      set((s) => ({
+        coachDetail:
+          s.coachDetail?.coachId === userId && s.coachDetail.detail
+            ? { ...s.coachDetail, detail: { ...s.coachDetail.detail, coach: { ...s.coachDetail.detail.coach, ...change } } }
+            : s.coachDetail,
+        coaches: s.coaches?.map((c) => (c.id === userId ? { ...c, ...change } : c)) ?? null,
+      }))
 
-    checkAccess: (force = false) => {
-      const known = get().isAdmin
-      if (!force && known !== null) return Promise.resolve(known)
-      inFlight ??= usecases.checkAdminAccess
-        .execute()
-        .catch(() => false)
-        .then((isAdmin) => {
-          set({ isAdmin })
-          return isAdmin
-        })
-        .finally(() => {
-          inFlight = null
-        })
-      return inFlight
-    },
+    return {
+      ...initialState,
 
-    fetchOverview: async () => {
-      set({ loading: true, error: null })
-      try {
-        const overview = await usecases.getAdminOverview.execute()
-        set({ overview, loading: false })
-      } catch (err) {
-        set({ loading: false, error: err instanceof Error ? err.message : 'Failed to load the overview' })
-      }
-    },
+      checkAccess: (force = false) => {
+        const known = get().isAdmin
+        if (!force && known !== null) return Promise.resolve(known)
+        inFlight ??= usecases.checkAdminAccess
+          .execute()
+          .catch(() => false)
+          .then((isAdmin) => {
+            set({ isAdmin })
+            return isAdmin
+          })
+          .finally(() => {
+            inFlight = null
+          })
+        return inFlight
+      },
 
-    fetchCoaches: async () => {
-      set({ coachesLoading: true, coachesError: null })
-      try {
-        const coaches = await usecases.listAdminCoaches.execute()
-        set({ coaches, coachesLoading: false })
-      } catch (err) {
-        set({ coachesLoading: false, coachesError: err instanceof Error ? err.message : 'Failed to load the coaches' })
-      }
-    },
+      fetchOverview: async () => {
+        set({ loading: true, error: null })
+        try {
+          const overview = await usecases.getAdminOverview.execute()
+          set({ overview, loading: false })
+        } catch (err) {
+          set({ loading: false, error: err instanceof Error ? err.message : 'Failed to load the overview' })
+        }
+      },
 
-    fetchCoachDetail: async (coachId) => {
-      latestCoachId = coachId
-      // Another coach's data never shows while this one loads
-      if (get().coachDetail?.coachId !== coachId) set({ coachDetail: null })
-      set({ coachDetailLoading: true, coachDetailError: null })
-      try {
-        const detail = await usecases.getAdminCoachDetail.execute(coachId)
-        // A slower answer for a coach the admin already left is dropped
-        if (latestCoachId !== coachId) return
-        set({ coachDetail: { coachId, detail }, coachDetailLoading: false })
-      } catch (err) {
-        if (latestCoachId !== coachId) return
-        set({ coachDetailLoading: false, coachDetailError: err instanceof Error ? err.message : 'Failed to load the coach' })
-      }
-    },
+      fetchCoaches: async () => {
+        set({ coachesLoading: true, coachesError: null })
+        try {
+          const coaches = await usecases.listAdminCoaches.execute()
+          set({ coaches, coachesLoading: false })
+        } catch (err) {
+          set({ coachesLoading: false, coachesError: err instanceof Error ? err.message : 'Failed to load the coaches' })
+        }
+      },
 
-    fetchSubscriptions: async () => {
-      set({ subscriptionsError: null })
-      try {
-        const list = await usecases.listCoachSubscriptions.execute()
-        set({ subscriptions: Object.fromEntries(list.map((s) => [s.coachId, s])) })
-      } catch (err) {
-        set({ subscriptionsError: err instanceof Error ? err.message : 'Failed to load payment status' })
-      }
-    },
+      fetchCoachDetail: async (coachId) => {
+        latestCoachId = coachId
+        // Another coach's data never shows while this one loads
+        if (get().coachDetail?.coachId !== coachId) set({ coachDetail: null })
+        set({ coachDetailLoading: true, coachDetailError: null })
+        try {
+          const detail = await usecases.getAdminCoachDetail.execute(coachId)
+          // A slower answer for a coach the admin already left is dropped
+          if (latestCoachId !== coachId) return
+          set({ coachDetail: { coachId, detail }, coachDetailLoading: false })
+        } catch (err) {
+          if (latestCoachId !== coachId) return
+          set({ coachDetailLoading: false, coachDetailError: err instanceof Error ? err.message : 'Failed to load the coach' })
+        }
+      },
 
-    saveSubscription: async (input) => {
-      const saved = await usecases.setCoachSubscription.execute(input)
-      set((s) => ({ subscriptions: { ...(s.subscriptions ?? {}), [saved.coachId]: saved } }))
-    },
+      fetchSubscriptions: async () => {
+        set({ subscriptionsError: null })
+        try {
+          const list = await usecases.listCoachSubscriptions.execute()
+          set({ subscriptions: Object.fromEntries(list.map((s) => [s.coachId, s])) })
+        } catch (err) {
+          set({ subscriptionsError: err instanceof Error ? err.message : 'Failed to load payment status' })
+        }
+      },
 
-    fetchCoachRequests: async () => {
-      set({ coachRequestsError: null })
-      try {
-        set({ coachRequests: await usecases.listCoachRequests.execute() })
-      } catch (err) {
-        set({ coachRequestsError: err instanceof Error ? err.message : 'Failed to load coach requests' })
-      }
-    },
+      saveSubscription: async (input) => {
+        const saved = await usecases.setCoachSubscription.execute(input)
+        set((s) => ({ subscriptions: { ...(s.subscriptions ?? {}), [saved.coachId]: saved } }))
+      },
 
-    decideCoachRequest: async (userId, approve) => {
-      await usecases.decideCoachRequest.execute(userId, approve)
-      set((s) => ({ coachRequests: (s.coachRequests ?? []).filter((r) => r.userId !== userId) }))
-      // A new coach shows up in the numbers and the coaches table
-      if (approve) {
+      fetchCoachRequests: async () => {
+        set({ coachRequestsError: null })
+        try {
+          set({ coachRequests: await usecases.listCoachRequests.execute() })
+        } catch (err) {
+          set({ coachRequestsError: err instanceof Error ? err.message : 'Failed to load coach requests' })
+        }
+      },
+
+      decideCoachRequest: async (userId, approve) => {
+        await usecases.decideCoachRequest.execute(userId, approve)
+        set((s) => ({ coachRequests: (s.coachRequests ?? []).filter((r) => r.userId !== userId) }))
+        // A new coach shows up in the numbers and the coaches table
+        if (approve) {
+          void get().fetchOverview()
+          void get().fetchCoaches()
+        }
+      },
+
+      setTrainerMode: async (userId, on) => {
+        const isTrainer = await usecases.setTrainerMode.execute(userId, on)
+        patchAccount(userId, { isTrainer })
         void get().fetchOverview()
-        void get().fetchCoaches()
-      }
-    },
+      },
 
-    reset: () => {
-      inFlight = null
-      latestCoachId = null
-      set({ ...initialState })
-    },
-  }))
+      setAccountBlocked: async (userId, blocked) => {
+        const now = await usecases.setAccountBlocked.execute(userId, blocked)
+        patchAccount(userId, { blocked: now })
+      },
+
+      reset: () => {
+        inFlight = null
+        latestCoachId = null
+        set({ ...initialState })
+      },
+    }
+  })
 }
 
 const repo = new SupabaseAdminRepository(supabase)
@@ -191,4 +222,6 @@ export const useAdminStore = createAdminStore({
   setCoachSubscription: new SetCoachSubscription(repo),
   listCoachRequests: new ListCoachRequests(repo),
   decideCoachRequest: new DecideCoachRequest(repo),
+  setTrainerMode: new SetTrainerMode(repo),
+  setAccountBlocked: new SetAccountBlocked(repo),
 })

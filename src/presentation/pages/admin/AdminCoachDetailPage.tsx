@@ -7,6 +7,7 @@ import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 import { formatLastWorkout } from '../../utils/clientRoster'
 import { coachDisplayName, formatLastActivity, localDate, sortCoachClients } from '../../utils/adminCoaches'
 import { AdminPaymentPanel } from '../../components/AdminPayment'
+import { AdminAccountActions } from '../../components/AdminAccountActions'
 
 const COUNT_STATS = [
   'activeClients',
@@ -80,6 +81,9 @@ export function AdminCoachDetailPage() {
               {!detail.coach.isTrainer && (
                 <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-medium text-tertiary">{t.admin.trainerModeOff}</span>
               )}
+              {detail.coach.blocked && (
+                <span className="rounded-md bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-400">{t.admin.blocked}</span>
+              )}
             </div>
             <p className="text-sm text-muted">
               {detail.coach.email} · {t.admin.signedUpOn(formatDate(detail.coach.signedUpAt, language))}
@@ -100,6 +104,8 @@ export function AdminCoachDetailPage() {
           </dl>
 
           <AdminPaymentPanel coachId={coachId} today={localDate(now)} />
+
+          <AdminAccountActions coach={detail.coach} />
 
           <section className="space-y-3" aria-labelledby="admin-coach-clients-title">
             <h2 id="admin-coach-clients-title" className="text-lg font-semibold text-fg">

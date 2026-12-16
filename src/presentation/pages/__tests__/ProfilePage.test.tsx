@@ -144,6 +144,15 @@ describe('Profile page (P31.1)', () => {
     await waitFor(() => expect(requestCoachAccess).toHaveBeenCalledTimes(1))
   })
 
+  it('a revoked coach is told so and offered WhatsApp, not another request (P33.5)', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '+54 9 11 5555 0000')
+    useProfileStore.setState({ coachAccess: 'revoked' })
+    renderPage()
+    expect(screen.getByText('Trainer Mode is off')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tell us about you on WhatsApp' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /request coach access|ask again/i })).not.toBeInTheDocument()
+  })
+
   it('shows an error when the request fails', async () => {
     useProfileStore.setState({ requestCoachAccess: vi.fn().mockRejectedValue(new Error('Failed to request coach access: TypeError: Failed to fetch')) })
     renderPage()

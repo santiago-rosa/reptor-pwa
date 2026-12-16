@@ -88,9 +88,9 @@ describe('admin coaches overview (P33.2)', () => {
   const today = new Date()
   const daysAgo = (n: number) => new Date(today.getTime() - n * 86_400_000).toISOString()
   const coaches: AdminCoach[] = [
-    { id: 'a', email: 'ana@x.test', fullName: 'Ana Coach', signedUpAt: '2026-10-01T12:00:00Z', activeClients: 2, pendingInvites: 0, lastActivityAt: daysAgo(3) },
-    { id: 'b', email: 'bruno@x.test', fullName: null, signedUpAt: '2026-11-01T12:00:00Z', activeClients: 7, pendingInvites: 2, lastActivityAt: null },
-    { id: 'c', email: 'carla@x.test', fullName: 'Carla', signedUpAt: '2026-12-01T12:00:00Z', activeClients: 0, pendingInvites: 1, lastActivityAt: daysAgo(0) },
+    { id: 'a', email: 'ana@x.test', fullName: 'Ana Coach', signedUpAt: '2026-10-01T12:00:00Z', activeClients: 2, pendingInvites: 0, lastActivityAt: daysAgo(3), isTrainer: true, blocked: false },
+    { id: 'b', email: 'bruno@x.test', fullName: null, signedUpAt: '2026-11-01T12:00:00Z', activeClients: 7, pendingInvites: 2, lastActivityAt: null, isTrainer: true, blocked: false },
+    { id: 'c', email: 'carla@x.test', fullName: 'Carla', signedUpAt: '2026-12-01T12:00:00Z', activeClients: 0, pendingInvites: 1, lastActivityAt: daysAgo(0), isTrainer: true, blocked: false },
   ]
   const names = () => screen.getAllByTestId('admin-coach-row').map((r) => r.querySelector('td a')?.textContent)
 
@@ -164,7 +164,7 @@ describe('admin coach detail (P33.3)', () => {
     coach: {
       id: 'k', email: 'kim@x.test', fullName: 'Kim Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
       activeClients: 2, pendingInvites: 1, clientPlans: 4, templates: 3, planEditsLast30Days: 6, feedbackLast30Days: 5,
-      lastActivityAt: daysAgo(1),
+      lastActivityAt: daysAgo(1), blocked: false, isAdmin: false,
     },
     clients: [
       { id: 'c1', email: 'idle@x.test', fullName: null, linkedSince: '2026-11-01T12:00:00Z', workoutsLast30Days: 0, lastWorkoutAt: null },
@@ -226,12 +226,78 @@ describe('admin coach detail (P33.3)', () => {
   })
 })
 
+describe('admin account actions (P33.5)', () => {
+  const coach: AdminCoachDetail['coach'] = {
+    id: 'k', email: 'kim@x.test', fullName: 'Kim Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
+    activeClients: 2, pendingInvites: 0, clientPlans: 1, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0,
+    lastActivityAt: null, blocked: false, isAdmin: false,
+  }
+  const show = (over: Partial<AdminCoachDetail['coach']> = {}) => {
+    useAdminStore.setState({ coachDetail: { coachId: 'k', detail: { coach: { ...coach, ...over }, clients: [] } } })
+    return renderAt('/admin/coaches/k')
+  }
+
+  beforeEach(() => {
+    useAdminStore.setState({
+      isAdmin: true,
+      coachDetailError: null,
+      fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
+      setTrainerMode: vi.fn().mockResolvedValue(undefined),
+      setAccountBlocked: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('revokes Trainer Mode only after confirming, with what happens spelled out', async () => {
+    show()
+    const panel = screen.getByRole('region', { name: 'Account' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Revoke Trainer Mode' }))
+    expect(within(panel).getByText(/Their clients keep their plans and workouts/)).toBeInTheDocument()
+    expect(useAdminStore.getState().setTrainerMode).not.toHaveBeenCalled()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(within(panel).queryByText(/Their clients keep/)).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Revoke Trainer Mode' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Yes, revoke' }))
+    await waitFor(() => expect(useAdminStore.getState().setTrainerMode).toHaveBeenCalledWith('k', false))
+  })
+
+  it('restores a revoked coach in one tap', async () => {
+    show({ isTrainer: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Trainer Mode' }))
+    await waitFor(() => expect(useAdminStore.getState().setTrainerMode).toHaveBeenCalledWith('k', true))
+  })
+
+  it('blocks after confirming; a blocked account is marked and unblocks in one tap', async () => {
+    const { unmount } = show()
+    fireEvent.click(screen.getByRole('button', { name: 'Block account' }))
+    expect(screen.getByText(/Nothing is deleted/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, block' }))
+    await waitFor(() => expect(useAdminStore.getState().setAccountBlocked).toHaveBeenCalledWith('k', true))
+    unmount()
+    show({ blocked: true })
+    expect(screen.getByText('Blocked')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock account' }))
+    await waitFor(() => expect(useAdminStore.getState().setAccountBlocked).toHaveBeenCalledWith('k', false))
+  })
+
+  it('never offers to block an admin, and shows a refused action', async () => {
+    const { unmount } = show({ isAdmin: true })
+    expect(screen.queryByRole('button', { name: 'Block account' })).not.toBeInTheDocument()
+    expect(screen.getByText(/admin account: it can't be blocked/)).toBeInTheDocument()
+    unmount()
+    useAdminStore.setState({ setTrainerMode: vi.fn().mockRejectedValue(new Error('Failed to change Trainer Mode: Not allowed')) })
+    show({ isTrainer: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Trainer Mode' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+})
+
 describe('admin payment status (P33.4)', () => {
   const day = (offset: number) => localDate(new Date(Date.now() + offset * 86_400_000))
   const sub = (coachId: string, over: Partial<CoachSubscription> = {}): CoachSubscription =>
     ({ coachId, plan: null, status: 'active', paidUntil: null, note: null, updatedAt: '2026-12-01T12:00:00Z', ...over })
   const coach = (id: string, fullName: string): AdminCoach =>
-    ({ id, email: `${id}@x.test`, fullName, signedUpAt: '2026-10-01T12:00:00Z', activeClients: 1, pendingInvites: 0, lastActivityAt: null })
+    ({ id, email: `${id}@x.test`, fullName, signedUpAt: '2026-10-01T12:00:00Z', activeClients: 1, pendingInvites: 0, lastActivityAt: null, isTrainer: true, blocked: false })
 
   beforeEach(() => {
     useAdminStore.setState({
@@ -276,7 +342,7 @@ describe('admin payment status (P33.4)', () => {
 
   const detailOf = (id: string): AdminCoachDetail => ({
     coach: { id, email: `${id}@x.test`, fullName: 'Late Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
-      activeClients: 0, pendingInvites: 0, clientPlans: 0, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0, lastActivityAt: null },
+      activeClients: 0, pendingInvites: 0, clientPlans: 0, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0, lastActivityAt: null , blocked: false, isAdmin: false},
     clients: [],
   })
 

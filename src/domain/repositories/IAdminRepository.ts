@@ -22,6 +22,10 @@ export interface IAdminRepository {
   listSubscriptions(): Promise<CoachSubscription[]>
   /** Creates or replaces a coach's payment record (P33.4) */
   setSubscription(input: SetCoachSubscriptionInput): Promise<CoachSubscription>
+  /** Trainer Mode on or off for an account (P33.5); returns the new state */
+  setTrainerMode(userId: string, on: boolean): Promise<boolean>
+  /** Blocks (no sign-in, sessions ended) or unblocks an account (P33.5); returns the new state */
+  setAccountBlocked(userId: string, blocked: boolean): Promise<boolean>
   /** Pending coach access requests, oldest first (P35.1) */
   listCoachRequests(): Promise<CoachAccessRequest[]>
   /** Approves (Trainer Mode on) or declines a pending request; returns the new status */

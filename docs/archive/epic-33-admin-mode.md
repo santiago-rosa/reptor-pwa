@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (4/5) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -15,7 +15,7 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 - [x] **P33.2 — Coaches overview**
 - [x] **P33.3 — Coach detail: their clients and activity**
 - [x] **P33.4 — Payment status (manual tracking first)**
-- [ ] **P33.5 — Account actions: suspend and reactivate**
+- [x] **P33.5 — Account actions: revoke Trainer Mode, block, and undo both**
 
 ---
 
@@ -48,8 +48,22 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 
 **Implementation notes (2026-12-14):** migration `20261214153005_p33_4_coach_subscriptions` adds `public.coach_subscriptions` (one row per coach: `plan` ≤ 60, `status` trial/active/past_due/cancelled, `paid_until` date, admin `note` ≤ 500, `updated_at`, `updated_by`). It's written only by `admin_set_coach_subscription` (SECURITY DEFINER upsert, `42501` unless admin, `P0002 Coach not found`, blank plan/note → null) and listed only by `admin_list_coach_subscriptions`. Nobody else has any API access to the table, not even the coach it's about (RLS on, no policies, no privileges): the owner keeps it private until deciding otherwise (2026-12-14). **Expired or unpaid** = no record, past due, cancelled, or paid-until before today (`paymentStanding`, the admin's local date). App: `ListCoachSubscriptions` / `SetCoachSubscription` (trims, `paymentPlanTooLong` / `notesTooLong` codes), `adminStore.subscriptions` (by coach id) with `fetchSubscriptions` / `saveSubscription`. The coaches table gets a sortable Payment column (soonest paid-until first) and an "All / Expired or unpaid (n)" filter. The coach page gets a Payment panel with the record and an edit form. **Decisions:** the record is for the admin only: coaches can't read it and aren't notified, and nothing is enforced on expiry (the panel says so). Whether coaches see their status, and what an expired coach can't do, are open product decisions (ADR 45). Tests: pgTAP `19_coach_subscriptions` (24 checks), integration flow in `admin.int.test.ts`, unit tests for the standing rule, use case, store, helpers, table and form. Rollback `supabase/rollbacks/p33_4_rollback.sql` (drops the records).
 
-### P33.5 — Account actions: suspend and reactivate
-**Scope:** let the admin suspend a coach, which turns off their Trainer Mode access and hides their entry point, and reactivate them. Their clients' own data and athlete access stay untouched. Record who did what and when in a small audit log.
+### P33.5 — Account actions: revoke Trainer Mode, block, and undo both
+**Scope:** let the admin suspend a coach, which turns off their Trainer Mode access and hides their entry point, and reactivate them. Their clients' own data and athlete access stay untouched. Record who did what and when in a small audit log. **Extended 2026-12-16:** the admin can also block an account (no sign-in) and unblock it.
 #### Acceptance Criteria
-- [ ] A suspended coach can't use Trainer Mode (enforced by RLS), their clients keep using the app, and reactivating restores everything.
-- [ ] Every admin action is recorded with time and admin.
+- [x] A suspended coach can't use Trainer Mode (enforced by RLS), their clients keep using the app, and reactivating restores everything.
+- [x] Every admin action is recorded with time and admin.
+- [x] A blocked account can't sign in or refresh its session until unblocked. Admin accounts can't be blocked.
+
+**Implementation notes (2026-12-16):**
+- Migration `20261216204702_p33_5_account_actions`, rollback `supabase/rollbacks/p33_5_rollback.sql`. It builds on P35.1 (`coach_access_requests`), so it merges after #59.
+- **Revoke = pause.** The coach-side helpers `is_active_trainer_of`, `is_linked_trainer_of` and `can_trainer_read_session` now also require `private.caller_is_trainer()`. Every policy and coaching RPC built on them refuses a revoked coach, even through the API: client workouts, plans and routines, notes, feedback, custom exercises and stats.
+- `is_active_link` is unchanged, so clients keep seeing the coach's plans, and links stay as they are. `accept_trainer_invite` refuses a revoked coach's invites. Restoring brings everything back.
+- The request row becomes `revoked`: `my_coach_access()` returns it, and `request_coach_access()` won't reopen it. A declined request can still be reopened.
+- **Block** sets `auth.users.banned_until` to 2999-12-31 (Supabase Auth refuses sign-in and refresh with "User is banned") and deletes the user's `auth.sessions` (refresh tokens cascade). An access token already issued lives out its hour. Admins can't be blocked (`22023`). Live allows the migration's `postgres` role to update `auth.users` and delete `auth.sessions` (checked 2026-12-16).
+- RPCs: `admin_set_trainer_mode(user, on)` (also grants Trainer Mode directly, without a request) and `admin_set_account_blocked(user, blocked)`. Every call is written to `admin_actions` (admin, target, action, time; private, no UI yet).
+- `admin_list_coaches` keeps revoked coaches and gains `is_trainer` and `blocked`. `admin_get_coach` gains `blocked` and `is_admin`. Both were dropped and recreated: only admin mode reads them.
+- App: `SetTrainerMode` / `SetAccountBlocked`. `adminStore.setTrainerMode` / `setAccountBlocked` patch the open detail and the list in place. `AdminAccountActions` sits on the coach page: revoke and block ask for confirmation with the consequences spelled out, and restore and unblock take one tap. The coaches table and coach header get "Trainer Mode off" and "Blocked" badges. Profile shows a revoked coach "Trainer Mode is off" with WhatsApp. A blocked sign-in reads "This account is blocked".
+- A revoked coach whose app is already open keeps the cached profile until the next launch, but every data request is refused meanwhile.
+- **Not covered:** blocking an athlete who isn't (or wasn't) a coach needs an accounts page in admin. For now it's `select public.admin_set_account_blocked('<id>', true)` in SQL as the admin, or a later story.
+- Tests: pgTAP `22_account_actions_test.sql` (43 checks), `accountActions.int.test.ts` (2 flows, including a real banned sign-in), and unit tests for the panel, the store, the Profile state and the error text.

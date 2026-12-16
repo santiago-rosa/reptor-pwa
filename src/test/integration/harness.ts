@@ -36,6 +36,8 @@ import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
 import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
+import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
+import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
 import { FinishSession } from '@/domain/usecases/FinishSession'
 import { DeleteWorkoutSession } from '@/domain/usecases/DeleteWorkoutSession'
 import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
@@ -142,17 +144,24 @@ const buildUseCases = (r: Repos) => ({
   setCoachSubscription: new SetCoachSubscription(r.admin),
   listCoachRequests: new ListCoachRequests(r.admin),
   decideCoachRequest: new DecideCoachRequest(r.admin),
+  setTrainerMode: new SetTrainerMode(r.admin),
+  setAccountBlocked: new SetAccountBlocked(r.admin),
 })
 
 export interface TestUser {
   id: string
   email: string
   fullName: string
+  /** For signing in again (e.g. after being blocked, P33.5) */
+  password: string
   /** Signed-in client for raw queries (e.g. trying writes the app never sends) */
   client: SupabaseClient
   repos: Repos
   uc: ReturnType<typeof buildUseCases>
 }
+
+/** A fresh, signed-out client (anon key), e.g. to try signing in as a blocked user (P33.5) */
+export const anonClient = (): SupabaseClient => newClient(inject('localStack').anonKey)
 
 /** A confirmed `@test.local` user, signed in with their own client. */
 export async function createUser(label: string, opts: { trainer?: boolean } = {}): Promise<TestUser> {
@@ -173,7 +182,7 @@ export async function createUser(label: string, opts: { trainer?: boolean } = {}
   if (signInError) throw new Error(`Could not sign in test user: ${signInError.message}`)
 
   const repos = buildRepos(client)
-  const user: TestUser = { id: data.user.id, email, fullName, client, repos, uc: buildUseCases(repos) }
+  const user: TestUser = { id: data.user.id, email, fullName, password, client, repos, uc: buildUseCases(repos) }
   if (opts.trainer) await grantTrainerMode(user)
   return user
 }
