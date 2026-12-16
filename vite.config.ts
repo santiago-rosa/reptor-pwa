@@ -57,6 +57,13 @@ export default defineConfig(({ command, mode }) => {
               sizes: '512x512',
               type: 'image/png',
             },
+            {
+              // Android crops icons to its own shape: this one keeps the R inside the safe circle
+              src: '/icons/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
           ],
         },
       }),

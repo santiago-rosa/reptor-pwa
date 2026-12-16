@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#030712"/>
+  <!-- open jaws in profile, hinged on the left, biting toward the right -->
+  <g fill="#22c55e">
+    <path d="M96 236 L120 150 C126 130 144 118 166 120 L404 150 C430 154 442 180 428 200 C420 212 408 218 394 218 L180 232
+             L170 254 L160 232 Z"/>
+    <path d="M96 276 L392 300 C410 302 422 316 420 334 C418 352 402 364 384 362 L150 342 C120 340 100 312 96 276 Z"/>
+    <!-- teeth -->
+    <path d="M206 230 l12 28 l12 -30 Z M256 227 l12 28 l12 -30 Z M306 224 l12 28 l12 -30 Z M356 221 l10 24 l10 -26 Z"/>
+    <path d="M220 290 l12 -30 l12 30 Z M270 294 l12 -30 l12 30 Z M320 298 l12 -30 l12 30 Z M366 302 l12 -30 l12 30 Z"/>
+  </g>
+  <!-- eye notch -->
+  <circle cx="200" cy="164" r="14" fill="#030712"/>
+</svg>

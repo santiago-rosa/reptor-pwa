@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".45" r=".75">
+      <stop offset="0" stop-color="#14361f"/>
+      <stop offset="1" stop-color="#030712"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- dumbbell handle (behind the fist) -->
+  <rect x="236" y="150" width="250" height="18" rx="9" fill="#cbd5e1"/>
+  <!-- arm -->
+  <path d="M30 352
+           C 80 316, 120 262, 190 250
+           C 262 238, 300 272, 312 312
+           C 318 290, 326 256, 334 222
+           C 304 214, 296 176, 304 146
+           C 312 116, 340 104, 368 106
+           C 404 108, 426 132, 422 166
+           C 420 190, 410 206, 400 216
+           C 446 264, 458 340, 434 390
+           C 416 428, 374 446, 322 448
+           L 30 456 Z" fill="url(#skin)"/>
+  <!-- scutes on the bicep and back of the forearm -->
+  <g fill="#16a34a">
+    <path d="M92 300 l8 -28 l18 22 Z M128 272 l10 -28 l18 24 Z M166 256 l12 -28 l16 26 Z M206 250 l12 -26 l14 28 Z"/>
+    <path d="M424 236 l24 4 l-14 20 Z M436 278 l26 2 l-16 22 Z M440 322 l26 0 l-18 22 Z"/>
+  </g>
+  <!-- bicep shine and peak line -->
+  <path d="M150 296 C190 270 250 270 284 310" stroke="#bbf7d0" stroke-opacity=".6" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M312 312 C300 346 270 362 236 366" stroke="#14532d" stroke-opacity=".7" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- belly scales under the arm -->
+  <g stroke="#14532d" stroke-width="6" stroke-linecap="round" stroke-opacity=".5">
+    <path d="M100 420 v34 M150 418 v36 M200 416 v38 M250 414 v40 M300 412 v40"/>
+  </g>
+  <!-- knuckles and claws over the handle -->
+  <g fill="none" stroke="#14532d" stroke-width="6" stroke-linecap="round" stroke-opacity=".7">
+    <path d="M306 136 C320 140 332 140 344 134 M302 162 C318 166 332 166 346 160 M306 188 C320 192 334 192 346 186"/>
+  </g>
+  <path d="M302 150 l-22 -2 l18 -14 Z M300 176 l-22 2 l16 -16 Z M306 200 l-20 8 l12 -20 Z" fill="#f8fafc"/>
+  <!-- plates -->
+  <rect x="226" y="104" width="30" height="110" rx="8" fill="#2563eb"/>
+  <rect x="256" y="120" width="18" height="78" rx="6" fill="#1d4ed8"/>
+  <rect x="466" y="104" width="30" height="110" rx="8" fill="#2563eb"/>
+  <rect x="448" y="120" width="18" height="78" rx="6" fill="#1d4ed8"/>
+</svg>

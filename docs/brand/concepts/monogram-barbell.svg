@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#030712"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- barbell sits behind the R and shows through the open jaw -->
+  <rect x="22" y="252" width="468" height="18" rx="9" fill="#cbd5e1"/>
+  <rect x="26" y="180" width="32" height="162" rx="9" fill="#2563eb"/>
+  <rect x="58" y="202" width="20" height="118" rx="6" fill="#1d4ed8"/>
+    <!-- R stem = back of the head; bowl = upper jaw; leg = open lower jaw -->
+  <path d="M120 128 C120 112 132 100 148 100 L196 100 C204 72 228 58 254 62 C276 66 290 82 292 100 L338 100
+           C392 100 420 132 420 172 C420 204 398 228 368 232 L196 250 L196 396 C196 408 186 418 174 418 L142 418
+           C130 418 120 408 120 396 Z" fill="url(#skin)"/>
+  <path d="M206 272 L262 266 L400 404 C408 412 402 420 392 420 L338 420 C330 420 324 416 320 410 L206 296 Z" fill="url(#skin)"/>
+  <rect x="454" y="180" width="32" height="162" rx="9" fill="#2563eb"/>
+  <rect x="434" y="202" width="20" height="118" rx="6" fill="#1d4ed8"/>
+  <!-- teeth -->
+  <g fill="#f8fafc">
+    <path d="M228 246 l9 22 l9 -24 Z M266 242 l9 22 l9 -24 Z M304 238 l9 22 l9 -24 Z M340 234 l8 20 l8 -22 Z"/>
+    <path d="M276 284 l-4 -24 l22 10 Z M306 314 l-4 -24 l22 10 Z M336 344 l-4 -24 l22 10 Z"/>
+  </g>
+  <!-- scutes down the back -->
+  <path d="M120 150 l-22 10 l22 14 Z M120 200 l-22 10 l22 14 Z M120 250 l-22 10 l22 14 Z M120 300 l-22 10 l22 14 Z" fill="#16a34a"/>
+  <!-- eye -->
+  <circle cx="246" cy="104" r="24" fill="#facc15"/>
+  <ellipse cx="250" cy="106" rx="5.5" ry="18" fill="#030712"/>
+  <path d="M214 92 L280 108" stroke="#14532d" stroke-width="9" stroke-linecap="round"/>
+  <path d="M212 70 L282 70 L282 106 L212 90 Z" fill="#40d373" clip-path="circle(26px at 246px 104px)"/>
+  <!-- nostril -->
+  <circle cx="398" cy="138" r="6" fill="#14532d"/>
+</svg>

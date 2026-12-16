@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1a14"/>
+      <stop offset=".58" stop-color="#061410"/>
+      <stop offset=".58" stop-color="#03141f"/>
+      <stop offset="1" stop-color="#030712"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#22c55e" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="above"><rect x="0" y="0" width="512" height="300"/></clipPath>
+    <clipPath id="eyeL"><circle cx="186" cy="236" r="44"/></clipPath>
+    <clipPath id="eyeR"><circle cx="326" cy="236" r="44"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- reflection -->
+  <path d="M104 304 C110 360 170 392 256 392 C342 392 402 360 408 304 Z" fill="url(#fade)"/>
+  <!-- head above the waterline -->
+  <g clip-path="url(#above)">
+    <path d="M70 300 C90 272 112 262 140 258 L372 258 C400 262 422 272 442 300 Z" fill="#15803d"/>
+    <circle cx="186" cy="250" r="80" fill="url(#skin)"/>
+    <circle cx="326" cy="250" r="80" fill="url(#skin)"/>
+    <rect x="186" y="232" width="140" height="80" fill="#2bbf5f"/>
+    <!-- scutes between the eyes -->
+    <path d="M228 206 l14 -28 l14 28 Z M256 206 l14 -28 l14 28 Z" fill="#16a34a"/>
+    <!-- nostril bumps between -->
+    <ellipse cx="236" cy="286" rx="10" ry="6" fill="#14532d" opacity=".7"/>
+    <ellipse cx="276" cy="286" rx="10" ry="6" fill="#14532d" opacity=".7"/>
+  </g>
+  <!-- eyes -->
+  <circle cx="186" cy="236" r="42" fill="#facc15"/>
+  <circle cx="326" cy="236" r="42" fill="#facc15"/>
+  <ellipse cx="192" cy="242" rx="9" ry="32" fill="#030712"/>
+  <ellipse cx="320" cy="242" rx="9" ry="32" fill="#030712"/>
+  <circle cx="176" cy="226" r="6" fill="#fff" opacity=".8"/>
+  <circle cx="316" cy="226" r="6" fill="#fff" opacity=".8"/>
+  <!-- angry lids -->
+  <path d="M130 160 L250 160 L250 236 L130 204 Z" fill="#3fd273" clip-path="url(#eyeL)"/>
+  <path d="M262 160 L382 160 L382 204 L262 236 Z" fill="#3fd273" clip-path="url(#eyeR)"/>
+  <path d="M138 202 L236 230" stroke="#14532d" stroke-width="12" stroke-linecap="round"/>
+  <path d="M374 202 L276 230" stroke="#14532d" stroke-width="12" stroke-linecap="round"/>
+  <!-- barbell = waterline -->
+  <rect x="24" y="292" width="464" height="18" rx="9" fill="#cbd5e1"/>
+  <rect x="30" y="218" width="34" height="166" rx="9" fill="#2563eb"/>
+  <rect x="64" y="240" width="22" height="122" rx="6" fill="#1d4ed8"/>
+  <rect x="448" y="218" width="34" height="166" rx="9" fill="#2563eb"/>
+  <rect x="426" y="240" width="22" height="122" rx="6" fill="#1d4ed8"/>
+  <!-- ripples -->
+  <path d="M140 420 q30 -9 60 0 M312 420 q30 -9 60 0 M216 446 q40 -9 80 0" stroke="#38bdf8" stroke-opacity=".3" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>

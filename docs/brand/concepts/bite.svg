@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1f3d"/>
+      <stop offset="1" stop-color="#030712"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+    <linearGradient id="neck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="1" stop-color="#14532d"/>
+    </linearGradient>
+    <clipPath id="eye"><circle cx="226" cy="216" r="30"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- thick neck and traps -->
+  <path d="M104 290 C70 340 20 372 0 384 L0 512 L340 512 C330 440 308 392 270 360 Z" fill="url(#neck)"/>
+  <path d="M150 380 C180 420 190 470 186 512" stroke="#14532d" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M40 420 C80 400 110 404 140 420" stroke="#4ade80" stroke-opacity=".3" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M220 420 C250 410 280 420 296 444" stroke="#4ade80" stroke-opacity=".3" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <!-- bar behind the jaws -->
+  <rect x="24" y="300" width="464" height="20" rx="10" fill="#cbd5e1"/>
+  <!-- lower jaw -->
+  <path d="M106 324 L388 324 C402 338 390 358 362 362 C292 372 206 376 152 372 C116 368 98 348 106 324 Z" fill="#15803d"/>
+  <path d="M146 354 C220 362 306 360 368 348" stroke="#86efac" stroke-width="7" stroke-opacity=".5" fill="none" stroke-linecap="round"/>
+  <!-- upper head -->
+  <path d="M98 298 C88 248 104 204 150 184 C166 152 200 136 232 140 C262 144 280 162 286 186 C330 190 380 202 410 232 C428 250 430 280 410 298 Z" fill="url(#skin)"/>
+  <!-- scutes on the skull -->
+  <path d="M110 214 l6 -28 l18 22 Z M136 192 l12 -28 l14 24 Z" fill="#16a34a"/>
+  <!-- nostril -->
+  <circle cx="398" cy="236" r="9" fill="#22c55e"/>
+  <circle cx="400" cy="236" r="4" fill="#14532d"/>
+  <!-- eye -->
+  <circle cx="226" cy="216" r="28" fill="#facc15"/>
+  <ellipse cx="231" cy="219" rx="6.5" ry="21" fill="#030712"/>
+  <circle cx="219" cy="208" r="4" fill="#fff" opacity=".8"/>
+  <path d="M190 170 L270 170 L270 222 L190 198 Z" fill="#3fd273" clip-path="url(#eye)"/>
+  <path d="M194 196 L262 220" stroke="#14532d" stroke-width="8" stroke-linecap="round"/>
+  <!-- teeth biting the bar -->
+  <g fill="#f8fafc">
+    <path d="M196 296 l11 24 l11 -24 Z M234 296 l11 24 l11 -24 Z M272 296 l11 24 l11 -24 Z M310 296 l11 24 l11 -24 Z M348 296 l10 22 l10 -22 Z"/>
+    <path d="M215 326 l11 -24 l11 24 Z M253 326 l11 -24 l11 24 Z M291 326 l11 -24 l11 24 Z M329 326 l11 -24 l11 24 Z"/>
+  </g>
+  <!-- plates -->
+  <rect x="26" y="224" width="34" height="172" rx="9" fill="#2563eb"/>
+  <rect x="60" y="246" width="22" height="128" rx="6" fill="#1d4ed8"/>
+  <rect x="452" y="224" width="34" height="172" rx="9" fill="#2563eb"/>
+  <rect x="430" y="246" width="22" height="128" rx="6" fill="#1d4ed8"/>
+</svg>
