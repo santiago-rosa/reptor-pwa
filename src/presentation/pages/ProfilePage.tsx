@@ -7,6 +7,7 @@ import { MyTrainersSection } from '../components/MyTrainersSection'
 import { InstallCard } from '../components/InstallBanner'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { LanguageSwitch } from '../components/LanguageSwitch'
+import { ThemeSwitch } from '../components/ThemeSwitch'
 import { useT } from '../i18n/useT'
 import { TRAINER_HOME } from '../utils/modeMemory'
 
@@ -142,6 +143,7 @@ export function ProfilePage() {
 
       <Section>
         <LanguageSwitch />
+        <ThemeSwitch />
       </Section>
 
       {/* Hidden while it has nothing to show (loading, offline) */}

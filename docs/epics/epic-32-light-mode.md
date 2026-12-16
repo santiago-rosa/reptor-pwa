@@ -1,6 +1,6 @@
 # Epic 32 — Light Mode
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Users can choose a light theme, or follow their phone's setting, without the dark theme changing at all.
@@ -11,7 +11,7 @@ Users can choose a light theme, or follow their phone's setting, without the dar
 
 ## Stories
 - [ ] **P32.1 — Semantic color tokens** (groundwork, no visible change)
-- [ ] **P32.2 — Light palette and the theme choice**
+- [x] **P32.2 — Light palette and the theme choice**
 - [ ] **P32.3 — Light mode visual QA: charts, status colors, contrast**
 
 ---
@@ -26,7 +26,9 @@ Users can choose a light theme, or follow their phone's setting, without the dar
 ### P32.2 — Light palette and the theme choice
 **Scope:** add a light value for every token and a Dark / Light / System choice on the Profile page (P31.1). The choice is saved on the device (`displayPrefsStore`) and applied by an inline script before first paint, so there's no flash. The PWA `theme_color` and the iOS status bar follow the theme.
 #### Acceptance Criteria
-- [ ] The user can switch to light mode or follow the system, and the choice survives a reload with no dark flash.
+- [x] The user can switch to light mode or follow the system, and the choice survives a reload with no dark flash.
+
+**Implementation notes (2026-12-16):** the light values are in `:root[data-theme='light']` (`src/index.css`): a gray-100 canvas, white cards, gray-200/300 lines, gray-900 text, and `tint` set to black so `bg-tint/10` darkens. The `ThemeSwitch` (Dark / Light / System, EN/ES) sits under the language switch on the Profile page. The choice is `displayPrefsStore.theme`, which defaults to **Dark** until P32.3 is done, and unknown stored values fall back to Dark. The inline `#theme-boot` script in `index.html` sets `data-theme` and the status-bar `theme-color` before the bundle loads, and always sets a theme, even when the stored prefs are corrupt (a case the test caught). `useTheme()` in `App` follows the choice and, with System, the phone live. Tests: `theme.test.ts` (resolution, light values for every token, canvas = status-bar color, and the real boot script across 14 stored/system combinations), `useTheme.test.tsx`, `ThemeSwitch.test.tsx`, and store persistence. Checked in headless Chrome against the local stack: in both themes the boot script set the theme before React ran. Seen there for P32.3: accent text and tints (blue-400, red-300, avatar) are too faint on white. See ADR 48.
 
 ### P32.3 — Light mode visual QA
 **Scope:** go through every screen in light mode, athlete and trainer. Recharts colors, superset colors (P29.3), set-type, RPE and status colors, the trainer badge, modals and overlays. Check WCAG AA contrast and fix what fails.

@@ -28,11 +28,13 @@ import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetai
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
+import { useTheme } from './presentation/hooks/useTheme'
 
 export function App() {
   useOfflineSync()
   useBackgroundRefresh()
   useDocumentLanguage()
+  useTheme()
 
   return (
     <BrowserRouter>
