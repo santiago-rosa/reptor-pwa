@@ -1,6 +1,6 @@
 # Epic 34 — Beta Readiness
 
-MVP 4 (Reptor 2.0) · Status: **Done** (4/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
 
 ## Epic Goal
 Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.
@@ -14,6 +14,7 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 - [x] **P34.2 — Privacy policy and terms pages** (blocker)
 - [x] **P34.3 — Contact and feedback link** (blocker)
 - [x] **P34.4 — Crash screen and not-found page**
+- [x] **P34.5 — Reptor logo in the app's title bars** (added 2026-12-16)
 
 ---
 
@@ -78,3 +79,16 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 - `NotFoundPage` is the top-level `*` route, outside `RequireAuth`, so it works signed in or out; its button goes to `/`, which sends a signed-out visitor to sign-in.
 - Not covered: crashes in the hooks `App` runs above the router (offline sync, background refresh, theme). Those aren't render errors of a page.
 - Flaky test seen once: `spanish.test.tsx` ("switching to Español on the Profile page…") failed in one full `npm test` run and passed alone and in three further full runs. Unrelated to this story; watch it.
+
+### P34.5 — Reptor logo in the app's title bars
+**Scope:** show the gator mark and the name at the top of the app, like other apps' title bars: the athlete screens get a slim title bar, and the coach and admin shells put the mark next to the name they already show. Tapping it goes to that mode's home.
+#### Acceptance Criteria
+- [x] Every athlete screen inside the app shell shows the mark, "Reptor" and the Beta tag at the top, linking to `/routines`. For coaches, the mode switch sits in the same bar.
+- [x] The coach sidebar and mobile header, and the admin bar, show the mark next to the name.
+- [x] Works in dark and light themes.
+
+**Implementation notes (2026-12-16):**
+- New `AppBrand` (mark, name, optional Beta tag, a link) used by `AppLayout`, `TrainerLayout` (links to `TRAINER_HOME`) and `AdminLayout` (links to `/admin`, no Beta tag next to its Admin badge).
+- `AppLayout` gets a sticky `h-12` title bar at `z-40` (the nav-bar layer, per `layering.test.ts`). The coach's mode switch moved from the top of the content into it, so the content gains space instead of losing it. The workout screen (`/session`) stays full-screen with no title bar.
+- Visual check with the compiled CSS in dark and light themes; layout tests cover the links and the Beta tag.
+

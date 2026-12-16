@@ -48,6 +48,8 @@ describe('TrainerLayout', () => {
     renderLayout()
     expect(within(screen.getByTestId('trainer-sidebar')).getByText('Beta')).toBeInTheDocument()
     expect(screen.getAllByText('Beta')).toHaveLength(2)
+    // The mark links to the coach home (P34.5)
+    for (const brand of screen.getAllByRole('link', { name: /Reptor/ })) expect(brand).toHaveAttribute('href', '/trainer/clients')
   })
 
   it('shows no count when nothing is waiting', () => {
