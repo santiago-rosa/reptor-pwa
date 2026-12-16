@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { BottomNav } from '../../components/BottomNav'
@@ -59,12 +59,41 @@ describe('Profile tab (P31.1)', () => {
 })
 
 describe('Profile page (P31.1)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('shows the user name and email as a page', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
     expect(screen.getByText('Sam')).toBeInTheDocument()
     expect(screen.getByText('me@example.com')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens WhatsApp for help, prefilled with the account (P34.3)', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '+54 9 11 2345 6789')
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Help & feedback' })).toBeInTheDocument()
+    const help = screen.getByRole('link', { name: 'Message us on WhatsApp' })
+    expect(help).toHaveAttribute(
+      'href',
+      `https://wa.me/5491123456789?text=${encodeURIComponent('Hi Reptor! (me@example.com)\n\n')}`
+    )
+    expect(help).toHaveAttribute('target', '_blank')
+  })
+
+  it('hides the WhatsApp button when no support number is set, keeping the privacy link (P34.3)', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '')
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Message us on WhatsApp' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy & terms' })).toBeInTheDocument()
+  })
+
+  it('says Reptor is a free beta (P34.3)', () => {
+    renderPage()
+    expect(screen.getByText('Beta')).toBeInTheDocument()
+    expect(screen.getByText(/Free during the beta/)).toBeInTheDocument()
   })
 
   it('links to the privacy and terms page (P34.2)', () => {

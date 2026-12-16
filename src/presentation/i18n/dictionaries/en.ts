@@ -16,10 +16,12 @@ import { trainerMessages } from '../messages/trainer'
 import { importMessages } from '../messages/import'
 import { adminMessages } from '../messages/admin'
 import { legalMessages } from '../messages/legal'
+import { supportMessages } from '../messages/support'
 
 export const en = {
   ...adminMessages.en,
   ...legalMessages.en,
+  ...supportMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,

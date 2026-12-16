@@ -1,6 +1,6 @@
 # Epic 34 — Beta Readiness
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
 
 ## Epic Goal
 Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.
@@ -12,7 +12,7 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 ## Stories
 - [x] **P34.1 — Google-first sign-in** (blocker: email sign-up can't deliver confirmation emails)
 - [x] **P34.2 — Privacy policy and terms pages** (blocker)
-- [ ] **P34.3 — Contact and feedback link** (blocker)
+- [x] **P34.3 — Contact and feedback link** (blocker)
 - [ ] **P34.4 — Crash screen and not-found page**
 
 ---
@@ -57,8 +57,13 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 ### P34.3 — Contact and feedback link
 **Scope:** a "Send feedback / Get help" entry in Profile (athlete and coach) that opens the owner's chosen channel (WhatsApp, Instagram DM or email), prefilled with a short context line where the channel allows it. A "Beta" tag next to the app name.
 #### Acceptance Criteria
-- [ ] Profile shows the contact entry in both modes and both languages, and it opens the chosen channel.
-- [ ] The "Beta" tag shows in the athlete header and the coach sidebar.
+- [x] Profile shows the contact entry in both modes and both languages, and it opens the chosen channel.
+- [x] The "Beta" tag shows in the athlete header and the coach sidebar. *Adjusted: the athlete screens have no app-name header, so the tag sits where "Reptor" appears: sign-in and register, the coach sidebar and mobile header, and a "Reptor · Beta · Free during the beta" footer in Profile.*
+
+**Implementation notes (2026-12-16):**
+- Profile has a **Help & feedback** section: a short line and "Message us on WhatsApp", prefilled with "Hi Reptor! (<account email>)" so a request (including account deletion) can be matched to the account. The privacy link moved into the same section. Without `VITE_SUPPORT_WHATSAPP` the button hides and the privacy link stays. Profile is the same page in athlete and coach mode, so both get it.
+- `BetaTag` (amber pill, text from `i18n/messages/support.ts`) in `AuthBrand`, both `TrainerLayout` headers and the Profile footer.
+- Live check after P34.2's deploy: `/privacy` returns 200 and the bundle carries the `wa.me` link and the number.
 
 ### P34.4 — Crash screen and not-found page
 **Scope:** a top-level error boundary that shows "Something went wrong" with Reload and Go home, instead of a blank screen. A catch-all route for unknown URLs with a link home. Optional: report the error to an error tracker later (not in this story).

@@ -32,6 +32,7 @@ describe('LoginPage (Google first, P34.1)', () => {
     renderPage()
     expect(screen.getByRole('img', { name: 'Reptor' })).toBeInTheDocument()
     expect(screen.getByText('Workout tracking for coaches and their clients')).toBeInTheDocument()
+    expect(screen.getByText('Beta')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Email')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     expect(signInWithGoogle).toHaveBeenCalled()
