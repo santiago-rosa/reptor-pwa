@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
-import logo from '../../assets/logo.svg';
+import { AuthBrand } from '../components/AuthBrand';
 import { AuthDivider, GoogleSignInButton } from '../components/GoogleSignInButton';
 import { useErrorText, useT } from '../i18n/useT';
 
@@ -14,6 +14,8 @@ export const LoginPage = () => {
   // Local state for email/password login
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Google is the main path (P34.1); the email form is for accounts that already use a password
+  const [showEmail, setShowEmail] = useState(false);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -42,40 +44,51 @@ export const LoginPage = () => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface p-4 text-fg">
       <div className="bg-raised p-8 rounded shadow-md w-full max-w-sm flex flex-col items-center text-fg">
-        {/* App logo */}
-        <img src={logo} alt="Reptor" className="w-24 h-24 mb-6" />
+        <AuthBrand />
 
         {/* Google first: least friction */}
         <GoogleSignInButton label={t.auth.continueWithGoogle} />
 
-        <AuthDivider />
+        {showEmail ? (
+          <>
+            <AuthDivider />
 
-        {/* Email / password form */}
-        <form onSubmit={handleEmailLogin} className="flex flex-col gap-2 w-full mb-2">
-          <input
-            type="email"
-            placeholder={t.auth.email}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
-          />
-          <input
-            type="password"
-            placeholder={t.auth.password}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
-          />
+            {/* Email / password form */}
+            <form onSubmit={handleEmailLogin} className="flex flex-col gap-2 w-full mb-2">
+              <input
+                type="email"
+                placeholder={t.auth.email}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
+              />
+              <input
+                type="password"
+                placeholder={t.auth.password}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded"
+              >
+                {loading ? t.auth.signingIn : t.auth.signIn}
+              </button>
+            </form>
+          </>
+        ) : (
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded"
+            type="button"
+            onClick={() => setShowEmail(true)}
+            className="mt-4 text-sm text-muted underline"
           >
-            {loading ? t.auth.signingIn : t.auth.signIn}
+            {t.auth.signInWithEmail}
           </button>
-        </form>
+        )}
 
         {/* Link to register */}
         <div className="mt-2 w-full text-center">

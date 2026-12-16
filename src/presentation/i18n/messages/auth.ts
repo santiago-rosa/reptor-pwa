@@ -20,6 +20,9 @@ const en = {
     creatingAccount: 'Creating account…',
     createAccount: 'Create account',
     alreadyHaveAccount: 'Already have an account? ',
+    tagline: 'Workout tracking for coaches and their clients',
+    signInWithEmail: 'Sign in with email',
+    googleOnlyNote: 'During the beta, Reptor uses your Google account. No new password to remember.',
   },
   shell: {
     loading: 'Loading',
@@ -57,6 +60,9 @@ const es: typeof en = {
     creatingAccount: 'Creando cuenta…',
     createAccount: 'Crear cuenta',
     alreadyHaveAccount: '¿Ya tienes una cuenta? ',
+    tagline: 'Registro de entrenamientos para entrenadores y sus clientes',
+    signInWithEmail: 'Iniciar sesión con correo',
+    googleOnlyNote: 'Durante la beta, Reptor usa tu cuenta de Google. Sin contraseñas nuevas que recordar.',
   },
   shell: {
     loading: 'Cargando',
