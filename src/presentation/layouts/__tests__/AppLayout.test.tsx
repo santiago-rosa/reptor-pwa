@@ -32,6 +32,22 @@ describe('AppLayout', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows the Reptor mark in a title bar that links home (P34.5)', () => {
+    render(
+      <MemoryRouter initialEntries={['/history']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/history" element={<div>History</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+    const header = screen.getByRole('banner')
+    const brand = within(header).getByRole('link', { name: /Reptor/ })
+    expect(brand).toHaveAttribute('href', '/routines')
+    expect(within(brand).getByText('Beta')).toBeInTheDocument()
+  })
+
   it('does not show resume workout banner when no session is active', () => {
     render(
       <MemoryRouter initialEntries={['/routines']}>

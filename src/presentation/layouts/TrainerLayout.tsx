@@ -6,7 +6,8 @@ import { useProfileStore } from '../stores/profileStore'
 import { useTrainerClientsStore } from '../stores/trainerClientsStore'
 import { useT } from '../i18n/useT'
 import type { Dictionary } from '../i18n/dictionaries/en'
-import { BetaTag } from '../components/BetaTag'
+import { AppBrand } from '../components/AppBrand'
+import { TRAINER_HOME } from '../utils/modeMemory'
 
 interface NavItem {
   to: string
@@ -74,7 +75,7 @@ export function TrainerLayout() {
         className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r border-line bg-surface"
       >
         <div className="flex h-16 items-center justify-between gap-2 border-b border-line px-5">
-          <span className="flex items-center gap-1.5 text-lg font-bold tracking-tight">Reptor <BetaTag /></span>
+          <AppBrand to={TRAINER_HOME} size="lg" />
           <ModeSwitch current="trainer" />
         </div>
 
@@ -127,7 +128,7 @@ export function TrainerLayout() {
       {/* Mobile header */}
       <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 text-base font-bold tracking-tight">Reptor <BetaTag /></span>
+          <AppBrand to={TRAINER_HOME} />
           <ModeSwitch current="trainer" />
         </div>
         <NavLink

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ModeSwitch } from '../components/ModeSwitch'
+import { AppBrand } from '../components/AppBrand'
 import { useProfileStore } from '../stores/profileStore'
 import { rememberAthletePath } from '../utils/modeMemory'
 import { BottomNav } from '../components/BottomNav'
@@ -32,13 +33,14 @@ export function AppLayout() {
 
   return (
     <div className="flex flex-col min-h-screen bg-canvas text-fg pb-20">
-      <main className="flex-1 max-w-md w-full mx-auto px-4 py-6">
-        {/* Coaches see which mode they're in, and switch in one tap (P31.2) */}
-        {isTrainer && (
-          <div className="mb-4 flex justify-end">
-            <ModeSwitch current="athlete" />
-          </div>
-        )}
+      {/* Title bar (P34.5): the Reptor mark, like other apps; coaches switch mode here (P31.2) */}
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur">
+        <div className="mx-auto flex h-12 w-full max-w-md items-center justify-between px-4">
+          <AppBrand to="/routines" />
+          {isTrainer && <ModeSwitch current="athlete" />}
+        </div>
+      </header>
+      <main className="flex-1 max-w-md w-full mx-auto px-4 pt-4 pb-6">
         {showStatusBanner && (
           <div
             data-testid="offline-sync-banner"

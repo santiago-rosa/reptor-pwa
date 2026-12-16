@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import { useT } from '../i18n/useT'
+import { AppBrand } from '../components/AppBrand'
 
 /** Desktop-first shell for admin mode (P33.1): a top bar and a wide workspace. */
 export function AdminLayout() {
@@ -9,7 +10,7 @@ export function AdminLayout() {
       <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-8">
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight">Reptor</span>
+            <AppBrand to="/admin" beta={false} />
             <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-warning">
               {t.admin.badge}
             </span>
