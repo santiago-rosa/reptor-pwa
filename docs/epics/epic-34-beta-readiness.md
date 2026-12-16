@@ -1,0 +1,57 @@
+# Epic 34 — Beta Readiness
+
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+
+## Epic Goal
+Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.
+
+## Definition of Done
+- Every story's acceptance criteria are checked below.
+- A coach with a Google account who isn't on the Supabase team can sign up on live, and the coach → client dry run in the checklist passes on iPhone and Android.
+
+## Stories
+- [x] **P34.1 — Google-first sign-in** (blocker: email sign-up can't deliver confirmation emails)
+- [ ] **P34.2 — Privacy policy and terms pages** (blocker)
+- [ ] **P34.3 — Contact and feedback link** (blocker)
+- [ ] **P34.4 — Crash screen and not-found page**
+
+---
+
+### P34.1 — Google-first sign-in
+**Why:** live sends auth email through Supabase's built-in sender, which delivers only to the Supabase team's addresses ([docs](https://supabase.com/docs/guides/auth/auth-smtp)). A stranger who registers with email and password never receives the confirmation link. Every live user so far signed in with Google.
+
+**Scope:**
+- Register offers **only Google** while email sign-up is off, with a line saying why. The email form comes back by setting `VITE_EMAIL_SIGNUP=on` once custom SMTP is set up, with no code change.
+- Sign-in keeps email and password for existing email accounts, folded behind "Sign in with email" so Google is the obvious path.
+- Sign-in shows the new Reptor mark and a one-line tagline, so a coach arriving from Instagram knows where they are.
+- No backend change. Forgot-password waits for SMTP (see the checklist).
+#### Acceptance Criteria
+- [x] With the flag unset, `/register` shows the Google button and no email form; with `VITE_EMAIL_SIGNUP=on` it shows the email form as before.
+- [x] `/login` shows the Google button first; the email form appears after tapping "Sign in with email", and signing in with email still works.
+- [x] Sign-in and register show the new mark and the tagline, in English and Spanish.
+- [x] An invite link opened while signed out still lands on the invite after Google sign-in.
+
+**Implementation notes (2026-12-16):**
+- `utils/authOptions.ts` reads `VITE_EMAIL_SIGNUP` at runtime (`on` brings the email sign-up form back); documented in `.env.example` and ADR 49. Nothing to set on Vercel today.
+- `/register` without the flag: "Sign up with Google", a line explaining that the beta uses Google, and the sign-in link. With the flag, the old form and its tests are unchanged (`RegisterPage.test.tsx` runs them with `vi.stubEnv`).
+- `/login`: Google first; "Sign in with email" unfolds the existing form (new `LoginPage.test.tsx`).
+- New `AuthBrand` (mark, "Reptor", tagline) on both screens. `src/assets/logo.svg` is now the brand mark (`docs/brand/reptor-mark.svg`) instead of the placeholder purple R.
+- Invite links: no code change. `RequireAuth` already remembers the deep link before sending a signed-out user to sign in, and returns there after the Google redirect (covered by `RequireAuth.test.tsx`); it's in the manual test plan.
+
+### P34.2 — Privacy policy and terms pages
+**Scope:** `/privacy` and `/terms` (or one combined page), reachable without signing in, English and Spanish, linked from sign-in and register and from Profile. Content: what is stored (account, workouts, notes, coach access), who sees it (the user, their linked coaches, the owner as admin), processors (Supabase, Vercel, Google sign-in), free beta with no guarantees, how to delete an account (by contacting the owner), contact. Plain language, not legal boilerplate.
+#### Acceptance Criteria
+- [ ] Both pages open signed out, in both languages, and are linked from sign-in, register and Profile.
+- [ ] The service worker serves them offline like any other route.
+
+### P34.3 — Contact and feedback link
+**Scope:** a "Send feedback / Get help" entry in Profile (athlete and coach) that opens the owner's chosen channel (WhatsApp, Instagram DM or email), prefilled with a short context line where the channel allows it. A "Beta" tag next to the app name.
+#### Acceptance Criteria
+- [ ] Profile shows the contact entry in both modes and both languages, and it opens the chosen channel.
+- [ ] The "Beta" tag shows in the athlete header and the coach sidebar.
+
+### P34.4 — Crash screen and not-found page
+**Scope:** a top-level error boundary that shows "Something went wrong" with Reload and Go home, instead of a blank screen. A catch-all route for unknown URLs with a link home. Optional: report the error to an error tracker later (not in this story).
+#### Acceptance Criteria
+- [ ] A render error in any page shows the crash screen, in the user's language, and Reload recovers.
+- [ ] An unknown URL shows the not-found page, signed in or out.

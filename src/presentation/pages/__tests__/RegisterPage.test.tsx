@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { RegisterPage } from '../RegisterPage'
@@ -26,10 +26,39 @@ const fill = (email: string, password: string, confirm: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 }
 
-describe('RegisterPage', () => {
+describe('RegisterPage, Google only (default while email sign-up is off, P34.1)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useAuthStore.setState({ user: null, loading: false, error: null })
+  })
+
+  it('offers Google sign-up, explains why, and shows no email form', () => {
+    const signInWithGoogle = vi.fn()
+    useAuthStore.setState({ signInWithGoogle })
+    renderPage()
+    expect(screen.queryByPlaceholderText('Email')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument()
+    expect(screen.getByText(/During the beta, Reptor uses your Google account/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
+    expect(signInWithGoogle).toHaveBeenCalled()
+  })
+
+  it('shows the Reptor mark, the tagline and the sign-in link', () => {
+    renderPage()
+    expect(screen.getByRole('img', { name: 'Reptor' })).toBeInTheDocument()
+    expect(screen.getByText('Workout tracking for coaches and their clients')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+  })
+})
+
+describe('RegisterPage with VITE_EMAIL_SIGNUP=on', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubEnv('VITE_EMAIL_SIGNUP', 'on')
+    useAuthStore.setState({ user: null, loading: false, error: null })
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('renders the registration form', () => {
