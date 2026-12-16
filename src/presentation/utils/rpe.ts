@@ -32,7 +32,7 @@ const RPE_LEVELS: RpeLevel[] = [
   {
     value: 8,
     label: '8',
-    badgeColor: 'text-amber-400 bg-amber-500/15 border-amber-500/30',
+    badgeColor: 'text-warning-vivid bg-amber-500/15 border-amber-500/30',
   },
   {
     value: 7.5,

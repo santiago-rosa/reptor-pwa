@@ -91,7 +91,7 @@ export function TrainerLayout() {
               {item.icon}
               <span className="flex-1">{item.label(t)}</span>
               {item === CLIENTS && (
-                <PendingCount count={pendingCount} className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300" />
+                <PendingCount count={pendingCount} className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-warning" />
               )}
             </NavLink>
           ))}

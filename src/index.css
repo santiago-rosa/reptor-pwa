@@ -26,6 +26,12 @@
   --color-subtle: 107 114 128; /* gray-500 */
   --color-faint: 75 85 99; /* gray-600 */
   --color-inverse: 3 7 18; /* gray-950 */
+
+  --color-warning: 252 211 77; /* amber-300 */
+  --color-warning-soft: 253 230 138; /* amber-200 */
+  --color-warning-strong: 254 243 199; /* amber-100 */
+  --color-warning-vivid: 251 191 36; /* amber-400 */
+  --color-warning-deep: 69 26 3; /* amber-950 */
 }
 
 /* Light theme (P32.2): set on <html> by the boot script in index.html and by useTheme() */
@@ -49,6 +55,12 @@
   --color-subtle: 107 114 128; /* gray-500 */
   --color-faint: 156 163 175; /* gray-400 */
   --color-inverse: 3 7 18; /* gray-950: dark text on bright accent badges in both themes */
+
+  --color-warning: 180 83 9; /* amber-700 */
+  --color-warning-soft: 146 64 14; /* amber-800 */
+  --color-warning-strong: 120 53 15; /* amber-900 */
+  --color-warning-vivid: 180 83 9; /* amber-700 */
+  --color-warning-deep: 254 243 199; /* amber-100 */
 }
 
 body {

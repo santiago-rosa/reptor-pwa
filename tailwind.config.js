@@ -15,6 +15,11 @@ const text = {
   subtle: token('subtle'),
   faint: token('faint'),
   inverse: token('inverse'), // dark text on bright accent badges
+  // Amber "heads-up" text (coach notes, warm-ups, warnings), readable on an amber wash in both themes
+  warning: token('warning'),
+  'warning-soft': token('warning-soft'),
+  'warning-strong': token('warning-strong'),
+  'warning-vivid': token('warning-vivid'),
 }
 
 export default {
@@ -28,6 +33,7 @@ export default {
         strong: token('strong'), // pressed or hovered raised elements, tracks
         tint: token('tint'), // translucent wash over a surface: bg-tint/10
         'line-stronger': token('line-stronger'), // hairline dividers drawn as boxes
+        'warning-deep': token('warning-deep'), // solid amber chip behind warning text
       },
       borderColor: {
         line: token('line'),

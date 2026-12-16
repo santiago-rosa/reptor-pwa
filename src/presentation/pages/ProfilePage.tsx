@@ -134,7 +134,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => navigate('/admin')}
-            className="w-full rounded-xl border border-amber-500/30 px-4 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/10"
+            className="w-full rounded-xl border border-amber-500/30 px-4 py-2.5 text-sm font-semibold text-warning transition-colors hover:bg-amber-500/10"
           >
             {t.admin.openAdmin}
           </button>

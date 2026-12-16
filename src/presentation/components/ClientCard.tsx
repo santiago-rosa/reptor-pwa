@@ -95,7 +95,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
           <Avatar label={name} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-fg">{name}</p>
-            <p className="text-xs text-amber-300/90">
+            <p className="text-xs text-warning/90">
               {client.inviteEmail ? t.clientCard.invitePending : t.clientCard.linkUnused}
             </p>
           </div>

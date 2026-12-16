@@ -6,7 +6,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Fixed 2026-12-10 (outside the epics):** on phones the bottom nav bar covered the bottom of every modal sheet, hiding e.g. the AI import's Save button. Both nav bars and the modals were at z-50, and the nav is drawn later. The nav bars are now z-40, and `src/presentation/__tests__/layering.test.ts` guards the rule (overlays ≥ z-50, nav bars at z-40).
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-16):** `npm test` passes 130 files / 1026 tests; `npm run test:integration` passes 22 files / 63 tests and `npm run test:db` passes 20 files / 375 pgTAP checks against the local stack.
+**Last verified (2026-12-16):** `npm test` passes 130 files / 1027 tests; `npm run test:integration` passes 22 files / 63 tests and `npm run test:db` passes 20 files / 375 pgTAP checks against the local stack.
 **Fixed 2026-12-12 (outside the epics):** the CI unit-test step piped `npm test` into `tee` without `pipefail`, so a failing unit test still passed the **Test** check (PR #39 merged that way). The step now sets `pipefail`.
 
 ## MVPs

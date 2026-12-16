@@ -57,7 +57,7 @@ function reviewedLabel(decision: ExerciseDecision | null | undefined, t: Diction
   if (decision?.action === 'create') return { text: text.create, className: 'bg-purple-950 text-purple-300 border-purple-800/60' }
   if (decision?.action === 'skip') return { text: text.skip, className: 'bg-raised text-muted border-line-strong' }
   if (decision?.action === 'map') return { text: text.map, className: 'bg-blue-950 text-blue-300 border-blue-800/60' }
-  return { text: text.open, className: 'bg-amber-950 text-amber-300 border-amber-800/60' }
+  return { text: text.open, className: 'bg-warning-deep text-warning border-amber-800/60' }
 }
 
 function downloadTextFile(fileName: string, text: string) {
@@ -353,11 +353,11 @@ export function ImportRoutineModal({
 
           {/* Fuzzy Match Warnings */}
           {parseResult.warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-900/50 bg-amber-950/30 p-3 space-y-1.5">
-              <p className="text-xs font-semibold text-amber-300">
+            <div className="rounded-xl border border-amber-900/50 bg-warning-deep/30 p-3 space-y-1.5">
+              <p className="text-xs font-semibold text-warning">
                 {t.importModal.matchedByName(parseResult.warnings.length)}
               </p>
-              <ul className="list-disc pl-4 space-y-1 text-xs text-amber-200/90">
+              <ul className="list-disc pl-4 space-y-1 text-xs text-warning-soft/90">
                 {(parseResult.warningIssues ?? []).map((issue, idx) => (
                   <li key={idx}>{issueText(issue, t)}</li>
                 ))}
@@ -374,7 +374,7 @@ export function ImportRoutineModal({
           />
 
           {parseResult.routines.length > 0 && blockers.length > 0 && (
-            <ul role="note" className="space-y-0.5 text-[11px] text-amber-300">
+            <ul role="note" className="space-y-0.5 text-[11px] text-warning">
               {blockers.map((b) => (
                 <li key={b.message}>{issueText(b, t)}</li>
               ))}

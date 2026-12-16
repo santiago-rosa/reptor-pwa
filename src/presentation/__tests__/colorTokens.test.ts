@@ -21,6 +21,9 @@ function sourceFiles(dir: string): string[] {
 const RAW_NEUTRAL =
   /(?<![\w-])(?:[a-z-]+:)*(?:bg|text|border(?:-[trblxy])?|divide|placeholder|ring(?:-offset)?|outline|fill|stroke|from|via|to|shadow|accent|caret|decoration)-(?:gray|slate|zinc|neutral|stone)-\d{2,3}\b/g
 
+// Pale amber text only reads on dark: on a light amber wash it vanishes (coach notes, P32.2)
+const PALE_AMBER = /(?<![\w-])(?:[a-z-]+:)*(?:text-amber-(?:50|100|200|300|400)|bg-amber-950)(?![\w-])/g
+
 describe('color tokens', () => {
   const files = sourceFiles(SRC).map((path) => ({ path: path.replace(SRC, 'src'), text: readFileSync(path, 'utf8') }))
 
@@ -33,6 +36,15 @@ describe('color tokens', () => {
       text.split('\n').flatMap((line, i) => [...line.matchAll(RAW_NEUTRAL)].map((m) => `${path}:${i + 1} ${m[0]}`))
     )
     expect(offenders).toEqual([])
+  })
+
+  it('uses the warning tokens instead of pale amber text', () => {
+    const offenders = files.flatMap(({ path, text }) =>
+      text.split('\n').flatMap((line, i) => [...line.matchAll(PALE_AMBER)].map((m) => `${path}:${i + 1} ${m[0]}`))
+    )
+    expect(offenders).toEqual([])
+    expect('text-amber-300/90 hover:text-amber-200 bg-amber-950'.match(PALE_AMBER)).toHaveLength(3)
+    expect('text-warning bg-amber-500/10 text-amber-700'.match(PALE_AMBER)).toBeNull()
   })
 
   it('also catches variants and opacity modifiers', () => {
