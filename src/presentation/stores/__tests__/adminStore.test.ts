@@ -6,6 +6,8 @@ import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
+import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -20,7 +22,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -30,6 +32,8 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       getAdminCoachDetail: new GetAdminCoachDetail(full),
       listCoachSubscriptions: new ListCoachSubscriptions(full),
       setCoachSubscription: new SetCoachSubscription(full),
+      listCoachRequests: new ListCoachRequests(full),
+      decideCoachRequest: new DecideCoachRequest(full),
     }),
   }
 }
@@ -140,5 +144,48 @@ describe('adminStore (P33.1)', () => {
     await store.getState().fetchCoaches()
     store.getState().reset()
     expect(store.getState()).toMatchObject({ isAdmin: null, overview: null, error: null, coaches: null, coachesError: null, coachDetail: null, subscriptions: null })
+  })
+})
+
+describe('adminStore coach requests (P35.1)', () => {
+  const requests = [
+    { userId: 'u1', email: 'u1@x.test', fullName: 'Uma', requestedAt: '2026-12-16T10:00:00Z' },
+    { userId: 'u2', email: 'u2@x.test', fullName: null, requestedAt: '2026-12-16T11:00:00Z' },
+  ]
+
+  it('loads pending requests and keeps the error when it fails', async () => {
+    const ok = storeWith({ listCoachRequests: vi.fn().mockResolvedValue(requests) })
+    await ok.store.getState().fetchCoachRequests()
+    expect(ok.store.getState().coachRequests).toEqual(requests)
+    const ko = storeWith({ listCoachRequests: vi.fn().mockRejectedValue(new Error('Not allowed')) })
+    await ko.store.getState().fetchCoachRequests()
+    expect(ko.store.getState()).toMatchObject({ coachRequests: null, coachRequestsError: 'Not allowed' })
+  })
+
+  it('approving removes the request and refreshes the numbers and coaches', async () => {
+    const { repo, store } = storeWith({
+      listCoachRequests: vi.fn().mockResolvedValue(requests),
+      decideCoachRequest: vi.fn().mockResolvedValue('approved'),
+      getOverview: vi.fn().mockResolvedValue(overview),
+      listCoaches: vi.fn().mockResolvedValue(coaches),
+    })
+    await store.getState().fetchCoachRequests()
+    await store.getState().decideCoachRequest('u1', true)
+    expect(repo.decideCoachRequest).toHaveBeenCalledWith('u1', true)
+    expect(store.getState().coachRequests?.map((r) => r.userId)).toEqual(['u2'])
+    expect(repo.getOverview).toHaveBeenCalledTimes(1)
+    expect(repo.listCoaches).toHaveBeenCalledTimes(1)
+  })
+
+  it('declining refreshes nothing; a failure keeps the request and throws', async () => {
+    const { repo, store } = storeWith({
+      listCoachRequests: vi.fn().mockResolvedValue(requests),
+      decideCoachRequest: vi.fn().mockResolvedValueOnce('declined').mockRejectedValueOnce(new Error('offline')),
+    })
+    await store.getState().fetchCoachRequests()
+    await store.getState().decideCoachRequest('u1', false)
+    expect(repo.listCoaches).not.toHaveBeenCalled()
+    await expect(store.getState().decideCoachRequest('u2', true)).rejects.toThrow('offline')
+    expect(store.getState().coachRequests?.map((r) => r.userId)).toEqual(['u2'])
   })
 })

@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 import type { StateStorage } from 'zustand/middleware'
 import { createProfileStore } from '../profileStore'
 import { GetCurrentProfile } from '@/domain/usecases/GetCurrentProfile'
-import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
+import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
+import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { UpdateProfile } from '@/domain/usecases/UpdateProfile'
 import type { IProfileRepository } from '@/domain/repositories/IProfileRepository'
 import type { UserProfile } from '@/domain/entities/UserProfile'
@@ -22,13 +23,15 @@ const setupStore = (repo: Partial<IProfileRepository>) => {
   const full = {
     getCurrentProfile: vi.fn().mockResolvedValue(profile),
     updateProfile: vi.fn(),
-    enableTrainerMode: vi.fn(),
+    getCoachAccess: vi.fn().mockResolvedValue('none'),
+    requestCoachAccess: vi.fn().mockResolvedValue('pending'),
     ...repo,
   } as IProfileRepository
   const store = createProfileStore(
     {
       getCurrentProfile: new GetCurrentProfile(full),
-      enableTrainerMode: new EnableTrainerMode(full),
+      getCoachAccess: new GetCoachAccess(full),
+      requestCoachAccess: new RequestCoachAccess(full),
       updateProfile: new UpdateProfile(full),
     },
     createMemoryStorage()
@@ -92,20 +95,37 @@ describe('useProfileStore', () => {
     expect(store.getState().error).toBe('Failed to fetch')
   })
 
-  it('enableTrainerMode updates the profile', async () => {
-    const { store } = setupStore({
-      enableTrainerMode: vi.fn().mockResolvedValue({ ...profile, isTrainer: true }),
-    })
-    await store.getState().enableTrainerMode()
+  it('requestCoachAccess records the pending state (P35.1)', async () => {
+    const { store, repo } = setupStore({})
+    await store.getState().fetchProfile('u-1')
+    await expect(store.getState().requestCoachAccess()).resolves.toBe('pending')
+    expect(store.getState().coachAccess).toBe('pending')
+    expect(repo.getCurrentProfile).toHaveBeenCalledTimes(1)
+  })
+
+  it('requestCoachAccess rethrows so the page can show it', async () => {
+    const { store } = setupStore({ requestCoachAccess: vi.fn().mockRejectedValue(new Error('denied')) })
+    await expect(store.getState().requestCoachAccess()).rejects.toThrow('denied')
+    expect(store.getState().coachAccess).toBeNull()
+  })
+
+  it('reloads the profile once the admin has approved (P35.1)', async () => {
+    const getCurrentProfile = vi
+      .fn()
+      .mockResolvedValueOnce(profile)
+      .mockResolvedValueOnce({ ...profile, isTrainer: true })
+    const { store } = setupStore({ getCurrentProfile, getCoachAccess: vi.fn().mockResolvedValue('approved') })
+    await store.getState().fetchProfile('u-1')
+    await store.getState().fetchCoachAccess()
+    expect(store.getState().coachAccess).toBe('approved')
     expect(store.getState().profile?.isTrainer).toBe(true)
   })
 
-  it('enableTrainerMode rethrows and records the error', async () => {
-    const { store } = setupStore({
-      enableTrainerMode: vi.fn().mockRejectedValue(new Error('denied')),
-    })
-    await expect(store.getState().enableTrainerMode()).rejects.toThrow('denied')
-    expect(store.getState().error).toBe('denied')
+  it('keeps quiet when coach access cannot be read (offline)', async () => {
+    const { store } = setupStore({ getCoachAccess: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) })
+    await store.getState().fetchProfile('u-1')
+    await store.getState().fetchCoachAccess()
+    expect(store.getState()).toMatchObject({ coachAccess: null, error: null })
   })
 
   it('updateFullName validates via the use case', async () => {
@@ -122,6 +142,6 @@ describe('useProfileStore', () => {
     const { store } = setupStore({})
     await store.getState().fetchProfile('u-1')
     store.getState().reset()
-    expect(store.getState()).toMatchObject({ profile: null, hasFetched: false, error: null, loading: false })
+    expect(store.getState()).toMatchObject({ profile: null, hasFetched: false, error: null, loading: false, coachAccess: null })
   })
 })

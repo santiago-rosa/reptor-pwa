@@ -13,12 +13,14 @@ import { importMessages } from '../messages/import'
 import { adminMessages } from '../messages/admin'
 import { legalMessages } from '../messages/legal'
 import { supportMessages } from '../messages/support'
+import { coachAccessMessages } from '../messages/coachAccess'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
   ...adminMessages.es,
   ...legalMessages.es,
   ...supportMessages.es,
+  ...coachAccessMessages.es,
   ...importMessages.es,
   ...trainerMessages.es,
   ...coachingMessages.es,
@@ -73,11 +75,7 @@ export const es: Dictionary = {
     fallbackName: 'Atleta',
     switchToTrainer: 'Cambiar a modo entrenador',
     coachTitle: 'Entrena a otros atletas',
-    coachBody: 'Gestiona los planes, rutinas y progreso de tus clientes. Tus propios entrenamientos no cambian.',
-    becomeTrainer: 'Hacerme entrenador',
-    enabling: 'Activando…',
     loadingProfile: 'Cargando perfil…',
-    enableFailed: 'No se pudo activar el modo entrenador',
     language: 'Idioma',
     theme: 'Tema',
     themes: { dark: 'Oscuro', light: 'Claro', system: 'Sistema' },

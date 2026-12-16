@@ -1,6 +1,6 @@
 # Reptor PWA
 
-Mobile-first, **offline-capable PWA for gym workout tracking** (routines, live set logging with weight/reps/RPE, history, progress), growing into a **trainer + athlete** product: any account can switch on Trainer Mode to manage several clients, and a client can have several trainers.
+Mobile-first, **offline-capable PWA for gym workout tracking** (routines, live set logging with weight/reps/RPE, history, progress), growing into a **trainer + athlete** product: any account can be granted Trainer Mode (requested and approved by the admin, ADR 50) to manage several clients, and a client can have several trainers.
 
 ## Docs map
 - [docs/roadmap.md](docs/roadmap.md): MVP/epic status and the current focus.

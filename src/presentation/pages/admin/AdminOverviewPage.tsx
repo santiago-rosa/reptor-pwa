@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAdminStore } from '../../stores/adminStore'
 import { AdminCoachesTable } from '../../components/AdminCoachesTable'
+import { AdminCoachRequests } from '../../components/AdminCoachRequests'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { formatNumber } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
@@ -16,13 +17,14 @@ const STATS: (keyof AdminOverview)[] = [
 ]
 
 const refreshAll = () => {
-  const { fetchOverview, fetchCoaches, fetchSubscriptions } = useAdminStore.getState()
+  const { fetchOverview, fetchCoaches, fetchSubscriptions, fetchCoachRequests } = useAdminStore.getState()
+  void fetchCoachRequests()
   void fetchOverview()
   void fetchCoaches()
   void fetchSubscriptions()
 }
 
-/** `/admin` (P33.1, P33.2): the whole app at a glance, then every coach. Counts and dates only. */
+/** `/admin` (P33.1, P33.2): coach requests waiting for an answer (P35.1), the whole app at a glance, then every coach. */
 export function AdminOverviewPage() {
   const t = useT()
   const errorOf = useErrorText()
@@ -35,6 +37,8 @@ export function AdminOverviewPage() {
   const coachesError = useAdminStore((s) => s.coachesError)
   const subscriptions = useAdminStore((s) => s.subscriptions)
   const subscriptionsError = useAdminStore((s) => s.subscriptionsError)
+  const coachRequests = useAdminStore((s) => s.coachRequests)
+  const coachRequestsError = useAdminStore((s) => s.coachRequestsError)
   const busy = loading || coachesLoading
 
   useEffect(refreshAll, [])
@@ -55,6 +59,13 @@ export function AdminOverviewPage() {
           {busy ? t.admin.refreshing : t.admin.refresh}
         </button>
       </header>
+
+      {coachRequestsError && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {errorOf(coachRequestsError)}
+        </div>
+      )}
+      {coachRequests && <AdminCoachRequests requests={coachRequests} />}
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { GetCurrentProfile } from '../GetCurrentProfile'
-import { EnableTrainerMode } from '../EnableTrainerMode'
+import { GetCoachAccess } from '../GetCoachAccess'
+import { RequestCoachAccess } from '../RequestCoachAccess'
 import { UpdateProfile, MAX_FULL_NAME_LENGTH } from '../UpdateProfile'
 import type { IProfileRepository } from '../../repositories/IProfileRepository'
 import type { UserProfile } from '../../entities/UserProfile'
@@ -10,7 +11,8 @@ const profile: UserProfile = { id: 'u-1', email: 'me@example.com', fullName: 'Me
 const mockRepo = (): IProfileRepository => ({
   getCurrentProfile: vi.fn().mockResolvedValue(profile),
   updateProfile: vi.fn().mockImplementation(async ({ fullName }) => ({ ...profile, fullName })),
-  enableTrainerMode: vi.fn().mockResolvedValue({ ...profile, isTrainer: true }),
+  getCoachAccess: vi.fn().mockResolvedValue('none'),
+  requestCoachAccess: vi.fn().mockResolvedValue('pending'),
 })
 
 describe('GetCurrentProfile', () => {
@@ -20,12 +22,12 @@ describe('GetCurrentProfile', () => {
   })
 })
 
-describe('EnableTrainerMode', () => {
-  it('delegates to the repository', async () => {
+describe('coach access (P35.1)', () => {
+  it('reads and requests through the repository', async () => {
     const repo = mockRepo()
-    const result = await new EnableTrainerMode(repo).execute()
-    expect(repo.enableTrainerMode).toHaveBeenCalledTimes(1)
-    expect(result.isTrainer).toBe(true)
+    await expect(new GetCoachAccess(repo).execute()).resolves.toBe('none')
+    await expect(new RequestCoachAccess(repo).execute()).resolves.toBe('pending')
+    expect(repo.requestCoachAccess).toHaveBeenCalledTimes(1)
   })
 })
 

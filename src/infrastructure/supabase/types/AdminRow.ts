@@ -55,3 +55,11 @@ export interface CoachSubscriptionRow {
   note: string | null
   updated_at: string
 }
+
+/** admin_list_coach_requests (P35.1) */
+export interface CoachAccessRequestRow {
+  user_id: string
+  email: string
+  full_name: string | null
+  requested_at: string
+}

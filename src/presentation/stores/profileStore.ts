@@ -3,7 +3,9 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { StateStorage } from 'zustand/middleware'
 import type { UserProfile } from '@/domain/entities/UserProfile'
 import { GetCurrentProfile } from '@/domain/usecases/GetCurrentProfile'
-import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
+import type { CoachAccessStatus } from '@/domain/entities/CoachAccess'
+import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
+import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { UpdateProfile } from '@/domain/usecases/UpdateProfile'
 import { SupabaseProfileRepository } from '@/infrastructure/supabase/repositories/SupabaseProfileRepository'
 import { supabase } from '@/infrastructure/supabase/client'
@@ -17,14 +19,22 @@ export interface ProfileState {
   hasFetched: boolean
   /** Loads the profile for `userId`. Skips the network if already fetched for that user, unless `force`. */
   fetchProfile: (userId: string, force?: boolean) => Promise<void>
-  enableTrainerMode: () => Promise<UserProfile>
+  /** Coach access (P35.1); null until asked, or when it couldn't be read (offline) */
+  coachAccess: CoachAccessStatus | null
+  /** Reads coach access; once approved, reloads the profile so Trainer Mode shows up */
+  fetchCoachAccess: () => Promise<void>
+  /** Asks for Trainer Mode; throws so the page can show the error */
+  requestCoachAccess: () => Promise<CoachAccessStatus>
   updateFullName: (fullName: string) => Promise<UserProfile>
+  /** @internal approved by the admin but the cached profile predates it: reload it */
+  syncApproval: () => Promise<void>
   reset: () => void
 }
 
 export interface ProfileStoreUseCases {
   getCurrentProfile: GetCurrentProfile
-  enableTrainerMode: EnableTrainerMode
+  getCoachAccess: GetCoachAccess
+  requestCoachAccess: RequestCoachAccess
   updateProfile: UpdateProfile
 }
 
@@ -33,6 +43,7 @@ const initialState = {
   loading: false,
   error: null,
   hasFetched: false,
+  coachAccess: null,
 }
 
 export const createProfileStore = (
@@ -72,17 +83,29 @@ export const createProfileStore = (
           }
         },
 
-        enableTrainerMode: async () => {
-          set({ loading: true, error: null })
+        fetchCoachAccess: async () => {
+          const owner = get().profile?.id
+          let coachAccess: CoachAccessStatus
           try {
-            const profile = await usecases.enableTrainerMode.execute()
-            set({ profile, loading: false, error: null, hasFetched: true })
-            return profile
-          } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to enable trainer mode'
-            set({ error: message, loading: false })
-            throw err
+            coachAccess = await usecases.getCoachAccess.execute()
+          } catch {
+            return // offline: keep what we knew
           }
+          if (get().profile?.id !== owner) return // signed out or switched account meanwhile
+          set({ coachAccess })
+          await get().syncApproval()
+        },
+
+        requestCoachAccess: async () => {
+          const coachAccess = await usecases.requestCoachAccess.execute()
+          set({ coachAccess })
+          await get().syncApproval()
+          return coachAccess
+        },
+
+        syncApproval: async () => {
+          const { profile, coachAccess } = get()
+          if (coachAccess === 'approved' && profile && !profile.isTrainer) await get().fetchProfile(profile.id, true)
         },
 
         updateFullName: async (fullName: string) => {
@@ -111,6 +134,7 @@ export const createProfileStore = (
 const repo = new SupabaseProfileRepository(supabase)
 export const useProfileStore = createProfileStore({
   getCurrentProfile: new GetCurrentProfile(repo),
-  enableTrainerMode: new EnableTrainerMode(repo),
+  getCoachAccess: new GetCoachAccess(repo),
+  requestCoachAccess: new RequestCoachAccess(repo),
   updateProfile: new UpdateProfile(repo),
 })

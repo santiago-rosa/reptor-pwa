@@ -1,6 +1,7 @@
 import type { AdminCoach } from '../entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '../entities/AdminCoachDetail'
 import type { AdminOverview } from '../entities/AdminOverview'
+import type { CoachAccessRequest, CoachAccessStatus } from '../entities/CoachAccess'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '../entities/CoachSubscription'
 
 /**
@@ -21,4 +22,8 @@ export interface IAdminRepository {
   listSubscriptions(): Promise<CoachSubscription[]>
   /** Creates or replaces a coach's payment record (P33.4) */
   setSubscription(input: SetCoachSubscriptionInput): Promise<CoachSubscription>
+  /** Pending coach access requests, oldest first (P35.1) */
+  listCoachRequests(): Promise<CoachAccessRequest[]>
+  /** Approves (Trainer Mode on) or declines a pending request; returns the new status */
+  decideCoachRequest(userId: string, approve: boolean): Promise<CoachAccessStatus>
 }
