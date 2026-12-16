@@ -97,7 +97,8 @@ scripts/
 
 - `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → the `/profile` page, P31.1), resume-workout and offline/sync banners.
 - `AdminLayout`: desktop top bar (Admin badge, back to the app) + `max-w-6xl` workspace. Online only, nothing persisted.
-- `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates, Athlete). No offline banners.
+- `TrainerLayout`: desktop (`md:`) fixed 240px sidebar + `max-w-6xl` workspace; mobile sticky header + bottom nav (Clients, Templates). No offline banners.
+- **Mode switch (P31.2):** `ModeSwitch` (Athlete | Trainer, current one highlighted) sits at the top of the trainer sidebar and mobile header, and at the top of `AppLayout` pages for accounts with Trainer Mode on. Trainer lands on `/trainer/clients`; Athlete returns to the last athlete page (`utils/modeMemory.ts`: Routines, History or Progress, kept per tab in sessionStorage and cleared in `resetUserStores()`), else `/routines`.
 
 ## Data model
 Postgres tables (Supabase, project ref `chxafsotrojcurokygrl`):

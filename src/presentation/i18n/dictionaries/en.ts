@@ -60,7 +60,7 @@ export const en = {
     templates: 'Templates',
     athlete: 'Athlete',
     trainerBadge: 'Trainer',
-    switchToAthlete: 'Switch to Athlete Mode',
+    modeSwitch: 'Mode',
     trainerNavigation: 'Trainer navigation',
     trainerMobileNavigation: 'Trainer mobile navigation',
   },
