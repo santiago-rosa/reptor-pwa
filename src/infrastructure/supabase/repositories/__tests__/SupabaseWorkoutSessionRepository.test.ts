@@ -330,7 +330,7 @@ describe('SupabaseWorkoutSessionRepository', () => {
     expect(result.id).toBe('session-2')
   })
 
-  it('rolls back session header if saving session_exercises fails', async () => {
+  describe('a failed save (exercises or sets)', () => {
     const sessionToSave: WorkoutSession = {
       id: 'session-fail',
       title: 'Rollback Test',
@@ -341,34 +341,58 @@ describe('SupabaseWorkoutSessionRepository', () => {
           sessionId: 'session-fail',
           exerciseId: 'ex-1',
           orderIndex: 0,
-          sets: [],
+          sets: [{ id: 'set-fail', sessionExerciseId: 'se-fail', setNumber: 1, weightKg: 50, reps: 5, isCompleted: true }],
         },
       ],
     }
 
-    const mockDeleteChain: any = {}
-    mockDeleteChain.eq = vi.fn().mockResolvedValue({ error: null })
-    const mockFrom = vi.fn((table: string) => {
-      if (table === 'workout_sessions') {
-        return {
-          upsert: vi.fn().mockResolvedValue({ error: null }),
-          delete: vi.fn().mockReturnValue(mockDeleteChain),
+    /** `existing`: what the "is it already saved?" check finds; `failAt`: which step fails */
+    const clientWith = (existing: { data: unknown; error: unknown }, failAt: 'session_exercises' | 'session_sets') => {
+      const deleteEq = vi.fn().mockResolvedValue({ error: null })
+      const remove = vi.fn().mockReturnValue({ eq: deleteEq })
+      const check: any = { maybeSingle: vi.fn().mockResolvedValue(existing) }
+      check.eq = vi.fn().mockReturnValue(check)
+      const failing = { error: { message: 'Column not found' } }
+      const mockFrom = vi.fn((table: string) => {
+        if (table === 'workout_sessions') {
+          return { select: vi.fn().mockReturnValue(check), upsert: vi.fn().mockResolvedValue({ error: null }), delete: remove }
         }
-      }
-      if (table === 'session_exercises') {
         return {
-          upsert: vi.fn().mockResolvedValue({ error: { message: 'Column not found' } }),
+          upsert: vi.fn().mockResolvedValue(table === failAt ? failing : { error: null }),
+          delete: remove,
         }
-      }
-      return {}
+      })
+      return { client: { from: mockFrom } as unknown as SupabaseClient, remove, deleteEq, check }
+    }
+
+    it('undoes a brand-new upload when its exercises fail', async () => {
+      const { client, deleteEq, check } = clientWith({ data: null, error: null }, 'session_exercises')
+      await expect(new SupabaseWorkoutSessionRepository(client).save(sessionToSave)).rejects.toThrow(
+        'Failed to save session exercises: Column not found'
+      )
+      expect(check.eq).toHaveBeenCalledWith('id', 'session-fail')
+      expect(deleteEq).toHaveBeenCalledWith('id', 'session-fail')
     })
 
-    const mockClient = { from: mockFrom } as unknown as SupabaseClient
-    const repo = new SupabaseWorkoutSessionRepository(mockClient)
+    it('undoes a brand-new upload when its sets fail', async () => {
+      const { client, deleteEq } = clientWith({ data: null, error: null }, 'session_sets')
+      await expect(new SupabaseWorkoutSessionRepository(client).save(sessionToSave)).rejects.toThrow('Failed to save session sets')
+      expect(deleteEq).toHaveBeenCalledWith('id', 'session-fail')
+    })
 
-    await expect(repo.save(sessionToSave)).rejects.toThrow('Failed to save session exercises: Column not found')
-    expect(mockFrom).toHaveBeenCalledWith('workout_sessions')
-    expect(mockDeleteChain.eq).toHaveBeenCalledWith('id', 'session-fail')
+    it('never deletes a workout that was already saved (a re-sync), whichever step fails', async () => {
+      for (const failAt of ['session_exercises', 'session_sets'] as const) {
+        const { client, remove } = clientWith({ data: { id: 'session-fail' }, error: null }, failAt)
+        await expect(new SupabaseWorkoutSessionRepository(client).save(sessionToSave)).rejects.toThrow('Failed to save session')
+        expect(remove).not.toHaveBeenCalled()
+      }
+    })
+
+    it('keeps it when it cannot tell whether the workout was already saved', async () => {
+      const { client, remove } = clientWith({ data: null, error: { message: 'timeout' } }, 'session_sets')
+      await expect(new SupabaseWorkoutSessionRepository(client).save(sessionToSave)).rejects.toThrow('Failed to save session sets')
+      expect(remove).not.toHaveBeenCalled()
+    })
   })
 
   it('uses idempotent upsert with stable IDs across retries', async () => {

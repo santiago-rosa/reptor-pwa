@@ -87,6 +87,25 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
 
     const userId = await this.getUserId();
 
+    // A re-sync (offline retry, a second device) of a workout that's already saved must never be
+    // rolled back: undoing would delete it. Only a brand-new upload is undone on failure. If the
+    // check itself fails, assume it exists: keeping a half-written new workout beats losing a saved one.
+    const { data: existing, error: existingError } = await this.client
+      .from('workout_sessions')
+      .select('id')
+      .eq('id', session.id)
+      .maybeSingle();
+    const isNew = !existingError && !existing;
+    const rollbackIfNew = async () => {
+      if (!isNew) return;
+      try {
+        // Exercises and sets go with it (on delete cascade)
+        await this.client.from('workout_sessions').delete().eq('id', session.id);
+      } catch {
+        // Best-effort rollback; preserve original error
+      }
+    };
+
     const { error: sessionError } = await this.client
       .from('workout_sessions')
       .upsert({
@@ -116,11 +135,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       }));
       const { error: exError } = await this.client.from('session_exercises').upsert(exerciseRows);
       if (exError) {
-        try {
-          await this.client.from('workout_sessions').delete().eq('id', session.id);
-        } catch {
-          // Best-effort rollback; preserve original error
-        }
+        await rollbackIfNew();
         throw new Error(`Failed to save session exercises: ${exError.message}`);
       }
 
@@ -141,12 +156,7 @@ export class SupabaseWorkoutSessionRepository implements IWorkoutSessionReposito
       if (setRows.length > 0) {
         const { error: setError } = await this.client.from('session_sets').upsert(setRows);
         if (setError) {
-          try {
-            await this.client.from('session_exercises').delete().eq('session_id', session.id);
-            await this.client.from('workout_sessions').delete().eq('id', session.id);
-          } catch {
-            // Best-effort rollback; preserve original error
-          }
+          await rollbackIfNew();
           throw new Error(`Failed to save session sets: ${setError.message}`);
         }
       }

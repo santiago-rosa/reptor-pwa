@@ -6,7 +6,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 **Fixed 2026-12-07 (outside the epics):** invite links opened on a phone without the app showed "page not found". Vercel had no SPA rewrite; see ADR 23.
 **Fixed 2026-12-10 (outside the epics):** on phones the bottom nav bar covered the bottom of every modal sheet, hiding e.g. the AI import's Save button. Both nav bars and the modals were at z-50, and the nav is drawn later. The nav bars are now z-40, and `src/presentation/__tests__/layering.test.ts` guards the rule (overlays ≥ z-50, nav bars at z-40).
 **Agreed order (2026-12-05, updated 2026-12-09):** 21 quick fixes → 22 native feel → 20 coaching notes & feedback → 23 custom exercises → 24 richer logging → **27 import any coach's plan** → 25 Spanish and 26 exercise demos closer to launch.
-**Last verified (2026-12-15):** `npm test` passes 126 files / 1004 tests; `npm run test:integration` passes 21 files / 61 tests and `npm run test:db` passes 20 files / 375 pgTAP checks against the local stack.
+**Last verified (2026-12-16):** `npm test` passes 126 files / 1007 tests; `npm run test:integration` passes 22 files / 63 tests and `npm run test:db` passes 20 files / 375 pgTAP checks against the local stack.
 **Fixed 2026-12-12 (outside the epics):** the CI unit-test step piped `npm test` into `tee` without `pipefail`, so a failing unit test still passed the **Test** check (PR #39 merged that way). The step now sets `pipefail`.
 
 ## MVPs
@@ -62,7 +62,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 - Transactional invite emails (trainers share links today).
 - Lazy-load `/progress` if the 500KB chunk warning starts to matter.
 - ~~Revisit whether a coach should see co-coaches' plans for a shared client~~ **Decided 2026-12-11: hide them.** Shipped in P30.1 (ADR 43).
-- `SupabaseWorkoutSessionRepository.save` deletes the whole workout when a later step (exercises or sets) fails. That's right for a brand-new upload, but an offline *re-sync* of a workout that's already saved would lose it the same way. Only undo when the workout didn't exist before. Found during P24.5 (edits don't use this path).
+- ~~`SupabaseWorkoutSessionRepository.save` deletes the whole workout when a later step (exercises or sets) fails. That's right for a brand-new upload, but an offline *re-sync* of a workout that's already saved would lose it the same way. Only undo when the workout didn't exist before. Found during P24.5 (edits don't use this path).~~ **Fixed 2026-12-16:** `save` checks whether the workout already exists and only rolls back a new upload. If it can't tell, it keeps the data. Proven against the real database in `resync.int.test.ts`, which fails on the old code.
 - Client can remove their logged history from an ex-coach ("Unlink and remove my history"). Since P18.4, the coach keeps it visible by default.
 
 ## Reptor 2.0 notes (raised 2026-12-11)
