@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
 import { useAdminStore } from '../stores/adminStore'
@@ -156,6 +156,18 @@ export function ProfilePage() {
           <InstallCard platform={installPlatform} />
         </div>
       )}
+
+      <Section>
+        <Link
+          to="/privacy"
+          className="flex items-center justify-between text-sm font-medium text-fg hover:text-blue-400"
+        >
+          {t.legal.linkLabel}
+          <svg className="h-4 w-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+      </Section>
 
       <button
         type="button"

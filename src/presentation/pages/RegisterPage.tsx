@@ -130,6 +130,10 @@ export const RegisterPage = () => {
             )}
           </>
         )}
+
+        <Link to="/privacy" className="mt-6 text-xs text-muted underline">
+          {t.legal.linkLabel}
+        </Link>
       </div>
     </div>
   );

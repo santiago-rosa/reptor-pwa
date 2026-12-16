@@ -15,9 +15,11 @@ import { coachingMessages } from '../messages/coaching'
 import { trainerMessages } from '../messages/trainer'
 import { importMessages } from '../messages/import'
 import { adminMessages } from '../messages/admin'
+import { legalMessages } from '../messages/legal'
 
 export const en = {
   ...adminMessages.en,
+  ...legalMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,

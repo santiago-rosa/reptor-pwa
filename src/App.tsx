@@ -12,6 +12,7 @@ import { ExercisePickerPage } from './presentation/pages/ExercisePickerPage'
 import { LoginPage } from './presentation/pages/LoginPage'
 import { RegisterPage } from './presentation/pages/RegisterPage'
 import { JoinTrainerPage } from './presentation/pages/JoinTrainerPage'
+import { LegalPage } from './presentation/pages/LegalPage'
 import { RequireAuth } from './presentation/components/RequireAuth'
 import { RequireTrainer } from './presentation/components/RequireTrainer'
 import { TrainerLayout } from './presentation/layouts/TrainerLayout'
@@ -42,6 +43,8 @@ export function App() {
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/privacy" element={<LegalPage />} />
+        <Route path="/terms" element={<LegalPage focus="terms" />} />
         {/* Protected routes */}
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>

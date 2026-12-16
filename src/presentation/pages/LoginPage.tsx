@@ -102,6 +102,10 @@ export const LoginPage = () => {
             {errorOf(error)}
           </p>
         )}
+
+        <Link to="/privacy" className="mt-6 text-xs text-muted underline">
+          {t.legal.linkLabel}
+        </Link>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 # Epic 34 — Beta Readiness
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/4) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
 
 ## Epic Goal
 Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.
@@ -11,7 +11,7 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 
 ## Stories
 - [x] **P34.1 — Google-first sign-in** (blocker: email sign-up can't deliver confirmation emails)
-- [ ] **P34.2 — Privacy policy and terms pages** (blocker)
+- [x] **P34.2 — Privacy policy and terms pages** (blocker)
 - [ ] **P34.3 — Contact and feedback link** (blocker)
 - [ ] **P34.4 — Crash screen and not-found page**
 
@@ -41,8 +41,18 @@ Make the live app safe to hand to coaches found on Instagram, free, on `reptor-p
 ### P34.2 — Privacy policy and terms pages
 **Scope:** `/privacy` and `/terms` (or one combined page), reachable without signing in, English and Spanish, linked from sign-in and register and from Profile. Content: what is stored (account, workouts, notes, coach access), who sees it (the user, their linked coaches, the owner as admin), processors (Supabase, Vercel, Google sign-in), free beta with no guarantees, how to delete an account (by contacting the owner), contact. Plain language, not legal boilerplate.
 #### Acceptance Criteria
-- [ ] Both pages open signed out, in both languages, and are linked from sign-in, register and Profile.
-- [ ] The service worker serves them offline like any other route.
+- [x] Both pages open signed out, in both languages, and are linked from sign-in, register and Profile.
+- [x] The service worker serves them offline like any other route.
+
+**Decisions (2026-12-16):** the page names the operator only as "Reptor"; support and account deletion go through **WhatsApp**.
+
+**Implementation notes (2026-12-16):**
+- `LegalPage` serves `/privacy` and `/terms` (the same page, `/terms` scrolled to the terms), as public routes next to `/login`. It follows the visitor's language (browser language when signed out). Back goes to the previous page, or to `/` when opened from a link.
+- Content lives in `i18n/messages/legal.ts` as sections (EN/ES, plain language). It was checked against the code: stored data (`profiles` holds only email and name), admin visibility (`admin_list_coach_clients` returns names, emails, workout counts and the last date, not workouts), and the P18.4 rule that a disconnected coach keeps read-only history up to the disconnect date. Bump `lastUpdated` when it changes.
+- WhatsApp: `utils/support.ts` builds a `wa.me` link from `VITE_SUPPORT_WHATSAPP` (any format, digits kept), so the number stays out of the public repo. Unset, the page shows a fallback line instead. **Set it in Vercel (Production) before merging**: CI builds on Vercel's servers with Vercel's env vars.
+- Links: a small "Privacy & terms" under the sign-in and register cards, and a row in Profile above Sign out.
+- Offline: no change needed, `navigateFallback` serves `index.html` for every route outside `/api/`.
+- Not reviewed by a lawyer: it's a plain-language beta notice.
 
 ### P34.3 — Contact and feedback link
 **Scope:** a "Send feedback / Get help" entry in Profile (athlete and coach) that opens the owner's chosen channel (WhatsApp, Instagram DM or email), prefilled with a short context line where the channel allows it. A "Beta" tag next to the app name.
