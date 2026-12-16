@@ -67,6 +67,11 @@ describe('Profile page (P31.1)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('links to the privacy and terms page (P34.2)', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Privacy & terms' })).toHaveAttribute('href', '/privacy')
+  })
+
   it('goes back to where the user was, or home when opened directly', () => {
     const { unmount } = renderPage('/history')
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))

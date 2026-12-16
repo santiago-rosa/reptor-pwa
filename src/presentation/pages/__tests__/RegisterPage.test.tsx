@@ -48,6 +48,7 @@ describe('RegisterPage, Google only (default while email sign-up is off, P34.1)'
     expect(screen.getByRole('img', { name: 'Reptor' })).toBeInTheDocument()
     expect(screen.getByText('Workout tracking for coaches and their clients')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Privacy & terms' })).toHaveAttribute('href', '/privacy')
   })
 })
 

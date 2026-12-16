@@ -36,6 +36,7 @@ describe('LoginPage (Google first, P34.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
     expect(signInWithGoogle).toHaveBeenCalled()
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register')
+    expect(screen.getByRole('link', { name: 'Privacy & terms' })).toHaveAttribute('href', '/privacy')
   })
 
   it('still signs in an existing email account after opening the email form', () => {
