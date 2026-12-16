@@ -17,11 +17,13 @@ import { importMessages } from '../messages/import'
 import { adminMessages } from '../messages/admin'
 import { legalMessages } from '../messages/legal'
 import { supportMessages } from '../messages/support'
+import { coachAccessMessages } from '../messages/coachAccess'
 
 export const en = {
   ...adminMessages.en,
   ...legalMessages.en,
   ...supportMessages.en,
+  ...coachAccessMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,
@@ -76,11 +78,7 @@ export const en = {
     fallbackName: 'Athlete',
     switchToTrainer: 'Switch to Trainer Mode',
     coachTitle: 'Coach other athletes',
-    coachBody: "Manage your clients' plans, routines and progress. Your own workouts stay exactly as they are.",
-    becomeTrainer: 'Become a Trainer',
-    enabling: 'Enabling…',
     loadingProfile: 'Loading profile…',
-    enableFailed: 'Could not enable Trainer Mode',
     language: 'Language',
     theme: 'Theme',
     themes: { dark: 'Dark', light: 'Light', system: 'System' },

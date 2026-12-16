@@ -3,12 +3,15 @@ import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '@/domain/entities/CoachSubscription'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
+import type { CoachAccessRequest } from '@/domain/entities/CoachAccess'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
 import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
+import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -33,6 +36,9 @@ export interface AdminState {
   /** Payment records by coach id (P33.4); null until loaded. A coach with no entry has no record. */
   subscriptions: Record<string, CoachSubscription> | null
   subscriptionsError: string | null
+  /** Pending coach access requests (P35.1); null until loaded */
+  coachRequests: CoachAccessRequest[] | null
+  coachRequestsError: string | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
@@ -41,6 +47,9 @@ export interface AdminState {
   fetchSubscriptions: () => Promise<void>
   /** Saves a coach's payment record; throws so the form can show the error */
   saveSubscription: (input: SetCoachSubscriptionInput) => Promise<void>
+  fetchCoachRequests: () => Promise<void>
+  /** Approves or declines a request; throws so the row can show the error */
+  decideCoachRequest: (userId: string, approve: boolean) => Promise<void>
   reset: () => void
 }
 
@@ -51,6 +60,8 @@ export interface AdminUseCases {
   getAdminCoachDetail: GetAdminCoachDetail
   listCoachSubscriptions: ListCoachSubscriptions
   setCoachSubscription: SetCoachSubscription
+  listCoachRequests: ListCoachRequests
+  decideCoachRequest: DecideCoachRequest
 }
 
 const initialState = {
@@ -66,6 +77,8 @@ const initialState = {
   coachDetailError: null,
   subscriptions: null,
   subscriptionsError: null,
+  coachRequests: null,
+  coachRequestsError: null,
 }
 
 export const createAdminStore = (usecases: AdminUseCases) => {
@@ -141,6 +154,25 @@ export const createAdminStore = (usecases: AdminUseCases) => {
       set((s) => ({ subscriptions: { ...(s.subscriptions ?? {}), [saved.coachId]: saved } }))
     },
 
+    fetchCoachRequests: async () => {
+      set({ coachRequestsError: null })
+      try {
+        set({ coachRequests: await usecases.listCoachRequests.execute() })
+      } catch (err) {
+        set({ coachRequestsError: err instanceof Error ? err.message : 'Failed to load coach requests' })
+      }
+    },
+
+    decideCoachRequest: async (userId, approve) => {
+      await usecases.decideCoachRequest.execute(userId, approve)
+      set((s) => ({ coachRequests: (s.coachRequests ?? []).filter((r) => r.userId !== userId) }))
+      // A new coach shows up in the numbers and the coaches table
+      if (approve) {
+        void get().fetchOverview()
+        void get().fetchCoaches()
+      }
+    },
+
     reset: () => {
       inFlight = null
       latestCoachId = null
@@ -157,4 +189,6 @@ export const useAdminStore = createAdminStore({
   getAdminCoachDetail: new GetAdminCoachDetail(repo),
   listCoachSubscriptions: new ListCoachSubscriptions(repo),
   setCoachSubscription: new SetCoachSubscription(repo),
+  listCoachRequests: new ListCoachRequests(repo),
+  decideCoachRequest: new DecideCoachRequest(repo),
 })

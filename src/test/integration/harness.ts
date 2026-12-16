@@ -32,7 +32,10 @@ import { CreateRoutine } from '@/domain/usecases/CreateRoutine'
 import { DeclineTrainerInvite } from '@/domain/usecases/DeclineTrainerInvite'
 import { DeletePlan } from '@/domain/usecases/DeletePlan'
 import { DeleteRoutine } from '@/domain/usecases/DeleteRoutine'
-import { EnableTrainerMode } from '@/domain/usecases/EnableTrainerMode'
+import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
+import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
+import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { FinishSession } from '@/domain/usecases/FinishSession'
 import { DeleteWorkoutSession } from '@/domain/usecases/DeleteWorkoutSession'
 import { EditFinishedSession } from '@/domain/usecases/EditFinishedSession'
@@ -100,7 +103,8 @@ const buildUseCases = (r: Repos) => ({
   createExercise: new CreateExercise(r.exercises),
   getCurrentProfile: new GetCurrentProfile(r.profiles),
   updateProfile: new UpdateProfile(r.profiles),
-  enableTrainerMode: new EnableTrainerMode(r.profiles),
+  getCoachAccess: new GetCoachAccess(r.profiles),
+  requestCoachAccess: new RequestCoachAccess(r.profiles),
   getAllPlans: new GetAllPlans(r.plans),
   createPlan: new CreatePlan(r.plans),
   updatePlan: new UpdatePlan(r.plans),
@@ -136,6 +140,8 @@ const buildUseCases = (r: Repos) => ({
   getAdminCoachDetail: new GetAdminCoachDetail(r.admin),
   listCoachSubscriptions: new ListCoachSubscriptions(r.admin),
   setCoachSubscription: new SetCoachSubscription(r.admin),
+  listCoachRequests: new ListCoachRequests(r.admin),
+  decideCoachRequest: new DecideCoachRequest(r.admin),
 })
 
 export interface TestUser {
@@ -168,8 +174,17 @@ export async function createUser(label: string, opts: { trainer?: boolean } = {}
 
   const repos = buildRepos(client)
   const user: TestUser = { id: data.user.id, email, fullName, client, repos, uc: buildUseCases(repos) }
-  if (opts.trainer) await user.uc.enableTrainerMode.execute()
+  if (opts.trainer) await grantTrainerMode(user)
   return user
+}
+
+/**
+ * Trainer Mode is granted, never self-served (P35.1): fixtures switch it on as the database owner.
+ * The request-and-approve flow itself is proven in coachAccess.int.test.ts.
+ */
+export async function grantTrainerMode(user: TestUser): Promise<void> {
+  const { error } = await adminClient().from('profiles').update({ is_trainer: true }).eq('id', user.id)
+  if (error) throw new Error(`Could not make ${user.email} a coach: ${error.message}`)
 }
 
 /** Adds the user to `app_admins` the way the live admin is added: by SQL as the database owner, never by the app. */

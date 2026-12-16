@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { RequireAdmin } from '../../components/RequireAdmin'
 import { AdminLayout } from '../../layouts/AdminLayout'
@@ -31,6 +31,11 @@ const renderAt = (path = '/admin') =>
       </Routes>
     </MemoryRouter>
   )
+
+// Coach requests (P35.1) are loaded with the overview: never from the network here
+beforeEach(() => {
+  useAdminStore.setState({ fetchCoachRequests: vi.fn().mockResolvedValue(undefined), coachRequests: null, coachRequestsError: null })
+})
 
 describe('admin mode (P33.1)', () => {
   beforeEach(() => {
@@ -310,5 +315,51 @@ describe('admin payment status (P33.4)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+})
+
+describe('coach requests on the overview (P35.1)', () => {
+  const requests = [
+    { userId: 'u1', email: 'uma@x.test', fullName: 'Uma', requestedAt: '2026-12-16T10:00:00Z' },
+    { userId: 'u2', email: 'leo@x.test', fullName: null, requestedAt: '2026-12-16T11:00:00Z' },
+  ]
+
+  beforeEach(() => {
+    useAdminStore.setState({
+      isAdmin: true,
+      overview,
+      fetchOverview: vi.fn().mockResolvedValue(undefined),
+      fetchCoaches: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('lists pending requests and approves one', async () => {
+    const decideCoachRequest = vi.fn().mockResolvedValue(undefined)
+    useAdminStore.setState({ coachRequests: requests, decideCoachRequest })
+    renderAt()
+    expect(useAdminStore.getState().fetchCoachRequests).toHaveBeenCalledTimes(1)
+    const section = screen.getByRole('region', { name: /coach requests/i })
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(section).getByText('Uma')).toBeInTheDocument()
+    expect(within(section).getByText('leo@x.test')).toBeInTheDocument()
+    fireEvent.click(within(section).getAllByRole('button', { name: 'Approve' })[0]!)
+    await waitFor(() => expect(decideCoachRequest).toHaveBeenCalledWith('u1', true))
+  })
+
+  it('declines, and shows an error on the row when it fails', async () => {
+    const decideCoachRequest = vi.fn().mockRejectedValue(new Error('Failed to answer the coach request: Not allowed'))
+    useAdminStore.setState({ coachRequests: requests.slice(1), decideCoachRequest })
+    renderAt()
+    fireEvent.click(screen.getByRole('button', { name: 'Decline' }))
+    await waitFor(() => expect(decideCoachRequest).toHaveBeenCalledWith('u2', false))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeEnabled()
+  })
+
+  it('is hidden when nobody is waiting', () => {
+    useAdminStore.setState({ coachRequests: [] })
+    renderAt()
+    expect(screen.queryByRole('region', { name: /coach requests/i })).not.toBeInTheDocument()
   })
 })

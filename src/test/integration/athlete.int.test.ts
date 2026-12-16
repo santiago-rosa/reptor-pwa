@@ -11,7 +11,7 @@ describe('athlete core flows', () => {
     const renamed = await athlete.uc.updateProfile.execute({ fullName: 'Ana Lift' })
     expect(renamed.fullName).toBe('Ana Lift')
 
-    // Only full_name and is_trainer are writable: the email column is refused
+    // Only full_name is writable: the email column is refused (and is_trainer since P35.1)
     const { error } = await athlete.client.from('profiles').update({ email: 'spoof@test.local' }).eq('id', athlete.id)
     expect(error).not.toBeNull()
     expect((await athlete.uc.getCurrentProfile.execute())?.email).toBe(athlete.email)

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
@@ -12,6 +12,7 @@ import { useT } from '../i18n/useT'
 import { TRAINER_HOME } from '../utils/modeMemory'
 import { supportWhatsAppUrl } from '../utils/support'
 import { BetaTag } from '../components/BetaTag'
+import { CoachAccessCard } from '../components/CoachAccessCard'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -34,9 +35,6 @@ export function ProfilePage() {
   const signOut = useAuthStore((s) => s.signOut)
   const authLoading = useAuthStore((s) => s.loading)
   const profile = useProfileStore((s) => s.profile)
-  const enableTrainerMode = useProfileStore((s) => s.enableTrainerMode)
-  const [enabling, setEnabling] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const { platform: installPlatform } = useInstallPrompt()
   const isAdmin = useAdminStore((s) => s.isAdmin)
   const t = useT()
@@ -54,19 +52,6 @@ export function ProfilePage() {
 
   // Opened straight from a link, there's nothing to go back to: land on the athlete home
   const goBack = () => (location.key === 'default' ? navigate('/routines') : navigate(-1))
-
-  const handleBecomeTrainer = async () => {
-    setError(null)
-    setEnabling(true)
-    try {
-      await enableTrainerMode()
-      navigate(TRAINER_HOME)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.profileMenu.enableFailed)
-    } finally {
-      setEnabling(false)
-    }
-  }
 
   const handleSignOut = async () => {
     await signOut()
@@ -114,25 +99,7 @@ export function ProfilePage() {
             </button>
           </>
         ) : (
-          <>
-            <div>
-              <p className="text-sm font-semibold text-fg">{t.profileMenu.coachTitle}</p>
-              <p className="text-xs text-muted">{t.profileMenu.coachBody}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleBecomeTrainer()}
-              disabled={!profile || enabling}
-              className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {enabling ? t.profileMenu.enabling : profile ? t.profileMenu.becomeTrainer : t.profileMenu.loadingProfile}
-            </button>
-            {error && (
-              <p role="alert" className="text-xs text-red-400">
-                {error}
-              </p>
-            )}
-          </>
+          <CoachAccessCard email={user.email ?? ''} />
         )}
         {isAdmin && (
           <button

@@ -44,7 +44,7 @@ select throws_ok(
   $$ update public.routines set user_id = tests.uid('p16_u') where name = 'C routine' $$,
   '42501', 'user_id cannot be changed', 'routines.user_id is immutable');
 
--- Profiles: own row and linked users only; only full_name / is_trainer are writable
+-- Profiles: own row and linked users only; only full_name is writable (is_trainer is granted since P35.1)
 select is((select count(*)::int from public.profiles where id = tests.uid('p16_c')), 1, 'a user reads their own profile');
 select is((select count(*)::int from public.profiles where id in (tests.uid('p16_t'), tests.uid('p16_t2'))), 2, 'a client reads both trainers'' profiles');
 select is((select count(*)::int from public.profiles where id = tests.uid('p16_a')), 1, 'an archived trainer''s profile stays readable (badges)');

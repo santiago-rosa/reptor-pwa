@@ -2,9 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
+import { COACH_ACCESS_STATUSES, type CoachAccessRequest, type CoachAccessStatus } from '@/domain/entities/CoachAccess'
 import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachSubscriptionRow } from '../types/AdminRow'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow } from '../types/AdminRow'
 
 const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
   coachId: row.coach_id,
@@ -124,5 +125,29 @@ export class SupabaseAdminRepository implements IAdminRepository {
     const row = ((data ?? []) as CoachSubscriptionRow[])[0]
     if (!row) throw new Error('Failed to save payment status: no data')
     return toSubscription(row)
+  }
+
+  async listCoachRequests(): Promise<CoachAccessRequest[]> {
+    const { data, error } = await this.client.rpc('admin_list_coach_requests')
+    if (error) {
+      throw new Error(`Failed to fetch coach requests: ${error.message}`)
+    }
+    return ((data ?? []) as CoachAccessRequestRow[]).map((row) => ({
+      userId: row.user_id,
+      email: row.email,
+      fullName: row.full_name,
+      requestedAt: row.requested_at,
+    }))
+  }
+
+  async decideCoachRequest(userId: string, approve: boolean): Promise<CoachAccessStatus> {
+    const { data, error } = await this.client.rpc('admin_decide_coach_request', { p_user_id: userId, p_approve: approve })
+    if (error) {
+      throw new Error(`Failed to answer the coach request: ${error.message}`)
+    }
+    if (!COACH_ACCESS_STATUSES.includes(data as CoachAccessStatus)) {
+      throw new Error(`Failed to answer the coach request: unexpected answer ${String(data)}`)
+    }
+    return data as CoachAccessStatus
   }
 }

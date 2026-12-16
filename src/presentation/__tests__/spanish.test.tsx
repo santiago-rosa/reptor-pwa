@@ -39,7 +39,7 @@ const toSpanish = () => act(() => useLanguageStore.getState().setLanguage('es'))
 describe('language switch (P25.1)', () => {
   beforeEach(() => {
     useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
-    useProfileStore.setState({ profile: { id: 'u-1', email: 'me@example.com', fullName: 'Sam', isTrainer: false }, hasFetched: true, error: null })
+    useProfileStore.setState({ profile: { id: 'u-1', email: 'me@example.com', fullName: 'Sam', isTrainer: false }, hasFetched: true, error: null, fetchCoachAccess: vi.fn().mockResolvedValue(undefined) })
     useTrainerConnectionsStore.setState({ trainers: [], pendingInvites: [], fetchConnections: vi.fn().mockResolvedValue(undefined) })
   })
 
@@ -63,7 +63,7 @@ describe('language switch (P25.1)', () => {
     expect(screen.getByRole('heading', { name: 'Perfil' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Español' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('Idioma')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Hacerme entrenador' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pedir acceso de entrenador' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
     for (const label of ['Rutinas', 'Historial', 'Progreso', 'Perfil']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()

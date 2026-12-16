@@ -115,7 +115,7 @@ describe('install prompt (P22.1)', () => {
   describe('profile menu entry', () => {
     beforeEach(() => {
       useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
-      useProfileStore.setState({ profile: { id: 'u-1', email: 'me@example.com', fullName: 'Sam', isTrainer: false }, hasFetched: true })
+      useProfileStore.setState({ profile: { id: 'u-1', email: 'me@example.com', fullName: 'Sam', isTrainer: false }, hasFetched: true, fetchCoachAccess: vi.fn().mockResolvedValue(undefined) })
       useTrainerConnectionsStore.setState({ trainers: [], pendingInvites: [], fetchConnections: vi.fn().mockResolvedValue(undefined) })
     })
 
