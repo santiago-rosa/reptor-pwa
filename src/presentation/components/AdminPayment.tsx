@@ -16,7 +16,7 @@ import { useErrorText, useLanguage, useT } from '../i18n/useT'
 const formatDay = (day: string, language: Language) => formatDate(`${day}T00:00:00`, language)
 
 const TONE = {
-  none: 'bg-gray-800 text-gray-300',
+  none: 'bg-raised text-tertiary',
   ok: 'bg-emerald-500/15 text-emerald-300',
   expired: 'bg-red-500/15 text-red-300',
 } as const
@@ -33,7 +33,7 @@ export function PaymentBadge({ subscription, today }: { subscription: CoachSubsc
         {subscription ? t.admin.payment.status[subscription.status] : t.admin.payment.noRecord}
       </span>
       {until && (
-        <div className={`mt-1 text-xs ${until < today ? 'text-red-300' : 'text-gray-400'}`}>
+        <div className={`mt-1 text-xs ${until < today ? 'text-red-300' : 'text-muted'}`}>
           {until < today ? t.admin.payment.expiredOn(formatDay(until, language)) : t.admin.payment.paidUntil(formatDay(until, language))}
         </div>
       )}
@@ -42,7 +42,7 @@ export function PaymentBadge({ subscription, today }: { subscription: CoachSubsc
 }
 
 const inputClass =
-  'w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none'
+  'w-full rounded-xl border border-line-strong bg-canvas px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none'
 
 /** The coach's payment record on the coach detail page, with the admin's edit form (P33.4). */
 export function AdminPaymentPanel({ coachId, today }: { coachId: string; today: string }) {
@@ -55,10 +55,10 @@ export function AdminPaymentPanel({ coachId, today }: { coachId: string; today: 
   const [editing, setEditing] = useState(false)
 
   return (
-    <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4" aria-labelledby="admin-payment-title">
+    <section className="space-y-3 rounded-2xl border border-line bg-surface p-4" aria-labelledby="admin-payment-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
-          <h2 id="admin-payment-title" className="text-lg font-semibold text-white">
+          <h2 id="admin-payment-title" className="text-lg font-semibold text-fg">
             {t.admin.payment.title}
           </h2>
           {loaded && <PaymentBadge subscription={subscription} today={today} />}
@@ -67,7 +67,7 @@ export function AdminPaymentPanel({ coachId, today }: { coachId: string; today: 
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800"
+            className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-secondary hover:bg-raised"
           >
             {subscription ? t.admin.payment.edit : t.admin.payment.set}
           </button>
@@ -84,17 +84,17 @@ export function AdminPaymentPanel({ coachId, today }: { coachId: string; today: 
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           {subscription.plan && (
             <div>
-              <dt className="text-xs text-gray-400">{t.admin.payment.plan}</dt>
-              <dd className="text-white">{subscription.plan}</dd>
+              <dt className="text-xs text-muted">{t.admin.payment.plan}</dt>
+              <dd className="text-fg">{subscription.plan}</dd>
             </div>
           )}
           {subscription.note && (
             <div className="sm:col-span-2">
-              <dt className="text-xs text-gray-400">{t.admin.payment.note}</dt>
-              <dd className="whitespace-pre-wrap text-gray-200">{subscription.note}</dd>
+              <dt className="text-xs text-muted">{t.admin.payment.note}</dt>
+              <dd className="whitespace-pre-wrap text-secondary">{subscription.note}</dd>
             </div>
           )}
-          <div className="text-xs text-gray-500 sm:col-span-2">
+          <div className="text-xs text-subtle sm:col-span-2">
             {t.admin.payment.updated(formatDate(subscription.updatedAt, language))}
           </div>
         </dl>
@@ -103,7 +103,7 @@ export function AdminPaymentPanel({ coachId, today }: { coachId: string; today: 
       {editing && (
         <PaymentForm coachId={coachId} subscription={subscription} onDone={() => setEditing(false)} />
       )}
-      <p className="text-xs text-gray-500">{t.admin.payment.notEnforced}</p>
+      <p className="text-xs text-subtle">{t.admin.payment.notEnforced}</p>
     </section>
   )
 }
@@ -141,7 +141,7 @@ function PaymentForm({
 
   return (
     <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-2">
-      <label className="space-y-1 text-xs text-gray-400">
+      <label className="space-y-1 text-xs text-muted">
         <span>{t.admin.payment.statusLabel}</span>
         <select value={status} onChange={(e) => setStatus(e.target.value as SubscriptionStatus)} className={inputClass}>
           {SUBSCRIPTION_STATUSES.map((s) => (
@@ -151,11 +151,11 @@ function PaymentForm({
           ))}
         </select>
       </label>
-      <label className="space-y-1 text-xs text-gray-400">
+      <label className="space-y-1 text-xs text-muted">
         <span>{t.admin.payment.paidUntilLabel}</span>
         <input type="date" value={paidUntil} onChange={(e) => setPaidUntil(e.target.value)} className={inputClass} />
       </label>
-      <label className="space-y-1 text-xs text-gray-400 sm:col-span-2">
+      <label className="space-y-1 text-xs text-muted sm:col-span-2">
         <span>{t.admin.payment.plan}</span>
         <input
           value={plan}
@@ -165,7 +165,7 @@ function PaymentForm({
           className={inputClass}
         />
       </label>
-      <label className="space-y-1 text-xs text-gray-400 sm:col-span-2">
+      <label className="space-y-1 text-xs text-muted sm:col-span-2">
         <span>{t.admin.payment.note}</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={PAYMENT_NOTE_MAX} rows={3} className={inputClass} />
       </label>
@@ -186,7 +186,7 @@ function PaymentForm({
           type="button"
           onClick={onDone}
           disabled={saving}
-          className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
+          className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-secondary hover:bg-raised disabled:opacity-50"
         >
           {t.admin.payment.cancel}
         </button>

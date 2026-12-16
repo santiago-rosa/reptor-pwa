@@ -25,16 +25,16 @@ export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, o
       aria-label={t.setTypePicker.label(setNumber)}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
+        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
-          <h3 className="text-sm font-bold text-white">{t.setTypePicker.title(setNumber)}</h3>
+        <div className="flex items-center justify-between border-b border-line pb-2.5">
+          <h3 className="text-sm font-bold text-fg">{t.setTypePicker.title(setNumber)}</h3>
           <button
             type="button"
             aria-label={t.setTypePicker.close}
             onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
+            className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg transition"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -57,7 +57,7 @@ export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, o
                 className={`w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${
                   isSelected
                     ? 'border-blue-500 bg-blue-950/40'
-                    : 'border-gray-800/80 bg-gray-950/60 hover:border-gray-700 hover:bg-gray-950'
+                    : 'border-line/80 bg-canvas/60 hover:border-line-strong hover:bg-canvas'
                 }`}
               >
                 <span
@@ -66,8 +66,8 @@ export function SetTypePickerModal({ isOpen, setNumber, currentType, onSelect, o
                   {option.short || setNumber}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-xs font-semibold text-white">{option.label}</span>
-                  <span className="block text-[11px] text-gray-400">{option.description}</span>
+                  <span className="block text-xs font-semibold text-fg">{option.label}</span>
+                  <span className="block text-[11px] text-muted">{option.description}</span>
                 </span>
                 {isSelected && (
                   <svg className="h-4 w-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

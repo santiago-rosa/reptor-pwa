@@ -5,8 +5,8 @@ import { useT } from '../i18n/useT'
 export function AdminLayout() {
   const t = useT()
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
-      <header className="sticky top-0 z-40 border-b border-gray-800 bg-gray-900/95 backdrop-blur">
+    <div className="min-h-screen bg-canvas text-fg">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-8">
           <div className="flex items-center gap-2">
             <span className="text-base font-bold tracking-tight">Reptor</span>
@@ -14,7 +14,7 @@ export function AdminLayout() {
               {t.admin.badge}
             </span>
           </div>
-          <Link to="/routines" className="rounded-lg px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-800 hover:text-white">
+          <Link to="/routines" className="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-raised hover:text-fg">
             {t.admin.backToApp}
           </Link>
         </div>

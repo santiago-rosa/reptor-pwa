@@ -57,7 +57,7 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
       }}
     >
       <div className="space-y-1.5">
-        <label htmlFor="edit-title" className="text-xs font-medium uppercase tracking-wider text-gray-400">
+        <label htmlFor="edit-title" className="text-xs font-medium uppercase tracking-wider text-muted">
           {t.sessionEdit.name}
         </label>
         <input
@@ -65,7 +65,7 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
           value={draft.title}
           maxLength={SESSION_TITLE_MAX}
           onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-          className="w-full rounded-xl border border-gray-800 bg-gray-950 px-3 py-2.5 text-base font-semibold text-white focus:border-blue-500 focus:outline-none"
+          className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-base font-semibold text-fg focus:border-blue-500 focus:outline-none"
         />
       </div>
 
@@ -85,8 +85,8 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
         )}
       </div>
 
-      <section aria-label={t.feeling.question} className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
-        <h2 className="text-sm font-semibold text-white">{t.feeling.question}</h2>
+      <section aria-label={t.feeling.question} className="space-y-3 rounded-2xl border border-line bg-surface/60 p-4">
+        <h2 className="text-sm font-semibold text-fg">{t.feeling.question}</h2>
         <FeelingFaces value={draft.feeling ?? null} onChange={(feeling) => setDraft((d) => ({ ...d, feeling }))} />
         <textarea
           value={draft.feelingNote ?? ''}
@@ -95,7 +95,7 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
           rows={2}
           aria-label={t.feeling.noteLabel}
           placeholder={t.feeling.notePlaceholder}
-          className="w-full resize-none rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none"
+          className="w-full resize-none rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-faint focus:border-blue-500 focus:outline-none"
         />
       </section>
 
@@ -105,12 +105,12 @@ export function SessionEditForm({ session, isSaving, error, onSave, onCancel }: 
         </p>
       )}
 
-      <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] flex gap-2 rounded-2xl bg-gray-950/90 py-2 backdrop-blur">
+      <div className="sticky bottom-[calc(0.5rem+env(safe-area-inset-bottom))] flex gap-2 rounded-2xl bg-canvas/90 py-2 backdrop-blur">
         <button
           type="button"
           onClick={onCancel}
           disabled={isSaving}
-          className="flex-1 rounded-xl bg-gray-800 py-3 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
+          className="flex-1 rounded-xl bg-raised py-3 text-sm font-medium text-tertiary hover:bg-strong hover:text-fg transition disabled:opacity-50"
         >
           {t.common.cancel}
         </button>

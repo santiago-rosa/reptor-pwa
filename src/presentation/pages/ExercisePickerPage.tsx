@@ -137,7 +137,7 @@ export function ExercisePickerPage() {
     <button
       type="button"
       onClick={() => setCreating(true)}
-      className="w-full flex items-center justify-center gap-2 p-3.5 rounded-xl border border-dashed border-gray-700 text-sm font-medium text-blue-400 hover:border-blue-600 hover:text-blue-300 transition-colors"
+      className="w-full flex items-center justify-center gap-2 p-3.5 rounded-xl border border-dashed border-line-strong text-sm font-medium text-blue-400 hover:border-blue-600 hover:text-blue-300 transition-colors"
     >
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -165,21 +165,21 @@ export function ExercisePickerPage() {
     : t.picker.addSelected(selectedCount)
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
+    <div className="min-h-screen bg-canvas text-fg-soft flex flex-col">
       {/* Sticky Header */}
-      <header className="sticky top-0 z-10 bg-gray-950/95 backdrop-blur border-b border-gray-800 px-4 py-3">
+      <header className="sticky top-0 z-10 bg-canvas/95 backdrop-blur border-b border-line px-4 py-3">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <button
             type="button"
             onClick={() => navigate(-1)}
             aria-label={t.common.back}
-            className="p-1 -ml-1 text-gray-400 hover:text-white rounded-lg transition-colors"
+            className="p-1 -ml-1 text-muted hover:text-fg rounded-lg transition-colors"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <h1 className="min-w-0 truncate px-2 text-lg font-bold text-white">
+          <h1 className="min-w-0 truncate px-2 text-lg font-bold text-fg">
             {replaceTarget ? t.picker.replaceTitle(nameOf(replaceTarget)) : t.picker.title}
           </h1>
           <div className="w-6" /> {/* spacer */}
@@ -192,10 +192,10 @@ export function ExercisePickerPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.picker.search}
-            className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full bg-surface border border-line rounded-xl pl-10 pr-9 py-2.5 text-sm text-fg placeholder-subtle focus:outline-none focus:border-blue-500 transition-colors"
           />
           <svg
-            className="w-5 h-5 absolute left-3 top-2.5 text-gray-500 pointer-events-none"
+            className="w-5 h-5 absolute left-3 top-2.5 text-subtle pointer-events-none"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -212,7 +212,7 @@ export function ExercisePickerPage() {
               type="button"
               aria-label={t.picker.clearSearch}
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-gray-400 hover:text-white"
+              className="absolute right-3 top-2.5 text-muted hover:text-fg"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -225,7 +225,7 @@ export function ExercisePickerPage() {
       {/* Main Content */}
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-4 pb-28">
         {loading && exercises.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+          <div className="flex flex-col items-center justify-center py-12 text-subtle">
             <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
             <p className="text-sm">{t.picker.loading}</p>
           </div>
@@ -236,9 +236,9 @@ export function ExercisePickerPage() {
         ) : filteredExercises.length === 0 ? (
           <div className="text-center py-12 space-y-4">
             <div>
-              <p className="text-gray-400 text-sm">{t.picker.noneFound}</p>
+              <p className="text-muted text-sm">{t.picker.noneFound}</p>
               {searchQuery && (
-                <p className="text-xs text-gray-600 mt-1">{t.picker.tryAnother}</p>
+                <p className="text-xs text-faint mt-1">{t.picker.tryAnother}</p>
               )}
             </div>
             {createButton}
@@ -247,7 +247,7 @@ export function ExercisePickerPage() {
           // Search results stay one ranked list: grouping by muscle would put loose matches
           // in an earlier group above the exact match in a later one
           <section className="space-y-2" aria-label={t.picker.searchResults}>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted px-1">
               {t.picker.results(filteredExercises.length)}
             </h2>
             <div className="space-y-2">{filteredExercises.map(renderItem)}</div>
@@ -257,7 +257,7 @@ export function ExercisePickerPage() {
           <div className="space-y-6">
             {Object.entries(groupedExercises).map(([group, groupList]) => (
               <section key={group} className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted px-1">
                   {group}
                 </h2>
                 <div className="space-y-2">{groupList.map(renderItem)}</div>
@@ -277,7 +277,7 @@ export function ExercisePickerPage() {
       )}
 
       {/* Floating Bottom Button */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-gray-950/90 backdrop-blur border-t border-gray-800 z-20">
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-canvas/90 backdrop-blur border-t border-line z-20">
         <div className="max-w-md mx-auto">
           <button
             type="button"
@@ -285,7 +285,7 @@ export function ExercisePickerPage() {
             onClick={handleAddSelected}
             className={`w-full py-3.5 px-4 rounded-xl font-semibold text-center transition-all shadow-lg ${
               selectedCount === 0
-                ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
+                ? 'bg-raised text-subtle cursor-not-allowed'
                 : 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer active:scale-[0.99]'
             }`}
           >

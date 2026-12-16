@@ -66,13 +66,13 @@ export function TrainerLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen bg-canvas text-fg">
       {/* Desktop sidebar */}
       <aside
         data-testid="trainer-sidebar"
-        className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r border-gray-800 bg-gray-900"
+        className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r border-line bg-surface"
       >
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-gray-800 px-5">
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-line px-5">
           <span className="text-lg font-bold tracking-tight">Reptor</span>
           <ModeSwitch current="trainer" />
         </div>
@@ -84,7 +84,7 @@ export function TrainerLayout() {
               to={item.to}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                  isActive ? 'bg-blue-600/15 font-semibold text-blue-300' : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                  isActive ? 'bg-blue-600/15 font-semibold text-blue-300' : 'text-muted hover:bg-raised hover:text-fg'
                 }`
               }
             >
@@ -97,19 +97,19 @@ export function TrainerLayout() {
           ))}
         </nav>
 
-        <div className="space-y-2 border-t border-gray-800 p-3">
+        <div className="space-y-2 border-t border-line p-3">
           {/* The account opens the Profile page (P31.1) */}
           <NavLink
             to="/profile"
             aria-label={t.profileMenu.openProfile}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-gray-800"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-raised"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300">
               {displayName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-white">{displayName}</p>
-              {profile?.fullName && <p className="truncate text-xs text-gray-500">{user?.email}</p>}
+              <p className="truncate text-sm font-medium text-fg">{displayName}</p>
+              {profile?.fullName && <p className="truncate text-xs text-subtle">{user?.email}</p>}
             </div>
           </NavLink>
           <button
@@ -124,7 +124,7 @@ export function TrainerLayout() {
       </aside>
 
       {/* Mobile header */}
-      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-gray-800 bg-gray-900/95 px-4 backdrop-blur">
+      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur">
         <div className="flex items-center gap-3">
           <span className="text-base font-bold tracking-tight">Reptor</span>
           <ModeSwitch current="trainer" />
@@ -148,7 +148,7 @@ export function TrainerLayout() {
       {/* Mobile bottom nav */}
       <nav
         aria-label={t.nav.trainerMobileNavigation}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-gray-800 bg-gray-900"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface"
       >
         {TRAINER_NAV.map((item) => (
           <NavLink
@@ -156,7 +156,7 @@ export function TrainerLayout() {
             to={item.to}
             className={({ isActive }) =>
               `flex flex-1 flex-col items-center justify-center gap-1 py-1 text-xs transition-colors ${
-                isActive ? 'font-medium text-blue-500' : 'text-gray-400 hover:text-gray-300'
+                isActive ? 'font-medium text-blue-500' : 'text-muted hover:text-tertiary'
               }`
             }
           >
@@ -165,7 +165,7 @@ export function TrainerLayout() {
               {item === CLIENTS && (
                 <PendingCount
                   count={pendingCount}
-                  className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[10px] font-bold leading-4 text-gray-950"
+                  className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[10px] font-bold leading-4 text-inverse"
                 />
               )}
             </span>

@@ -12,8 +12,8 @@ import { TRAINER_HOME } from '../utils/modeMemory'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
-      {title && <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">{title}</h2>}
+    <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+      {title && <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h2>}
       {children}
     </section>
   )
@@ -75,13 +75,13 @@ export function ProfilePage() {
           type="button"
           onClick={goBack}
           aria-label={t.common.back}
-          className="-ml-1 rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-white"
+          className="-ml-1 rounded-lg p-1 text-muted hover:bg-raised hover:text-fg"
         >
           <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="text-xl font-bold tracking-tight text-white">{t.profileMenu.pageTitle}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-fg">{t.profileMenu.pageTitle}</h1>
       </header>
 
       <Section>
@@ -90,8 +90,8 @@ export function ProfilePage() {
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold text-white">{displayName}</p>
-            {profile?.fullName && <p className="truncate text-sm text-gray-400">{user.email}</p>}
+            <p className="truncate text-base font-semibold text-fg">{displayName}</p>
+            {profile?.fullName && <p className="truncate text-sm text-muted">{user.email}</p>}
           </div>
         </div>
       </Section>
@@ -99,7 +99,7 @@ export function ProfilePage() {
       <Section title={t.profileMenu.coaching}>
         {profile?.isTrainer ? (
           <>
-            <p className="text-sm text-gray-400">{t.profileMenu.trainerModeOn}</p>
+            <p className="text-sm text-muted">{t.profileMenu.trainerModeOn}</p>
             <button
               type="button"
               onClick={() => navigate(TRAINER_HOME)}
@@ -111,8 +111,8 @@ export function ProfilePage() {
         ) : (
           <>
             <div>
-              <p className="text-sm font-semibold text-white">{t.profileMenu.coachTitle}</p>
-              <p className="text-xs text-gray-400">{t.profileMenu.coachBody}</p>
+              <p className="text-sm font-semibold text-fg">{t.profileMenu.coachTitle}</p>
+              <p className="text-xs text-muted">{t.profileMenu.coachBody}</p>
             </div>
             <button
               type="button"
@@ -145,12 +145,12 @@ export function ProfilePage() {
       </Section>
 
       {/* Hidden while it has nothing to show (loading, offline) */}
-      <div className="rounded-2xl border border-gray-800 bg-gray-900 p-4 empty:hidden">
+      <div className="rounded-2xl border border-line bg-surface p-4 empty:hidden">
         <MyTrainersSection />
       </div>
 
       {installPlatform && (
-        <div data-testid="profile-install" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <div data-testid="profile-install" className="rounded-2xl border border-line bg-surface p-4">
           <InstallCard platform={installPlatform} />
         </div>
       )}

@@ -34,6 +34,7 @@ npx tsc -b       # type-check only
 - **Integration tests** (`src/test/integration/*.int.test.ts`) drive use cases with one real client per `@test.local` user against the local stack only (the harness refuses non-local URLs). A story that changes RLS, triggers, RPCs or repository mapping adds or updates a flow there.
 - **UI text:** every user-facing string comes from the i18n dictionaries (`src/presentation/i18n/messages/<area>.ts`, English and Spanish side by side), via `useT()`; utils take a `language` param. Errors users can cause are `AppError`s with a code, shown with `useErrorText()`. `noHardcodedStrings.test.ts` enforces it.
 - **User-scoped state:** any new per-user store must be cleared in `resetUserStores()` (`authStore.ts`). Trainer/client-detail stores are never persisted.
+- **Colors:** neutrals come from the semantic tokens (`bg-canvas/surface/raised/strong/tint`, `border-line*`, `text-fg/muted/subtle…`; ADR 47), never raw `gray-*` (`colorTokens.test.ts` enforces it). `text-white` only on a solid accent background.
 - **UI:** athlete pages live in `AppLayout` (mobile, `max-w-md`); trainer pages live under `pages/trainer/` in `TrainerLayout` (desktop sidebar, `max-w-6xl`).
 
 ## Database changes

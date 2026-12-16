@@ -11,7 +11,7 @@ export function RoutineNotesField({ value, onChange }: RoutineNotesFieldProps) {
   const t = useT()
   return (
     <div className="space-y-1.5">
-      <label htmlFor="routine-notes" className="text-xs font-medium text-gray-400">
+      <label htmlFor="routine-notes" className="text-xs font-medium text-muted">
         {t.builder.notesLabel}
       </label>
       <textarea
@@ -21,7 +21,7 @@ export function RoutineNotesField({ value, onChange }: RoutineNotesFieldProps) {
         placeholder={t.builder.notesPlaceholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full resize-y rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+        className="w-full resize-y rounded-xl border border-line bg-surface/80 px-4 py-2.5 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
       />
     </div>
   )

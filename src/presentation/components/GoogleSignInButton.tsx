@@ -19,10 +19,10 @@ export const GoogleSignInButton = ({ label }: { label: string }) => {
 export const AuthDivider = () => {
   const t = useT();
   return (
-  <div className="flex items-center gap-3 w-full my-4 text-gray-400 text-sm">
-    <div className="h-px flex-1 bg-gray-600" />
+  <div className="flex items-center gap-3 w-full my-4 text-muted text-sm">
+    <div className="h-px flex-1 bg-line-stronger" />
     {t.auth.orUseEmail}
-    <div className="h-px flex-1 bg-gray-600" />
+    <div className="h-px flex-1 bg-line-stronger" />
   </div>
   );
 };

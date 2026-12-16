@@ -39,8 +39,8 @@ export function WorkoutHistoryPage() {
       {/* Header */}
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t.history.title}</h1>
-          <p className="text-sm text-gray-400">{t.history.subtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t.history.title}</h1>
+          <p className="text-sm text-muted">{t.history.subtitle}</p>
         </div>
         {mergedSessions.length > 0 && (
           <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
@@ -69,16 +69,16 @@ export function WorkoutHistoryPage() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="animate-pulse rounded-2xl border border-gray-800 bg-gray-900/40 p-5 space-y-3"
+              className="animate-pulse rounded-2xl border border-line bg-surface/40 p-5 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <div className="h-4 w-32 rounded bg-gray-800" />
-                <div className="h-4 w-16 rounded bg-gray-800" />
+                <div className="h-4 w-32 rounded bg-raised" />
+                <div className="h-4 w-16 rounded bg-raised" />
               </div>
-              <div className="h-6 w-48 rounded bg-gray-800" />
+              <div className="h-6 w-48 rounded bg-raised" />
               <div className="flex gap-4">
-                <div className="h-4 w-20 rounded bg-gray-800" />
-                <div className="h-4 w-20 rounded bg-gray-800" />
+                <div className="h-4 w-20 rounded bg-raised" />
+                <div className="h-4 w-20 rounded bg-raised" />
               </div>
             </div>
           ))}

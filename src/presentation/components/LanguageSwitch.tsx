@@ -10,13 +10,13 @@ export function LanguageSwitch() {
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <span id="language-switch-label" className="text-sm font-medium text-gray-300">
+      <span id="language-switch-label" className="text-sm font-medium text-tertiary">
         {t.profileMenu.language}
       </span>
       <div
         role="radiogroup"
         aria-labelledby="language-switch-label"
-        className="flex rounded-lg border border-gray-800 bg-gray-950/60 p-0.5"
+        className="flex rounded-lg border border-line bg-canvas/60 p-0.5"
       >
         {LANGUAGES.map((option) => {
           const selected = option === language
@@ -29,7 +29,7 @@ export function LanguageSwitch() {
               lang={option}
               onClick={() => setLanguage(option)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                selected ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                selected ? 'bg-blue-600 text-white' : 'text-muted hover:text-fg'
               }`}
             >
               {LANGUAGE_NAMES[option]}

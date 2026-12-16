@@ -16,7 +16,7 @@ export function ModeSwitch({ current, className = '' }: { current: AppMode; clas
     { mode: 'trainer', label: t.nav.trainerBadge, to: () => TRAINER_HOME },
   ]
   return (
-    <nav aria-label={t.nav.modeSwitch} className={`inline-flex rounded-full border border-gray-700 bg-gray-900 p-0.5 ${className}`}>
+    <nav aria-label={t.nav.modeSwitch} className={`inline-flex rounded-full border border-line-strong bg-surface p-0.5 ${className}`}>
       {options.map(({ mode, label, to }) => {
         const active = mode === current
         return (
@@ -28,7 +28,7 @@ export function ModeSwitch({ current, className = '' }: { current: AppMode; clas
               if (!active) navigate(to())
             }}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              active ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+              active ? 'bg-blue-600 text-white' : 'text-muted hover:text-fg'
             }`}
           >
             {label}

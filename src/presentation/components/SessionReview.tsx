@@ -36,7 +36,7 @@ export function TrainerFeedbackCard({ session }: { session: WorkoutSession }) {
       <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
         {t.review.feedbackFrom(session.reviewerName ?? t.review.yourCoach)}
       </p>
-      <p className="whitespace-pre-line break-words text-sm text-gray-100">{session.trainerFeedback}</p>
+      <p className="whitespace-pre-line break-words text-sm text-fg-soft">{session.trainerFeedback}</p>
     </section>
   )
 }
@@ -75,16 +75,16 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
 
   if (!session.finishedAt) {
     return (
-      <p className="rounded-xl border border-gray-800 bg-gray-900/60 p-3 text-xs text-gray-400">
+      <p className="rounded-xl border border-line bg-surface/60 p-3 text-xs text-muted">
         {t.review.notFinished(clientName)}
       </p>
     )
   }
 
   return (
-    <section aria-label={t.review.panel} className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+    <section aria-label={t.review.panel} className="space-y-3 rounded-2xl border border-line bg-surface/60 p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">{t.review.yourFeedback}</h2>
+        <h2 className="text-sm font-semibold text-fg">{t.review.yourFeedback}</h2>
         {reviewed && session.reviewedAt && (
           <span className="text-xs text-emerald-300">{t.review.reviewedOn(formatReviewDate(session.reviewedAt, language))}</span>
         )}
@@ -102,7 +102,7 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
           setFeedback(e.target.value)
           setSavedMessage(null)
         }}
-        className="w-full resize-y rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+        className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
       />
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -118,7 +118,7 @@ export function SessionReviewPanel({ session, clientName, onReview }: SessionRev
             type="button"
             disabled={saving}
             onClick={() => void run({ feedback: session.trainerFeedback ?? null, reviewed: false }, t.review.unmarked)}
-            className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-white/5 disabled:opacity-40"
+            className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-tertiary hover:bg-tint/5 disabled:opacity-40"
           >
             {t.review.unmark}
           </button>

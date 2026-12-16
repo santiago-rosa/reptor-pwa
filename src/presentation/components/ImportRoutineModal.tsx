@@ -55,7 +55,7 @@ function saveErrorMessage(err: unknown, t: Dictionary): string {
 function reviewedLabel(decision: ExerciseDecision | null | undefined, t: Dictionary): { text: string; className: string } {
   const text = t.importModal.reviewed
   if (decision?.action === 'create') return { text: text.create, className: 'bg-purple-950 text-purple-300 border-purple-800/60' }
-  if (decision?.action === 'skip') return { text: text.skip, className: 'bg-gray-800 text-gray-400 border-gray-700' }
+  if (decision?.action === 'skip') return { text: text.skip, className: 'bg-raised text-muted border-line-strong' }
   if (decision?.action === 'map') return { text: text.map, className: 'bg-blue-950 text-blue-300 border-blue-800/60' }
   return { text: text.open, className: 'bg-amber-950 text-amber-300 border-amber-800/60' }
 }
@@ -220,14 +220,14 @@ export function ImportRoutineModal({
         }}
       />
 
-      <div className="relative z-10 w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 shadow-xl">
+      <div className="relative z-10 w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-line bg-surface shadow-xl">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-gray-800 p-5 pb-3">
+        <div className="flex items-start justify-between border-b border-line p-5 pb-3">
           <div>
-            <h3 id={titleId} className="text-base font-semibold text-white">
+            <h3 id={titleId} className="text-base font-semibold text-fg">
               {t.importModal.title}
             </h3>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted">
               {t.importModal.subtitle}
             </p>
             {destination && <p className="mt-0.5 text-xs font-medium text-blue-300">{destination}</p>}
@@ -237,7 +237,7 @@ export function ImportRoutineModal({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label={t.importModal.close}
-            className="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-white transition"
+            className="rounded-lg p-1 text-muted hover:bg-raised hover:text-fg transition"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -254,8 +254,8 @@ export function ImportRoutineModal({
           )}
 
           {/* Prompt kit (P27.1) */}
-          <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 space-y-2">
-            <p className="text-xs text-gray-300">
+          <div className="rounded-xl border border-line bg-canvas/50 p-3 space-y-2">
+            <p className="text-xs text-tertiary">
               {t.importModal.promptIntro}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -271,7 +271,7 @@ export function ImportRoutineModal({
                 type="button"
                 onClick={handleDownloadSkill}
                 disabled={exercisesLoading}
-                className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-200 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                className="rounded-lg border border-line-strong bg-raised px-3 py-1.5 text-xs font-medium text-secondary hover:bg-strong disabled:opacity-40 disabled:cursor-not-allowed transition"
               >
                 {t.importModal.downloadSkill}
               </button>
@@ -283,18 +283,18 @@ export function ImportRoutineModal({
                 {promptStatus === 'downloaded' && t.importModal.downloaded}
               </p>
             )}
-            <p className="text-[11px] text-gray-500">{t.importModal.listNote(exercises.length)}</p>
+            <p className="text-[11px] text-subtle">{t.importModal.listNote(exercises.length)}</p>
           </div>
 
           {/* Upload + Paste */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label htmlFor={textareaId} className="text-xs font-medium text-gray-300">
+              <label htmlFor={textareaId} className="text-xs font-medium text-tertiary">
                 {t.importModal.routineJson}
               </label>
               <div className="flex items-center gap-2">
                 {fileName && (
-                  <span className="text-[11px] text-gray-400 truncate max-w-[140px]">
+                  <span className="text-[11px] text-muted truncate max-w-[140px]">
                     {fileName}
                   </span>
                 )}
@@ -309,7 +309,7 @@ export function ImportRoutineModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-200 hover:bg-gray-700 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-raised px-2.5 py-1 text-xs font-medium text-secondary hover:bg-strong transition"
                 >
                   {t.importModal.upload}
                 </button>
@@ -325,9 +325,9 @@ export function ImportRoutineModal({
                 setSubmitError(null)
               }}
               placeholder={JSON_PLACEHOLDER}
-              className="w-full rounded-xl border border-gray-800 bg-gray-950 p-3 font-mono text-xs text-gray-100 placeholder-gray-600 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-canvas p-3 font-mono text-xs text-fg-soft placeholder-faint focus:border-blue-500 focus:outline-none"
             />
-            <p className="text-[11px] text-gray-500">{t.importModal.supersetsHint}</p>
+            <p className="text-[11px] text-subtle">{t.importModal.supersetsHint}</p>
           </div>
 
           {/* Submit Error */}
@@ -384,24 +384,24 @@ export function ImportRoutineModal({
           {/* Preview */}
           {parseResult.routines.length > 0 && (
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {t.importModal.preview(parseResult.routines.length)}
               </p>
               {parseResult.routines.map((routine, rIdx) => (
                 <div
                   key={rIdx}
-                  className="rounded-xl border border-gray-800 bg-gray-950/70 p-3.5 space-y-2"
+                  className="rounded-xl border border-line bg-canvas/70 p-3.5 space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-semibold text-white">{routine.name}</h4>
-                    <span className="text-[11px] text-gray-400">
+                    <h4 className="text-sm font-semibold text-fg">{routine.name}</h4>
+                    <span className="text-[11px] text-muted">
                       {t.units.exercises(routine.exercises.length)}
                     </span>
                   </div>
                   {routine.notes && (
-                    <p className="whitespace-pre-line text-[11px] text-gray-400">{routine.notes}</p>
+                    <p className="whitespace-pre-line text-[11px] text-muted">{routine.notes}</p>
                   )}
-                  <ul className="divide-y divide-gray-800/80">
+                  <ul className="divide-y divide-line/80">
                     {routine.exercises.map((ex, eIdx) => {
                       const label = supersetLabels(routine.exercises)[eIdx]
                       const decision = needsReview(ex) ? decisions[ex.reviewKey] : undefined
@@ -417,9 +417,9 @@ export function ImportRoutineModal({
                         <li key={`${ex.reviewKey}-${eIdx}`} className="py-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0 flex items-center gap-1.5">
-                              <span className="text-gray-500">{eIdx + 1}.</span>
+                              <span className="text-subtle">{eIdx + 1}.</span>
                               {label && <SupersetBadge label={label} />}
-                              <span className={`truncate font-medium ${skipped ? 'text-gray-500 line-through' : 'text-gray-200'}`}>
+                              <span className={`truncate font-medium ${skipped ? 'text-subtle line-through' : 'text-secondary'}`}>
                                 {shownName}
                               </span>
                               {reviewed && (
@@ -428,12 +428,12 @@ export function ImportRoutineModal({
                                 </span>
                               )}
                             </div>
-                            <span className="shrink-0 text-gray-400 tabular-nums">
+                            <span className="shrink-0 text-muted tabular-nums">
                               {ex.sets} × {formatTarget(ex.repsMin, ex.repsMax, ex.targetSeconds, language)}
                             </span>
                           </div>
                           {ex.notes && (
-                            <p className="mt-0.5 pl-4 whitespace-pre-line text-[11px] text-gray-400">{ex.notes}</p>
+                            <p className="mt-0.5 pl-4 whitespace-pre-line text-[11px] text-muted">{ex.notes}</p>
                           )}
                         </li>
                       )
@@ -446,12 +446,12 @@ export function ImportRoutineModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center gap-2 border-t border-gray-800 p-4">
+        <div className="flex items-center gap-2 border-t border-line p-4">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-xl bg-gray-800 px-4 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+            className="rounded-xl bg-raised px-4 py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
           >
             {t.common.cancel}
           </button>

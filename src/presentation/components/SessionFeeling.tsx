@@ -29,12 +29,12 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
       aria-label={t.feeling.question}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-2xl space-y-4"
+        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-5 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1 text-center">
-          <h3 className="text-base font-bold text-white">{t.feeling.question}</h3>
-          <p className="text-xs text-gray-400">{t.feeling.help}</p>
+          <h3 className="text-base font-bold text-fg">{t.feeling.question}</h3>
+          <p className="text-xs text-muted">{t.feeling.help}</p>
         </div>
 
         <FeelingFaces value={feeling} onChange={setFeeling} />
@@ -46,7 +46,7 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
           rows={2}
           aria-label={t.feeling.noteLabel}
           placeholder={t.feeling.notePlaceholder}
-          className="w-full resize-none rounded-xl border border-gray-800 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none"
+          className="w-full resize-none rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-faint focus:border-blue-500 focus:outline-none"
         />
 
         <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
             type="button"
             onClick={onBack}
             disabled={isSaving}
-            className="rounded-xl bg-gray-800 px-4 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
+            className="rounded-xl bg-raised px-4 py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition disabled:opacity-50"
           >
             {t.common.back}
           </button>
@@ -62,7 +62,7 @@ export function FeelingPickerModal({ isOpen, isSaving = false, initialFeeling = 
             type="button"
             onClick={() => onFinish(null, '')}
             disabled={isSaving}
-            className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
+            className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition disabled:opacity-50"
           >
             {t.feeling.skip}
           </button>
@@ -97,13 +97,13 @@ export function FeelingFaces({ value, onChange }: { value: SessionFeeling | null
             aria-label={option.label}
             onClick={() => onChange(selected ? null : option.value)}
             className={`flex flex-1 flex-col items-center gap-1 rounded-xl border py-2 transition ${
-              selected ? 'border-blue-500 bg-blue-500/15' : 'border-transparent hover:bg-gray-800'
+              selected ? 'border-blue-500 bg-blue-500/15' : 'border-transparent hover:bg-raised'
             }`}
           >
             <span className={`text-3xl transition ${value && !selected ? 'opacity-40 grayscale' : ''}`} aria-hidden="true">
               {option.emoji}
             </span>
-            <span className={`text-[11px] font-medium ${selected ? 'text-blue-300' : 'text-gray-400'}`}>{option.label}</span>
+            <span className={`text-[11px] font-medium ${selected ? 'text-blue-300' : 'text-muted'}`}>{option.label}</span>
           </button>
         )
       })}
@@ -132,16 +132,16 @@ export function FeelingCard({ session }: { session: Pick<WorkoutSession, 'feelin
   const note = session.feelingNote?.trim()
   if (!option && !note) return null
   return (
-    <section aria-label={t.feeling.howItFelt} className="flex items-start gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-3">
+    <section aria-label={t.feeling.howItFelt} className="flex items-start gap-3 rounded-2xl border border-line bg-surface/60 p-3">
       {option && (
         <span className="text-3xl leading-none" aria-hidden="true">
           {option.emoji}
         </span>
       )}
       <div className="min-w-0 space-y-0.5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400">{t.feeling.howItFelt}</p>
-        {option && <p className="text-sm font-semibold text-white">{option.label}</p>}
-        {note && <p className="whitespace-pre-wrap break-words text-xs text-gray-300">{note}</p>}
+        <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t.feeling.howItFelt}</p>
+        {option && <p className="text-sm font-semibold text-fg">{option.label}</p>}
+        {note && <p className="whitespace-pre-wrap break-words text-xs text-tertiary">{note}</p>}
       </div>
     </section>
   )

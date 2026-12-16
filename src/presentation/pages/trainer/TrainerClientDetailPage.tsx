@@ -35,8 +35,8 @@ import { formatDate } from '../../i18n/format'
 
 const BADGE_STYLES: Record<AuthorKind, string> = {
   you: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-  client: 'bg-gray-800 text-gray-300 border-gray-700',
-  unknown: 'bg-gray-800 text-gray-500 border-gray-700',
+  client: 'bg-raised text-tertiary border-line-strong',
+  unknown: 'bg-raised text-subtle border-line-strong',
 }
 
 function AuthorBadge({ kind, label }: { kind: AuthorKind; label: string }) {
@@ -57,9 +57,9 @@ function Spinner({ label }: { label: string }) {
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
-      <dt className="text-[11px] uppercase tracking-wider text-gray-500">{label}</dt>
-      <dd className="mt-1 text-lg font-bold text-white">{value}</dd>
+    <div className="rounded-2xl border border-line bg-surface/60 p-4">
+      <dt className="text-[11px] uppercase tracking-wider text-subtle">{label}</dt>
+      <dd className="mt-1 text-lg font-bold text-fg">{value}</dd>
     </div>
   )
 }
@@ -68,7 +68,7 @@ const NONE: never[] = []
 
 type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
 
-const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-gray-400 hover:bg-white/5 hover:text-white'
+const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-muted hover:bg-tint/5 hover:text-fg'
 const dangerButton = 'rounded-lg px-2 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300'
 
 export function TrainerClientDetailPage() {
@@ -184,7 +184,7 @@ export function TrainerClientDetailPage() {
   }
 
   const backLink = (
-    <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
+    <Link to="/trainer/clients" className="text-sm text-muted hover:text-fg">
       {t.clientDetail.backToClients}
     </Link>
   )
@@ -222,10 +222,10 @@ export function TrainerClientDetailPage() {
     // Only the author manages a routine; after unlink, only deleting is left
     const mine = isAuthoredBy(routine, trainerId)
     return (
-      <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
+      <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-canvas/60 px-3 py-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-white">{routine.name}</p>
-          <p className="text-xs text-gray-500">{t.units.exercises(routine.exercises.length)}</p>
+          <p className="truncate text-sm font-medium text-fg">{routine.name}</p>
+          <p className="text-xs text-subtle">{t.units.exercises(routine.exercises.length)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {/* Inside a plan, only badge routines whose author differs from the plan's */}
@@ -255,9 +255,9 @@ export function TrainerClientDetailPage() {
             {name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-white">{name}</h1>
-            {link.clientName && link.clientEmail && <p className="truncate text-sm text-gray-400">{link.clientEmail}</p>}
-            <span className="mt-1 inline-flex rounded-full border border-gray-700 bg-gray-900 px-2.5 py-0.5 text-xs text-gray-300">
+            <h1 className="truncate text-2xl font-bold tracking-tight text-fg">{name}</h1>
+            {link.clientName && link.clientEmail && <p className="truncate text-sm text-muted">{link.clientEmail}</p>}
+            <span className="mt-1 inline-flex rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-xs text-tertiary">
               {t.clientDetail.lastWorkout(formatLastWorkout(lastWorkoutAt, undefined, language))}
             </span>
           </div>
@@ -266,7 +266,7 @@ export function TrainerClientDetailPage() {
           <button
             type="button"
             onClick={() => setConfirmingUnlink(true)}
-            className="self-start rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
+            className="self-start rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-tertiary hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
           >
             {t.clientDetail.unlinkClient}
           </button>
@@ -279,7 +279,7 @@ export function TrainerClientDetailPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label={t.clientDetail.sections} className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
+      <div role="tablist" aria-label={t.clientDetail.sections} className="flex gap-1 overflow-x-auto rounded-xl bg-surface p-1">
         {clientDetailTabs(language).map((tabItem) => (
           <button
             key={tabItem.id}
@@ -288,7 +288,7 @@ export function TrainerClientDetailPage() {
             aria-selected={tab === tabItem.id}
             onClick={() => selectTab(tabItem.id)}
             className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-              tab === tabItem.id ? 'bg-gray-800 font-semibold text-white' : 'text-gray-400 hover:text-white'
+              tab === tabItem.id ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'
             }`}
           >
             {tabItem.label}
@@ -325,7 +325,7 @@ export function TrainerClientDetailPage() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <section className="space-y-3 lg:col-span-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.recentSessions}</h2>
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">{t.clientDetail.recentSessions}</h2>
                     {done.length > 3 && (
                       <button type="button" onClick={() => selectTab('history')} className="text-xs text-blue-400 hover:text-blue-300">
                         {t.clientDetail.viewAll}
@@ -344,26 +344,26 @@ export function TrainerClientDetailPage() {
                 </section>
                 {!isArchived && (
                 <section className="space-y-3">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.quickActions}</h2>
-                  <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">{t.clientDetail.quickActions}</h2>
+                  <div className="space-y-2 rounded-2xl border border-line bg-surface/60 p-4">
                     <button
                       type="button"
                       onClick={() => setPlanModal(null)}
-                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                      className="w-full rounded-xl bg-tint/5 px-3 py-2 text-left text-sm font-medium text-fg hover:bg-tint/10"
                     >
                       {t.clientDetail.createPlan}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(clientNewRoutinePath(clientId))}
-                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                      className="w-full rounded-xl bg-tint/5 px-3 py-2 text-left text-sm font-medium text-fg hover:bg-tint/10"
                     >
                       {t.clientDetail.createRoutine}
                     </button>
                     <button
                       type="button"
                       onClick={() => setAssigningTemplate(true)}
-                      className="w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
+                      className="w-full rounded-xl bg-tint/5 px-3 py-2 text-left text-sm font-medium text-fg hover:bg-tint/10"
                     >
                       {t.clientDetail.assignTemplate}
                     </button>
@@ -384,21 +384,21 @@ export function TrainerClientDetailPage() {
                     void useExerciseStore.getState().fetchExercises()
                     setImporting(true)
                   }}
-                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
                 >
                   {t.clientDetail.importJson}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAssigningTemplate(true)}
-                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
                 >
                   {t.clientDetail.assignTemplateLower}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPlanModal(null)}
-                  className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+                  className="rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
                 >
                   {t.clientDetail.newPlan}
                 </button>
@@ -421,9 +421,9 @@ export function TrainerClientDetailPage() {
                   {groups.length > 0 && (
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                       {groups.map(({ plan, routines: planRoutines }) => (
-                        <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                        <section key={plan.id} data-testid="client-plan" className="space-y-3 rounded-2xl border border-line bg-surface/60 p-4">
                           <div className="flex items-center justify-between gap-3">
-                            <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+                            <h3 className="truncate text-base font-semibold text-fg">{plan.name}</h3>
                             <AuthorBadge {...authorOf(plan, trainerId, language)} />
                           </div>
                           {/* Only the plan's author manages it; client-made plans are read-only */}
@@ -445,7 +445,7 @@ export function TrainerClientDetailPage() {
                             </div>
                           )}
                           {planRoutines.length === 0 ? (
-                            <p className="text-xs text-gray-500">{t.clientDetail.noRoutinesInPlan}</p>
+                            <p className="text-xs text-subtle">{t.clientDetail.noRoutinesInPlan}</p>
                           ) : (
                             <ul className="space-y-2">{planRoutines.map((r) => renderRoutine(r, plan.createdBy))}</ul>
                           )}
@@ -455,7 +455,7 @@ export function TrainerClientDetailPage() {
                   )}
                   {loose.length > 0 && (
                     <section className="space-y-3">
-                      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.loosRoutines}</h2>
+                      <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">{t.clientDetail.loosRoutines}</h2>
                       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map((r) => renderRoutine(r))}</ul>
                     </section>
                   )}
@@ -527,14 +527,14 @@ export function TrainerClientDetailPage() {
             aria-modal="true"
             aria-labelledby="delete-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface p-5"
           >
-            <h2 id="delete-title" className="text-lg font-semibold text-white">
+            <h2 id="delete-title" className="text-lg font-semibold text-fg">
               {pendingDelete.kind === 'plan'
                 ? t.clientDetail.deletePlanTitle(pendingDelete.item.name)
                 : t.clientDetail.deleteRoutineTitle(pendingDelete.item.name)}
             </h2>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-muted">
               {pendingDelete.kind === 'plan'
                 ? t.clientDetail.deletePlanBody(name)
                 : t.clientDetail.deleteRoutineBody(name)}
@@ -557,7 +557,7 @@ export function TrainerClientDetailPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setPendingDelete(null)}
-                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+                className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
               >
                 {t.clientCard.keep}
               </button>
@@ -573,10 +573,10 @@ export function TrainerClientDetailPage() {
             aria-modal="true"
             aria-labelledby="unlink-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface p-5"
           >
-            <h2 id="unlink-title" className="text-lg font-semibold text-white">{t.clientDetail.unlinkTitle(name)}</h2>
-            <p className="text-sm text-gray-400">{t.clientDetail.unlinkBody}</p>
+            <h2 id="unlink-title" className="text-lg font-semibold text-fg">{t.clientDetail.unlinkTitle(name)}</h2>
+            <p className="text-sm text-muted">{t.clientDetail.unlinkBody}</p>
             {unlinkError && (
               <p role="alert" className="text-sm text-red-400">
                 {unlinkError}
@@ -595,7 +595,7 @@ export function TrainerClientDetailPage() {
                 type="button"
                 disabled={unlinking}
                 onClick={() => setConfirmingUnlink(false)}
-                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+                className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
               >
                 {t.clientCard.keep}
               </button>

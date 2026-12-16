@@ -29,13 +29,13 @@ export function RpePickerModal({
       aria-label={t.rpePicker.label(setNumber)}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
+        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-4 shadow-2xl space-y-3 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
+        <div className="flex items-center justify-between border-b border-line pb-2.5">
           <div>
-            <h3 className="text-sm font-bold text-white">{t.rpePicker.title(setNumber)}</h3>
-            <p className="text-[11px] text-gray-400">
+            <h3 className="text-sm font-bold text-fg">{t.rpePicker.title(setNumber)}</h3>
+            <p className="text-[11px] text-muted">
               {t.rpePicker.help}
             </p>
           </div>
@@ -43,7 +43,7 @@ export function RpePickerModal({
             type="button"
             aria-label={t.rpePicker.close}
             onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
+            className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg transition"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -65,7 +65,7 @@ export function RpePickerModal({
                 className={`w-full flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${
                   isSelected
                     ? 'border-blue-500 bg-blue-950/40'
-                    : 'border-gray-800/80 bg-gray-950/60 hover:border-gray-700 hover:bg-gray-950'
+                    : 'border-line/80 bg-canvas/60 hover:border-line-strong hover:bg-canvas'
                 }`}
               >
                 <span
@@ -73,7 +73,7 @@ export function RpePickerModal({
                 >
                   {option.label}
                 </span>
-                <span className="text-xs text-gray-200 flex-1">{option.description}</span>
+                <span className="text-xs text-secondary flex-1">{option.description}</span>
                 {isSelected && (
                   <svg className="h-4 w-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -91,7 +91,7 @@ export function RpePickerModal({
               onSelect(null)
               onClose()
             }}
-            className="w-full rounded-xl border border-gray-800 bg-gray-800/60 py-2 text-xs font-medium text-gray-300 hover:bg-gray-800 hover:text-white transition"
+            className="w-full rounded-xl border border-line bg-raised/60 py-2 text-xs font-medium text-tertiary hover:bg-raised hover:text-fg transition"
           >
             {t.rpePicker.clear}
           </button>

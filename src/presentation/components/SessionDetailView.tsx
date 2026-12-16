@@ -35,18 +35,18 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
     const exerciseVolume = workingVolume(exercise.sets)
 
     return (
-      <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/60">
+      <div key={exercise.id || exIndex} className="overflow-hidden rounded-2xl border border-line bg-surface/60">
         {/* Exercise Header */}
-        <div className="flex items-start justify-between gap-2 border-b border-gray-800/80 px-4 py-3 bg-gray-950/40">
+        <div className="flex items-start justify-between gap-2 border-b border-line/80 px-4 py-3 bg-canvas/40">
           <div className="flex items-start gap-2.5 min-w-0">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-xs font-bold text-blue-400">
               {exIndex + 1}
             </span>
             {supersetLabel && <SupersetBadge label={supersetLabel} />}
-            <h3 className="min-w-0 break-words pt-0.5 font-bold text-white text-sm">{nameOf(exercise)}</h3>
+            <h3 className="min-w-0 break-words pt-0.5 font-bold text-fg text-sm">{nameOf(exercise)}</h3>
           </div>
           {exerciseVolume > 0 && (
-            <span className="pt-1 text-xs font-semibold text-gray-400 shrink-0">{formatNumber(exerciseVolume, language)} kg</span>
+            <span className="pt-1 text-xs font-semibold text-muted shrink-0">{formatNumber(exerciseVolume, language)} kg</span>
           )}
         </div>
 
@@ -62,7 +62,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
 
         {/* Sets Table */}
         <div className="p-3">
-          <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wider px-2">
+          <div className="grid grid-cols-12 gap-2 pb-2 text-[11px] font-semibold text-subtle uppercase tracking-wider px-2">
             <div className="col-span-2">{t.sessionDetail.set}</div>
             <div className="col-span-3 text-center">{t.sessionDetail.weight}</div>
             <div className="col-span-3 text-center">{isTimedExercise(exercise) ? t.sessionDetail.time : t.sessionDetail.reps}</div>
@@ -77,10 +77,10 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
               <div
                 key={set.id}
                 className={`grid grid-cols-12 items-center gap-2 rounded-xl px-2 py-2 text-xs transition-colors ${
-                  set.isCompleted ? 'bg-gray-950/60 text-white' : 'bg-gray-950/20 text-gray-500'
+                  set.isCompleted ? 'bg-canvas/60 text-fg' : 'bg-canvas/20 text-subtle'
                 }`}
               >
-                <div className="col-span-2 flex items-center gap-1 font-bold text-gray-400">
+                <div className="col-span-2 flex items-center gap-1 font-bold text-muted">
                   <span>#{set.setNumber}</span>
                   {type.short && (
                     <span
@@ -93,15 +93,15 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                     </span>
                   )}
                 </div>
-                <div className="col-span-3 text-center font-semibold text-white">
-                  {set.weightKg ?? 0} <span className="text-[10px] text-gray-400 font-normal">{t.sessionDetail.kg}</span>
+                <div className="col-span-3 text-center font-semibold text-fg">
+                  {set.weightKg ?? 0} <span className="text-[10px] text-muted font-normal">{t.sessionDetail.kg}</span>
                 </div>
-                <div className="col-span-3 text-center font-semibold text-white">
+                <div className="col-span-3 text-center font-semibold text-fg">
                   {isTimedSet(set) ? (
                     formatDuration(set.durationSeconds ?? 0)
                   ) : (
                     <>
-                      {set.reps ?? 0} <span className="text-[10px] text-gray-400 font-normal">{t.sessionDetail.repsUnit}</span>
+                      {set.reps ?? 0} <span className="text-[10px] text-muted font-normal">{t.sessionDetail.repsUnit}</span>
                     </>
                   )}
                 </div>
@@ -111,7 +111,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                       {set.rpe}
                     </span>
                   ) : (
-                    <span className="text-gray-600">—</span>
+                    <span className="text-faint">—</span>
                   )}
                 </div>
                 <div className="col-span-2 flex justify-end">
@@ -123,7 +123,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
                       {t.sessionDetail.done}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                    <span className="inline-flex items-center rounded-full bg-raised px-2 py-0.5 text-[10px] font-medium text-subtle">
                       {t.sessionDetail.skipped}
                     </span>
                   )}
@@ -145,7 +145,7 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
           <span className="text-xs font-medium uppercase tracking-wider text-blue-400">{formattedDate}</span>
           {badge}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">{session.title || t.history.untitled}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{session.title || t.history.untitled}</h1>
         <EditedMarker session={session} />
       </header>
 
@@ -153,17 +153,17 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
 
       {/* Summary Metrics Grid */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.duration}</span>
-          <span className="mt-1 text-base font-bold text-white">{duration}</span>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface/60 p-3 text-center">
+          <span className="text-[11px] font-medium text-muted">{t.sessionDetail.duration}</span>
+          <span className="mt-1 text-base font-bold text-fg">{duration}</span>
         </div>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.totalSets}</span>
-          <span className="mt-1 text-base font-bold text-white">{totalSets}</span>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface/60 p-3 text-center">
+          <span className="text-[11px] font-medium text-muted">{t.sessionDetail.totalSets}</span>
+          <span className="mt-1 text-base font-bold text-fg">{totalSets}</span>
         </div>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-gray-900/60 p-3 text-center">
-          <span className="text-[11px] font-medium text-gray-400">{t.sessionDetail.volume}</span>
-          <span className="mt-1 text-base font-bold text-white">{formatNumber(totalVolumeKg, language)} kg</span>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface/60 p-3 text-center">
+          <span className="text-[11px] font-medium text-muted">{t.sessionDetail.volume}</span>
+          <span className="mt-1 text-base font-bold text-fg">{formatNumber(totalVolumeKg, language)} kg</span>
         </div>
       </div>
 
@@ -171,12 +171,12 @@ export function SessionDetailView({ session, badge, actions }: SessionDetailView
 
       {/* Exercises Breakdown */}
       <div className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
           {t.sessionDetail.exercises(session.exercises.length)}
         </h2>
 
         {session.exercises.length === 0 ? (
-          <div className="rounded-2xl border border-gray-800 bg-gray-900/40 p-6 text-center text-sm text-gray-500">
+          <div className="rounded-2xl border border-line bg-surface/40 p-6 text-center text-sm text-subtle">
             {t.sessionDetail.noExercises}
           </div>
         ) : (

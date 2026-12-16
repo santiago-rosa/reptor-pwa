@@ -70,17 +70,17 @@ export function SelectedExerciseRow({
   }
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-4 transition-colors">
+    <div className="rounded-xl border border-line bg-surface/80 p-4 transition-colors">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           {supersetLabel && <SupersetBadge label={supersetLabel} />}
-          <h4 className="min-w-0 flex-1 break-words font-semibold text-white text-sm">{exerciseName}</h4>
+          <h4 className="min-w-0 flex-1 break-words font-semibold text-fg text-sm">{exerciseName}</h4>
         </div>
         <button
           type="button"
           aria-label={t.exerciseRow.remove(exerciseName)}
           onClick={onRemove}
-          className="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition"
+          className="shrink-0 rounded-lg p-1 text-muted hover:bg-raised hover:text-red-400 transition"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -88,27 +88,27 @@ export function SelectedExerciseRow({
         </button>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between gap-4 border-t border-gray-800/60 pt-3">
+      <div className="mt-3.5 flex items-center justify-between gap-4 border-t border-line/60 pt-3">
         {/* Sets Counter: [-] N [+] */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400">{t.exerciseRow.sets}</span>
-          <div className="flex items-center rounded-lg border border-gray-800 bg-gray-950 p-0.5">
+          <span className="text-xs text-muted">{t.exerciseRow.sets}</span>
+          <div className="flex items-center rounded-lg border border-line bg-canvas p-0.5">
             <button
               type="button"
               aria-label={t.exerciseRow.decreaseSets}
               disabled={exercise.sets <= 1}
               onClick={() => onUpdateSets(exercise.sets - 1)}
-              className="h-7 w-7 rounded flex items-center justify-center text-gray-300 hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="h-7 w-7 rounded flex items-center justify-center text-tertiary hover:bg-raised disabled:opacity-30 disabled:cursor-not-allowed"
             >
               -
             </button>
-            <span className="w-7 text-center text-xs font-bold text-white">{exercise.sets}</span>
+            <span className="w-7 text-center text-xs font-bold text-fg">{exercise.sets}</span>
             <button
               type="button"
               aria-label={t.exerciseRow.increaseSets}
               disabled={exercise.sets >= 10}
               onClick={() => onUpdateSets(exercise.sets + 1)}
-              className="h-7 w-7 rounded flex items-center justify-center text-gray-300 hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="h-7 w-7 rounded flex items-center justify-center text-tertiary hover:bg-raised disabled:opacity-30 disabled:cursor-not-allowed"
             >
               +
             </button>
@@ -117,7 +117,7 @@ export function SelectedExerciseRow({
 
         {/* Seconds for a timed exercise (P27.3) */}
         {timed ? (
-          <label className="flex items-center gap-1.5 text-xs text-gray-300">
+          <label className="flex items-center gap-1.5 text-xs text-tertiary">
             <input
               type="number"
               {...selectOnFocus}
@@ -126,9 +126,9 @@ export function SelectedExerciseRow({
               aria-label={t.exerciseRow.seconds}
               value={exercise.targetSeconds ?? ''}
               onChange={(e) => onUpdateTarget?.(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              className="w-16 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+              className="w-16 rounded-lg border border-line bg-canvas px-2 py-1 text-center text-xs text-fg focus:border-blue-500 focus:outline-none"
             />
-            <span className="text-gray-500">{t.exerciseRow.sec}</span>
+            <span className="text-subtle">{t.exerciseRow.sec}</span>
           </label>
         ) : (
           /* Reps — single or range */
@@ -141,13 +141,13 @@ export function SelectedExerciseRow({
               className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors border ${
                 isRange
                   ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
+                  : 'bg-raised border-line-strong text-muted hover:text-secondary'
               }`}
             >
               {isRange ? t.exerciseRow.range : t.exerciseRow.single}
             </button>
 
-            <div className="flex items-center gap-1 text-xs text-gray-300">
+            <div className="flex items-center gap-1 text-xs text-tertiary">
               <input
                 type="number"
                 {...selectOnFocus}
@@ -156,11 +156,11 @@ export function SelectedExerciseRow({
                 aria-label={isRange ? t.exerciseRow.minReps : t.exerciseRow.reps}
                 value={exercise.repsMin}
                 onChange={(e) => handleMinChange(e.target.value)}
-                className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+                className="w-12 rounded-lg border border-line bg-canvas px-2 py-1 text-center text-xs text-fg focus:border-blue-500 focus:outline-none"
               />
               {isRange && (
                 <>
-                  <span className="text-gray-500 select-none">–</span>
+                  <span className="text-subtle select-none">–</span>
                   <input
                     type="number"
                     {...selectOnFocus}
@@ -169,7 +169,7 @@ export function SelectedExerciseRow({
                     aria-label={t.exerciseRow.maxReps}
                     value={exercise.repsMax ?? ''}
                     onChange={(e) => handleMaxChange(e.target.value)}
-                    className="w-12 rounded-lg border border-gray-800 bg-gray-950 px-2 py-1 text-center text-xs text-white focus:border-blue-500 focus:outline-none"
+                    className="w-12 rounded-lg border border-line bg-canvas px-2 py-1 text-center text-xs text-fg focus:border-blue-500 focus:outline-none"
                   />
                 </>
               )}
@@ -189,7 +189,7 @@ export function SelectedExerciseRow({
               className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
                 timed === isTime
                   ? 'bg-blue-600/20 border-blue-500/50 text-blue-400'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
+                  : 'bg-raised border-line-strong text-muted hover:text-secondary'
               }`}
             >
               {isTime ? t.exerciseRow.time : t.exerciseRow.reps}
@@ -207,7 +207,7 @@ export function SelectedExerciseRow({
             placeholder={t.exerciseRow.cuePlaceholder}
             value={exercise.notes ?? ''}
             onChange={(e) => onUpdateNotes(e.target.value)}
-            className="w-full resize-y rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+            className="w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
           />
         ) : (
           <button

@@ -13,7 +13,7 @@ export interface SetTypeOption {
 }
 
 const BADGE_COLORS: Record<SetType, string> = {
-  normal: 'text-gray-300 bg-gray-800 border-gray-700',
+  normal: 'text-tertiary bg-raised border-line-strong',
   warmup: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
   failure: 'text-red-300 bg-red-500/15 border-red-500/30',
   drop: 'text-purple-300 bg-purple-500/15 border-purple-500/30',

@@ -36,15 +36,15 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
     .join(', ')
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-4 transition-colors hover:border-gray-700">
+    <div className="rounded-xl border border-line bg-surface/80 p-4 transition-colors hover:border-line-strong">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold text-white">{routine.name}</h3>
-          <p className="mt-0.5 text-xs text-gray-400">
+          <h3 className="truncate text-base font-semibold text-fg">{routine.name}</h3>
+          <p className="mt-0.5 text-xs text-muted">
             {t.routineCard.summary(exercisesCount, totalSets)}{repsSummary ? ` · ${repsSummary}` : ''}
           </p>
           {previewNames && (
-            <p className="mt-2 line-clamp-2 break-words text-xs text-gray-500">{previewNames}{routine.exercises.length > 3 ? '...' : ''}</p>
+            <p className="mt-2 line-clamp-2 break-words text-xs text-subtle">{previewNames}{routine.exercises.length > 3 ? '...' : ''}</p>
           )}
         </div>
 
@@ -56,7 +56,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
               e.stopPropagation()
               onMenuClick(routine)
             }}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white"
+            className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />

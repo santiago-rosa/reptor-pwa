@@ -4,7 +4,7 @@ import { useT } from '../i18n/useT';
 
 const itemClass = (isActive: boolean) =>
   `flex flex-col items-center justify-center flex-1 py-1 text-xs transition-colors ${
-    isActive ? 'text-blue-500 font-medium' : 'text-gray-400 hover:text-gray-300'
+    isActive ? 'text-blue-500 font-medium' : 'text-muted hover:text-tertiary'
   }`;
 
 export function BottomNav() {
@@ -44,7 +44,7 @@ export function BottomNav() {
   return (
     <>
       {/* z-40: below the modal layer (z-50), so a bottom sheet's footer is never hidden behind the nav */}
-      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-gray-900 border-t border-gray-800 flex justify-around items-center z-40">
+      <nav className="fixed bottom-0 left-0 right-0 h-16 bg-surface border-t border-line flex justify-around items-center z-40">
         {navItems.map((item) => (
           <NavLink key={item.to} to={item.to} className={({ isActive }) => itemClass(isActive)}>
             {item.icon}

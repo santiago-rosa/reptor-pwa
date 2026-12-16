@@ -64,7 +64,7 @@ export function TrainerSessionDetailPage() {
   const back = (
     <Link
       to={clientHistoryPath(clientId)}
-      className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-400 hover:text-white transition-colors"
+      className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted hover:text-fg transition-colors"
     >
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -79,20 +79,20 @@ export function TrainerSessionDetailPage() {
 
       {state.status === 'loading' && (
         <div className="space-y-4 animate-pulse" aria-label={t.clientSession.loading}>
-          <div className="h-8 w-64 rounded-lg bg-gray-800" />
+          <div className="h-8 w-64 rounded-lg bg-raised" />
           <div className="grid grid-cols-3 gap-3">
-            <div className="h-20 rounded-2xl border border-gray-800 bg-gray-900" />
-            <div className="h-20 rounded-2xl border border-gray-800 bg-gray-900" />
-            <div className="h-20 rounded-2xl border border-gray-800 bg-gray-900" />
+            <div className="h-20 rounded-2xl border border-line bg-surface" />
+            <div className="h-20 rounded-2xl border border-line bg-surface" />
+            <div className="h-20 rounded-2xl border border-line bg-surface" />
           </div>
-          <div className="h-36 rounded-2xl border border-gray-800 bg-gray-900" />
+          <div className="h-36 rounded-2xl border border-line bg-surface" />
         </div>
       )}
 
       {state.status === 'missing' && (
-        <div className="rounded-2xl border border-gray-800 bg-gray-900/40 p-8 text-center">
-          <h1 className="text-lg font-bold text-white">{t.clientSession.notAvailable}</h1>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-gray-400">
+        <div className="rounded-2xl border border-line bg-surface/40 p-8 text-center">
+          <h1 className="text-lg font-bold text-fg">{t.clientSession.notAvailable}</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
             {state.error ? errorOf(state.error) : t.clientSession.notAvailableBody(name)}
           </p>
         </div>
@@ -104,7 +104,7 @@ export function TrainerSessionDetailPage() {
           badge={
             <span className="flex flex-wrap items-center justify-end gap-1.5">
               <ReviewBadge session={state.session} />
-              <span className="inline-flex items-center rounded-full border border-gray-700 bg-gray-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-gray-300">
+              <span className="inline-flex items-center rounded-full border border-line-strong bg-raised/60 px-2.5 py-0.5 text-[11px] font-semibold text-tertiary">
                 {t.clientSession.loggedBy(name)}
               </span>
             </span>

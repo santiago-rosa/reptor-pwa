@@ -30,9 +30,9 @@ export function PlanFolderCard({
   const canManage = !isAssignedByCoach(plan)
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/40">
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface/40">
       {/* Folder Header */}
-      <div className="flex w-full items-center justify-between p-4 transition hover:bg-gray-800/30">
+      <div className="flex w-full items-center justify-between p-4 transition hover:bg-raised/30">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
@@ -44,9 +44,9 @@ export function PlanFolderCard({
             </svg>
           </div>
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-white truncate">{plan.name}</h3>
+            <h3 className="text-base font-semibold text-fg truncate">{plan.name}</h3>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-muted">
                 {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
               </p>
               <TrainerBadge item={plan} />
@@ -61,7 +61,7 @@ export function PlanFolderCard({
               type="button"
               aria-label={t.planFolder.menu}
               onClick={() => setShowMenu((prev) => !prev)}
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
+              className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg transition"
             >
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
@@ -73,7 +73,7 @@ export function PlanFolderCard({
             type="button"
             aria-label={t.planFolder.toggle}
             onClick={() => setIsOpen((prev) => !prev)}
-            className="text-gray-400 p-1 hover:text-white transition"
+            className="text-muted p-1 hover:text-fg transition"
           >
             <svg
               className={`h-5 w-5 transform transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -90,7 +90,7 @@ export function PlanFolderCard({
       {/* Plan Options Inline Menu */}
       {canManage && showMenu && (
         <div
-          className="border-t border-gray-800 bg-gray-900/90 px-4 py-2 flex items-center justify-end gap-3 text-xs"
+          className="border-t border-line bg-surface/90 px-4 py-2 flex items-center justify-end gap-3 text-xs"
         >
           {onRenamePlan && (
             <button
@@ -99,7 +99,7 @@ export function PlanFolderCard({
                 setShowMenu(false)
                 onRenamePlan(plan)
               }}
-              className="font-medium text-gray-300 hover:text-white transition"
+              className="font-medium text-tertiary hover:text-fg transition"
             >
               {t.common.rename}
             </button>
@@ -121,9 +121,9 @@ export function PlanFolderCard({
 
       {/* Collapsible Content */}
       {isOpen && (
-        <div className="space-y-3 border-t border-gray-800/70 p-4 pt-3 bg-gray-950/30">
+        <div className="space-y-3 border-t border-line/70 p-4 pt-3 bg-canvas/30">
           {routines.length === 0 ? (
-            <p className="py-2 text-center text-xs text-gray-500">
+            <p className="py-2 text-center text-xs text-subtle">
               {t.planFolder.empty}
             </p>
           ) : (

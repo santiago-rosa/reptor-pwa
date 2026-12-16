@@ -65,10 +65,10 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
       />
 
       {/* Modal Content */}
-      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
-        <div className="border-b border-gray-800 pb-3">
-          <h3 className="text-base font-semibold text-white">{t.assignPlan.title}</h3>
-          <p className="text-xs text-gray-400">
+      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
+        <div className="border-b border-line pb-3">
+          <h3 className="text-base font-semibold text-fg">{t.assignPlan.title}</h3>
+          <p className="text-xs text-muted">
             {t.assignPlan.choose(routine.name)}
           </p>
         </div>
@@ -88,14 +88,14 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
             className={`flex w-full items-center justify-between rounded-xl p-3 text-left border transition ${
               !routine.planId
                 ? 'bg-blue-950/30 border-blue-600/60 cursor-default'
-                : 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                : 'bg-canvas border-line hover:border-line-strong'
             }`}
           >
             <div className="flex items-center gap-2.5">
-              <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
               </svg>
-              <span className="text-xs font-medium text-white">{t.assignPlan.noPlan}</span>
+              <span className="text-xs font-medium text-fg">{t.assignPlan.noPlan}</span>
             </div>
             {!routine.planId && (
               <span className="text-[10px] font-semibold text-blue-400 bg-blue-950 px-2 py-0.5 rounded">
@@ -116,14 +116,14 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
                 className={`flex w-full items-center justify-between rounded-xl p-3 text-left border transition ${
                   isCurrent
                     ? 'bg-blue-950/30 border-blue-600/60 cursor-default'
-                    : 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                    : 'bg-canvas border-line hover:border-line-strong'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <svg className="h-4 w-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                   </svg>
-                  <span className="text-xs font-medium text-white">{plan.name}</span>
+                  <span className="text-xs font-medium text-fg">{plan.name}</span>
                 </div>
                 {isCurrent && (
                   <span className="text-[10px] font-semibold text-blue-400 bg-blue-950 px-2 py-0.5 rounded">
@@ -142,7 +142,7 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
               onClose()
               onCreateNewPlan()
             }}
-            className="w-full py-2.5 rounded-xl border border-dashed border-gray-700 hover:border-gray-500 text-xs font-semibold text-blue-400 hover:text-blue-300 transition"
+            className="w-full py-2.5 rounded-xl border border-dashed border-line-strong hover:border-line-strongest text-xs font-semibold text-blue-400 hover:text-blue-300 transition"
           >
             {t.assignPlan.createNew}
           </button>
@@ -152,7 +152,7 @@ function AssignPlanDialog({ routine, plans, onClose, onAssign, onRemoveFromPlan,
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl bg-gray-800 py-2.5 text-center text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+            className="w-full rounded-xl bg-raised py-2.5 text-center text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
           >
             {t.common.cancel}
           </button>

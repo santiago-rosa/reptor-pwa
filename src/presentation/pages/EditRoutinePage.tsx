@@ -99,7 +99,7 @@ export function EditRoutinePage() {
   if (!existingRoutine && !routinesLoading) {
     return (
       <div className="py-12 text-center space-y-4">
-        <p className="text-gray-400 text-sm">{t.builder.notFound}</p>
+        <p className="text-muted text-sm">{t.builder.notFound}</p>
         <button
           type="button"
           onClick={() => navigate('/routines')}
@@ -115,8 +115,8 @@ export function EditRoutinePage() {
   if (existingRoutine && isAssignedByCoach(existingRoutine)) {
     return (
       <div className="py-12 text-center space-y-4">
-        <p className="text-sm font-semibold text-white">{existingRoutine.name}</p>
-        <p className="text-gray-400 text-sm">
+        <p className="text-sm font-semibold text-fg">{existingRoutine.name}</p>
+        <p className="text-muted text-sm">
           {t.builder.assignedBy(trainerBadgeLabel(existingRoutine, language) ?? '')}
         </p>
         <button
@@ -136,15 +136,15 @@ export function EditRoutinePage() {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex items-center justify-between border-b border-gray-800 pb-4">
+      <div className="flex items-center justify-between border-b border-line pb-4">
         <button
           type="button"
           onClick={handleCancel}
-          className="text-xs font-medium text-gray-400 hover:text-white"
+          className="text-xs font-medium text-muted hover:text-fg"
         >
           {t.common.cancel}
         </button>
-        <h1 className="text-base font-semibold text-white">{t.builder.editRoutine}</h1>
+        <h1 className="text-base font-semibold text-fg">{t.builder.editRoutine}</h1>
         <button
           type="button"
           disabled={isSaveDisabled}
@@ -163,7 +163,7 @@ export function EditRoutinePage() {
 
       {/* Routine Name Input */}
       <div className="space-y-1.5">
-        <label htmlFor="routine-name" className="text-xs font-medium text-gray-400">
+        <label htmlFor="routine-name" className="text-xs font-medium text-muted">
           {t.builder.routineName}
         </label>
         <input
@@ -172,21 +172,21 @@ export function EditRoutinePage() {
           placeholder={t.builder.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+          className="w-full rounded-xl border border-line bg-surface/80 px-4 py-3 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
         />
       </div>
 
       {/* Plan Assignment Dropdown */}
       {ownPlans.length > 0 && (
         <div className="space-y-1.5">
-          <label htmlFor="plan-select" className="text-xs font-medium text-gray-400">
+          <label htmlFor="plan-select" className="text-xs font-medium text-muted">
             {t.builder.planFolder}
           </label>
           <select
             id="plan-select"
             value={planId || ''}
             onChange={(e) => setPlanId(e.target.value || null)}
-            className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface/80 px-4 py-3 text-sm text-fg focus:border-blue-500 focus:outline-none"
           >
             <option value="">{t.builder.noPlanIndividual}</option>
             {ownPlans.map((p) => (
@@ -203,14 +203,14 @@ export function EditRoutinePage() {
       {/* Exercises Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {t.builder.exercisesCount(exercises.length)}
           </h2>
         </div>
 
         {exercises.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-800 p-6 text-center">
-            <p className="text-xs text-gray-500">{t.builder.noExercises}</p>
+          <div className="rounded-xl border border-dashed border-line p-6 text-center">
+            <p className="text-xs text-subtle">{t.builder.noExercises}</p>
           </div>
         ) : (
           <RoutineExerciseList />
@@ -220,7 +220,7 @@ export function EditRoutinePage() {
         <button
           type="button"
           onClick={() => navigate('/exercises/pick?mode=routine')}
-          className="w-full py-3 border-2 border-dashed border-gray-700 hover:border-gray-500 rounded-xl text-gray-300 font-medium flex items-center justify-center gap-2 transition-colors"
+          className="w-full py-3 border-2 border-dashed border-line-strong hover:border-line-strongest rounded-xl text-tertiary font-medium flex items-center justify-center gap-2 transition-colors"
         >
           <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -230,7 +230,7 @@ export function EditRoutinePage() {
       </div>
 
       {/* Delete Routine Action */}
-      <div className="pt-6 border-t border-gray-800">
+      <div className="pt-6 border-t border-line">
         {showDeleteConfirm ? (
           <div className="rounded-xl border border-red-900/50 bg-red-950/20 p-4 space-y-3">
             <p className="text-xs text-red-300">
@@ -247,7 +247,7 @@ export function EditRoutinePage() {
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+                className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
               >
                 {t.common.cancel}
               </button>

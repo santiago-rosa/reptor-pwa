@@ -33,8 +33,8 @@ export function ProgressPage() {
   return (
     <div className="space-y-6 pb-12">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white">{t.progress.title}</h1>
-        <p className="text-sm text-gray-400">{t.progress.subtitle}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{t.progress.title}</h1>
+        <p className="text-sm text-muted">{t.progress.subtitle}</p>
       </header>
 
       {error && (
@@ -51,7 +51,7 @@ export function ProgressPage() {
       )}
 
       {view === 'loading' && (
-        <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+        <div className="flex flex-col items-center justify-center py-12 text-subtle">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-sm">{t.progress.loading}</p>
         </div>

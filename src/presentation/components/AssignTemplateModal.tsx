@@ -58,7 +58,7 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
 
   const option = (ref: TemplateRef, detail: string) => (
     <li key={`${ref.kind}-${ref.id}`}>
-      <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/5">
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-tint/5">
         <input
           type="radio"
           name="template"
@@ -66,8 +66,8 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
           onChange={() => setChoice(ref)}
           className="h-4 w-4 accent-blue-500"
         />
-        <span className="min-w-0 flex-1 truncate text-sm text-white">{ref.name}</span>
-        <span className="shrink-0 text-xs text-gray-500">{detail}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-fg">{ref.name}</span>
+        <span className="shrink-0 text-xs text-subtle">{detail}</span>
       </label>
     </li>
   )
@@ -81,24 +81,24 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
         aria-modal="true"
         aria-labelledby="assign-template-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+        className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5"
       >
         <div>
-          <h2 id="assign-template-title" className="text-lg font-semibold text-white">
+          <h2 id="assign-template-title" className="text-lg font-semibold text-fg">
             {t.assignTemplate.title(clientName)}
           </h2>
-          <p className="text-sm text-gray-400">{t.assignTemplate.body}</p>
+          <p className="text-sm text-muted">{t.assignTemplate.body}</p>
         </div>
 
         {!hasFetched ? (
-          <p className="text-sm text-gray-500">{loadError ? errorOf(loadError) : t.assignTemplate.loading}</p>
+          <p className="text-sm text-subtle">{loadError ? errorOf(loadError) : t.assignTemplate.loading}</p>
         ) : empty ? (
-          <p className="text-sm text-gray-500">{t.assignTemplate.none}</p>
+          <p className="text-sm text-subtle">{t.assignTemplate.none}</p>
         ) : (
           <div className="max-h-72 space-y-3 overflow-y-auto">
             {plans.length > 0 && (
               <section>
-                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{t.assignTemplate.plans}</h3>
+                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t.assignTemplate.plans}</h3>
                 <ul>
                   {plans.map((p) =>
                     option(
@@ -111,7 +111,7 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
             )}
             {routines.length > 0 && (
               <section>
-                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{t.assignTemplate.routines}</h3>
+                <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-subtle">{t.assignTemplate.routines}</h3>
                 <ul>{routines.map((r) => option({ kind: 'routine', id: r.id, name: r.name }, t.units.exercises(r.exercises.length)))}</ul>
               </section>
             )}
@@ -137,7 +137,7 @@ function AssignTemplateDialog({ clientId, clientName, onClose, onAssigned }: Omi
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+            className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
           >
             {t.common.cancel}
           </button>

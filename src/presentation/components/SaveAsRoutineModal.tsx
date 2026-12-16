@@ -92,13 +92,13 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
-        <div className="border-b border-gray-800 pb-3">
+      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
+        <div className="border-b border-line pb-3">
           <div className="flex items-center gap-2">
             {context === 'finished' && <span className="text-lg">🎉</span>}
-            <h3 className="text-base font-bold text-white">{context === 'finished' ? t.saveAsRoutine.titleFinished : t.saveAsRoutine.title}</h3>
+            <h3 className="text-base font-bold text-fg">{context === 'finished' ? t.saveAsRoutine.titleFinished : t.saveAsRoutine.title}</h3>
           </div>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-muted mt-1">
             {context === 'finished'
               ? t.saveAsRoutine.bodyFinished
               : t.saveAsRoutine.body}
@@ -113,7 +113,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="routine-name-input" className="text-xs font-medium text-gray-400">
+            <label htmlFor="routine-name-input" className="text-xs font-medium text-muted">
               {t.builder.routineName}
             </label>
             <input
@@ -123,20 +123,20 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
               placeholder={t.saveAsRoutine.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           {plans.length > 0 && (
             <div className="space-y-1.5">
-              <label htmlFor="plan-folder-select" className="text-xs font-medium text-gray-400">
+              <label htmlFor="plan-folder-select" className="text-xs font-medium text-muted">
                 {t.builder.planFolder}
               </label>
               <select
                 id="plan-folder-select"
                 value={planId}
                 onChange={(e) => setPlanId(e.target.value)}
-                className="w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-fg focus:border-blue-500 focus:outline-none"
               >
                 <option value="">{t.builder.noPlanIndividual}</option>
                 {plans.map((p) => (
@@ -149,8 +149,8 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
           )}
 
           {/* Exercises Preview */}
-          <div className="rounded-xl bg-gray-950/80 border border-gray-800/80 p-3 space-y-1 text-xs text-gray-400">
-            <span className="font-semibold text-gray-300 block mb-1">
+          <div className="rounded-xl bg-canvas/80 border border-line/80 p-3 space-y-1 text-xs text-muted">
+            <span className="font-semibold text-tertiary block mb-1">
               {t.saveAsRoutine.included(session.exercises.length)}
             </span>
             {session.exercises.map((ex, idx) => (
@@ -159,7 +159,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
                   {labels[idx] && <SupersetBadge label={labels[idx]} />}
                   <span className="truncate">{nameOf(ex)}</span>
                 </span>
-                <span className="text-gray-500 ml-2 shrink-0">{t.units.sets(ex.sets.length)}</span>
+                <span className="text-subtle ml-2 shrink-0">{t.units.sets(ex.sets.length)}</span>
               </div>
             ))}
           </div>
@@ -169,7 +169,7 @@ function SaveAsRoutineDialog({ session, onClose, onSaved, context = 'finished' }
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition disabled:opacity-50"
+              className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition disabled:opacity-50"
             >
               {context === 'finished' ? t.feeling.skip : t.common.cancel}
             </button>
