@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reptor · icon concepts</title>
+<link rel="icon" type="image/svg+xml" href="./min-rjaw.svg" />
+<style>
+  :root { color-scheme: dark; --bg:#030712; --surface:#0b1220; --line:#1f2937; --fg:#f9fafb; --muted:#9ca3af; --accent:#2563eb; }
+  body.light { color-scheme: light; --bg:#f3f4f6; --surface:#ffffff; --line:#e5e7eb; --fg:#111827; --muted:#6b7280; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, sans-serif; }
+  header { max-width:1100px; margin:0 auto; padding:32px 20px 8px; display:flex; flex-wrap:wrap; gap:16px; align-items:end; justify-content:space-between; }
+  h1 { margin:0; font-size:26px; letter-spacing:-.02em; }
+  header p { margin:4px 0 0; color:var(--muted); max-width:60ch; }
+  button { background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font:inherit; cursor:pointer; }
+  main { max-width:1100px; margin:0 auto; padding:16px 20px 64px; display:grid; gap:20px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:20px; display:grid; grid-template-columns: 240px 1fr; gap:24px; align-items:center; }
+  @media (max-width: 720px) { .card { grid-template-columns: 1fr; } }
+  .hero { width:240px; height:240px; border-radius:54px; display:block; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  h2 { margin:0 0 4px; font-size:20px; }
+  .idea { margin:0 0 16px; color:var(--muted); }
+  .uses { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; }
+  .use { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .home { width:150px; padding:14px; border-radius:22px; background:linear-gradient(160deg,#4338ca,#be185d); display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .home span { aspect-ratio:1; border-radius:22%; background:rgba(255,255,255,.25); }
+  .home img { width:100%; border-radius:22%; display:block; }
+  .ig { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; background:#000; color:#fff; }
+  .ig .ring { padding:3px; border-radius:50%; background:conic-gradient(#f59e0b,#ef4444,#d946ef,#f59e0b); }
+  .ig img { width:72px; height:72px; border-radius:50%; border:3px solid #000; display:block; }
+  .ig b { display:block; font-size:14px; }
+  .ig small { color:#a3a3a3; }
+  .tab { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px 10px 0 0; background:#e5e7eb; color:#111827; font-size:13px; width:180px; }
+  .tab img { width:16px; height:16px; border-radius:3px; }
+  .tiny { display:flex; gap:10px; align-items:end; }
+  .tiny img:nth-child(1) { width:64px; height:64px; border-radius:14px; }
+  .tiny img:nth-child(2) { width:32px; height:32px; border-radius:7px; }
+  .tiny img:nth-child(3) { width:16px; height:16px; border-radius:3px; }
+  footer { max-width:1100px; margin:0 auto; padding:0 20px 40px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Reptor icon concepts</h1>
+    <p>Minimal directions first (M1–M3), then the illustrated ones. Candidates for the app icon and the Instagram profile picture. Each one is shown as it would appear on a phone home screen, as an Instagram avatar (circle crop), and at small sizes.</p>
+  </div>
+  <button type="button" onclick="document.body.classList.toggle('light')">Toggle light / dark</button>
+</header>
+<main id="list"></main>
+<footer>Chosen: M1 · Flat R-Jaw (see docs/brand/README.md). Open this file directly in a browser.</footer>
+<script>
+  const concepts = [
+    { file: 'min-rjaw.svg', name: 'M1 · Flat R-Jaw', idea: 'Minimal. The R-Jaw in one flat color: the eye is a cut-out slit and the teeth are part of the silhouette. No gradients, no highlights. Works as a one-color stamp too (white on black, black on white, embroidered).' },
+    { file: 'min-eye.svg', name: 'M2 · Eye over the bar', idea: 'Minimal. One grumpy gator eye rising above a barbell, which doubles as the waterline. Three flat colors, symmetric, reads at any size. More mood than letter.' },
+    { file: 'min-jaws.svg', name: 'M3 · Jaws', idea: 'Minimal. Just the open jaws in profile, like a skull mark. The boldest silhouette and the most "aggressive sport brand". Doesn\'t say gym on its own.' },
+    { file: 'bite.svg', name: '1 · Bite', idea: 'A thick-necked gator clamping a barbell in its jaws. The most "mascot" option and the most gym. Reads well in the Instagram circle.' },
+    { file: 'monogram.svg', name: '2 · R-Jaw monogram', idea: 'The letter R drawn as a gator head: the stem is the back with scutes, the bowl is the snout, and the leg is the open lower jaw. Brand mark first, still clearly a gator. The sharpest at favicon size.' },
+    { file: 'monogram-barbell.svg', name: '2b · R-Jaw + barbell', idea: 'The same R, now biting a loaded barbell: the bar passes behind the stem and shows through the open jaw, with the upper teeth clamped on it. Says "lifting" right away. At 16 px the plates turn into two blue dots on either side.' },
+    { file: 'monogram-plate.svg', name: '2c · R-Jaw on a plate', idea: 'The R sits in the hole of a blue bumper plate stamped REPTOR · 20 KG. A badge made for the Instagram circle. The rim text stops being readable below about 64 px, where it becomes plate texture.' },
+    { file: 'lurker.svg', name: '3 · Lurker', idea: 'Two angry eyes rising out of the water, where the waterline is a loaded barbell. Simple, symmetric, a bit menacing.' },
+    { file: 'flex.svg', name: '4 · Flex', idea: 'A scaly gator arm flexing, with a dumbbell in its claws. The literal "muscled alligator", but the gator only shows in the details.' },
+  ];
+  const list = document.getElementById('list');
+  for (const c of concepts) {
+    const src = './' + c.file;
+    list.insertAdjacentHTML('beforeend', `
+      <section class="card">
+        <img class="hero" src="${src}" alt="${c.name}">
+        <div>
+          <h2>${c.name}</h2>
+          <p class="idea">${c.idea}</p>
+          <div class="uses">
+            <div class="use"><div class="home"><span></span><img src="${src}" alt=""><span></span><span></span><span></span><span></span></div>Home screen</div>
+            <div class="use"><div class="ig"><div class="ring"><img src="${src}" alt=""></div><div><b>reptor</b><small>Coaching · Workout tracker</small></div></div>Instagram</div>
+            <div class="use"><div class="tab"><img src="${src}" alt="">Reptor</div>Browser tab</div>
+            <div class="use"><div class="tiny"><img src="${src}" alt=""><img src="${src}" alt=""><img src="${src}" alt=""></div>64 · 32 · 16 px</div>
+          </div>
+        </div>
+      </section>`);
+  }
+</script>
+</body>
+</html>
