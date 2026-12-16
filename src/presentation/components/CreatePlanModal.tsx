@@ -59,12 +59,12 @@ export function CreatePlanModal({
       />
 
       {/* Modal Sheet */}
-      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
-        <div className="border-b border-gray-800 pb-3">
-          <h3 className="text-base font-semibold text-white">
+      <div className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-5 shadow-xl z-10 space-y-4 animate-in fade-in slide-in-from-bottom duration-150">
+        <div className="border-b border-line pb-3">
+          <h3 className="text-base font-semibold text-fg">
             {isRename ? t.planModal.renameTitle : t.planModal.newTitle}
           </h3>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-muted">
             {isRename ? t.planModal.renameBody : t.planModal.newBody}
           </p>
         </div>
@@ -77,7 +77,7 @@ export function CreatePlanModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="plan-name-input" className="text-xs font-medium text-gray-400">
+            <label htmlFor="plan-name-input" className="text-xs font-medium text-muted">
               {t.planModal.folderName}
             </label>
             <input
@@ -87,7 +87,7 @@ export function CreatePlanModal({
               placeholder={t.planModal.placeholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-gray-800 bg-gray-950 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -95,7 +95,7 @@ export function CreatePlanModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+              className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
             >
               {t.common.cancel}
             </button>

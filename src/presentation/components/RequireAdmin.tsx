@@ -18,7 +18,7 @@ export function RequireAdmin() {
   if (isAdmin) return <Outlet />
   if (isAdmin === null) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-950" aria-label={t.shell.loading}>
+      <div className="flex min-h-screen items-center justify-center bg-canvas" aria-label={t.shell.loading}>
         <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
       </div>
     )

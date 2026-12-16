@@ -20,7 +20,7 @@ interface ImportExerciseReviewProps {
 }
 
 const fieldClass =
-  'w-full rounded-lg border border-gray-800 bg-gray-950 px-2.5 py-1.5 text-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none'
+  'w-full rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs text-fg placeholder-subtle focus:border-blue-500 focus:outline-none'
 
 const SEARCH_LIMIT = 6
 
@@ -62,7 +62,7 @@ function ExerciseSearch({
         className={fieldClass}
       />
       {results.length === 0 ? (
-        <p className="text-[11px] text-gray-500">{query.trim() ? t.importReview.noMatch : t.importReview.noClose}</p>
+        <p className="text-[11px] text-subtle">{query.trim() ? t.importReview.noMatch : t.importReview.noClose}</p>
       ) : (
         <ul className="space-y-1">
           {results.map((ex) => (
@@ -73,8 +73,8 @@ function ExerciseSearch({
                 aria-pressed={selectedId === ex.id}
                 className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                   selectedId === ex.id
-                    ? 'border-blue-500 bg-blue-950/50 text-white'
-                    : 'border-gray-800 bg-gray-950 text-gray-200 hover:bg-gray-800'
+                    ? 'border-blue-500 bg-blue-950/50 text-fg'
+                    : 'border-line bg-canvas text-secondary hover:bg-raised'
                 }`}
               >
                 {nameOf(ex)}
@@ -120,14 +120,14 @@ function ReviewRow({
   if (keptFuzzy && !expanded) {
     return (
       <li className="flex items-center justify-between gap-2 py-2 text-xs">
-        <p className="min-w-0 text-gray-300">
-          <span className="text-gray-400">"{item.requestedName}"</span> → <span className="font-medium text-white">{item.fuzzyMatch!.name}</span>
+        <p className="min-w-0 text-tertiary">
+          <span className="text-muted">"{item.requestedName}"</span> → <span className="font-medium text-fg">{item.fuzzyMatch!.name}</span>
         </p>
         <button
           type="button"
           onClick={() => setExpanded(true)}
           aria-label={t.importReview.changeMatch(item.requestedName)}
-          className="shrink-0 rounded-lg border border-gray-700 bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-200 hover:bg-gray-700"
+          className="shrink-0 rounded-lg border border-line-strong bg-raised px-2 py-1 text-[11px] font-medium text-secondary hover:bg-strong"
         >
           {t.importReview.change}
         </button>
@@ -152,13 +152,13 @@ function ReviewRow({
   return (
     <li className="space-y-2 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs font-medium text-white">{item.requestedName}</p>
+        <p className="min-w-0 truncate text-xs font-medium text-fg">{item.requestedName}</p>
         <span className={`shrink-0 text-[10px] ${isDecisionReady(decision) ? 'text-emerald-300' : 'text-amber-300'}`}>
           {isDecisionReady(decision) ? t.importReview.ready : t.importReview.needsChoice}
           {item.uses > 1 && t.importReview.usedTimes(item.uses)}
         </span>
       </div>
-      {item.fuzzyMatch && <p className="text-[11px] text-gray-500">{t.importReview.closest(item.fuzzyMatch.name)}</p>}
+      {item.fuzzyMatch && <p className="text-[11px] text-subtle">{t.importReview.closest(item.fuzzyMatch.name)}</p>}
       {item.custom && item.custom.problems.length > 0 && (
         <p className="text-[11px] text-amber-300">
           {t.importReview.aiProblem(
@@ -175,7 +175,7 @@ function ReviewRow({
             onClick={() => choose(action)}
             aria-pressed={decision?.action === action}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-              decision?.action === action ? 'bg-blue-600 text-white' : 'border border-gray-700 bg-gray-800 text-gray-300 hover:bg-gray-700'
+              decision?.action === action ? 'bg-blue-600 text-white' : 'border border-line-strong bg-raised text-tertiary hover:bg-strong'
             }`}
           >
             {label}
@@ -231,11 +231,11 @@ function ReviewRow({
               ))}
             </select>
           </div>
-          <p className="text-[11px] text-gray-500">{t.importReview.savedAsOwn}</p>
+          <p className="text-[11px] text-subtle">{t.importReview.savedAsOwn}</p>
         </div>
       )}
 
-      {decision?.action === 'skip' && <p className="text-[11px] text-gray-500">{t.importReview.leftOut}</p>}
+      {decision?.action === 'skip' && <p className="text-[11px] text-subtle">{t.importReview.leftOut}</p>}
     </li>
   )
 }
@@ -251,8 +251,8 @@ export function ImportExerciseReview({ items, decisions, onChange, exercises, ca
         {t.importReview.title(items.length)}
         {open > 0 && <span className="font-normal text-amber-300">{t.importReview.needChoice(open)}</span>}
       </p>
-      <p className="text-[11px] text-gray-400">{t.importReview.help}</p>
-      <ul className="divide-y divide-gray-800/80">
+      <p className="text-[11px] text-muted">{t.importReview.help}</p>
+      <ul className="divide-y divide-line/80">
         {items.map((item) => (
           <ReviewRow
             key={item.key}

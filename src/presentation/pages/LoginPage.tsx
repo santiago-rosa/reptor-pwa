@@ -40,8 +40,8 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 p-4 text-white">
-      <div className="bg-gray-800 p-8 rounded shadow-md w-full max-w-sm flex flex-col items-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-surface p-4 text-fg">
+      <div className="bg-raised p-8 rounded shadow-md w-full max-w-sm flex flex-col items-center text-fg">
         {/* App logo */}
         <img src={logo} alt="Reptor" className="w-24 h-24 mb-6" />
 
@@ -58,7 +58,7 @@ export const LoginPage = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="border border-gray-600 p-2 rounded w-full bg-gray-700 text-white placeholder-gray-400"
+            className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
           />
           <input
             type="password"
@@ -66,7 +66,7 @@ export const LoginPage = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="border border-gray-600 p-2 rounded w-full bg-gray-700 text-white placeholder-gray-400"
+            className="border border-line-stronger p-2 rounded w-full bg-strong text-fg placeholder-muted"
           />
           <button
             type="submit"

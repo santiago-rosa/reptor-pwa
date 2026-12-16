@@ -236,12 +236,12 @@ export function WorkoutSessionPage() {
       data-testid="workout-screen"
       data-text-size={workoutTextSize}
       style={textScaleStyle(workoutTextSize)}
-      className="flex min-h-screen flex-col bg-gray-950 text-white pb-24"
+      className="flex min-h-screen flex-col bg-canvas text-fg pb-24"
     >
       {/* Sticky Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-800 bg-gray-950/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur">
         <div className="min-w-0 flex-1 pr-3">
-          <h1 className="truncate text-base font-bold text-white">{currentSession.title}</h1>
+          <h1 className="truncate text-base font-bold text-fg">{currentSession.title}</h1>
           <div className="flex items-center gap-1.5 mt-0.5">
             <svg
               className="h-3.5 w-3.5 text-blue-400 animate-pulse"
@@ -301,7 +301,7 @@ export function WorkoutSessionPage() {
             <button
               type="button"
               onClick={() => setLocalError(null)}
-              className="text-xs text-red-400 hover:text-white underline ml-2 shrink-0"
+              className="text-xs text-red-400 hover:text-fg underline ml-2 shrink-0"
             >
               {t.workout.dismiss}
             </button>
@@ -311,8 +311,8 @@ export function WorkoutSessionPage() {
         {currentSession.routineNotes && <CoachingNote notes={currentSession.routineNotes} label={t.workout.routineNotes} />}
 
         {currentSession.exercises.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-800 p-8 text-center space-y-3 mt-6">
-            <p className="text-sm text-gray-400">{t.workout.noExercises}</p>
+          <div className="rounded-2xl border border-dashed border-line p-8 text-center space-y-3 mt-6">
+            <p className="text-sm text-muted">{t.workout.noExercises}</p>
             <button
               type="button"
               onClick={() => navigate('/exercises/pick?mode=session')}
@@ -376,7 +376,7 @@ export function WorkoutSessionPage() {
             <button
               type="button"
               onClick={() => navigate('/exercises/pick?mode=session')}
-              className="w-full py-3 border-2 border-dashed border-gray-800 hover:border-gray-700 rounded-xl text-gray-400 font-medium flex items-center justify-center gap-2 text-xs transition"
+              className="w-full py-3 border-2 border-dashed border-line hover:border-line-strong rounded-xl text-muted font-medium flex items-center justify-center gap-2 text-xs transition"
             >
               {t.workout.addExercise}
             </button>
@@ -406,16 +406,16 @@ export function WorkoutSessionPage() {
       {/* Incomplete Sets Warning Modal */}
       {showIncompleteWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold text-white">{t.workout.incompleteTitle}</h3>
-            <p className="text-xs text-gray-300">
+          <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-xl space-y-3">
+            <h3 className="text-base font-semibold text-fg">{t.workout.incompleteTitle}</h3>
+            <p className="text-xs text-tertiary">
               {t.workout.incompleteBody(incompleteSetsCount)}
             </p>
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowIncompleteWarning(false)}
-                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+                className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
               >
                 {t.workout.backToWorkout}
               </button>
@@ -460,16 +460,16 @@ export function WorkoutSessionPage() {
       {/* Discard Confirmation Modal */}
       {showDiscardConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3">
-            <h3 className="text-base font-semibold text-white">{t.workout.discardTitle}</h3>
-            <p className="text-xs text-gray-300">
+          <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-xl space-y-3">
+            <h3 className="text-base font-semibold text-fg">{t.workout.discardTitle}</h3>
+            <p className="text-xs text-tertiary">
               {t.workout.discardBody}
             </p>
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowDiscardConfirm(false)}
-                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+                className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
               >
                 {t.common.cancel}
               </button>

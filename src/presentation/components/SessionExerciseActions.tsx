@@ -33,17 +33,17 @@ export function SessionExerciseActions({ exercise, name, onReplace, onRemove, on
         role="dialog"
         aria-modal="true"
         aria-labelledby="exercise-actions-title"
-        className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl z-10 space-y-3"
+        className="relative w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl z-10 space-y-3"
       >
-        <div className="border-b border-gray-800 pb-3">
-          <h3 id="exercise-actions-title" className="text-base font-semibold text-white break-words">
+        <div className="border-b border-line pb-3">
+          <h3 id="exercise-actions-title" className="text-base font-semibold text-fg break-words">
             {confirming === 'remove'
               ? t.exerciseActions.removeTitle(name)
               : confirming === 'replace'
                 ? t.exerciseActions.replaceTitle(name)
                 : name}
           </h3>
-          <p className="text-xs text-gray-400">{t.exerciseActions.routineUnchanged}</p>
+          <p className="text-xs text-muted">{t.exerciseActions.routineUnchanged}</p>
         </div>
 
         {confirming ? (
@@ -60,7 +60,7 @@ export function SessionExerciseActions({ exercise, name, onReplace, onRemove, on
               <button
                 type="button"
                 onClick={() => setConfirming(null)}
-                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+                className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
               >
                 {t.common.cancel}
               </button>
@@ -71,7 +71,7 @@ export function SessionExerciseActions({ exercise, name, onReplace, onRemove, on
             <button
               type="button"
               onClick={() => choose('replace')}
-              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium text-white hover:bg-gray-800/80 transition"
+              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium text-fg hover:bg-raised/80 transition"
             >
               <svg className="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
@@ -91,7 +91,7 @@ export function SessionExerciseActions({ exercise, name, onReplace, onRemove, on
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white transition"
+              className="w-full rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg transition"
             >
               {t.common.cancel}
             </button>

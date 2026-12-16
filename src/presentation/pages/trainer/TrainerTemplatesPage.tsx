@@ -17,7 +17,7 @@ import { useErrorText, useT } from '../../i18n/useT'
 
 type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
 
-const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-gray-400 hover:bg-white/5 hover:text-white'
+const linkButton = 'rounded-lg px-2 py-1 text-xs font-medium text-muted hover:bg-tint/5 hover:text-fg'
 const dangerButton = 'rounded-lg px-2 py-1 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300'
 const assignButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-blue-400 hover:bg-blue-500/10 hover:text-blue-300'
 
@@ -82,10 +82,10 @@ export function TrainerTemplatesPage() {
   }
 
   const renderRoutine = (routine: Routine) => (
-    <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-950/60 px-3 py-2">
+    <li key={routine.id} className="flex items-center justify-between gap-3 rounded-xl bg-canvas/60 px-3 py-2">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-white">{routine.name}</p>
-        <p className="text-xs text-gray-500">{t.units.exercises(routine.exercises.length)}</p>
+        <p className="truncate text-sm font-medium text-fg">{routine.name}</p>
+        <p className="text-xs text-subtle">{t.units.exercises(routine.exercises.length)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <button
@@ -110,8 +110,8 @@ export function TrainerTemplatesPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t.templates.title}</h1>
-          <p className="text-sm text-gray-400">{t.templates.subtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t.templates.title}</h1>
+          <p className="text-sm text-muted">{t.templates.subtitle}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -120,14 +120,14 @@ export function TrainerTemplatesPage() {
               void useExerciseStore.getState().fetchExercises()
               setImporting(true)
             }}
-            className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+            className="rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
           >
             {t.clientDetail.importJson}
           </button>
           <button
             type="button"
             onClick={() => setPlanModal(null)}
-            className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-200 hover:bg-white/5"
+            className="rounded-xl border border-line-strong px-3 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
           >
             {t.clientDetail.newPlan}
           </button>
@@ -169,9 +169,9 @@ export function TrainerTemplatesPage() {
           {groups.length > 0 && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {groups.map(({ plan, routines: planRoutines }) => (
-                <section key={plan.id} data-testid="template-plan" className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4">
+                <section key={plan.id} data-testid="template-plan" className="space-y-3 rounded-2xl border border-line bg-surface/60 p-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+                    <h3 className="truncate text-base font-semibold text-fg">{plan.name}</h3>
                     <button
                       type="button"
                       aria-label={t.templates.assignNamed(plan.name)}
@@ -193,7 +193,7 @@ export function TrainerTemplatesPage() {
                     </button>
                   </div>
                   {planRoutines.length === 0 ? (
-                    <p className="text-xs text-gray-500">{t.clientDetail.noRoutinesInPlan}</p>
+                    <p className="text-xs text-subtle">{t.clientDetail.noRoutinesInPlan}</p>
                   ) : (
                     <ul className="space-y-2">{planRoutines.map(renderRoutine)}</ul>
                   )}
@@ -203,7 +203,7 @@ export function TrainerTemplatesPage() {
           )}
           {loose.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">{t.clientDetail.loosRoutines}</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">{t.clientDetail.loosRoutines}</h2>
               <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{loose.map(renderRoutine)}</ul>
             </section>
           )}
@@ -239,12 +239,12 @@ export function TrainerTemplatesPage() {
             aria-modal="true"
             aria-labelledby="delete-template-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface p-5"
           >
-            <h2 id="delete-template-title" className="text-lg font-semibold text-white">
+            <h2 id="delete-template-title" className="text-lg font-semibold text-fg">
               {t.templates.deleteTitle(pendingDelete.item.name)}
             </h2>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-muted">
               {pendingDelete.kind === 'plan'
                 ? t.templates.deletePlanBody
                 : t.templates.deleteRoutineBody}
@@ -267,7 +267,7 @@ export function TrainerTemplatesPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setPendingDelete(null)}
-                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+                className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
               >
                 {t.clientCard.keep}
               </button>

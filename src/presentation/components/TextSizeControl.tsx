@@ -39,7 +39,7 @@ export function TextSizeControl() {
         aria-label={t.textSize.label(current?.label ?? '')}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="rounded-lg border border-gray-800 bg-gray-900 px-2.5 py-1.5 text-xs font-semibold text-gray-300 hover:border-gray-600 hover:text-white transition"
+        className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-tertiary hover:border-line-stronger hover:text-fg transition"
       >
         Aa
       </button>
@@ -47,7 +47,7 @@ export function TextSizeControl() {
           <div
             role="radiogroup"
             aria-label={t.textSize.group}
-            className="absolute right-0 top-full z-40 mt-2 w-44 space-y-1 rounded-xl border border-gray-800 bg-gray-900 p-1.5 shadow-2xl"
+            className="absolute right-0 top-full z-40 mt-2 w-44 space-y-1 rounded-xl border border-line bg-surface p-1.5 shadow-2xl"
           >
             {sizes.map((option) => {
               const selected = option.id === size
@@ -62,7 +62,7 @@ export function TextSizeControl() {
                     setOpen(false)
                   }}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition ${
-                    selected ? 'bg-blue-950/50 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                    selected ? 'bg-blue-950/50 text-fg' : 'text-tertiary hover:bg-raised hover:text-fg'
                   }`}
                 >
                   <span style={{ fontSize: `${0.875 * option.scale}rem` }}>{option.label}</span>

@@ -99,24 +99,24 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
           }
         },
       })}
-      className={`group relative flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-4 transition-all ${
+      className={`group relative flex flex-col gap-3 rounded-2xl border border-line bg-surface/60 p-4 transition-all ${
         interactive
-          ? 'hover:border-gray-700 hover:bg-gray-900 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-500/50'
+          ? 'hover:border-line-strong hover:bg-surface cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-500/50'
           : ''
       }`}
     >
       {/* Top Header: Title & Date */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <span className="text-[11px] font-medium tracking-wide uppercase text-gray-500">
+          <span className="text-[11px] font-medium tracking-wide uppercase text-subtle">
             {formattedDate}
           </span>
-          <h3 className={`text-base font-bold text-white truncate transition-colors ${interactive ? 'group-hover:text-blue-400' : ''}`}>
+          <h3 className={`text-base font-bold text-fg truncate transition-colors ${interactive ? 'group-hover:text-blue-400' : ''}`}>
             {session.title || t.history.untitled}
           </h3>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors">
+        <div className="flex items-center gap-2 shrink-0 text-muted group-hover:text-secondary transition-colors">
           <FeelingBadge session={session} />
           <ReviewBadge session={session} />
           {isPendingSync && (
@@ -134,26 +134,26 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
 
       {/* Metrics Row: Duration, Sets, Volume */}
       <div className="flex items-center gap-4 text-xs">
-        <div className="flex items-center gap-1.5 text-gray-300">
-          <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex items-center gap-1.5 text-tertiary">
+          <svg className="w-3.5 h-3.5 text-subtle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span className="font-semibold text-white">{duration}</span>
+          <span className="font-semibold text-fg">{duration}</span>
         </div>
 
-        <div className="h-3 w-px bg-gray-800" />
+        <div className="h-3 w-px bg-raised" />
 
-        <div className="flex items-center gap-1.5 text-gray-300">
-          <span className="text-gray-500 font-medium">{t.history.sets}</span>
-          <span className="font-semibold text-white">{totalSets}</span>
+        <div className="flex items-center gap-1.5 text-tertiary">
+          <span className="text-subtle font-medium">{t.history.sets}</span>
+          <span className="font-semibold text-fg">{totalSets}</span>
         </div>
 
         {totalVolumeKg > 0 && (
           <>
-            <div className="h-3 w-px bg-gray-800" />
-            <div className="flex items-center gap-1.5 text-gray-300">
-              <span className="text-gray-500 font-medium">{t.history.vol}</span>
-              <span className="font-semibold text-white">{formatNumber(totalVolumeKg, language)} kg</span>
+            <div className="h-3 w-px bg-raised" />
+            <div className="flex items-center gap-1.5 text-tertiary">
+              <span className="text-subtle font-medium">{t.history.vol}</span>
+              <span className="font-semibold text-fg">{formatNumber(totalVolumeKg, language)} kg</span>
             </div>
           </>
         )}
@@ -161,7 +161,7 @@ export function SessionSummaryCard({ session, isPendingSync = false, onClick }: 
 
       {/* Exercise Names List Preview */}
       {exerciseNames.length > 0 && (
-        <div className="pt-1 text-xs text-gray-400 truncate">
+        <div className="pt-1 text-xs text-muted truncate">
           {exerciseNames.slice(0, 4).join(', ')}
           {exerciseNames.length > 4 && t.history.more(exerciseNames.length - 4)}
         </div>

@@ -68,10 +68,10 @@ export function AdminCoachesTable({
     <section className="space-y-3" aria-labelledby="admin-coaches-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="admin-coaches-title" className="text-lg font-semibold text-white">
+          <h2 id="admin-coaches-title" className="text-lg font-semibold text-fg">
             {t.admin.coachesTitle}
           </h2>
-          <p className="text-xs text-gray-400">{t.admin.coachesCount(coaches.length)}</p>
+          <p className="text-xs text-muted">{t.admin.coachesCount(coaches.length)}</p>
         </div>
         <input
           type="search"
@@ -79,7 +79,7 @@ export function AdminCoachesTable({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.admin.searchCoaches}
           aria-label={t.admin.searchCoaches}
-          className="w-full rounded-xl border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none md:w-72"
+          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none md:w-72"
         />
       </div>
 
@@ -92,7 +92,7 @@ export function AdminCoachesTable({
               aria-pressed={onlyNeedsPayment === only}
               onClick={() => setOnlyNeedsPayment(only)}
               className={`rounded-full px-3 py-1 text-xs font-medium ${
-                onlyNeedsPayment === only ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                onlyNeedsPayment === only ? 'bg-blue-600 text-white' : 'bg-raised text-tertiary hover:bg-strong'
               }`}
             >
               {only ? t.admin.filterNeedsPayment(unpaid.length) : t.admin.filterAll}
@@ -102,13 +102,13 @@ export function AdminCoachesTable({
       )}
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-8 text-center text-sm text-gray-400">
+        <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-center text-sm text-muted">
           {coaches.length === 0 ? t.admin.noCoaches : onlyNeedsPayment && !query.trim() ? t.admin.noCoachesNeedPayment : t.admin.noCoachesMatch}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-800 bg-gray-900">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-gray-800 text-xs text-gray-400">
+            <thead className="border-b border-line text-xs text-muted">
               <tr>
                 {COLUMNS.map(({ key, numeric }) => {
                   const active = key === sortKey
@@ -123,7 +123,7 @@ export function AdminCoachesTable({
                         type="button"
                         onClick={() => sortBy(key)}
                         title={key === 'lastActivityAt' ? t.admin.lastActivityHint : undefined}
-                        className={`inline-flex items-center gap-1 hover:text-white ${active ? 'text-white' : ''}`}
+                        className={`inline-flex items-center gap-1 hover:text-fg ${active ? 'text-fg' : ''}`}
                       >
                         {t.admin.columns[key]}
                         <span aria-hidden="true" className="w-3 text-[10px]">
@@ -135,19 +135,19 @@ export function AdminCoachesTable({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800">
+            <tbody className="divide-y divide-line">
               {visible.map((c) => (
                 <tr key={c.id} data-testid="admin-coach-row">
                   <td className="px-4 py-3">
-                    <Link to={`/admin/coaches/${c.id}`} className="font-medium text-white hover:text-blue-300 hover:underline">
+                    <Link to={`/admin/coaches/${c.id}`} className="font-medium text-fg hover:text-blue-300 hover:underline">
                       {coachDisplayName(c)}
                     </Link>
-                    {c.fullName?.trim() && <div className="text-xs text-gray-400">{c.email}</div>}
+                    {c.fullName?.trim() && <div className="text-xs text-muted">{c.email}</div>}
                   </td>
-                  <td className="px-4 py-3 text-gray-300">{formatDate(c.signedUpAt, language)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-white">{formatNumber(c.activeClients, language)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-gray-300">{formatNumber(c.pendingInvites, language)}</td>
-                  <td className={`px-4 py-3 ${c.lastActivityAt ? 'text-gray-300' : 'text-gray-500'}`}>
+                  <td className="px-4 py-3 text-tertiary">{formatDate(c.signedUpAt, language)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-fg">{formatNumber(c.activeClients, language)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-tertiary">{formatNumber(c.pendingInvites, language)}</td>
+                  <td className={`px-4 py-3 ${c.lastActivityAt ? 'text-tertiary' : 'text-subtle'}`}>
                     {formatLastActivity(c.lastActivityAt, now, language)}
                   </td>
                   <td className="px-4 py-3">{subscriptions && <PaymentBadge subscription={c.subscription} today={today} />}</td>

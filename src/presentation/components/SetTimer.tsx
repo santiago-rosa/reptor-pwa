@@ -54,7 +54,7 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
         }}
         disabled={seconds <= 0}
         aria-label={t.timer.start(formatDuration(seconds), setNumber)}
-        className="inline-flex items-center gap-1 rounded-lg bg-gray-800/80 px-2 py-1 ts-2xs font-semibold text-blue-400 hover:bg-gray-800 hover:text-blue-300 disabled:opacity-40 transition"
+        className="inline-flex items-center gap-1 rounded-lg bg-raised/80 px-2 py-1 ts-2xs font-semibold text-blue-400 hover:bg-raised hover:text-blue-300 disabled:opacity-40 transition"
       >
         <svg aria-hidden="true" className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24">
           <path d="M8 5v14l11-7z" />
@@ -77,7 +77,7 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
           onDone(Math.max(0, seconds - remaining))
         }}
         aria-label={t.timer.stopLabel(setNumber)}
-        className="rounded-lg border border-gray-700 bg-gray-800 px-2 py-0.5 ts-2xs font-semibold text-gray-200 hover:bg-gray-700"
+        className="rounded-lg border border-line-strong bg-raised px-2 py-0.5 ts-2xs font-semibold text-secondary hover:bg-strong"
       >
         {t.timer.stop}
       </button>

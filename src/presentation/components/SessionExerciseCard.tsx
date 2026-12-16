@@ -58,21 +58,21 @@ export function SessionExerciseCard({
   const canSwitchKind = onSetTimed !== undefined && exercise.repTargetMin == null && exercise.targetSeconds == null
 
   return (
-    <div className="rounded-2xl border border-gray-800 bg-gray-900/70 p-4 space-y-3">
+    <div className="rounded-2xl border border-line bg-surface/70 p-4 space-y-3">
       {/* Exercise Card Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
             {supersetLabel && <SupersetBadge label={supersetLabel} />}
-            <h3 className="min-w-0 font-bold ts-sm text-white break-words">
+            <h3 className="min-w-0 font-bold ts-sm text-fg break-words">
               {exerciseName}
             </h3>
           </div>
           {exercise.targetSeconds != null ? (
-            <p className="ts-2xs text-gray-500 mt-0.5">{t.exerciseCard.target(formatDuration(exercise.targetSeconds))}</p>
+            <p className="ts-2xs text-subtle mt-0.5">{t.exerciseCard.target(formatDuration(exercise.targetSeconds))}</p>
           ) : (
             exercise.repTargetMin != null && (
-              <p className="ts-2xs text-gray-500 mt-0.5">
+              <p className="ts-2xs text-subtle mt-0.5">
                 {t.exerciseCard.target(formatReps(exercise.repTargetMin, exercise.repTargetMax, language))}
               </p>
             )
@@ -88,7 +88,7 @@ export function SessionExerciseCard({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <span className="ts-xs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full">
+          <span className="ts-xs font-medium text-muted bg-raised px-2.5 py-1 rounded-full">
             {completedCount} / {totalCount} completed
           </span>
           {onOpenActions && (
@@ -96,7 +96,7 @@ export function SessionExerciseCard({
               type="button"
               onClick={onOpenActions}
               aria-label={t.exerciseActions.open(exerciseName)}
-              className="-mr-1 rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white"
+              className="-mr-1 rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg"
             >
               <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="5" cy="12" r="1.8" />
@@ -119,7 +119,7 @@ export function SessionExerciseCard({
       )}
 
       {/* Table Column Headers */}
-      <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-gray-500 uppercase tracking-wider">
+      <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] gap-1.5 px-2 ts-2xs font-bold text-subtle uppercase tracking-wider">
         <span className="text-center">{t.exerciseCard.set}</span>
         <span className="text-center">{t.exerciseCard.kg}</span>
         <span className="text-center">{timed ? t.exerciseCard.sec : t.exerciseCard.reps}</span>
@@ -147,7 +147,7 @@ export function SessionExerciseCard({
         <button
           type="button"
           onClick={onAddSet}
-          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-gray-800/80 text-blue-400 hover:bg-gray-800 hover:text-blue-300 font-semibold transition"
+          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-raised/80 text-blue-400 hover:bg-raised hover:text-blue-300 font-semibold transition"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -159,7 +159,7 @@ export function SessionExerciseCard({
           <button
             type="button"
             onClick={onRemoveLastSet}
-            className="py-1.5 px-2.5 text-gray-400 hover:text-red-400 font-medium transition"
+            className="py-1.5 px-2.5 text-muted hover:text-red-400 font-medium transition"
           >
             {t.exerciseCard.removeLastSet}
           </button>
@@ -176,7 +176,7 @@ export function SessionExerciseCard({
             placeholder={t.exerciseCard.notePlaceholder}
             value={exercise.athleteNotes ?? ''}
             onChange={(e) => onUpdateNotes(e.target.value)}
-            className="w-full resize-y rounded-lg border border-gray-800 bg-gray-950 px-3 py-2 ts-xs text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+            className="w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 ts-xs text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
           />
         ) : (
           <button

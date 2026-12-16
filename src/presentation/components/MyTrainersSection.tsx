@@ -32,10 +32,10 @@ export function MyTrainersSection() {
     if (!checked || loadError) return null
     return (
       <section aria-label={t.myTrainers.title} className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">{t.myTrainers.title}</p>
-        <div className="rounded-xl border border-gray-800 bg-gray-950/60 px-3 py-2.5 space-y-1">
-          <p className="text-sm font-medium text-white">{t.myTrainers.noCoach}</p>
-          <p className="text-xs text-gray-400">{t.myTrainers.noCoachBody}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t.myTrainers.title}</p>
+        <div className="rounded-xl border border-line bg-canvas/60 px-3 py-2.5 space-y-1">
+          <p className="text-sm font-medium text-fg">{t.myTrainers.noCoach}</p>
+          <p className="text-xs text-muted">{t.myTrainers.noCoachBody}</p>
         </div>
       </section>
     )
@@ -59,19 +59,19 @@ export function MyTrainersSection() {
 
   return (
     <section aria-label={t.myTrainers.title} className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wider text-gray-500">{t.myTrainers.title}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t.myTrainers.title}</p>
       <ul className="space-y-1.5">
         {trainers.map((link) => {
           const name = trainerLabel(link.trainerName, link.trainerEmail, language)
           return (
-            <li key={link.id} className="rounded-xl border border-gray-800 bg-gray-950/60 px-3 py-2">
+            <li key={link.id} className="rounded-xl border border-line bg-canvas/60 px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm text-white">{name}</span>
+                <span className="truncate text-sm text-fg">{name}</span>
                 {confirmId !== link.id && (
                   <button
                     type="button"
                     onClick={() => setConfirmId(link.id)}
-                    className="shrink-0 text-xs text-gray-400 hover:text-red-300"
+                    className="shrink-0 text-xs text-muted hover:text-red-300"
                   >
                     {t.myTrainers.disconnect}
                   </button>
@@ -79,7 +79,7 @@ export function MyTrainersSection() {
               </div>
               {confirmId === link.id && (
                 <div className="mt-2 space-y-2">
-                  <p className="text-xs text-gray-400">{t.myTrainers.disconnectBody(name)}</p>
+                  <p className="text-xs text-muted">{t.myTrainers.disconnectBody(name)}</p>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -92,7 +92,7 @@ export function MyTrainersSection() {
                     <button
                       type="button"
                       onClick={() => setConfirmId(null)}
-                      className="flex-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                      className="flex-1 rounded-lg bg-tint/10 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-tint/20"
                     >
                       {t.common.cancel}
                     </button>

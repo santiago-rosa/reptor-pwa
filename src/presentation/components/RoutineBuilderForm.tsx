@@ -58,14 +58,14 @@ export function RoutineBuilderForm({
     <>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-white">{title}</h1>
-          {subtitle && <p className="truncate text-sm text-gray-400">{subtitle}</p>}
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{title}</h1>
+          {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-300 hover:bg-white/5 hover:text-white"
+            className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-tertiary hover:bg-tint/5 hover:text-fg"
           >
             {t.common.cancel}
           </button>
@@ -88,7 +88,7 @@ export function RoutineBuilderForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label htmlFor="routine-name" className="text-xs font-medium text-gray-400">
+          <label htmlFor="routine-name" className="text-xs font-medium text-muted">
             {t.builder.routineNameLower}
           </label>
           <input
@@ -97,18 +97,18 @@ export function RoutineBuilderForm({
             placeholder={t.builder.namePlaceholderAlt}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface/80 px-4 py-2.5 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="routine-plan" className="text-xs font-medium text-gray-400">
+          <label htmlFor="routine-plan" className="text-xs font-medium text-muted">
             {t.builder.planOptional}
           </label>
           <select
             id="routine-plan"
             value={selectedPlanId ?? ''}
             onChange={(e) => setPlanId(e.target.value || null)}
-            className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface/80 px-4 py-2.5 text-sm text-fg focus:border-blue-500 focus:outline-none"
           >
             <option value="">{t.builder.noPlanIndividualLower}</option>
             {plans.map((p) => (
@@ -123,9 +123,9 @@ export function RoutineBuilderForm({
       <RoutineNotesField value={notes} onChange={setNotes} />
 
       <section className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Exercises ({exercises.length})</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Exercises ({exercises.length})</h2>
         {exercises.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-800 p-6 text-center text-sm text-gray-500">
+          <div className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-subtle">
             {t.builder.noExercises}
           </div>
         ) : (
@@ -135,14 +135,14 @@ export function RoutineBuilderForm({
           type="button"
           disabled={!draftReady}
           onClick={() => navigate('/exercises/pick?mode=routine')}
-          className="w-full rounded-xl border border-dashed border-gray-700 bg-gray-900/40 py-3 text-sm font-semibold text-blue-400 transition hover:border-blue-500 hover:bg-gray-800/50 disabled:opacity-40"
+          className="w-full rounded-xl border border-dashed border-line-strong bg-surface/40 py-3 text-sm font-semibold text-blue-400 transition hover:border-blue-500 hover:bg-raised/50 disabled:opacity-40"
         >
           {t.builder.addExercisesLower}
         </button>
       </section>
 
       {onDelete && deleteWarning && (
-        <div className="border-t border-gray-800 pt-6">
+        <div className="border-t border-line pt-6">
           {confirmingDelete ? (
             <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
               <p className="text-sm text-red-200">{deleteWarning}</p>
@@ -159,7 +159,7 @@ export function RoutineBuilderForm({
                   type="button"
                   disabled={submitting}
                   onClick={() => setConfirmingDelete(false)}
-                  className="flex-1 rounded-xl bg-white/10 py-2 text-sm font-semibold text-white hover:bg-white/20"
+                  className="flex-1 rounded-xl bg-tint/10 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
                 >
                   {t.builder.keep}
                 </button>

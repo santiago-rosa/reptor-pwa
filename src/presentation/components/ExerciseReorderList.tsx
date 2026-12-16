@@ -50,7 +50,7 @@ export function ExerciseReorderList({ items, onMove, onDone }: ExerciseReorderLi
   return (
     <section aria-label={t.reorder.label} className="space-y-2 rounded-2xl border border-blue-500/30 bg-blue-500/[0.04] p-2.5">
       <div className="flex items-center justify-between gap-2 px-1">
-        <p className="text-xs text-gray-400">{t.reorder.help}</p>
+        <p className="text-xs text-muted">{t.reorder.help}</p>
         <button
           type="button"
           onClick={onDone}
@@ -98,8 +98,8 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
       ref={setNodeRef}
       data-testid="reorder-row"
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center gap-2 rounded-xl border bg-gray-900 px-2 py-2 ${
-        isDragging ? 'relative z-10 border-blue-500 shadow-lg shadow-black/40' : 'border-gray-800'
+      className={`flex items-center gap-2 rounded-xl border bg-surface px-2 py-2 ${
+        isDragging ? 'relative z-10 border-blue-500 shadow-lg shadow-black/40' : 'border-line'
       } ${label ? `border-l-2 ${supersetTone(label).rowBorder}` : ''}`}
     >
       <button
@@ -108,20 +108,20 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
         {...attributes}
         {...listeners}
         aria-label={t.reorder.drag(item.name)}
-        className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-800 hover:text-white active:cursor-grabbing"
+        className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-subtle hover:bg-raised hover:text-fg active:cursor-grabbing"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeWidth={2} d="M4 8h16M4 16h16" />
         </svg>
       </button>
       {label && <SupersetBadge label={label} />}
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{item.name}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{item.name}</span>
       <button
         type="button"
         aria-label={t.reorder.up(item.name)}
         disabled={isFirst}
         onClick={onUp}
-        className="h-8 w-8 shrink-0 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-25"
+        className="h-8 w-8 shrink-0 rounded-lg text-muted hover:bg-raised hover:text-fg disabled:opacity-25"
       >
         ↑
       </button>
@@ -130,7 +130,7 @@ function ReorderRow({ item, label, isFirst, isLast, onUp, onDown }: ReorderRowPr
         aria-label={t.reorder.down(item.name)}
         disabled={isLast}
         onClick={onDown}
-        className="h-8 w-8 shrink-0 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-25"
+        className="h-8 w-8 shrink-0 rounded-lg text-muted hover:bg-raised hover:text-fg disabled:opacity-25"
       >
         ↓
       </button>
@@ -146,7 +146,7 @@ interface ReorderHintProps {
 export function ReorderHint({ onReorder }: ReorderHintProps) {
   const t = useT()
   return (
-    <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-gray-500">
+    <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-subtle">
       <span>{t.reorder.hint}</span>
       <button type="button" onClick={onReorder} className="font-semibold text-blue-400 hover:text-blue-300">
         {t.reorder.reorder}

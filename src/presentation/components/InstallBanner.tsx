@@ -30,8 +30,8 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
       <div className="flex items-start gap-3">
         <img src="/icons/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">{t.install.title}</p>
-          <p className="text-xs text-gray-400">{t.install.body}</p>
+          <p className="text-sm font-semibold text-fg">{t.install.title}</p>
+          <p className="text-xs text-muted">{t.install.body}</p>
         </div>
       </div>
       {platform !== 'prompt' && <InstallInstructions platform={platform} />}
@@ -50,7 +50,7 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10"
+            className="rounded-lg px-3 py-2 text-xs font-semibold text-tertiary transition-colors hover:bg-tint/10"
           >
             {t.install.notNow}
           </button>

@@ -206,7 +206,7 @@ describe('SessionSetRow', () => {
       render(<SessionSetRow set={baseSet} onUpdate={vi.fn()} onToggleLogged={vi.fn()} />)
       const rpeBtn = screen.getByRole('button', { name: /set 1 rpe/i })
       expect(rpeBtn).toHaveTextContent('—')
-      expect(rpeBtn).toHaveClass('text-gray-500')
+      expect(rpeBtn).toHaveClass('text-subtle')
     })
   })
 })

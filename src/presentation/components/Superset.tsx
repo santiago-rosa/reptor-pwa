@@ -31,7 +31,7 @@ export function SupersetGroup({ letter, hint, children }: SupersetGroupProps) {
     <section aria-label={t.superset.label(letter)} data-tone={tone.index} className={`rounded-2xl border-l-2 py-2 pl-2.5 pr-0.5 ${tone.group}`}>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 px-1">
         <span className={`text-[11px] font-bold uppercase tracking-wider ${tone.title}`}>{t.superset.label(letter)}</span>
-        <span className="text-[11px] text-gray-500">{t.superset.alternate}</span>
+        <span className="text-[11px] text-subtle">{t.superset.alternate}</span>
       </div>
       {hint}
       <div className="space-y-1">{children}</div>
@@ -62,7 +62,7 @@ export function SupersetLinkButton({ linked, letter, upperName, lowerName, onTog
         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
           linked
             ? tone.link
-            : 'border-gray-800 bg-gray-900 text-gray-500 hover:border-gray-600 hover:text-gray-300'
+            : 'border-line bg-surface text-subtle hover:border-line-stronger hover:text-tertiary'
         }`}
       >
         <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

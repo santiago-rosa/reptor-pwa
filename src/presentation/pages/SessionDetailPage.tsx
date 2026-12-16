@@ -92,19 +92,19 @@ export function SessionDetailPage() {
   if (loading && !displaySession) {
     return (
       <div className="space-y-6 pb-12 animate-pulse">
-        <div className="h-6 w-32 bg-gray-800 rounded-lg" />
+        <div className="h-6 w-32 bg-raised rounded-lg" />
         <div className="space-y-2">
-          <div className="h-8 w-64 bg-gray-800 rounded-lg" />
-          <div className="h-4 w-40 bg-gray-800 rounded-lg" />
+          <div className="h-8 w-64 bg-raised rounded-lg" />
+          <div className="h-4 w-40 bg-raised rounded-lg" />
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <div className="h-20 bg-gray-900 rounded-2xl border border-gray-800" />
-          <div className="h-20 bg-gray-900 rounded-2xl border border-gray-800" />
-          <div className="h-20 bg-gray-900 rounded-2xl border border-gray-800" />
+          <div className="h-20 bg-surface rounded-2xl border border-line" />
+          <div className="h-20 bg-surface rounded-2xl border border-line" />
+          <div className="h-20 bg-surface rounded-2xl border border-line" />
         </div>
         <div className="space-y-4">
-          <div className="h-36 bg-gray-900 rounded-2xl border border-gray-800" />
-          <div className="h-36 bg-gray-900 rounded-2xl border border-gray-800" />
+          <div className="h-36 bg-surface rounded-2xl border border-line" />
+          <div className="h-36 bg-surface rounded-2xl border border-line" />
         </div>
       </div>
     )
@@ -119,14 +119,14 @@ export function SessionDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
         </div>
-        <h2 className="text-lg font-bold text-white">{t.sessionDetail.notFoundTitle}</h2>
-        <p className="text-sm text-gray-400 max-w-sm mx-auto">
+        <h2 className="text-lg font-bold text-fg">{t.sessionDetail.notFoundTitle}</h2>
+        <p className="text-sm text-muted max-w-sm mx-auto">
           {error ? errorOf(error) : t.sessionDetail.notFoundBody}
         </p>
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-2 rounded-xl bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 transition"
+          className="inline-flex items-center gap-2 rounded-xl bg-raised px-4 py-2 text-sm font-semibold text-fg hover:bg-strong transition"
         >
           {t.sessionDetail.backToHistoryArrow}
         </button>
@@ -141,7 +141,7 @@ export function SessionDetailPage() {
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted hover:text-fg transition-colors"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -178,7 +178,7 @@ export function SessionDetailPage() {
             <button
               type="button"
               onClick={startEditing}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-200 hover:bg-gray-700 hover:text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-xs font-medium text-secondary hover:bg-strong hover:text-fg transition"
             >
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.536 9 17l.464-3.536z" />
@@ -188,14 +188,14 @@ export function SessionDetailPage() {
           )}
           {/* Copy a past workout into the athlete's own routines (allowed even from a coach's routine) */}
           {displaySession.exercises.length > 0 && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900/60 p-3">
-              <p className="text-xs text-gray-400">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface/60 p-3">
+              <p className="text-xs text-muted">
                 {savedName ? t.sessionDetail.savedToRoutines(savedName) : t.sessionDetail.keepAsRoutine}
               </p>
               <button
                 type="button"
                 onClick={() => setSaveOpen(true)}
-                className="shrink-0 rounded-lg bg-gray-800 px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-gray-700 hover:text-white transition"
+                className="shrink-0 rounded-lg bg-raised px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-strong hover:text-fg transition"
               >
                 {t.sessionDetail.saveAsRoutine}
               </button>
@@ -226,12 +226,12 @@ export function SessionDetailPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-workout-title"
-            className="w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl space-y-3"
+            className="w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-xl space-y-3"
           >
-            <h3 id="delete-workout-title" className="text-base font-semibold text-white">
+            <h3 id="delete-workout-title" className="text-base font-semibold text-fg">
               {t.sessionDetail.deleteTitle}
             </h3>
-            <p className="text-xs text-gray-300">{pendingSession ? t.sessionDetail.deleteBodyPending : t.sessionDetail.deleteBody}</p>
+            <p className="text-xs text-tertiary">{pendingSession ? t.sessionDetail.deleteBodyPending : t.sessionDetail.deleteBody}</p>
             {!pendingSession && (displaySession.trainerFeedback || displaySession.reviewedAt) && (
               <p className="text-xs text-amber-200">{t.sessionDetail.deleteFeedback}</p>
             )}
@@ -245,7 +245,7 @@ export function SessionDetailPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setConfirmingDelete(false)}
-                className="flex-1 rounded-xl bg-gray-800 py-2.5 text-xs font-medium text-gray-300 hover:bg-gray-700 hover:text-white disabled:opacity-50 transition"
+                className="flex-1 rounded-xl bg-raised py-2.5 text-xs font-medium text-tertiary hover:bg-strong hover:text-fg disabled:opacity-50 transition"
               >
                 {t.common.cancel}
               </button>

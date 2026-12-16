@@ -17,7 +17,7 @@ interface CreateExerciseModalProps {
 }
 
 const fieldClass =
-  'w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors'
+  'w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm text-fg placeholder-subtle focus:outline-none focus:border-blue-500 transition-colors'
 
 /** Create a custom exercise when the catalog doesn't have it (P23.2). Mounted only while open. */
 export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose }: CreateExerciseModalProps) {
@@ -59,21 +59,21 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-gray-800 bg-gray-900 p-4 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+        className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-line bg-surface p-4 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-800 pb-2.5">
+        <div className="flex items-center justify-between border-b border-line pb-2.5">
           <div>
-            <h3 id="create-exercise-title" className="text-sm font-bold text-white">
+            <h3 id="create-exercise-title" className="text-sm font-bold text-fg">
               {t.createExercise.title}
             </h3>
-            <p className="text-[11px] text-gray-400">{t.createExercise.visibility}</p>
+            <p className="text-[11px] text-muted">{t.createExercise.visibility}</p>
           </div>
           <button
             type="button"
             aria-label={t.common.close}
             onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white transition"
+            className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg transition"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -82,7 +82,7 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">{t.createExercise.name}</span>
+          <span className="text-xs font-medium text-tertiary">{t.createExercise.name}</span>
           <input
             type="text"
             value={name}
@@ -95,7 +95,7 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">{t.createExercise.muscleGroup}</span>
+          <span className="text-xs font-medium text-tertiary">{t.createExercise.muscleGroup}</span>
           <select value={muscleGroup} onChange={(e) => setMuscleGroup(e.target.value)} className={fieldClass}>
             <option value="" disabled>
               {t.createExercise.choose}
@@ -109,7 +109,7 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-gray-300">{t.createExercise.equipment}</span>
+          <span className="text-xs font-medium text-tertiary">{t.createExercise.equipment}</span>
           <select value={equipment} onChange={(e) => setEquipment(e.target.value)} className={fieldClass}>
             <option value="" disabled>
               {t.createExercise.choose}
@@ -132,7 +132,7 @@ export function CreateExerciseModal({ initialName, onCreate, onCreated, onClose 
           type="submit"
           disabled={!canSave}
           className={`w-full py-3 rounded-xl font-semibold text-sm transition-all ${
-            canSave ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-gray-800 text-gray-500 cursor-not-allowed'
+            canSave ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-raised text-subtle cursor-not-allowed'
           }`}
         >
           {saving ? t.createExercise.creating : t.createExercise.createAndSelect}

@@ -42,8 +42,8 @@ export function TrainerClientsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t.clients.title}</h1>
-          <p className="text-sm text-gray-400">{t.clients.subtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t.clients.title}</h1>
+          <p className="text-sm text-muted">{t.clients.subtitle}</p>
         </div>
         <button
           type="button"
@@ -57,7 +57,7 @@ export function TrainerClientsPage() {
       <PendingFeedbackList items={pendingReviews} clients={clients} />
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="tablist" aria-label={t.clients.statusTabs} className="flex gap-1 overflow-x-auto rounded-xl bg-gray-900 p-1">
+        <div role="tablist" aria-label={t.clients.statusTabs} className="flex gap-1 overflow-x-auto rounded-xl bg-surface p-1">
           {rosterTabs(language).map((tabItem) => (
             <button
               key={tabItem.id}
@@ -66,10 +66,10 @@ export function TrainerClientsPage() {
               aria-selected={tab === tabItem.id}
               onClick={() => setTab(tabItem.id)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                tab === tabItem.id ? 'bg-gray-800 font-semibold text-white' : 'text-gray-400 hover:text-white'
+                tab === tabItem.id ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'
               }`}
             >
-              {tabItem.label} <span className="text-xs text-gray-500">{counts[tabItem.id]}</span>
+              {tabItem.label} <span className="text-xs text-subtle">{counts[tabItem.id]}</span>
             </button>
           ))}
         </div>
@@ -79,7 +79,7 @@ export function TrainerClientsPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.clients.search}
           aria-label={t.clients.searchLabel}
-          className="w-full rounded-xl border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none md:w-72"
+          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none md:w-72"
         />
       </div>
 

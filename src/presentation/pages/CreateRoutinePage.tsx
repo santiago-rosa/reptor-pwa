@@ -67,15 +67,15 @@ export function CreateRoutinePage() {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex items-center justify-between border-b border-gray-800 pb-4">
+      <div className="flex items-center justify-between border-b border-line pb-4">
         <button
           type="button"
           onClick={handleCancel}
-          className="text-xs font-medium text-gray-400 hover:text-white"
+          className="text-xs font-medium text-muted hover:text-fg"
         >
           {t.common.cancel}
         </button>
-        <h1 className="text-base font-semibold text-white">{t.builder.newRoutine}</h1>
+        <h1 className="text-base font-semibold text-fg">{t.builder.newRoutine}</h1>
         <button
           type="button"
           disabled={isSaveDisabled}
@@ -94,7 +94,7 @@ export function CreateRoutinePage() {
 
       {/* Routine Name Input */}
       <div className="space-y-1.5">
-        <label htmlFor="routine-name" className="text-xs font-medium text-gray-400">
+        <label htmlFor="routine-name" className="text-xs font-medium text-muted">
           {t.builder.routineName}
         </label>
         <input
@@ -103,21 +103,21 @@ export function CreateRoutinePage() {
           placeholder={t.builder.namePlaceholder}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+          className="w-full rounded-xl border border-line bg-surface/80 px-4 py-3 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none"
         />
       </div>
 
       {/* Optional Plan / Folder Dropdown */}
       {ownPlans.length > 0 && (
         <div className="space-y-1.5">
-          <label htmlFor="plan-folder" className="text-xs font-medium text-gray-400">
+          <label htmlFor="plan-folder" className="text-xs font-medium text-muted">
             {t.builder.folderPlan}
           </label>
           <select
             id="plan-folder"
             value={planId ?? ''}
             onChange={(e) => setPlanId(e.target.value || null)}
-            className="w-full rounded-xl border border-gray-800 bg-gray-900/80 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-surface/80 px-4 py-2.5 text-sm text-fg focus:border-blue-500 focus:outline-none"
           >
             <option value="">{t.builder.noneIndividual}</option>
             {ownPlans.map((p) => (
@@ -134,13 +134,13 @@ export function CreateRoutinePage() {
       {/* Selected Exercises Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {t.builder.exercisesCount(exercises.length)}
           </h2>
         </div>
 
         {exercises.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-800 p-6 text-center text-xs text-gray-500">
+          <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-subtle">
             {t.builder.noExercisesTap}
           </div>
         ) : (
@@ -151,7 +151,7 @@ export function CreateRoutinePage() {
         <button
           type="button"
           onClick={() => navigate('/exercises/pick?mode=routine')}
-          className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-gray-700 bg-gray-900/40 py-3 text-xs font-semibold text-blue-400 hover:border-blue-500 hover:bg-gray-800/50 transition active:scale-[0.99]"
+          className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface/40 py-3 text-xs font-semibold text-blue-400 hover:border-blue-500 hover:bg-raised/50 transition active:scale-[0.99]"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />

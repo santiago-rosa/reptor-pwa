@@ -42,10 +42,10 @@ export function JoinTrainerPage() {
   }, [code])
 
   const card = (children: React.ReactNode) => (
-    <div className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900/60 p-5">{children}</div>
+    <div className="space-y-4 rounded-2xl border border-line bg-surface/60 p-5">{children}</div>
   )
   const backLink = (
-    <Link to="/routines" className="block text-center text-sm text-gray-400 hover:text-white">
+    <Link to="/routines" className="block text-center text-sm text-muted hover:text-fg">
       {t.join.goToRoutines}
     </Link>
   )
@@ -61,8 +61,8 @@ export function JoinTrainerPage() {
   if (view.kind === 'error') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.loadFailed}</h1>
-        <p className="text-sm text-gray-400">{view.message}</p>
+        <h1 className="text-lg font-bold text-fg">{t.join.loadFailed}</h1>
+        <p className="text-sm text-muted">{view.message}</p>
         {backLink}
       </>
     )
@@ -71,8 +71,8 @@ export function JoinTrainerPage() {
   if (view.kind === 'accepted') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.connected}</h1>
-        <p className="text-sm text-gray-400">{t.join.connectedBody(view.trainerName)}</p>
+        <h1 className="text-lg font-bold text-fg">{t.join.connected}</h1>
+        <p className="text-sm text-muted">{t.join.connectedBody(view.trainerName)}</p>
         <button
           type="button"
           onClick={() => navigate('/routines', { replace: true })}
@@ -88,8 +88,8 @@ export function JoinTrainerPage() {
   if (!invite) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.notFound}</h1>
-        <p className="text-sm text-gray-400">{t.join.notFoundBody}</p>
+        <h1 className="text-lg font-bold text-fg">{t.join.notFound}</h1>
+        <p className="text-sm text-muted">{t.join.notFoundBody}</p>
         {backLink}
       </>
     )
@@ -100,8 +100,8 @@ export function JoinTrainerPage() {
   if (invite.isOwnInvite) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.ownInvite}</h1>
-        <p className="text-sm text-gray-400">{t.join.ownInviteBody}</p>
+        <h1 className="text-lg font-bold text-fg">{t.join.ownInvite}</h1>
+        <p className="text-sm text-muted">{t.join.ownInviteBody}</p>
         {backLink}
       </>
     )
@@ -110,8 +110,8 @@ export function JoinTrainerPage() {
   if (invite.status === 'active') {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.alreadyConnected}</h1>
-        <p className="text-sm text-gray-400">{t.join.alreadyConnectedBody(name)}</p>
+        <h1 className="text-lg font-bold text-fg">{t.join.alreadyConnected}</h1>
+        <p className="text-sm text-muted">{t.join.alreadyConnectedBody(name)}</p>
         {backLink}
       </>
     )
@@ -120,8 +120,8 @@ export function JoinTrainerPage() {
   if (invite.requiresEmail && !invite.emailMatches) {
     return card(
       <>
-        <h1 className="text-lg font-bold text-white">{t.join.someoneElse}</h1>
-        <p className="text-sm text-gray-400">
+        <h1 className="text-lg font-bold text-fg">{t.join.someoneElse}</h1>
+        <p className="text-sm text-muted">
           {t.join.someoneElseBody(name)}
         </p>
         {backLink}
@@ -159,7 +159,7 @@ export function JoinTrainerPage() {
     <>
       <div>
         <p className="text-xs font-medium uppercase tracking-wider text-blue-400">{t.invites.trainerInvite}</p>
-        <h1 className="text-lg font-bold text-white">{t.invites.wantsToCoach(name)}</h1>
+        <h1 className="text-lg font-bold text-fg">{t.invites.wantsToCoach(name)}</h1>
       </div>
       <TrainerAccessNote trainerName={name} />
       {actionError && (
@@ -180,7 +180,7 @@ export function JoinTrainerPage() {
           type="button"
           disabled={busy}
           onClick={() => void decline()}
-          className="flex-1 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+          className="flex-1 rounded-xl bg-tint/10 px-4 py-2.5 text-sm font-semibold text-fg hover:bg-tint/20 disabled:opacity-50"
         >
           {t.invites.decline}
         </button>

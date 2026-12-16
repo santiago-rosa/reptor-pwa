@@ -34,34 +34,34 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
       <Link
         to={`/trainer/clients/${client.clientId}`}
         data-testid="client-card"
-        className="block rounded-2xl border border-gray-800 bg-gray-900/60 p-4 transition-colors hover:border-gray-700 hover:bg-gray-900"
+        className="block rounded-2xl border border-line bg-surface/60 p-4 transition-colors hover:border-line-strong hover:bg-surface"
       >
         <div className="flex items-center gap-3">
           <Avatar label={name} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">{name}</p>
+            <p className="truncate text-sm font-semibold text-fg">{name}</p>
             {client.clientName && client.clientEmail && (
-              <p className="truncate text-xs text-gray-400">{client.clientEmail}</p>
+              <p className="truncate text-xs text-muted">{client.clientEmail}</p>
             )}
           </div>
         </div>
         {/* Same labels and rules as the client page's Overview (P19.3) */}
         <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.lastWorkout}</dt>
-            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatLastWorkout(stats?.lastWorkoutAt, undefined, language)}</dd>
+          <div className="rounded-xl bg-canvas/60 px-2 py-2">
+            <dt className="text-[10px] uppercase tracking-wider text-subtle">{t.clientCard.lastWorkout}</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-fg">{formatLastWorkout(stats?.lastWorkoutAt, undefined, language)}</dd>
           </div>
-          <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.last7}</dt>
-            <dd className="mt-0.5 text-xs font-semibold text-white">{formatWorkoutCount(stats?.workoutsLast7Days ?? 0, language)}</dd>
+          <div className="rounded-xl bg-canvas/60 px-2 py-2">
+            <dt className="text-[10px] uppercase tracking-wider text-subtle">{t.clientCard.last7}</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-fg">{formatWorkoutCount(stats?.workoutsLast7Days ?? 0, language)}</dd>
           </div>
-          <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.volume7}</dt>
-            <dd className="mt-0.5 truncate text-xs font-semibold text-white">{formatVolume(stats?.volumeLast7Days ?? 0, language)}</dd>
+          <div className="rounded-xl bg-canvas/60 px-2 py-2">
+            <dt className="text-[10px] uppercase tracking-wider text-subtle">{t.clientCard.volume7}</dt>
+            <dd className="mt-0.5 truncate text-xs font-semibold text-fg">{formatVolume(stats?.volumeLast7Days ?? 0, language)}</dd>
           </div>
-          <div className="rounded-xl bg-gray-950/60 px-2 py-2">
-            <dt className="text-[10px] uppercase tracking-wider text-gray-500">{t.clientCard.plans}</dt>
-            <dd className="mt-0.5 text-xs font-semibold text-white">{stats?.plansCount ?? 0}</dd>
+          <div className="rounded-xl bg-canvas/60 px-2 py-2">
+            <dt className="text-[10px] uppercase tracking-wider text-subtle">{t.clientCard.plans}</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-fg">{stats?.plansCount ?? 0}</dd>
           </div>
         </dl>
       </Link>
@@ -90,11 +90,11 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
       }
     }
     return (
-      <div data-testid="client-card" className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 p-4 space-y-3">
+      <div data-testid="client-card" className="rounded-2xl border border-dashed border-line-strong bg-surface/40 p-4 space-y-3">
         <div className="flex items-center gap-3">
           <Avatar label={name} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">{name}</p>
+            <p className="truncate text-sm font-semibold text-fg">{name}</p>
             <p className="text-xs text-amber-300/90">
               {client.inviteEmail ? t.clientCard.invitePending : t.clientCard.linkUnused}
             </p>
@@ -102,7 +102,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
         </div>
         {confirming ? (
           <div className="space-y-2">
-            <p className="text-xs text-gray-400">{t.clientCard.cancelConfirm}</p>
+            <p className="text-xs text-muted">{t.clientCard.cancelConfirm}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -115,7 +115,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
               <button
                 type="button"
                 onClick={() => setConfirming(false)}
-                className="flex-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                className="flex-1 rounded-lg bg-tint/10 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-tint/20"
               >
                 {t.clientCard.keep}
               </button>
@@ -126,7 +126,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
             <button
               type="button"
               onClick={() => void copy()}
-              className="flex-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+              className="flex-1 rounded-lg bg-tint/10 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-tint/20"
             >
               {copied ? t.clientCard.copied : t.clientCard.copyLink}
             </button>
@@ -134,7 +134,7 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
               <button
                 type="button"
                 onClick={() => setConfirming(true)}
-                className="flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:bg-red-500/10 hover:text-red-300"
+                className="flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted hover:bg-red-500/10 hover:text-red-300"
               >
                 {t.common.cancel}
               </button>
@@ -155,8 +155,8 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
     <div className="flex items-center gap-3">
       <Avatar label={name} />
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-gray-300">{name}</p>
-        <p className="text-xs text-gray-500">
+        <p className="truncate text-sm font-semibold text-tertiary">{name}</p>
+        <p className="text-xs text-subtle">
           {client.clientId
             ? `${t.clientCard.noLongerConnected}${client.endedAt ? t.clientCard.since(formatDate(client.endedAt, language)) : ''}`
             : t.clientCard.inviteClosed}
@@ -170,14 +170,14 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
       <Link
         to={`/trainer/clients/${client.clientId}`}
         data-testid="client-card"
-        className="block rounded-2xl border border-gray-800/60 bg-gray-900/30 p-4 opacity-80 transition hover:border-gray-700 hover:opacity-100"
+        className="block rounded-2xl border border-line/60 bg-surface/30 p-4 opacity-80 transition hover:border-line-strong hover:opacity-100"
       >
         {archivedBody}
       </Link>
     )
   }
   return (
-    <div data-testid="client-card" className="rounded-2xl border border-gray-800/60 bg-gray-900/30 p-4 opacity-80">
+    <div data-testid="client-card" className="rounded-2xl border border-line/60 bg-surface/30 p-4 opacity-80">
       {archivedBody}
     </div>
   )

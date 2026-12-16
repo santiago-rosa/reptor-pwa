@@ -71,13 +71,13 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
         aria-modal="true"
         aria-labelledby="assign-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5"
+        className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5"
       >
         <div>
-          <h2 id="assign-title" className="text-lg font-semibold text-white">
+          <h2 id="assign-title" className="text-lg font-semibold text-fg">
             {t.assignToClients.title(template.name)}
           </h2>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-muted">
             {template.kind === 'plan' ? t.assignToClients.bodyPlan : t.assignToClients.bodyRoutine}
           </p>
         </div>
@@ -96,19 +96,19 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
             ))}
           </div>
         ) : active.length === 0 ? (
-          <p className="text-sm text-gray-500">{rosterLoading ? t.assignToClients.loadingClients : t.assignToClients.noClients}</p>
+          <p className="text-sm text-subtle">{rosterLoading ? t.assignToClients.loadingClients : t.assignToClients.noClients}</p>
         ) : (
           <ul className="max-h-64 space-y-1 overflow-y-auto">
             {active.map((c) => (
               <li key={c.id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/5">
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-tint/5">
                   <input
                     type="checkbox"
                     checked={selected.includes(c.clientId!)}
                     onChange={() => toggle(c.clientId!)}
                     className="h-4 w-4 accent-blue-500"
                   />
-                  <span className="truncate text-sm text-white">{clientDisplayName(c, language)}</span>
+                  <span className="truncate text-sm text-fg">{clientDisplayName(c, language)}</span>
                 </label>
               </li>
             ))}
@@ -126,7 +126,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+              className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
             >
               {t.common.done}
             </button>
@@ -144,7 +144,7 @@ function AssignToClientsDialog({ template, onClose }: { template: TemplateRef; o
                 type="button"
                 disabled={busy}
                 onClick={onClose}
-                className="flex-1 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
+                className="flex-1 rounded-xl bg-tint/10 px-4 py-2 text-sm font-semibold text-fg hover:bg-tint/20"
               >
                 {t.common.cancel}
               </button>

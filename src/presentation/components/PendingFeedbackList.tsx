@@ -30,12 +30,12 @@ export function PendingFeedbackList({ items, clients, now }: PendingFeedbackList
   return (
     <section aria-labelledby="pending-feedback-title" className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="pending-feedback-title" className="text-base font-semibold text-white">
+        <h2 id="pending-feedback-title" className="text-base font-semibold text-fg">
           {t.pendingFeedback.title} <span className="text-sm font-medium text-amber-300">{items.length}</span>
         </h2>
       </div>
-      <p className="mb-3 text-xs text-gray-400">{t.pendingFeedback.subtitle(PENDING_REVIEW_DAYS)}</p>
-      <ul className="divide-y divide-gray-800/80">
+      <p className="mb-3 text-xs text-muted">{t.pendingFeedback.subtitle(PENDING_REVIEW_DAYS)}</p>
+      <ul className="divide-y divide-line/80">
         {items.map((item) => {
           const client = nameOf(item.clientId)
           const workout = item.title || t.history.untitled
@@ -45,15 +45,15 @@ export function PendingFeedbackList({ items, clients, now }: PendingFeedbackList
               <Link
                 to={clientSessionPath(item.clientId, item.sessionId)}
                 aria-label={t.pendingFeedback.openLabel(workout, client, when)}
-                className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-900/60"
+                className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-surface/60"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-white">{client}</span>
-                  <span className="block truncate text-xs text-gray-400">{workout}</span>
+                  <span className="block truncate text-sm font-medium text-fg">{client}</span>
+                  <span className="block truncate text-xs text-muted">{workout}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <FeelingBadge session={item} />
-                  <span className="text-xs text-gray-500">{when}</span>
+                  <span className="text-xs text-subtle">{when}</span>
                 </span>
               </Link>
             </li>

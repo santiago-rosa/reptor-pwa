@@ -14,7 +14,7 @@ export function EditedMarker({ session }: { session: Pick<WorkoutSession, 'edite
   const reviewed = session.reviewedAt ? new Date(session.reviewedAt).getTime() : null
   const afterReview = reviewed !== null && edited > reviewed
   return (
-    <p className={`text-xs ${afterReview ? 'text-amber-300' : 'text-gray-500'}`}>
+    <p className={`text-xs ${afterReview ? 'text-amber-300' : 'text-subtle'}`}>
       {afterReview ? t.edited.afterReview : t.edited.edited} · {formatSessionDate(session.editedAt, language)}
     </p>
   )

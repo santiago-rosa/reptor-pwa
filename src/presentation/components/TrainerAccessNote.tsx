@@ -3,7 +3,7 @@ import { useT } from '../i18n/useT'
 export function TrainerAccessNote({ trainerName }: { trainerName: string }) {
   const t = useT()
   return (
-    <p className="text-xs text-gray-400">
+    <p className="text-xs text-muted">
       {t.invites.accessNote(trainerName)}
     </p>
   )

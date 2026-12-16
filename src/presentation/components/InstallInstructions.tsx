@@ -43,7 +43,7 @@ export function InstallInstructions({ platform }: { platform: Exclude<InstallPla
   const t = useT()
   const steps = t.install.steps[platform] ?? []
   return (
-    <ol data-testid="install-instructions" className="list-decimal space-y-1 pl-5 text-xs text-gray-300">
+    <ol data-testid="install-instructions" className="list-decimal space-y-1 pl-5 text-xs text-tertiary">
       {steps.map((step) => (
         <Step key={step} text={step} />
       ))}

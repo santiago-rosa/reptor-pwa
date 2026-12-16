@@ -31,7 +31,7 @@ export function AppLayout() {
   const showStatusBanner = !isOnline || isSyncing || pendingCount > 0 || syncError != null
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-950 text-white pb-20">
+    <div className="flex flex-col min-h-screen bg-canvas text-fg pb-20">
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-6">
         {/* Coaches see which mode they're in, and switch in one tap (P31.2) */}
         {isTrainer && (
@@ -97,7 +97,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={() => void syncPending()}
-                className="shrink-0 rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+                className="shrink-0 rounded-lg bg-tint/10 px-3 py-1 text-xs font-semibold text-fg hover:bg-tint/20 transition-colors"
               >
                 {t.shell.syncNow}
               </button>
@@ -114,7 +114,7 @@ export function AppLayout() {
               <p className="text-xs font-medium uppercase tracking-wider text-blue-400">
                 {t.shell.workoutInProgress}
               </p>
-              <p className="truncate text-sm font-semibold text-white">
+              <p className="truncate text-sm font-semibold text-fg">
                 {activeSession.title}
               </p>
             </div>

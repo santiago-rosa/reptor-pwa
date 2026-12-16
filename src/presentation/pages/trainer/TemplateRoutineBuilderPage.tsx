@@ -110,7 +110,7 @@ export function TemplateRoutineBuilderPage() {
   }
 
   const backLink = (
-    <Link to={templatesPath} onClick={() => resetDraft()} className="text-sm text-gray-400 hover:text-white">
+    <Link to={templatesPath} onClick={() => resetDraft()} className="text-sm text-muted hover:text-fg">
       {t.templates.backToTemplates}
     </Link>
   )

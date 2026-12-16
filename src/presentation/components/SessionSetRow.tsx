@@ -35,8 +35,8 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
   // A suggested value (last time's, or the target) stays muted until typed over or confirmed (P27.4)
   const suggested = Boolean(set.prefilled) && !isLogged
   const idleInputClass = suggested
-    ? 'bg-gray-900 border-gray-800 text-gray-500 placeholder-gray-600 focus:border-blue-500 focus:text-white'
-    : 'bg-gray-900 border-gray-800 text-white placeholder-gray-600 focus:border-blue-500'
+    ? 'bg-surface border-line text-subtle placeholder-faint focus:border-blue-500 focus:text-fg'
+    : 'bg-surface border-line text-fg placeholder-faint focus:border-blue-500'
 
   return (
     <>
@@ -47,7 +47,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
         className={`p-2 rounded-xl border transition-all ${
           isLogged
             ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
-            : 'bg-gray-950 border-gray-800/80 text-gray-100 hover:border-gray-700'
+            : 'bg-canvas border-line/80 text-fg-soft hover:border-line-strong'
         }`}
       >
         <div className="grid grid-cols-[28px_1fr_1fr_46px_36px] items-center gap-1.5">
@@ -58,7 +58,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
             onClick={() => setShowTypePicker(true)}
             className={`h-7 w-full rounded-lg text-center ts-xs font-bold transition ${
               setType === 'normal'
-                ? 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                ? 'text-muted hover:bg-raised hover:text-fg'
                 : `border ${typeOption.badgeColor} hover:brightness-125`
             }`}
           >
@@ -142,7 +142,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
                   ? `${rpeBadgeColor(set.rpe)} hover:brightness-125`
                   : isLogged
                   ? 'bg-emerald-950/40 border-emerald-700/40 text-emerald-400/60 hover:text-emerald-200'
-                  : 'bg-gray-900 border-gray-800 text-gray-500 hover:border-gray-600 hover:text-gray-300'
+                  : 'bg-surface border-line text-subtle hover:border-line-stronger hover:text-tertiary'
               }`}
             >
               {set.rpe != null ? set.rpe : '—'}
@@ -158,7 +158,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
               className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
                 isLogged
                   ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 active:scale-95'
-                  : 'bg-gray-800 border border-gray-700 text-gray-500 hover:border-gray-500 hover:text-white'
+                  : 'bg-raised border border-line-strong text-subtle hover:border-line-strongest hover:text-fg'
               }`}
             >
               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -171,7 +171,7 @@ export function SessionSetRow({ set, previousSet, onUpdate, onToggleLogged, time
         {(previousHint || (timed && !isLogged)) && (
           <div className="mt-1 flex items-center justify-between gap-2 pl-[34px]">
             {previousHint ? (
-              <span data-testid={`set-hint-${set.setNumber}`} className="ts-2xs text-gray-500">
+              <span data-testid={`set-hint-${set.setNumber}`} className="ts-2xs text-subtle">
                 {t.setRow.prev(previousHint)}
               </span>
             ) : (

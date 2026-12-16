@@ -131,7 +131,7 @@ export function TrainerRoutineBuilderPage() {
   }
 
   const backLink = (
-    <Link to={backTo} onClick={() => resetDraft()} className="text-sm text-gray-400 hover:text-white">
+    <Link to={backTo} onClick={() => resetDraft()} className="text-sm text-muted hover:text-fg">
       {t.trainerBuilder.backToClient}
     </Link>
   )
@@ -139,7 +139,7 @@ export function TrainerRoutineBuilderPage() {
   if (!link) {
     return (
       <div className="space-y-6">
-        <Link to="/trainer/clients" className="text-sm text-gray-400 hover:text-white">
+        <Link to="/trainer/clients" className="text-sm text-muted hover:text-fg">
           {t.trainerBuilder.backToClients}
         </Link>
         {!rosterFetched && !rosterError ? (
@@ -207,7 +207,7 @@ export function TrainerRoutineBuilderPage() {
         title={isEdit ? t.trainerBuilder.editRoutine : t.trainerBuilder.newRoutine}
         subtitle={
           <>
-            {t.trainerBuilder.forClient}<span className="font-medium text-gray-200">{clientName}</span>
+            {t.trainerBuilder.forClient}<span className="font-medium text-secondary">{clientName}</span>
             {author && author.kind !== 'you' && <> · {author.kind === 'client' ? t.trainerBuilder.createdBy(clientName) : author.label}</>}
           </>
         }

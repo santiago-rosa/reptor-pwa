@@ -43,14 +43,14 @@ export function AdminOverviewPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t.admin.overviewTitle}</h1>
-          <p className="text-sm text-gray-400">{t.admin.overviewSubtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-fg">{t.admin.overviewTitle}</h1>
+          <p className="text-sm text-muted">{t.admin.overviewSubtitle}</p>
         </div>
         <button
           type="button"
           onClick={refreshAll}
           disabled={busy}
-          className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-50"
+          className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-secondary hover:bg-raised disabled:opacity-50"
         >
           {busy ? t.admin.refreshing : t.admin.refresh}
         </button>
@@ -65,9 +65,9 @@ export function AdminOverviewPage() {
       {overview ? (
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {STATS.map((key) => (
-            <div key={key} data-testid="admin-stat" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-              <dt className="text-xs font-medium text-gray-400">{t.admin.stats[key]}</dt>
-              <dd className="mt-1 text-3xl font-bold tabular-nums text-white">{formatNumber(overview[key], language)}</dd>
+            <div key={key} data-testid="admin-stat" className="rounded-2xl border border-line bg-surface p-4">
+              <dt className="text-xs font-medium text-muted">{t.admin.stats[key]}</dt>
+              <dd className="mt-1 text-3xl font-bold tabular-nums text-fg">{formatNumber(overview[key], language)}</dd>
             </div>
           ))}
         </dl>

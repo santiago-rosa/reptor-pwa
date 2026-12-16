@@ -52,7 +52,7 @@ export function PendingTrainerInvites() {
           <div key={invite.id} className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4 space-y-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-blue-400">{t.invites.trainerInvite}</p>
-              <p className="text-sm font-semibold text-white">{t.invites.wantsToCoach(name)}</p>
+              <p className="text-sm font-semibold text-fg">{t.invites.wantsToCoach(name)}</p>
             </div>
             <TrainerAccessNote trainerName={name} />
             <div className="flex gap-2">
@@ -68,7 +68,7 @@ export function PendingTrainerInvites() {
                 type="button"
                 disabled={busy}
                 onClick={() => void respond(invite.id, false)}
-                className="flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-tint/10 px-3 py-2 text-sm font-semibold text-fg hover:bg-tint/20 disabled:opacity-50"
               >
                 {t.invites.decline}
               </button>

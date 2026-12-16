@@ -38,23 +38,23 @@ export function ExerciseListItem({
       }}
       className={`flex items-center justify-between p-3.5 rounded-xl border transition-colors ${
         isAlreadyAdded
-          ? 'bg-gray-900/40 border-gray-800/50 opacity-60 cursor-not-allowed'
+          ? 'bg-surface/40 border-line/50 opacity-60 cursor-not-allowed'
           : isSelected
           ? 'bg-blue-950/30 border-blue-600/60 cursor-pointer'
-          : 'bg-gray-900 border-gray-800 hover:border-gray-700 cursor-pointer'
+          : 'bg-surface border-line hover:border-line-strong cursor-pointer'
       }`}
     >
       <div className="flex flex-col min-w-0 flex-1 pr-3">
-        <span className="text-sm font-medium text-white break-words">
+        <span className="text-sm font-medium text-fg break-words">
           {name}
         </span>
         {otherName && otherName !== name && (
-          <span className="text-xs text-gray-400 break-words mt-0.5">
+          <span className="text-xs text-muted break-words mt-0.5">
             {otherName}
           </span>
         )}
         <div className="flex items-center gap-1.5 mt-1">
-          <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-gray-800 text-gray-400 capitalize">
+          <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-raised text-muted capitalize">
             {formattedEquipment}
           </span>
           {isCustomExercise(exercise) && (
@@ -67,7 +67,7 @@ export function ExerciseListItem({
 
       <div className="shrink-0 flex items-center">
         {isAlreadyAdded ? (
-          <span className="text-xs font-medium text-gray-500 bg-gray-800/80 px-2 py-1 rounded">
+          <span className="text-xs font-medium text-subtle bg-raised/80 px-2 py-1 rounded">
             {t.picker.added}
           </span>
         ) : (
@@ -76,7 +76,7 @@ export function ExerciseListItem({
             className={`w-6 h-6 rounded-full flex items-center justify-center border transition-all ${
               isSelected
                 ? 'bg-blue-600 border-blue-600 text-white'
-                : 'border-gray-600 bg-transparent'
+                : 'border-line-stronger bg-transparent'
             }`}
           >
             {isSelected && (
