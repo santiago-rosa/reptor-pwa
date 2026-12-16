@@ -31,7 +31,7 @@ export function PendingFeedbackList({ items, clients, now }: PendingFeedbackList
     <section aria-labelledby="pending-feedback-title" className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 id="pending-feedback-title" className="text-base font-semibold text-fg">
-          {t.pendingFeedback.title} <span className="text-sm font-medium text-amber-300">{items.length}</span>
+          {t.pendingFeedback.title} <span className="text-sm font-medium text-warning">{items.length}</span>
         </h2>
       </div>
       <p className="mb-3 text-xs text-muted">{t.pendingFeedback.subtitle(PENDING_REVIEW_DAYS)}</p>

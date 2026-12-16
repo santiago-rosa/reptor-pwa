@@ -75,5 +75,7 @@ export const es: Dictionary = {
     loadingProfile: 'Cargando perfil…',
     enableFailed: 'No se pudo activar el modo entrenador',
     language: 'Idioma',
+    theme: 'Tema',
+    themes: { dark: 'Oscuro', light: 'Claro', system: 'Sistema' },
   },
 }

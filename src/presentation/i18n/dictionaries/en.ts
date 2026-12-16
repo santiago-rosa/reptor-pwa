@@ -78,6 +78,8 @@ export const en = {
     loadingProfile: 'Loading profile…',
     enableFailed: 'Could not enable Trainer Mode',
     language: 'Language',
+    theme: 'Theme',
+    themes: { dark: 'Dark', light: 'Light', system: 'System' },
   },
 }
 

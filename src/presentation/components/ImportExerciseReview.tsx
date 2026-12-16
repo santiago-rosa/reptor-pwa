@@ -153,14 +153,14 @@ function ReviewRow({
     <li className="space-y-2 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-xs font-medium text-fg">{item.requestedName}</p>
-        <span className={`shrink-0 text-[10px] ${isDecisionReady(decision) ? 'text-emerald-300' : 'text-amber-300'}`}>
+        <span className={`shrink-0 text-[10px] ${isDecisionReady(decision) ? 'text-emerald-300' : 'text-warning'}`}>
           {isDecisionReady(decision) ? t.importReview.ready : t.importReview.needsChoice}
           {item.uses > 1 && t.importReview.usedTimes(item.uses)}
         </span>
       </div>
       {item.fuzzyMatch && <p className="text-[11px] text-subtle">{t.importReview.closest(item.fuzzyMatch.name)}</p>}
       {item.custom && item.custom.problems.length > 0 && (
-        <p className="text-[11px] text-amber-300">
+        <p className="text-[11px] text-warning">
           {t.importReview.aiProblem(
             (item.custom.problemIssues ?? []).map((issue) => issueText(issue, t)).join(', ') || item.custom.problems.join(', ')
           )}
@@ -246,10 +246,10 @@ export function ImportExerciseReview({ items, decisions, onChange, exercises, ca
   if (items.length === 0) return null
   const open = items.filter((item) => !isDecisionReady(decisions[item.key])).length
   return (
-    <section aria-label={t.importReview.section} className="rounded-xl border border-amber-900/50 bg-amber-950/20 p-3">
-      <p className="text-xs font-semibold text-amber-200">
+    <section aria-label={t.importReview.section} className="rounded-xl border border-amber-900/50 bg-warning-deep/20 p-3">
+      <p className="text-xs font-semibold text-warning-soft">
         {t.importReview.title(items.length)}
-        {open > 0 && <span className="font-normal text-amber-300">{t.importReview.needChoice(open)}</span>}
+        {open > 0 && <span className="font-normal text-warning">{t.importReview.needChoice(open)}</span>}
       </p>
       <p className="text-[11px] text-muted">{t.importReview.help}</p>
       <ul className="divide-y divide-line/80">

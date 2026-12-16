@@ -47,7 +47,7 @@ export function AppLayout() {
                 ? 'border-blue-500/30 bg-blue-500/10 text-blue-200'
                 : syncError && isOnline
                   ? 'border-red-500/30 bg-red-500/10 text-red-200'
-                  : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+                  : 'border-amber-500/30 bg-amber-500/10 text-warning-soft'
             }`}
           >
             <div className="min-w-0 flex items-center gap-2">
@@ -67,12 +67,12 @@ export function AppLayout() {
                   </p>
                 ) : !isOnline ? (
                   <>
-                    <p className="font-semibold text-amber-200">
+                    <p className="font-semibold text-warning-soft">
                       {t.shell.offlineMode}
                       {pendingCount > 0 && t.shell.pendingSuffix(pendingCount)}
                     </p>
                     {pendingCount === 0 && (
-                      <p className="text-[11px] text-amber-300/80">
+                      <p className="text-[11px] text-warning/80">
                         {t.shell.queuedLocally}
                       </p>
                     )}
@@ -86,7 +86,7 @@ export function AppLayout() {
                     <p className="truncate text-[11px] text-red-300/80">{errorOf(syncError)}</p>
                   </>
                 ) : (
-                  <p className="font-semibold text-amber-200">
+                  <p className="font-semibold text-warning-soft">
                     {t.shell.pendingSync(pendingCount)}
                   </p>
                 )}

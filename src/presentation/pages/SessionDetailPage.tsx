@@ -163,7 +163,7 @@ export function SessionDetailPage() {
         session={displaySession}
         badge={
           pendingSession ? (
-            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-warning">
               {t.history.pendingSync}
             </span>
           ) : (
@@ -233,7 +233,7 @@ export function SessionDetailPage() {
             </h3>
             <p className="text-xs text-tertiary">{pendingSession ? t.sessionDetail.deleteBodyPending : t.sessionDetail.deleteBody}</p>
             {!pendingSession && (displaySession.trainerFeedback || displaySession.reviewedAt) && (
-              <p className="text-xs text-amber-200">{t.sessionDetail.deleteFeedback}</p>
+              <p className="text-xs text-warning-soft">{t.sessionDetail.deleteFeedback}</p>
             )}
             {deleteError && (
               <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">

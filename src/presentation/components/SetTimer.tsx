@@ -67,7 +67,7 @@ export function SetTimer({ setNumber, seconds, onDone }: SetTimerProps) {
   const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000))
   return (
     <span className="inline-flex items-center gap-2">
-      <span role="timer" aria-live="off" aria-label={t.timer.timeLeft(setNumber)} className="ts-xs font-bold tabular-nums text-amber-300">
+      <span role="timer" aria-live="off" aria-label={t.timer.timeLeft(setNumber)} className="ts-xs font-bold tabular-nums text-warning">
         {formatDuration(remaining)}
       </span>
       <button
