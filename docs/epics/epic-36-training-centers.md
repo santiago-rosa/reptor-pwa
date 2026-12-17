@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **Not Started** (0/7) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (1/7) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -11,7 +11,7 @@ Raised 2026-12-16 after interest from a gym owner. The rules below were agreed w
 **Accounts and joining**
 1. Every person has their **own account**. There are no shared gym logins: a gym laptop uses one Chrome profile per coach (a "shared computer" sign-in can come later).
 2. A gym is an **organisation, not an account**. People belong to it with a role: `owner`, `coach` or `member`.
-3. The app admin decides which accounts may create a gym (granted in admin mode, like coach access in P35.1).
+3. **Only the app admin creates gyms** and links each one to its owner by email (any account that has signed in once; it needn't be a coach). The admin sees every gym and can change its owner; the previous owner stays as a coach. (Decided 2026-12-17.)
 4. Coaches join through the gym's **coach invite link**. Trainer Mode turns on with it, with no separate request.
 5. Members join through the gym's **member link or QR code**, and agree that the gym's coaches can see and edit their training.
 6. One account can belong to several gyms, and gets one environment per gym.
@@ -80,7 +80,27 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
 - Every migration has a tested rollback in `supabase/rollbacks/`.
 
 ## Stories
-- [ ] **P36.1 — Gym foundation:** the no-org baseline tests first. Then the tables, roles and helpers; admin grants "can create a gym"; the owner creates the gym (name) from Profile. There's no coach or member UI yet.
+- [x] **P36.1 — Gym foundation:** the no-org baseline tests first. Then the tables, roles and helpers. **Only the app admin creates gyms** (in a new admin Gyms page) and links each one to its owner by email; the admin sees every gym. Profile lists the user's gyms with their role. There's no coach or member UI yet.
+  - **Changed 2026-12-17** (before merge): the first version let the admin *allow* an account to create its own gym. Replaced by admin-only creation, so the admin controls every gym during the beta, and the owner no longer has to be a coach first.
+  - **Implementation notes (2026-12-17):**
+    - **Baseline first:** `23_no_org_baseline_test.sql` (32 checks) was committed on its own, green on the pre-Epic 36 schema, before the migration. Every existing pgTAP and integration file passes unedited.
+    - **Migration** `20261217001345_p36_1_gym_foundation` (rollback `p36_1_rollback.sql`, tested). Tables: `organizations`, `organization_members` and `organization_actions` (the gym's own log: `create_gym`, `set_owner`). The audit question is settled: gym actions get their own table, separate from `admin_actions`.
+    - **Invites move to P36.2**, where they're used.
+    - **Reading:** a member reads their gym; staff read every membership in it; anyone reads their own. Writes go only through RPCs, even for the owner. `admin_actions` now also allows `create_gym` / `set_gym_owner`. No existing table, policy or helper changed.
+    - **Helpers:** `private.is_org_member`, `is_org_staff`, `is_org_owner` and `is_org_staff_of_member(member, org)`. An ex-member (`left`) is none of them.
+    - **RPCs (admin only):**
+      - `admin_create_organization(name, owner_email?)`: name trimmed, 1–80 characters; nothing is created if the email has no account.
+      - `admin_set_organization_owner(org, email)`: works for any account that has signed in once, coach or not. The previous owner stays as a coach, and someone who left is promoted back in. One owned gym per account.
+      - `admin_list_organizations()`: owner, coaches, members, created date.
+    - **App:**
+      - `Organization` / `AdminOrganization` entities.
+      - Use cases: `GetMyOrganizations`, `ListAdminOrganizations`, `CreateAdminOrganization`, and `SetOrganizationOwner`, which checks the email (`invalidEmail`, plus the `gymNameRequired` / `gymNameTooLong` AppErrors).
+      - Stores: `organizationStore` is memberships only, not persisted, and cleared in `resetUserStores()`. `adminStore` gains `organizations`, `fetchOrganizations`, `createOrganization` and `setOrganizationOwner`.
+    - **UI:** the admin header has a **Gyms** link to `/admin/gyms` (`AdminGymsPage`): a create form (name, optional owner email) and a gyms table with inline "Link owner" / "Change owner". Profile shows `GymSection`, hidden unless the user is in a gym. Strings live in `messages/organizations.ts`.
+    - **Tests:**
+      - pgTAP `24_gym_foundation_test.sql` (46 checks). Gyms are looked up by the creating test admin, because the integration suites commit gyms too.
+      - `organizations.int.test.ts` (3 flows).
+      - Unit tests for the stores, the Gyms page and the Profile section.
 - [ ] **P36.2 — Joining and leaving:** coach and member invite links and QR codes (owner creates and revokes them), the member's consent screen, leaving a gym, and the owner removing people. Joining as a coach turns Trainer Mode on.
 - [ ] **P36.3 — Gym environment shell:** the gym entry in the mode switch, the gym's members list, and the member detail page (reusing the client detail screens, read-only for now).
 - [ ] **P36.4 — Gym plans and routines:** `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.

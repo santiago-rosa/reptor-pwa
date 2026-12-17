@@ -2,6 +2,7 @@ import '@testing-library/jest-dom'
 import { afterEach, beforeEach } from 'vitest'
 import { useLanguageStore } from '@/presentation/i18n/languageStore'
 import { useAdminStore } from '@/presentation/stores/adminStore'
+import { useOrganizationStore } from '@/presentation/stores/organizationStore'
 
 // jsdom doesn't implement ResizeObserver; recharts' ResponsiveContainer needs it.
 if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -38,5 +39,9 @@ beforeEach(() => {
     coachDetailError: null,
     subscriptions: null,
     subscriptionsError: null,
+    organizations: null,
+    organizationsError: null,
   })
+  // P36.1: Profile asks for the user's gyms. Every test starts in none; gym tests set what they need.
+  useOrganizationStore.setState({ memberships: [], error: null, fetch: async () => {} })
 })

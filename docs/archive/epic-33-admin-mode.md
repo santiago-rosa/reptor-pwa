@@ -67,3 +67,6 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 - A revoked coach whose app is already open keeps the cached profile until the next launch, but every data request is refused meanwhile.
 - **Not covered:** blocking an athlete who isn't (or wasn't) a coach needs an accounts page in admin. For now it's `select public.admin_set_account_blocked('<id>', true)` in SQL as the admin, or a later story.
 - Tests: pgTAP `22_account_actions_test.sql` (43 checks), `accountActions.int.test.ts` (2 flows, including a real banned sign-in), and unit tests for the panel, the store, the Profile state and the error text.
+
+## Later additions
+- **Gyms page (Epic 36, P36.1, 2026-12-17):** admin mode gained `/admin/gyms`, linked from the admin header. Only the admin creates gyms there, links or changes their owners by email, and sees every gym with its owner, coaches and members. See [Epic 36](../epics/epic-36-training-centers.md).

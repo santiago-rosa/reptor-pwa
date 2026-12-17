@@ -32,6 +32,8 @@ export type AppErrorCode =
   | 'paymentPlanTooLong'
   | 'deleteNeedsConnection'
   | 'workoutSyncing'
+  | 'gymNameRequired'
+  | 'gymNameTooLong'
 
 export type AppErrorParams = Record<string, string | number>
 

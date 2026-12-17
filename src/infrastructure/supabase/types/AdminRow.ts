@@ -69,3 +69,15 @@ export interface CoachAccessRequestRow {
   full_name: string | null
   requested_at: string
 }
+
+/** admin_list_organizations (P36.1) */
+export interface AdminOrganizationRow {
+  org_id: string
+  name: string
+  created_at: string
+  owner_id: string | null
+  owner_email: string | null
+  owner_name: string | null
+  coaches: number | null
+  members: number | null
+}

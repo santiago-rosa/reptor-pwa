@@ -4,6 +4,7 @@ import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '@/domain/entities/CoachSubscription'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { CoachAccessRequest } from '@/domain/entities/CoachAccess'
+import type { AdminOrganization, CreateOrganizationInput } from '@/domain/entities/Organization'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
@@ -14,6 +15,9 @@ import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
+import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
+import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
+import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -41,6 +45,9 @@ export interface AdminState {
   /** Pending coach access requests (P35.1); null until loaded */
   coachRequests: CoachAccessRequest[] | null
   coachRequestsError: string | null
+  /** Every gym (P36.1); null until loaded */
+  organizations: AdminOrganization[] | null
+  organizationsError: string | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
@@ -56,6 +63,11 @@ export interface AdminState {
   setTrainerMode: (userId: string, on: boolean) => Promise<void>
   /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
   setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
+  fetchOrganizations: () => Promise<void>
+  /** Creates a gym (and links its owner), then reloads the list; throws so the form can show it */
+  createOrganization: (input: CreateOrganizationInput) => Promise<void>
+  /** Links or changes a gym's owner, then reloads the list; throws so the row can show it */
+  setOrganizationOwner: (orgId: string, ownerEmail: string) => Promise<void>
   reset: () => void
 }
 
@@ -70,6 +82,9 @@ export interface AdminUseCases {
   decideCoachRequest: DecideCoachRequest
   setTrainerMode: SetTrainerMode
   setAccountBlocked: SetAccountBlocked
+  listOrganizations: ListAdminOrganizations
+  createOrganization: CreateAdminOrganization
+  setOrganizationOwner: SetOrganizationOwner
 }
 
 const initialState = {
@@ -87,6 +102,8 @@ const initialState = {
   subscriptionsError: null,
   coachRequests: null,
   coachRequestsError: null,
+  organizations: null,
+  organizationsError: null,
 }
 
 export const createAdminStore = (usecases: AdminUseCases) => {
@@ -203,6 +220,25 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         patchAccount(userId, { blocked: now })
       },
 
+      fetchOrganizations: async () => {
+        set({ organizationsError: null })
+        try {
+          set({ organizations: await usecases.listOrganizations.execute() })
+        } catch (err) {
+          set({ organizationsError: err instanceof Error ? err.message : 'Failed to load the gyms' })
+        }
+      },
+
+      createOrganization: async (input) => {
+        await usecases.createOrganization.execute(input)
+        await get().fetchOrganizations()
+      },
+
+      setOrganizationOwner: async (orgId, ownerEmail) => {
+        await usecases.setOrganizationOwner.execute(orgId, ownerEmail)
+        await get().fetchOrganizations()
+      },
+
       reset: () => {
         inFlight = null
         latestCoachId = null
@@ -224,4 +260,7 @@ export const useAdminStore = createAdminStore({
   decideCoachRequest: new DecideCoachRequest(repo),
   setTrainerMode: new SetTrainerMode(repo),
   setAccountBlocked: new SetAccountBlocked(repo),
+  listOrganizations: new ListAdminOrganizations(repo),
+  createOrganization: new CreateAdminOrganization(repo),
+  setOrganizationOwner: new SetOrganizationOwner(repo),
 })
