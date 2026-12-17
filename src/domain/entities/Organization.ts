@@ -35,3 +35,38 @@ export interface CreateOrganizationInput {
   /** The owner's account email; optional, the owner can be linked later */
   ownerEmail: string | null
 }
+
+/** Gym links are for coaches or members; nobody joins as owner (P36.2) */
+export type InviteRole = 'coach' | 'member'
+
+/** A live gym link, as its owner sees it (P36.2) */
+export interface OrganizationInvite {
+  id: string
+  orgId: string
+  role: InviteRole
+  code: string
+  /** Coach links expire after 7 days; member links (front-desk QR) don't */
+  expiresAt: string | null
+}
+
+/** What a gym link offers, for the join page (P36.2) */
+export interface OrganizationInviteLookup {
+  orgId: string
+  orgName: string
+  role: InviteRole
+  /** False once the owner turned it off or replaced it, or it expired */
+  usable: boolean
+  /** The caller's current role in that gym, if they're already in */
+  myRole: OrgRole | null
+  /** The admin revoked this account's coach access: a coach link can't undo that */
+  coachAccessRevoked: boolean
+}
+
+/** Someone in a gym, as its owner sees them (P36.2) */
+export interface OrganizationPerson {
+  userId: string
+  email: string
+  fullName: string | null
+  role: OrgRole
+  joinedAt: string
+}

@@ -29,6 +29,8 @@ import { AdminLayout } from './presentation/layouts/AdminLayout'
 import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
 import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetailPage'
 import { AdminGymsPage } from './presentation/pages/admin/AdminGymsPage'
+import { JoinGymPage } from './presentation/pages/JoinGymPage'
+import { GymManagePage } from './presentation/pages/GymManagePage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -70,6 +72,9 @@ export function AppRoutes() {
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/join/:code" element={<JoinTrainerPage />} />
+            {/* Gyms (P36.2): joining with a link, and the owner's management page */}
+            <Route path="/gym/join/:code" element={<JoinGymPage />} />
+            <Route path="/gyms/:orgId" element={<GymManagePage />} />
           </Route>
           {/* Trainer Mode */}
           <Route element={<RequireTrainer />}>

@@ -24,6 +24,13 @@ const SERVER_KEYS: [RegExp, ServerKey][] = [
   [/admin cannot be blocked/i, 'adminNotBlockable'],
   [/no account with that email/i, 'noAccountWithEmail'],
   [/already owns a gym/i, 'alreadyOwnsGym'],
+  [/gym link is no longer valid/i, 'gymLinkInvalid'],
+  [/already in this gym/i, 'alreadyInGym'],
+  [/coach access was turned off/i, 'coachAccessOff'],
+  [/only the gym owner can do this/i, 'gymOwnerOnly'],
+  [/owner cannot leave the gym/i, 'ownerCannotLeave'],
+  [/you are not in this gym/i, 'notInGym'],
+  [/not someone the owner can remove/i, 'cannotRemove'],
 ]
 // The browser's own network-failure text, at the end (stores wrap it: "Failed to fetch routines: TypeError: Failed to fetch")
 const OFFLINE = /(?:^|\s)(?:failed to fetch|load failed|network request failed|networkerror when attempting to fetch resource\.?)$/i

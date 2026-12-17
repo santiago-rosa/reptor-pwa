@@ -19,6 +19,13 @@ describe('postLoginRedirect', () => {
     expect(peekPostLoginRedirect()).toBeNull()
   })
 
+  it('also remembers a gym link (P36.2), and nothing else under /gym', () => {
+    expect(isRememberablePath('/gym/join/ABC123DEF456')).toBe(true)
+    expect(isRememberablePath('/gyms/123')).toBe(false)
+    expect(isRememberablePath('/gym/join/../../admin')).toBe(false)
+    expect(isRememberablePath('/gym/gym/join/ABC')).toBe(false)
+  })
+
   it('remembers, peeks without consuming, and clears', () => {
     rememberPostLoginRedirect('/join/ABC123')
     expect(peekPostLoginRedirect()).toBe('/join/ABC123')
