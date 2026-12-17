@@ -45,7 +45,8 @@ describe('AppLayout', () => {
     const header = screen.getByRole('banner')
     const brand = within(header).getByRole('link', { name: /Reptor/ })
     expect(brand).toHaveAttribute('href', '/routines')
-    expect(within(brand).getByText('Beta')).toBeInTheDocument()
+    // No Beta tag in the title bar (2026-12-17): it crowded the title
+    expect(within(header).queryByText('Beta')).not.toBeInTheDocument()
   })
 
   it('does not show resume workout banner when no session is active', () => {
@@ -190,10 +191,11 @@ describe('AppLayout', () => {
       useProfileStore.setState({ profile: null })
     })
 
-    it('shows coaches which mode they are in, and switches to Trainer Mode in one tap', () => {
+    it('shows coaches which mode they are in, and switches to Trainer Mode from the dropdown', () => {
       useProfileStore.setState({ profile: coach })
       renderAt('/routines')
       const switcher = screen.getByRole('navigation', { name: 'Mode' })
+      fireEvent.click(within(switcher).getByRole('button', { name: 'Mode: Athlete. Change mode' }))
       expect(within(switcher).getByRole('button', { name: 'Athlete' })).toHaveAttribute('aria-current', 'page')
       fireEvent.click(within(switcher).getByRole('button', { name: 'Trainer' }))
       expect(mockNavigate).toHaveBeenCalledWith('/trainer/clients')

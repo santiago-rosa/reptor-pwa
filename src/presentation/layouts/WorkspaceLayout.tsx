@@ -50,10 +50,12 @@ export function WorkspaceLayout({ mode, gymId, brandTo, nav, navLabel, mobileNav
     <div className="min-h-screen bg-canvas text-fg">
       {/* Desktop sidebar */}
       <aside data-testid={sidebarTestId} className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r border-line bg-surface">
-        <div className="space-y-3 border-b border-line px-5 py-4">
-          <AppBrand to={brandTo} size="lg" />
+        <div className="space-y-2 border-b border-line px-5 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <AppBrand to={brandTo} size="lg" />
+            <ModeSwitch current={mode} gymId={gymId} />
+          </div>
           {subtitle && <p className="truncate text-sm font-semibold text-fg">{subtitle}</p>}
-          <ModeSwitch current={mode} gymId={gymId} />
         </div>
 
         <nav aria-label={navLabel} className="flex-1 space-y-1 p-3">
@@ -100,7 +102,7 @@ export function WorkspaceLayout({ mode, gymId, brandTo, nav, navLabel, mobileNav
       <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface/95 px-4 backdrop-blur">
         <div className="flex min-w-0 items-center gap-3">
           <AppBrand to={brandTo} />
-          <ModeSwitch current={mode} gymId={gymId} className="min-w-0" />
+          <ModeSwitch current={mode} gymId={gymId} />
         </div>
         <NavLink
           to="/profile"
