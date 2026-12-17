@@ -11,6 +11,7 @@ import { ThemeSwitch } from '../components/ThemeSwitch'
 import { useT } from '../i18n/useT'
 import { TRAINER_HOME } from '../utils/modeMemory'
 import { supportWhatsAppUrl } from '../utils/support'
+import { APP_VERSION } from '../utils/appVersion'
 import { BetaTag } from '../components/BetaTag'
 import { CoachAccessCard } from '../components/CoachAccessCard'
 import { GymSection } from '../components/GymSection'
@@ -49,7 +50,7 @@ export function ProfilePage() {
 
   const displayName = profile?.fullName || user.email || t.profileMenu.fallbackName
   // Help & feedback (P34.3): WhatsApp, prefilled with the account so the reply can find it
-  const helpUrl = supportWhatsAppUrl(t.support.prefill(user.email ?? ''))
+  const helpUrl = supportWhatsAppUrl(t.support.prefill(user.email ?? '', APP_VERSION))
 
   // Opened straight from a link, there's nothing to go back to: land on the athlete home
   const goBack = () => (location.key === 'default' ? navigate('/routines') : navigate(-1))
@@ -165,9 +166,13 @@ export function ProfilePage() {
         {t.common.signOut}
       </button>
 
-      <p className="flex items-center justify-center gap-2 text-xs text-subtle">
-        Reptor <BetaTag /> · {t.support.freeDuringBeta}
-      </p>
+      <div className="space-y-1 text-center text-xs text-subtle">
+        <p className="flex items-center justify-center gap-2">
+          Reptor <BetaTag /> · {t.support.freeDuringBeta}
+        </p>
+        {/* So a user can tell support which build they have */}
+        <p data-testid="app-version" className="tabular-nums">{t.support.version(APP_VERSION)}</p>
+      </div>
     </div>
   )
 }

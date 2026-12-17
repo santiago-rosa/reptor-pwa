@@ -8,6 +8,7 @@ import { useErrorText, useT } from '../i18n/useT'
 import { errorText } from '../i18n/errors'
 import { currentDictionary } from '../i18n/dictionaries'
 import { supportWhatsAppUrl } from '../utils/support'
+import { APP_VERSION } from '../utils/appVersion'
 
 type View =
   | { kind: 'loading' }
@@ -108,7 +109,7 @@ export function JoinGymPage() {
   }
 
   if (invite.role === 'coach' && invite.coachAccessRevoked) {
-    const whatsApp = supportWhatsAppUrl(t.support.prefill(user?.email ?? ''))
+    const whatsApp = supportWhatsAppUrl(t.support.prefill(user?.email ?? '', APP_VERSION))
     return card(
       <>
         <h1 className="text-lg font-bold text-fg">{j.revokedTitle}</h1>

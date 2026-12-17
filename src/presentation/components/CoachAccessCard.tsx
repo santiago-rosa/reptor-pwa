@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useProfileStore } from '../stores/profileStore'
 import { useErrorText, useT } from '../i18n/useT'
 import { supportWhatsAppUrl } from '../utils/support'
+import { APP_VERSION } from '../utils/appVersion'
 
 /**
  * Coach access for an athlete (P35.1), in the Profile page's Coaching section. Trainer Mode is
@@ -36,7 +37,7 @@ export function CoachAccessCard({ email }: { email: string }) {
     }
   }
 
-  const whatsAppUrl = supportWhatsAppUrl(t.coachAccess.prefill(email))
+  const whatsAppUrl = supportWhatsAppUrl(t.coachAccess.prefill(email, APP_VERSION))
   const whatsApp = whatsAppUrl && (
     <a
       href={whatsAppUrl}

@@ -4,6 +4,7 @@ import { useOrganizationStore } from '../stores/organizationStore'
 import { formatDate } from '../i18n/format'
 import { useErrorText, useLanguage, useT } from '../i18n/useT'
 import { gymJoinUrl } from '../utils/gymLinks'
+import { isStaleChunkError, reloadOnceForStaleChunk } from '../utils/staleChunk'
 
 const secondary = 'rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised disabled:opacity-50'
 const primary = 'rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50'
@@ -18,6 +19,10 @@ function QrCode({ url, alt, fileName }: { url: string; alt: string; fileName: st
     void import('qrcode')
       .then(({ toString }) => toString(url, { type: 'svg', margin: 1, width: 240 }))
       .then((svg) => !cancelled && setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`))
+      // After a deploy an open page may ask for a code file that's gone: reload into the new version
+      .catch((err: unknown) => {
+        if (isStaleChunkError(err)) reloadOnceForStaleChunk()
+      })
     return () => {
       cancelled = true
     }

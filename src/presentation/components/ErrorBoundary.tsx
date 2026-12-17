@@ -1,12 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useT } from '../i18n/useT'
 import { supportWhatsAppUrl } from '../utils/support'
+import { APP_VERSION } from '../utils/appVersion'
+import { isStaleChunkError, reloadOnceForStaleChunk } from '../utils/staleChunk'
 import logo from '../../assets/logo.svg'
 
 /** The crash screen (P34.4): what a render error shows instead of a blank page. */
 export function CrashScreen({ error }: { error: Error | null }) {
   const t = useT()
-  const detail = `${error?.name ?? 'Error'}: ${error?.message ?? ''} · ${window.location.pathname}`.slice(0, 300)
+  const detail = `${error?.name ?? 'Error'}: ${error?.message ?? ''} · ${window.location.pathname} · ${APP_VERSION}`.slice(0, 300)
   const report = supportWhatsAppUrl(t.crash.prefill(detail))
   return (
     <div role="alert" className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6 text-center text-fg">
@@ -34,6 +36,7 @@ export function CrashScreen({ error }: { error: Error | null }) {
           </a>
         )}
       </div>
+      <p data-testid="app-version" className="mt-6 text-xs text-subtle tabular-nums">{t.support.version(APP_VERSION)}</p>
     </div>
   )
 }
@@ -60,6 +63,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
+    // A page still on the old version asked for a code file the new deploy removed: reload once
+    if (isStaleChunkError(error) && reloadOnceForStaleChunk()) return
     console.error('Reptor crashed', error, info.componentStack) // i18n-ignore
   }
 

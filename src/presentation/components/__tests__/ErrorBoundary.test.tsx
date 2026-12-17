@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { useLanguageStore } from '../../i18n/languageStore'
+import { APP_VERSION } from '../../utils/appVersion'
 
 const Boom = ({ explode }: { explode: boolean }) => {
   if (explode) throw new Error('kaboom')
@@ -30,6 +31,32 @@ describe('ErrorBoundary (P34.4)', () => {
     expect(screen.getByText(/saved on this device/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Go to home' })).toBeInTheDocument()
+  })
+
+  it('shows the app version, and puts it in the WhatsApp report (2026-12-17)', () => {
+    vi.stubEnv('VITE_SUPPORT_WHATSAPP', '+54 9 11 2345 6789')
+    render(
+      <ErrorBoundary resetKey="/a">
+        <Boom explode />
+      </ErrorBoundary>
+    )
+    expect(screen.getByTestId('app-version')).toHaveTextContent(`Version ${APP_VERSION}`)
+    const report = screen.getByRole('link', { name: 'Tell us what happened' })
+    expect(decodeURIComponent(report.getAttribute('href') ?? '')).toContain(APP_VERSION)
+  })
+
+  it('reloads once into the new version when an old page asks for a code file that is gone', () => {
+    sessionStorage.clear()
+    const Stale = () => {
+      throw new TypeError('Failed to fetch dynamically imported module: https://x/assets/old.js')
+    }
+    render(
+      <ErrorBoundary resetKey="/a">
+        <Stale />
+      </ErrorBoundary>
+    )
+    expect(sessionStorage.getItem('reptor:stale-chunk-reload')).not.toBeNull()
+    expect(console.error).not.toHaveBeenCalledWith('Reptor crashed', expect.anything(), expect.anything())
   })
 
   it('is in Spanish for Spanish users', () => {

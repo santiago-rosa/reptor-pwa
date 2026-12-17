@@ -1,4 +1,5 @@
 import path from 'path'
+import { execSync } from 'node:child_process'
 import { loadEnv } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -23,6 +24,24 @@ function assertSupabaseEnv(mode: string) {
   if (problems.length) throw new Error(`Refusing to build: ${problems.join('; ')}`)
 }
 
+/**
+ * The app's version, shown in Profile, on the crash screen and in support messages, so a report
+ * says which build it came from: the build date (UTC) and the commit. CI passes the commit to
+ * Vercel's remote build (VITE_APP_COMMIT); locally it comes from git; otherwise "dev".
+ */
+function appVersion(): string {
+  let commit = (process.env.VITE_APP_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7)
+  if (!commit) {
+    try {
+      commit = execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    } catch {
+      commit = 'dev'
+    }
+  }
+  const date = new Date().toISOString().slice(0, 10).replaceAll('-', '.')
+  return `${date} · ${commit}`
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') assertSupabaseEnv(mode)
@@ -30,7 +49,10 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // A new version waits until the app applies it at a safe moment (registerAppUpdates):
+        // right after launch, on the next screen change, or when the user taps Update
+        registerType: 'prompt',
+        injectRegister: false,
         includeAssets: ['favicon.ico', 'favicon.svg', 'icons.svg', 'icons/*.png'],
         workbox: {
           globPatterns: ['**/*.{js,css,html}'],
@@ -68,6 +90,9 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
+    define: {
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion()),
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),
