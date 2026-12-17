@@ -34,6 +34,10 @@ export interface Routine {
   createdByName?: string | null
   /** A trainer's reusable template (P18.2): hidden from athlete libraries, cloned to clients */
   isTemplate?: boolean
+  /** The gym this is a gym plan of (P36.4a); absent on personal items */
+  orgId?: string | null
+  /** The gym's name, for the athlete's gym badge; null once the member has left the gym */
+  orgName?: string | null
   /** Coaching notes for the whole routine (P20.1), shown at the top of the workout */
   notes?: string | null
   exercises: RoutineExercise[]

@@ -37,7 +37,7 @@ describe('SupabaseRoutineRepository', () => {
 
     const mockOrder = vi.fn().mockResolvedValue({ data: [mockRow], error: null })
     // user_id, then is_template, then order
-    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder, is: (): unknown => ({ order: mockOrder }) }))
     const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
     const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
 
@@ -110,7 +110,7 @@ describe('SupabaseRoutineRepository — trainer support', () => {
       ],
       error: null,
     })
-    const eq = vi.fn((): unknown => ({ eq, order }))
+    const eq = vi.fn((): unknown => ({ eq, order, is: (): unknown => ({ order }) }))
     const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
     const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
 
@@ -145,7 +145,7 @@ describe('SupabaseRoutineRepository — trainer support', () => {
 describe('SupabaseRoutineRepository — templates (P18.2)', () => {
   it('lists only the signed-in trainer\'s template routines', async () => {
     const order = vi.fn().mockResolvedValue({ data: [], error: null })
-    const eq = vi.fn((): unknown => ({ eq, order }))
+    const eq = vi.fn((): unknown => ({ eq, order, is: (): unknown => ({ order }) }))
     const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
     const repo = new SupabaseRoutineRepository({ from } as unknown as SupabaseClient)
 
@@ -176,7 +176,7 @@ describe('SupabaseRoutineRepository — coaching notes (P20.1)', () => {
       ],
     }
     const mockOrder = vi.fn().mockResolvedValue({ data: [row], error: null })
-    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder, is: (): unknown => ({ order: mockOrder }) }))
     const client = { from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq }) }) } as unknown as SupabaseClient
 
     const [routine] = await new SupabaseRoutineRepository(client).findAll('u-1')
@@ -216,7 +216,7 @@ describe('SupabaseRoutineRepository — supersets (P24.2)', () => {
       ],
     }
     const mockOrder = vi.fn().mockResolvedValue({ data: [row], error: null })
-    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder, is: (): unknown => ({ order: mockOrder }) }))
     const client = { from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq: mockEq }) }) } as unknown as SupabaseClient
 
     const [routine] = await new SupabaseRoutineRepository(client).findAll('u-1')

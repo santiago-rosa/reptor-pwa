@@ -43,3 +43,19 @@ export function TrainerBadge({ item }: TrainerBadgeProps) {
     </span>
   )
 }
+
+/** The gym a gym plan or routine comes from (P36.4a); "Gym" once the member has left it. Nothing on personal items. */
+export function GymBadge({ item }: { item: { orgId?: string | null; orgName?: string | null } }) {
+  const t = useT()
+  if (!item.orgId) return null
+  const label = item.orgName || t.badges.gym
+  return (
+    <span
+      data-testid="gym-badge"
+      title={t.badges.fromGym(label)}
+      className="inline-flex max-w-[11rem] items-center truncate rounded-full border border-teal-500/30 bg-teal-500/15 px-2 py-0.5 text-[10px] font-semibold text-teal-300"
+    >
+      {label}
+    </span>
+  )
+}

@@ -3,7 +3,7 @@ import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { RoutineCard } from './RoutineCard'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
-import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
+import { GymBadge, TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 import { useT } from '../i18n/useT'
 
 interface PlanFolderCardProps {
@@ -49,6 +49,7 @@ export function PlanFolderCard({
               <p className="text-xs text-muted">
                 {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
               </p>
+              <GymBadge item={plan} />
               <TrainerBadge item={plan} />
               <ViewOnlyChip item={plan} />
             </div>

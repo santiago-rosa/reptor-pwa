@@ -11,7 +11,7 @@ describe('SupabasePlanRepository', () => {
 
     const mockOrder = vi.fn().mockResolvedValue({ data: mockPlans, error: null })
     // user_id, then is_template, then order
-    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder }))
+    const mockEq = vi.fn((): unknown => ({ eq: mockEq, order: mockOrder, is: (): unknown => ({ order: mockOrder }) }))
     const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
     const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
 
@@ -52,7 +52,7 @@ describe('SupabasePlanRepository', () => {
 describe('SupabasePlanRepository — trainer support', () => {
   const setupFindAll = (rows: PlanRow[]) => {
     const order = vi.fn().mockResolvedValue({ data: rows, error: null })
-    const eq = vi.fn((): unknown => ({ eq, order }))
+    const eq = vi.fn((): unknown => ({ eq, order, is: (): unknown => ({ order }) }))
     const select = vi.fn().mockReturnValue({ eq })
     const from = vi.fn().mockReturnValue({ select })
     const getUser = vi.fn()
@@ -82,6 +82,34 @@ describe('SupabasePlanRepository — trainer support', () => {
     expect(plan).toMatchObject({ userId: 'client-1', createdBy: 'trainer-1', createdByName: 'Coach Alex' })
   })
 
+  it('a coach\'s view of a client lists personal plans only; the athlete\'s own list includes gym plans (P36.4a)', async () => {
+    const make = () => {
+      const order = vi.fn().mockResolvedValue({ data: [], error: null })
+      const is = vi.fn((): unknown => ({ order }))
+      const eq = vi.fn((): unknown => ({ eq, order, is }))
+      const getUser = vi.fn().mockResolvedValue({ data: { user: { id: 'me' } }, error: null })
+      const client = { from: () => ({ select: () => ({ eq }) }), auth: { getUser } } as unknown as SupabaseClient
+      return { repo: new SupabasePlanRepository(client), is }
+    }
+    const coach = make()
+    await coach.repo.findAll('client-1')
+    expect(coach.is).toHaveBeenCalledWith('org_id', null)
+    const athlete = make()
+    await athlete.repo.findAll()
+    expect(athlete.is).not.toHaveBeenCalled()
+  })
+
+  it('maps a gym plan\'s gym; a personal plan gets no gym fields (P36.4a)', async () => {
+    const { repo } = setupFindAll([
+      { id: 'p-1', name: 'Gym block', user_id: 'me', created_by: 'k', org_id: 'o1', organization: { name: 'Iron Gym' } },
+      { id: 'p-2', name: 'Mine', user_id: 'me', created_by: 'me' },
+    ])
+    const [gym, mine] = await repo.findAll('client-1')
+    expect(gym).toMatchObject({ orgId: 'o1', orgName: 'Iron Gym' })
+    expect(mine).not.toHaveProperty('orgId')
+    expect(PLAN_SELECT).toContain('organization:organizations!plans_org_id_fkey(name)')
+  })
+
   it('scopes update and delete to targetUserId', async () => {
     const single = vi.fn().mockResolvedValue({ data: { id: 'p-1', name: 'X', user_id: 'client-1' }, error: null })
     const updateEq2 = vi.fn().mockReturnValue({ select: () => ({ single }) })
@@ -109,7 +137,7 @@ describe('SupabasePlanRepository — templates (P18.2)', () => {
       data: [{ id: 't-1', name: '12-wk Strength', user_id: 'test-user', created_by: 'test-user', is_template: true }],
       error: null,
     })
-    const eq = vi.fn((): unknown => ({ eq, order }))
+    const eq = vi.fn((): unknown => ({ eq, order, is: (): unknown => ({ order }) }))
     const from = vi.fn().mockReturnValue({ select: () => ({ eq }) })
     const repo = new SupabasePlanRepository({ from } as unknown as SupabaseClient)
 
