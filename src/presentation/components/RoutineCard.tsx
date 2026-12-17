@@ -1,7 +1,7 @@
 import type { Routine } from '@/domain/entities/Routine'
 import { formatTarget } from '@/presentation/utils/formatReps'
 import { isAssignedByCoach } from '@/presentation/utils/trainerFormat'
-import { TrainerBadge, ViewOnlyChip } from './TrainerBadge'
+import { GymBadge, TrainerBadge, ViewOnlyChip } from './TrainerBadge'
 import { useExerciseName } from '../i18n/useT'
 import { useLanguage, useT } from '../i18n/useT'
 
@@ -69,6 +69,7 @@ export function RoutineCard({ routine, onStart, onMenuClick, hideBadge = false }
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {!hideBadge && (
             <>
+              <GymBadge item={routine} />
               <TrainerBadge item={routine} />
               <ViewOnlyChip item={routine} />
             </>

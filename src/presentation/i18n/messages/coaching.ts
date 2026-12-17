@@ -39,6 +39,8 @@ const en = {
     assignedBy: (label: string) => `Assigned by ${label}`,
     assignedByOnly: (label: string) => `Assigned by ${label}. Only they can change it.`,
     viewOnly: 'View only',
+    gym: 'Gym',
+    fromGym: (gym: string) => `From your gym, ${gym}`,
   },
   install: {
     title: 'Install Reptor',
@@ -102,6 +104,8 @@ const es: typeof en = {
     assignedBy: (label) => `Asignado por ${label}`,
     assignedByOnly: (label) => `Asignado por ${label}. Solo esa persona puede cambiarlo.`,
     viewOnly: 'Solo lectura',
+    gym: 'Gimnasio',
+    fromGym: (gym: string) => `De tu gimnasio, ${gym}`,
   },
   install: {
     title: 'Instalar Reptor',

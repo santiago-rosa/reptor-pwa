@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (3/7) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (4/8) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -127,7 +127,25 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
     - **Pages:** `GymPeoplePage` lists members or staff, with search and a member count; only the owner sees Remove. `GymInvitePage` holds the links; a coach opening it lands on Members. `GymInviteCard` and `GymPersonRow` are split out as components.
     - **Profile → Gym:** "Open" for staff, "Leave" for coaches and members.
     - **Tests:** unit tests for the mode switch, the guard, the lists, the Invite page (the P36.2 management-page cases moved here) and the Profile section. All 580 pgTAP checks and 74 integration tests pass unchanged.
-- [ ] **P36.4 — Member detail, gym plans and routines:** the member detail page (moved from P36.3); `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.
+- **P36.4 was split in two (2026-12-17)** so the access-rule change reviews on its own:
+- [x] **P36.4a — Gym plans in the database:** `org_id` columns, the gym access rules, the member's gym badge, and Trainer Mode filtered to personal plans. No coach UI yet; nothing changes in production until a gym plan exists.
+  - **Implementation notes (2026-12-17):**
+    - **Migration** `20261217220234_p36_4a_gym_plans` (rollback tested). It adds nullable `plans.org_id` and `routines.org_id`, with partial indexes. `private.guard_org_rows` keeps `org_id` immutable, lets only the gym's staff set it on a current member's row, and allows no gym templates yet (P36.5).
+    - **New policies only**, each scoped to `org_id is not null`, OR'd with the existing ones:
+      - staff read a member's gym rows, also after the member leaves (`is_org_staff_of_member_ever`), while writes and edits need a current member;
+      - the member reads their own gym rows, even after leaving, but can't edit or delete them (the existing rules already said so for coach-written items);
+      - only the owner deletes;
+      - `routine_exercises` gets insert, update and delete for gym routines, because saving a routine replaces its rows. Reading already follows the routine.
+    - **Two existing functions extended for gym rows only:**
+      - `enforce_routine_plan_owner`: a routine and its plan must also share `org_id`. For gym rows the authors may differ (any coach files into any gym plan), while personal rows still need the same author.
+      - `guard_exercise_reference`: a gym routine may use the custom exercises of the gym's coaches or of the member. **A first version broke an existing check**: `09_custom_exercises_test` caught that workout rows share the function and have no `routine_id`, and the branch is now nested.
+    - **App:**
+      - `Plan` and `Routine` gain `orgId` and `orgName`, present only on gym rows, so personal items keep their exact shape.
+      - The repositories embed the gym's name. A coach's view of a client (`findAll(targetUserId)`) adds `org_id is null`, so personal and gym never mix, even for someone who is both a personal client and a gym member. The athlete's own list shows everything.
+      - `GymBadge` (the gym's name, or "Gym" after leaving) appears on plan and routine cards next to the coach badge.
+    - **Tests:** pgTAP `26_gym_plans_test.sql` (34 checks: the shared pool, owner-only delete, refused writes, custom exercises, a personal coach never seeing gym plans, leaving) and `gymPlans.int.test.ts` (2 flows).
+    - **Repository tests:** their fake query objects gained the `.is()` step the new filter uses, plus new cases. No other existing test changed.
+- [ ] **P36.4b — Member detail with gym plans and routines:** the member detail page (moved from P36.3), where gym staff create, edit and file a member's gym plans and routines, reusing the coach's builder; owner-only delete.
 - [ ] **P36.5 — Gym template library:** gym templates (create, edit, assign to members); owner-only delete; no copying between personal and gym.
 - [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.

@@ -5,7 +5,7 @@ import type { JoinedRoutineRow, RoutineRow } from '../types/RoutineRow'
 import { creatorDisplayName, getCurrentUserId } from '../currentUser'
 
 export const ROUTINE_SELECT =
-  '*, creator:profiles!routines_created_by_fkey(full_name, email), routine_exercises(*, exercises(name, name_es))'
+  '*, creator:profiles!routines_created_by_fkey(full_name, email), organization:organizations!routines_org_id_fkey(name), routine_exercises(*, exercises(name, name_es))'
 
 export class SupabaseRoutineRepository implements IRoutineRepository {
   private readonly client: SupabaseClient
@@ -19,7 +19,8 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
   }
 
   async findAll(targetUserId?: string): Promise<Routine[]> {
-    return this.list(targetUserId ?? (await this.getUserId()), false)
+    // A coach's view of a client is personal coaching only: gym routines live in the gym (P36.4a)
+    return this.list(targetUserId ?? (await this.getUserId()), false, targetUserId !== undefined)
   }
 
   async findTemplates(): Promise<Routine[]> {
@@ -37,13 +38,10 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return data as string
   }
 
-  private async list(userId: string, templates: boolean): Promise<Routine[]> {
-    const { data, error } = await this.client
-      .from('routines')
-      .select(ROUTINE_SELECT)
-      .eq('user_id', userId)
-      .eq('is_template', templates)
-      .order('created_at', { ascending: false })
+  private async list(userId: string, templates: boolean, personalOnly = false): Promise<Routine[]> {
+    let query = this.client.from('routines').select(ROUTINE_SELECT).eq('user_id', userId).eq('is_template', templates)
+    if (personalOnly) query = query.is('org_id', null)
+    const { data, error } = await query.order('created_at', { ascending: false })
 
     if (error) {
       throw new Error(`Failed to fetch routines: ${error.message}`)
@@ -212,6 +210,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
       createdBy: row.created_by ?? undefined,
       createdByName: creatorDisplayName(row.creator),
       isTemplate: row.is_template ?? false,
+      ...(row.org_id ? { orgId: row.org_id, orgName: row.organization?.name ?? null } : {}),
       notes: row.notes ?? null,
       exercises,
       createdAt: row.created_at ?? undefined,

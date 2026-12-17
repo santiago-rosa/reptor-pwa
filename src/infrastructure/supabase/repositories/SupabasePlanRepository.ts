@@ -4,7 +4,8 @@ import type { IPlanRepository, CreatePlanInput, UpdatePlanInput } from '@/domain
 import type { PlanRow } from '../types/PlanRow'
 import { creatorDisplayName, getCurrentUserId } from '../currentUser'
 
-export const PLAN_SELECT = '*, creator:profiles!plans_created_by_fkey(full_name, email)'
+export const PLAN_SELECT =
+  '*, creator:profiles!plans_created_by_fkey(full_name, email), organization:organizations!plans_org_id_fkey(name)'
 
 export class SupabasePlanRepository implements IPlanRepository {
   private readonly client: SupabaseClient
@@ -18,7 +19,8 @@ export class SupabasePlanRepository implements IPlanRepository {
   }
 
   async findAll(targetUserId?: string): Promise<Plan[]> {
-    return this.list(targetUserId ?? (await this.getUserId()), false)
+    // A coach's view of a client is personal coaching only: gym plans live in the gym (P36.4a)
+    return this.list(targetUserId ?? (await this.getUserId()), false, targetUserId !== undefined)
   }
 
   async findTemplates(): Promise<Plan[]> {
@@ -36,13 +38,10 @@ export class SupabasePlanRepository implements IPlanRepository {
     return data as string
   }
 
-  private async list(userId: string, templates: boolean): Promise<Plan[]> {
-    const { data, error } = await this.client
-      .from('plans')
-      .select(PLAN_SELECT)
-      .eq('user_id', userId)
-      .eq('is_template', templates)
-      .order('name', { ascending: true })
+  private async list(userId: string, templates: boolean, personalOnly = false): Promise<Plan[]> {
+    let query = this.client.from('plans').select(PLAN_SELECT).eq('user_id', userId).eq('is_template', templates)
+    if (personalOnly) query = query.is('org_id', null)
+    const { data, error } = await query.order('name', { ascending: true })
 
     if (error) {
       throw new Error(`Failed to fetch plans: ${error.message}`)
@@ -129,6 +128,7 @@ export class SupabasePlanRepository implements IPlanRepository {
       createdBy: row.created_by ?? undefined,
       createdByName: creatorDisplayName(row.creator),
       isTemplate: row.is_template ?? false,
+      ...(row.org_id ? { orgId: row.org_id, orgName: row.organization?.name ?? null } : {}),
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     }
