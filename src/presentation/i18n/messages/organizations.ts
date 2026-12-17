@@ -3,7 +3,7 @@ const en = {
   gym: {
     sectionTitle: 'Gym',
     roles: { owner: 'Owner', coach: 'Coach', member: 'Member' },
-    manage: 'Manage',
+    open: 'Open',
     leave: 'Leave',
     leaveConfirm: (gym: string) => `Leave ${gym}? You'll need a new invite link to come back.`,
     leaveCoachNote: "Your own clients aren't affected.",
@@ -33,8 +33,23 @@ const en = {
     loadFailed: "Couldn't open this gym link",
     goHome: 'Go to Reptor',
   },
+  gymEnv: {
+    navigation: 'Gym navigation',
+    mobileNavigation: 'Gym mobile navigation',
+    members: 'Members',
+    coaches: 'Coaches',
+    invite: 'Invite',
+    membersTitle: 'Members',
+    membersCount: (n: number) => (n === 1 ? '1 member' : `${n} members`),
+    coachesTitle: 'Coaches',
+    coachesSubtitle: "Everyone who coaches in this gym. Every coach can help every member.",
+    search: 'Search by name or email',
+    noMatch: 'Nobody matches your search',
+    inviteTitle: 'Invite people',
+    loadFailed: "Couldn't load this gym. Check your connection and try again.",
+    retry: 'Try again',
+  },
   gymManage: {
-    back: 'Profile',
     linksTitle: 'Invite links',
     linksBody: 'Share these to bring people into your gym. Anyone with a link can join until you turn it off.',
     coachLink: 'Coach link',
@@ -62,7 +77,6 @@ const en = {
     removeConfirm: (name: string) =>
       `Remove ${name} from the gym? They lose access at once. They could rejoin with a live link, so make a new one if needed.`,
     confirmRemove: 'Yes, remove',
-    notOwner: 'Only the gym owner can manage it.',
   },
   adminGyms: {
     nav: 'Gyms',
@@ -92,7 +106,7 @@ const es: typeof en = {
   gym: {
     sectionTitle: 'Gimnasio',
     roles: { owner: 'Dueño', coach: 'Entrenador', member: 'Socio' },
-    manage: 'Gestionar',
+    open: 'Abrir',
     leave: 'Salir',
     leaveConfirm: (gym: string) => `¿Salir de ${gym}? Necesitarás un nuevo enlace de invitación para volver.`,
     leaveCoachNote: 'Tus propios clientes no se ven afectados.',
@@ -122,8 +136,23 @@ const es: typeof en = {
     loadFailed: 'No se pudo abrir este enlace de gimnasio',
     goHome: 'Ir a Reptor',
   },
+  gymEnv: {
+    navigation: 'Navegación del gimnasio',
+    mobileNavigation: 'Navegación móvil del gimnasio',
+    members: 'Socios',
+    coaches: 'Entrenadores',
+    invite: 'Invitar',
+    membersTitle: 'Socios',
+    membersCount: (n: number) => (n === 1 ? '1 socio' : `${n} socios`),
+    coachesTitle: 'Entrenadores',
+    coachesSubtitle: 'Todos los que entrenan en este gimnasio. Cada entrenador puede ayudar a cada socio.',
+    search: 'Buscar por nombre o correo',
+    noMatch: 'Nadie coincide con tu búsqueda',
+    inviteTitle: 'Invitar personas',
+    loadFailed: 'No se pudo cargar este gimnasio. Revisa tu conexión e inténtalo de nuevo.',
+    retry: 'Reintentar',
+  },
   gymManage: {
-    back: 'Perfil',
     linksTitle: 'Enlaces de invitación',
     linksBody: 'Compártelos para sumar gente a tu gimnasio. Cualquiera con un enlace puede unirse hasta que lo desactives.',
     coachLink: 'Enlace para entrenadores',
@@ -151,7 +180,6 @@ const es: typeof en = {
     removeConfirm: (name: string) =>
       `¿Quitar a ${name} del gimnasio? Pierde el acceso al instante. Podría volver con un enlace activo, así que crea uno nuevo si hace falta.`,
     confirmRemove: 'Sí, quitar',
-    notOwner: 'Solo el dueño del gimnasio puede gestionarlo.',
   },
   adminGyms: {
     nav: 'Gimnasios',

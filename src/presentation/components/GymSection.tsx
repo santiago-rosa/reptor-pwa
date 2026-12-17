@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { OrganizationMembership } from '@/domain/entities/Organization'
 import { useOrganizationStore } from '../stores/organizationStore'
 import { useErrorText, useT } from '../i18n/useT'
+import { gymHome } from '../utils/modeMemory'
 
 function GymRow({ membership }: { membership: OrganizationMembership }) {
   const t = useT()
@@ -31,21 +32,22 @@ function GymRow({ membership }: { membership: OrganizationMembership }) {
           <p className="truncate text-sm font-semibold text-fg">{gym.name}</p>
           <p className="text-xs text-tertiary">{t.gym.roles[role]}</p>
         </div>
-        {role === 'owner' ? (
-          <Link to={`/gyms/${gym.id}`} className="shrink-0 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500">
-            {t.gym.manage}
-          </Link>
-        ) : (
-          !confirming && (
+        <div className="flex shrink-0 gap-2">
+          {role !== 'member' && (
+            <Link to={gymHome(gym.id)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500">
+              {t.gym.open}
+            </Link>
+          )}
+          {role !== 'owner' && !confirming && (
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="shrink-0 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised"
+              className="rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised"
             >
               {t.gym.leave}
             </button>
-          )
-        )}
+          )}
+        </div>
       </div>
       {confirming && (
         <div className="space-y-2 rounded-lg border border-red-500/30 bg-red-500/5 p-2">
@@ -72,8 +74,8 @@ function GymRow({ membership }: { membership: OrganizationMembership }) {
 }
 
 /**
- * Profile → Gym (P36.1, P36.2): the gyms the user belongs to, with their role. The owner opens the
- * management page; coaches and members can leave. Hidden for everyone who isn't in a gym.
+ * Profile → Gym (P36.1–P36.3): the gyms the user belongs to, with their role. Staff open the gym's
+ * environment; coaches and members can leave. Hidden for everyone who isn't in a gym.
  */
 export function GymSection() {
   const t = useT()

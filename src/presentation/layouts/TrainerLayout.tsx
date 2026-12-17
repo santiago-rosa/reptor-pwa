@@ -1,20 +1,9 @@
-import type { ReactNode } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ModeSwitch } from '../components/ModeSwitch'
-import { useAuthStore } from '../stores/authStore'
-import { useProfileStore } from '../stores/profileStore'
 import { useTrainerClientsStore } from '../stores/trainerClientsStore'
 import { useT } from '../i18n/useT'
-import type { Dictionary } from '../i18n/dictionaries/en'
-import { AppBrand } from '../components/AppBrand'
 import { TRAINER_HOME } from '../utils/modeMemory'
+import { WorkspaceLayout } from './WorkspaceLayout'
 
-interface NavItem {
-  to: string
-  /** Picks the label from the current dictionary */
-  label: (t: Dictionary) => string
-  icon: ReactNode
-}
+const iconClass = 'h-5 w-5 shrink-0'
 
 /** Workouts awaiting the coach's feedback (P30.2), shown on the Clients item. Hidden at zero. */
 function PendingCount({ count, className }: { count: number; className: string }) {
@@ -27,154 +16,47 @@ function PendingCount({ count, className }: { count: number; className: string }
   )
 }
 
-const iconClass = 'h-5 w-5 shrink-0'
-
-const CLIENTS: NavItem = {
-  to: '/trainer/clients',
-  label: (t) => t.nav.clients,
-  icon: (
-    <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-    </svg>
-  ),
-}
-
-const TEMPLATES: NavItem = {
-  to: '/trainer/templates',
-  label: (t) => t.nav.templates,
-  icon: (
-    <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-    </svg>
-  ),
-}
-
-const TRAINER_NAV = [CLIENTS, TEMPLATES]
-
+/** Trainer Mode's shell (P16.3); the sidebar and bottom nav are shared with gyms (WorkspaceLayout, P36.3) */
 export function TrainerLayout() {
-  const navigate = useNavigate()
-  const user = useAuthStore((s) => s.user)
-  const signOut = useAuthStore((s) => s.signOut)
-  const authLoading = useAuthStore((s) => s.loading)
-  const profile = useProfileStore((s) => s.profile)
   const pendingCount = useTrainerClientsStore((s) => s.pendingReviews.length)
   const t = useT()
 
-  const displayName = profile?.fullName || user?.email || t.nav.trainerBadge
-
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/', { replace: true })
-  }
-
   return (
-    <div className="min-h-screen bg-canvas text-fg">
-      {/* Desktop sidebar */}
-      <aside
-        data-testid="trainer-sidebar"
-        className="hidden md:flex fixed inset-y-0 left-0 z-40 w-60 flex-col border-r border-line bg-surface"
-      >
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-line px-5">
-          <AppBrand to={TRAINER_HOME} size="lg" />
-          <ModeSwitch current="trainer" />
-        </div>
-
-        <nav aria-label={t.nav.trainerNavigation} className="flex-1 space-y-1 p-3">
-          {TRAINER_NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                  isActive ? 'bg-blue-600/15 font-semibold text-blue-300' : 'text-muted hover:bg-raised hover:text-fg'
-                }`
-              }
-            >
-              {item.icon}
-              <span className="flex-1">{item.label(t)}</span>
-              {item === CLIENTS && (
-                <PendingCount count={pendingCount} className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-warning" />
-              )}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="space-y-2 border-t border-line p-3">
-          {/* The account opens the Profile page (P31.1) */}
-          <NavLink
-            to="/profile"
-            aria-label={t.profileMenu.openProfile}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-raised"
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-fg">{displayName}</p>
-              {profile?.fullName && <p className="truncate text-xs text-subtle">{user?.email}</p>}
-            </div>
-          </NavLink>
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            disabled={authLoading}
-            className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-50"
-          >
-            {t.common.signOut}
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile header */}
-      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <AppBrand to={TRAINER_HOME} />
-          <ModeSwitch current="trainer" />
-        </div>
-        <NavLink
-          to="/profile"
-          aria-label={t.profileMenu.openProfile}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600/20 text-xs font-bold text-blue-300 hover:bg-blue-600/30"
-        >
-          {displayName.charAt(0).toUpperCase()}
-        </NavLink>
-      </header>
-
-      {/* Workspace */}
-      <div className="pb-20 md:pb-0 md:pl-60">
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-          <Outlet />
-        </main>
-      </div>
-
-      {/* Mobile bottom nav */}
-      <nav
-        aria-label={t.nav.trainerMobileNavigation}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface"
-      >
-        {TRAINER_NAV.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `flex flex-1 flex-col items-center justify-center gap-1 py-1 text-xs transition-colors ${
-                isActive ? 'font-medium text-blue-500' : 'text-muted hover:text-tertiary'
-              }`
-            }
-          >
-            <span className="relative">
-              {item.icon}
-              {item === CLIENTS && (
-                <PendingCount
-                  count={pendingCount}
-                  className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[10px] font-bold leading-4 text-inverse"
-                />
-              )}
-            </span>
-            <span>{item.label(t)}</span>
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    <WorkspaceLayout
+      mode="trainer"
+      brandTo={TRAINER_HOME}
+      navLabel={t.nav.trainerNavigation}
+      mobileNavLabel={t.nav.trainerMobileNavigation}
+      sidebarTestId="trainer-sidebar"
+      nav={[
+        {
+          to: '/trainer/clients',
+          label: t.nav.clients,
+          icon: (
+            <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          ),
+          badge: (place) =>
+            place === 'sidebar' ? (
+              <PendingCount count={pendingCount} className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-warning" />
+            ) : (
+              <PendingCount
+                count={pendingCount}
+                className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[10px] font-bold leading-4 text-inverse"
+              />
+            ),
+        },
+        {
+          to: '/trainer/templates',
+          label: t.nav.templates,
+          icon: (
+            <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+          ),
+        },
+      ]}
+    />
   )
 }

@@ -91,7 +91,7 @@ scripts/
 | `/progress` | `AppLayout` | `ExerciseProgressView` + Recharts |
 | `/join/:code` | `AppLayout` | accept a trainer invite; survives login |
 | `/gym/join/:code` | `AppLayout` | join a gym as coach or member with the owner's link, after reading what it means; survives login (P36.2) |
-| `/gyms/:orgId` | `AppLayout` | the gym owner's management page: invite links (copy, QR, replace, turn off) and people (remove); reached from Profile → Gym (P36.2) |
+| `/gyms/:orgId/members`, `/gyms/:orgId/coaches`, `/gyms/:orgId/invite` (owner) | `GymLayout` (shared `WorkspaceLayout` shell) behind `RequireGymStaff` | a gym's environment for its owner and coaches: members and staff lists (search; owner removes), the owner's coach/member links with QR codes; opened from the mode switch or Profile → Gym (P36.3) |
 | `/profile` | `AppLayout` | account, coaching (switch to Trainer Mode, or request coach access: P35.1), admin entry, language, My trainers, install, sign out (P31.1; was a pop-up). Trainer Mode links here from the sidebar account and the mobile avatar |
 | `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
 | `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/clients/:clientId/history/:sessionId` (read-only session), `/trainer/templates`, `/trainer/templates/routines/new[?planId=]`, `/trainer/templates/routines/:routineId/edit`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
