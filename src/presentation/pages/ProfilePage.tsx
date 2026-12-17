@@ -13,6 +13,7 @@ import { TRAINER_HOME } from '../utils/modeMemory'
 import { supportWhatsAppUrl } from '../utils/support'
 import { BetaTag } from '../components/BetaTag'
 import { CoachAccessCard } from '../components/CoachAccessCard'
+import { GymSection } from '../components/GymSection'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -111,6 +112,8 @@ export function ProfilePage() {
           </button>
         )}
       </Section>
+
+      <GymSection />
 
       <Section>
         <LanguageSwitch />

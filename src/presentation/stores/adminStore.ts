@@ -4,6 +4,7 @@ import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '@/domain/entities/CoachSubscription'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { CoachAccessRequest } from '@/domain/entities/CoachAccess'
+import type { GymStatus } from '@/domain/entities/Organization'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
@@ -14,6 +15,8 @@ import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
+import { SetGymCreator } from '@/domain/usecases/SetGymCreator'
+import { GetGymStatus } from '@/domain/usecases/GetGymStatus'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -41,6 +44,8 @@ export interface AdminState {
   /** Pending coach access requests (P35.1); null until loaded */
   coachRequests: CoachAccessRequest[] | null
   coachRequestsError: string | null
+  /** The open account's gym permission (P36.1); null until loaded */
+  gymStatus: { userId: string; status: GymStatus } | null
   /** Asks the database once per session (or again with `force`). A failure counts as "not admin". */
   checkAccess: (force?: boolean) => Promise<boolean>
   fetchOverview: () => Promise<void>
@@ -56,6 +61,9 @@ export interface AdminState {
   setTrainerMode: (userId: string, on: boolean) => Promise<void>
   /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
   setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
+  fetchGymStatus: (userId: string) => Promise<void>
+  /** Allows or stops an account from creating a gym (P36.1); throws so the panel can show it */
+  setGymCreator: (userId: string, allowed: boolean) => Promise<void>
   reset: () => void
 }
 
@@ -70,6 +78,8 @@ export interface AdminUseCases {
   decideCoachRequest: DecideCoachRequest
   setTrainerMode: SetTrainerMode
   setAccountBlocked: SetAccountBlocked
+  setGymCreator: SetGymCreator
+  getGymStatus: GetGymStatus
 }
 
 const initialState = {
@@ -87,6 +97,7 @@ const initialState = {
   subscriptionsError: null,
   coachRequests: null,
   coachRequestsError: null,
+  gymStatus: null,
 }
 
 export const createAdminStore = (usecases: AdminUseCases) => {
@@ -203,6 +214,21 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         patchAccount(userId, { blocked: now })
       },
 
+      fetchGymStatus: async (userId) => {
+        if (get().gymStatus?.userId !== userId) set({ gymStatus: null })
+        try {
+          const status = await usecases.getGymStatus.execute(userId)
+          set({ gymStatus: { userId, status } })
+        } catch {
+          // The panel simply doesn't show the gym row
+        }
+      },
+
+      setGymCreator: async (userId, allowed) => {
+        await usecases.setGymCreator.execute(userId, allowed)
+        await get().fetchGymStatus(userId)
+      },
+
       reset: () => {
         inFlight = null
         latestCoachId = null
@@ -224,4 +250,6 @@ export const useAdminStore = createAdminStore({
   decideCoachRequest: new DecideCoachRequest(repo),
   setTrainerMode: new SetTrainerMode(repo),
   setAccountBlocked: new SetAccountBlocked(repo),
+  setGymCreator: new SetGymCreator(repo),
+  getGymStatus: new GetGymStatus(repo),
 })

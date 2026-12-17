@@ -22,6 +22,8 @@ const SERVER_KEYS: [RegExp, ServerKey][] = [
   [/password should be at least/i, 'weakPassword'],
   [/user is banned/i, 'accountBlocked'],
   [/admin cannot be blocked/i, 'adminNotBlockable'],
+  [/already own a gym/i, 'alreadyOwnGym'],
+  [/not allowed to create a gym/i, 'gymNotAllowed'],
 ]
 // The browser's own network-failure text, at the end (stores wrap it: "Failed to fetch routines: TypeError: Failed to fetch")
 const OFFLINE = /(?:^|\s)(?:failed to fetch|load failed|network request failed|networkerror when attempting to fetch resource\.?)$/i

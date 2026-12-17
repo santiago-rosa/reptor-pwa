@@ -18,12 +18,14 @@ import { adminMessages } from '../messages/admin'
 import { legalMessages } from '../messages/legal'
 import { supportMessages } from '../messages/support'
 import { coachAccessMessages } from '../messages/coachAccess'
+import { organizationMessages } from '../messages/organizations'
 
 export const en = {
   ...adminMessages.en,
   ...legalMessages.en,
   ...supportMessages.en,
   ...coachAccessMessages.en,
+  ...organizationMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,

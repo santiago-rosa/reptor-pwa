@@ -429,3 +429,47 @@ describe('coach requests on the overview (P35.1)', () => {
     expect(screen.queryByRole('region', { name: /coach requests/i })).not.toBeInTheDocument()
   })
 })
+
+describe('admin gym permission (P36.1)', () => {
+  const coach: AdminCoachDetail['coach'] = {
+    id: 'k', email: 'kim@x.test', fullName: 'Kim Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
+    activeClients: 0, pendingInvites: 0, clientPlans: 0, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0,
+    lastActivityAt: null, blocked: false, isAdmin: false,
+  }
+
+  beforeEach(() => {
+    useAdminStore.setState({
+      isAdmin: true,
+      coachDetail: { coachId: 'k', detail: { coach, clients: [] } },
+      coachDetailError: null,
+      fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
+      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('asks for the coach\'s gym status and allows creating a gym', async () => {
+    const fetchGymStatus = vi.fn().mockResolvedValue(undefined)
+    const setGymCreator = vi.fn().mockResolvedValue(undefined)
+    useAdminStore.setState({ fetchGymStatus, setGymCreator, gymStatus: { userId: 'k', status: { canCreate: false, ownedOrgId: null, ownedOrgName: null } } })
+    renderAt('/admin/coaches/k')
+    expect(fetchGymStatus).toHaveBeenCalledWith('k')
+    expect(screen.getByText("Can't create a gym.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Allow to create a gym' }))
+    await waitFor(() => expect(setGymCreator).toHaveBeenCalledWith('k', true))
+  })
+
+  it('shows the owned gym and can remove the permission', async () => {
+    const setGymCreator = vi.fn().mockResolvedValue(undefined)
+    useAdminStore.setState({ setGymCreator, gymStatus: { userId: 'k', status: { canCreate: true, ownedOrgId: 'o', ownedOrgName: 'Iron Gym' } } })
+    renderAt('/admin/coaches/k')
+    expect(screen.getByText(/Can create a gym\. Owns Iron Gym\./)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove gym permission' }))
+    await waitFor(() => expect(setGymCreator).toHaveBeenCalledWith('k', false))
+  })
+
+  it('shows nothing about gyms until the status for this coach is known', () => {
+    useAdminStore.setState({ gymStatus: { userId: 'other', status: { canCreate: true, ownedOrgId: null, ownedOrgName: null } } })
+    renderAt('/admin/coaches/k')
+    expect(screen.queryByRole('button', { name: /gym/i })).not.toBeInTheDocument()
+  })
+})

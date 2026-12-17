@@ -2,10 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
+import type { GymStatus } from '@/domain/entities/Organization'
 import { COACH_ACCESS_STATUSES, type CoachAccessRequest, type CoachAccessStatus } from '@/domain/entities/CoachAccess'
 import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow } from '../types/AdminRow'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, GymStatusRow } from '../types/AdminRow'
 
 const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
   coachId: row.coach_id,
@@ -145,6 +146,23 @@ export class SupabaseAdminRepository implements IAdminRepository {
       throw new Error(`Failed to ${blocked ? 'block' : 'unblock'} the account: ${error.message}`)
     }
     return data === true
+  }
+
+  async setGymCreator(userId: string, allowed: boolean): Promise<boolean> {
+    const { data, error } = await this.client.rpc('admin_set_gym_creator', { p_user_id: userId, p_allowed: allowed })
+    if (error) {
+      throw new Error(`Failed to change the gym permission: ${error.message}`)
+    }
+    return data === true
+  }
+
+  async getGymStatus(userId: string): Promise<GymStatus> {
+    const { data, error } = await this.client.rpc('admin_get_gym_status', { p_user_id: userId })
+    if (error) {
+      throw new Error(`Failed to fetch the gym status: ${error.message}`)
+    }
+    const row = ((data ?? []) as GymStatusRow[])[0]
+    return { canCreate: row?.can_create ?? false, ownedOrgId: row?.owned_org_id ?? null, ownedOrgName: row?.owned_org_name ?? null }
   }
 
   async listCoachRequests(): Promise<CoachAccessRequest[]> {

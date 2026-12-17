@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **Not Started** (0/7) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (1/7) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -80,7 +80,18 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
 - Every migration has a tested rollback in `supabase/rollbacks/`.
 
 ## Stories
-- [ ] **P36.1 — Gym foundation:** the no-org baseline tests first. Then the tables, roles and helpers; admin grants "can create a gym"; the owner creates the gym (name) from Profile. There's no coach or member UI yet.
+- [x] **P36.1 — Gym foundation:** the no-org baseline tests first. Then the tables, roles and helpers; admin grants "can create a gym"; the owner creates the gym (name) from Profile. There's no coach or member UI yet.
+  - **Implementation notes (2026-12-17):**
+    - **Baseline first:** `23_no_org_baseline_test.sql` (32 checks) was committed on its own, green on the pre-Epic 36 schema, before the migration. Every existing pgTAP and integration file passes unedited.
+    - **Migration** `20261217001345_p36_1_gym_foundation` (rollback `p36_1_rollback.sql`, tested). Tables: `organizations`, `organization_members`, `gym_creators` (who the admin allowed), and `organization_actions` (the owner log, now `create_gym`). The audit-log question is settled: a separate table, because owner actions aren't admin actions.
+    - **Invites move to P36.2**, where they're used.
+    - **Reading:** a member reads their gym; staff read every membership in it; anyone reads their own. Writes go only through RPCs, even for the owner. `admin_actions` now also allows `grant_gym` / `revoke_gym`. No existing table, policy or helper changed.
+    - **Helpers:** `private.is_org_member`, `is_org_staff`, `is_org_owner` and `is_org_staff_of_member(member, org)`. An ex-member (`left`) is none of them.
+    - **RPCs:** `can_create_organization()`, `create_organization(name)` (trimmed, 1–80 characters, one owned gym per account), and the admin-only `admin_set_gym_creator(user, allowed)` and `admin_get_gym_status(user)`. Removing the permission keeps an existing gym.
+    - **App:** `Organization` entities, `IOrganizationRepository` / `SupabaseOrganizationRepository` (memberships read with the gym embedded), and the use cases `GetMyOrganizations`, `CanCreateOrganization`, `CreateOrganization` (AppErrors `gymNameRequired` / `gymNameTooLong`), `SetGymCreator` and `GetGymStatus`.
+    - **Stores:** `organizationStore` is not persisted, cleared in `resetUserStores()`, and drops a late answer after sign-out. `adminStore` gains `gymStatus`, `fetchGymStatus` and `setGymCreator`.
+    - **UI:** `GymSection` on Profile, hidden unless the account belongs to a gym or may create one; strings in `messages/organizations.ts`. The admin coach page's Account panel gets a gym row (allow or remove, owned gym). To make someone a gym owner, approve them as a coach first, then allow the gym on their coach page.
+    - **Tests:** pgTAP `24_gym_foundation_test.sql` (44 checks), `organizations.int.test.ts` (2 flows), and unit tests for the store, the Profile section and the admin row. The unit setup starts every test with no gyms.
 - [ ] **P36.2 — Joining and leaving:** coach and member invite links and QR codes (owner creates and revokes them), the member's consent screen, leaving a gym, and the owner removing people. Joining as a coach turns Trainer Mode on.
 - [ ] **P36.3 — Gym environment shell:** the gym entry in the mode switch, the gym's members list, and the member detail page (reusing the client detail screens, read-only for now).
 - [ ] **P36.4 — Gym plans and routines:** `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.

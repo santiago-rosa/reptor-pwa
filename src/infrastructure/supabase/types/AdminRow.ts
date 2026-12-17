@@ -69,3 +69,10 @@ export interface CoachAccessRequestRow {
   full_name: string | null
   requested_at: string
 }
+
+/** admin_get_gym_status (P36.1) */
+export interface GymStatusRow {
+  can_create: boolean | null
+  owned_org_id: string | null
+  owned_org_name: string | null
+}

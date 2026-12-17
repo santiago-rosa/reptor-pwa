@@ -2,6 +2,7 @@ import type { AdminCoach } from '../entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '../entities/AdminCoachDetail'
 import type { AdminOverview } from '../entities/AdminOverview'
 import type { CoachAccessRequest, CoachAccessStatus } from '../entities/CoachAccess'
+import type { GymStatus } from '../entities/Organization'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '../entities/CoachSubscription'
 
 /**
@@ -26,6 +27,10 @@ export interface IAdminRepository {
   setTrainerMode(userId: string, on: boolean): Promise<boolean>
   /** Blocks (no sign-in, sessions ended) or unblocks an account (P33.5); returns the new state */
   setAccountBlocked(userId: string, blocked: boolean): Promise<boolean>
+  /** Allows or stops an account from creating a gym (P36.1) */
+  setGymCreator(userId: string, allowed: boolean): Promise<boolean>
+  /** An account's gym permission and owned gym (P36.1) */
+  getGymStatus(userId: string): Promise<GymStatus>
   /** Pending coach access requests, oldest first (P35.1) */
   listCoachRequests(): Promise<CoachAccessRequest[]>
   /** Approves (Trainer Mode on) or declines a pending request; returns the new status */

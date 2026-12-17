@@ -10,6 +10,8 @@ import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
+import { SetGymCreator } from '@/domain/usecases/SetGymCreator'
+import { GetGymStatus } from '@/domain/usecases/GetGymStatus'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -24,7 +26,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), setGymCreator: vi.fn(), getGymStatus: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -38,6 +40,8 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       decideCoachRequest: new DecideCoachRequest(full),
       setTrainerMode: new SetTrainerMode(full),
       setAccountBlocked: new SetAccountBlocked(full),
+      setGymCreator: new SetGymCreator(full),
+      getGymStatus: new GetGymStatus(full),
     }),
   }
 }
@@ -230,5 +234,30 @@ describe('adminStore account actions (P33.5)', () => {
     expect(store.getState().coaches?.[0]?.blocked).toBe(true)
     await expect(store.getState().setAccountBlocked('k1', false)).rejects.toThrow('An admin cannot be blocked')
     expect(store.getState().coachDetail?.detail?.coach.blocked).toBe(true)
+  })
+})
+
+describe('adminStore gym permission (P36.1)', () => {
+  it('loads an account\'s gym status and reloads it after a change', async () => {
+    const getGymStatus = vi.fn()
+      .mockResolvedValueOnce({ canCreate: false, ownedOrgId: null, ownedOrgName: null })
+      .mockResolvedValueOnce({ canCreate: true, ownedOrgId: null, ownedOrgName: null })
+    const { repo, store } = storeWith({ getGymStatus, setGymCreator: vi.fn().mockResolvedValue(true) })
+    await store.getState().fetchGymStatus('k1')
+    expect(store.getState().gymStatus).toEqual({ userId: 'k1', status: { canCreate: false, ownedOrgId: null, ownedOrgName: null } })
+    await store.getState().setGymCreator('k1', true)
+    expect(repo.setGymCreator).toHaveBeenCalledWith('k1', true)
+    expect(store.getState().gymStatus?.status.canCreate).toBe(true)
+  })
+
+  it('never shows another account\'s status, and a failed change throws', async () => {
+    const { store } = storeWith({
+      getGymStatus: vi.fn().mockResolvedValueOnce({ canCreate: true, ownedOrgId: 'o', ownedOrgName: 'Iron' }).mockReturnValueOnce(new Promise(() => {})),
+      setGymCreator: vi.fn().mockRejectedValue(new Error('Not allowed')),
+    })
+    await store.getState().fetchGymStatus('k1')
+    void store.getState().fetchGymStatus('k2')
+    expect(store.getState().gymStatus).toBeNull()
+    await expect(store.getState().setGymCreator('k2', true)).rejects.toThrow('Not allowed')
   })
 })

@@ -16,6 +16,12 @@ import { SupabaseRoutineRepository } from '@/infrastructure/supabase/repositorie
 import { SupabaseTrainerClientRepository } from '@/infrastructure/supabase/repositories/SupabaseTrainerClientRepository'
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
+import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
+import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
+import { CanCreateOrganization } from '@/domain/usecases/CanCreateOrganization'
+import { CreateOrganization } from '@/domain/usecases/CreateOrganization'
+import { SetGymCreator } from '@/domain/usecases/SetGymCreator'
+import { GetGymStatus } from '@/domain/usecases/GetGymStatus'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
@@ -96,6 +102,7 @@ const buildRepos = (client: SupabaseClient) => ({
   links: new SupabaseTrainerClientRepository(client),
   sessions: new SupabaseWorkoutSessionRepository(client),
   admin: new SupabaseAdminRepository(client),
+  organizations: new SupabaseOrganizationRepository(client),
 })
 
 type Repos = ReturnType<typeof buildRepos>
@@ -146,6 +153,11 @@ const buildUseCases = (r: Repos) => ({
   decideCoachRequest: new DecideCoachRequest(r.admin),
   setTrainerMode: new SetTrainerMode(r.admin),
   setAccountBlocked: new SetAccountBlocked(r.admin),
+  setGymCreator: new SetGymCreator(r.admin),
+  getGymStatus: new GetGymStatus(r.admin),
+  getMyOrganizations: new GetMyOrganizations(r.organizations),
+  canCreateOrganization: new CanCreateOrganization(r.organizations),
+  createOrganization: new CreateOrganization(r.organizations),
 })
 
 export interface TestUser {
