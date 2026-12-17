@@ -69,6 +69,7 @@ export const en = {
     athlete: 'Athlete',
     trainerBadge: 'Trainer',
     modeSwitch: 'Mode',
+    modeSwitchCurrent: (mode: string) => `Mode: ${mode}. Change mode`,
     trainerNavigation: 'Trainer navigation',
     trainerMobileNavigation: 'Trainer mobile navigation',
   },

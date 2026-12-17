@@ -44,10 +44,9 @@ describe('TrainerLayout', () => {
     expect(within(mobile).getByLabelText('3 workouts need your feedback')).toHaveTextContent('3')
   })
 
-  it('tags the app name as Beta in the sidebar and the mobile header (P34.3)', () => {
+  it('keeps the title bars free of the Beta tag (2026-12-17; it lives in Profile and sign-in)', () => {
     renderLayout()
-    expect(within(screen.getByTestId('trainer-sidebar')).getByText('Beta')).toBeInTheDocument()
-    expect(screen.getAllByText('Beta')).toHaveLength(2)
+    expect(screen.queryByText('Beta')).not.toBeInTheDocument()
     // The mark links to the coach home (P34.5)
     for (const brand of screen.getAllByRole('link', { name: /Reptor/ })) expect(brand).toHaveAttribute('href', '/trainer/clients')
   })
@@ -72,7 +71,7 @@ describe('TrainerLayout', () => {
     expect(sidebar.className).toContain('md:flex')
     expect(within(sidebar).getByRole('link', { name: /clients/i })).toHaveAttribute('href', '/trainer/clients')
     expect(within(sidebar).getByRole('link', { name: /templates/i })).toHaveAttribute('href', '/trainer/templates')
-    expect(within(within(sidebar).getByRole('navigation', { name: 'Mode' })).getByRole('button', { name: 'Trainer' })).toHaveAttribute('aria-current', 'page')
+    expect(within(within(sidebar).getByRole('navigation', { name: 'Mode' })).getByRole('button', { name: 'Mode: Trainer. Change mode' })).toHaveAttribute('aria-expanded', 'false')
     expect(sidebar).toHaveTextContent('Coach Alex')
   })
 
@@ -85,12 +84,14 @@ describe('TrainerLayout', () => {
     expect(screen.getAllByRole('navigation', { name: 'Mode' })).toHaveLength(2)
   })
 
-  it('switches to athlete mode in one tap, back to the last athlete page (P31.2)', () => {
+  it('switches to athlete mode from the dropdown, back to the last athlete page (P31.2)', () => {
     sessionStorage.setItem('reptor:last-athlete-path', '/history')
     renderLayout()
     const [switcher] = screen.getAllByRole('navigation', { name: 'Mode' })
+    fireEvent.click(within(switcher!).getByRole('button', { name: 'Mode: Trainer. Change mode' }))
     fireEvent.click(within(switcher!).getByRole('button', { name: 'Athlete' }))
     expect(mockNavigate).toHaveBeenCalledWith('/history')
+    fireEvent.click(within(switcher!).getByRole('button', { name: 'Mode: Trainer. Change mode' }))
     fireEvent.click(within(switcher!).getByRole('button', { name: 'Trainer' }))
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     sessionStorage.clear()

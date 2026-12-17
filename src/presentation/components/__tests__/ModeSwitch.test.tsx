@@ -21,6 +21,11 @@ const renderSwitch = (current: AppMode = 'athlete', gymId?: string) =>
   )
 
 const landedAt = () => screen.getByTestId('landed')
+/** Opens the dropdown and returns the options' labels */
+const openSwitch = (current: string) => {
+  fireEvent.click(screen.getByRole('button', { name: `Mode: ${current}. Change mode` }))
+  return screen.getAllByRole('listitem').map((li) => li.textContent)
+}
 
 beforeEach(() => {
   useProfileStore.setState({ profile: { id: 'u1', email: 'u1@x.test', fullName: null, isTrainer: false } })
@@ -37,20 +42,20 @@ describe('mode switch with gyms (P36.3)', () => {
     useProfileStore.setState({ profile: { id: 'u1', email: 'u1@x.test', fullName: null, isTrainer: true } })
     useOrganizationStore.setState({ memberships: [gym('o1', 'Iron Gym', 'coach'), gym('o2', 'Box Gym', 'member'), gym('o3', 'Owned Gym', 'owner')] })
     renderSwitch()
-    const labels = screen.getAllByRole('button').map((b) => b.textContent)
-    expect(labels).toEqual(['Athlete', 'Trainer', 'Iron Gym', 'Owned Gym'])
+    expect(openSwitch('Athlete')).toEqual(['Athlete', 'Trainer', 'Iron Gym', 'Owned Gym'])
     expect(screen.getByRole('button', { name: 'Athlete' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('a gym owner without Trainer Mode sees Athlete and their gym', () => {
     useOrganizationStore.setState({ memberships: [gym('o1', 'Iron Gym', 'owner')] })
     renderSwitch()
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Athlete', 'Iron Gym'])
+    expect(openSwitch('Athlete')).toEqual(['Athlete', 'Iron Gym'])
   })
 
   it('opens a gym on its members, and marks the current gym', () => {
     useOrganizationStore.setState({ memberships: [gym('o1', 'Iron Gym', 'coach'), gym('o3', 'Owned Gym', 'owner')] })
     const { unmount } = renderSwitch('gym', 'o3')
+    openSwitch('Owned Gym')
     expect(screen.getByRole('button', { name: 'Owned Gym' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Iron Gym' })).not.toHaveAttribute('aria-current')
     unmount()
@@ -62,8 +67,26 @@ describe('mode switch with gyms (P36.3)', () => {
         </Routes>
       </MemoryRouter>
     )
+    openSwitch('Athlete')
     fireEvent.click(screen.getByRole('button', { name: 'Iron Gym' }))
     expect(landedAt()).toHaveTextContent('members')
+  })
+
+  it('is a compact dropdown: one button, closed until tapped; closes on Escape, a tap outside, or a choice', () => {
+    useOrganizationStore.setState({ memberships: [gym('o1', 'Iron Gym', 'owner')] })
+    renderSwitch()
+    const toggle = screen.getByRole('button', { name: 'Mode: Athlete. Change mode' })
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    fireEvent.click(toggle)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: 'Athlete' }))
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
   it('loads the user\'s gyms once when they are not known yet', () => {

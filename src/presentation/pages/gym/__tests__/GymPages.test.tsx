@@ -60,7 +60,7 @@ describe('gym environment access (P36.3)', () => {
     expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument()
     const sidebar = screen.getByTestId('gym-sidebar')
     expect(within(sidebar).getByText('Iron Gym', { selector: 'p' })).toBeInTheDocument()
-    expect(within(within(sidebar).getByRole('navigation', { name: 'Mode' })).getByRole('button', { name: 'Iron Gym' })).toHaveAttribute('aria-current', 'page')
+    expect(within(within(sidebar).getByRole('navigation', { name: 'Mode' })).getByRole('button', { name: 'Mode: Iron Gym. Change mode' })).toBeInTheDocument()
   })
 
   it('sends a member, or someone not in the gym, back to the app', () => {

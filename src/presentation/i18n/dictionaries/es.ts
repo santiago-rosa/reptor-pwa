@@ -66,6 +66,7 @@ export const es: Dictionary = {
     athlete: 'Atleta',
     trainerBadge: 'Entrenador',
     modeSwitch: 'Modo',
+    modeSwitchCurrent: (mode: string) => `Modo: ${mode}. Cambiar de modo`,
     trainerNavigation: 'Navegación del entrenador',
     trainerMobileNavigation: 'Navegación móvil del entrenador',
   },
