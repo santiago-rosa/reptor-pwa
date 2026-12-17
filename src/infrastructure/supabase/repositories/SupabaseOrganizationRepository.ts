@@ -6,7 +6,7 @@ import { getCurrentUserId } from '../currentUser'
 
 const toOrganization = (row: OrganizationRow): Organization => ({ id: row.id, name: row.name, logoPath: row.logo_path })
 
-/** Gyms (Epic 36). Read under RLS; every write goes through a SECURITY DEFINER RPC. */
+/** Gyms (Epic 36), from a member's side. Read under RLS; only the admin creates gyms. */
 export class SupabaseOrganizationRepository implements IOrganizationRepository {
   private readonly client: SupabaseClient
 
@@ -28,21 +28,5 @@ export class SupabaseOrganizationRepository implements IOrganizationRepository {
     return ((data ?? []) as unknown as OrganizationMembershipRow[])
       .filter((row) => row.organizations)
       .map((row) => ({ organization: toOrganization(row.organizations!), role: row.role as OrgRole, joinedAt: row.joined_at }))
-  }
-
-  async canCreate(): Promise<boolean> {
-    const { data, error } = await this.client.rpc('can_create_organization')
-    if (error) {
-      throw new Error(`Failed to check gym permission: ${error.message}`)
-    }
-    return data === true
-  }
-
-  async create(name: string): Promise<Organization> {
-    const { data, error } = await this.client.rpc('create_organization', { p_name: name })
-    if (error || !data) {
-      throw new Error(`Failed to create the gym: ${error?.message ?? 'no data'}`)
-    }
-    return toOrganization(data as OrganizationRow)
   }
 }

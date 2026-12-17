@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useT } from '../i18n/useT'
 import { AppBrand } from '../components/AppBrand'
 
@@ -15,9 +15,20 @@ export function AdminLayout() {
               {t.admin.badge}
             </span>
           </div>
-          <Link to="/routines" className="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-raised hover:text-fg">
-            {t.admin.backToApp}
-          </Link>
+          <nav className="flex items-center gap-1">
+            {/* Coaches live on the overview; gyms have their own page (P36.1) */}
+            <NavLink
+              to="/admin/gyms"
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-raised text-fg' : 'text-muted hover:bg-raised hover:text-fg'}`
+              }
+            >
+              {t.adminGyms.nav}
+            </NavLink>
+            <Link to="/routines" className="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-raised hover:text-fg">
+              {t.admin.backToApp}
+            </Link>
+          </nav>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">

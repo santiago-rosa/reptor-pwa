@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
 import { useAdminStore } from '../stores/adminStore'
 import { useErrorText, useT } from '../i18n/useT'
@@ -15,17 +15,10 @@ export function AdminAccountActions({ coach }: { coach: AdminCoachProfile }) {
   const errorOf = useErrorText()
   const setTrainerMode = useAdminStore((s) => s.setTrainerMode)
   const setAccountBlocked = useAdminStore((s) => s.setAccountBlocked)
-  const setGymCreator = useAdminStore((s) => s.setGymCreator)
-  const gymEntry = useAdminStore((s) => s.gymStatus)
-  const gym = gymEntry?.userId === coach.id ? gymEntry.status : null
   const [confirming, setConfirming] = useState<Pending>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const a = t.admin.account
-
-  useEffect(() => {
-    void useAdminStore.getState().fetchGymStatus(coach.id)
-  }, [coach.id])
 
   const run = async (action: () => Promise<void>) => {
     setError(null)
@@ -106,23 +99,6 @@ export function AdminAccountActions({ coach }: { coach: AdminCoachProfile }) {
         </div>
         {confirming === 'block' && confirmBox(a.blockExplain, a.confirmBlock, () => setAccountBlocked(coach.id, true))}
       </div>
-
-      {gym && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <p className="text-sm text-tertiary">
-            {gym.canCreate ? t.gymAdmin.canCreate : t.gymAdmin.cannotCreate}
-            {gym.ownedOrgName && ` ${t.gymAdmin.owns(gym.ownedOrgName)}`}
-          </p>
-          <button
-            type="button"
-            onClick={() => void run(() => setGymCreator(coach.id, !gym.canCreate))}
-            disabled={busy}
-            className={secondary}
-          >
-            {gym.canCreate ? t.gymAdmin.remove : t.gymAdmin.allow}
-          </button>
-        </div>
-      )}
 
       {error !== null && (
         <p role="alert" className="text-sm text-red-400">

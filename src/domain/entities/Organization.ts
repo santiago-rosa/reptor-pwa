@@ -19,10 +19,19 @@ export interface OrganizationMembership {
   joinedAt: string
 }
 
-/** What the admin sees about an account's gym (P36.1) */
-export interface GymStatus {
-  /** The admin allowed this account to create a gym */
-  canCreate: boolean
-  ownedOrgId: string | null
-  ownedOrgName: string | null
+/** One gym as the app admin sees it (P36.1). Only the admin creates gyms and links their owners. */
+export interface AdminOrganization {
+  id: string
+  name: string
+  createdAt: string
+  /** Null until the admin links an owner */
+  owner: { id: string; email: string; fullName: string | null } | null
+  coaches: number
+  members: number
+}
+
+export interface CreateOrganizationInput {
+  name: string
+  /** The owner's account email; optional, the owner can be linked later */
+  ownerEmail: string | null
 }

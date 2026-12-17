@@ -1,11 +1,7 @@
-import type { Organization, OrganizationMembership } from '../entities/Organization'
+import type { OrganizationMembership } from '../entities/Organization'
 
-/** Gyms (Epic 36). The database decides who may create one and who belongs to which. */
+/** Gyms (Epic 36), from a member's side. Only the app admin creates gyms (IAdminRepository). */
 export interface IOrganizationRepository {
   /** The caller's active memberships */
   listMyMemberships(): Promise<OrganizationMembership[]>
-  /** Allowed by the admin and not already owning a gym */
-  canCreate(): Promise<boolean>
-  /** Creates a gym with the caller as owner */
-  create(name: string): Promise<Organization>
 }

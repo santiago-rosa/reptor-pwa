@@ -10,8 +10,9 @@ import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
-import { SetGymCreator } from '@/domain/usecases/SetGymCreator'
-import { GetGymStatus } from '@/domain/usecases/GetGymStatus'
+import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
+import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
+import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -26,7 +27,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), setGymCreator: vi.fn(), getGymStatus: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -40,8 +41,9 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       decideCoachRequest: new DecideCoachRequest(full),
       setTrainerMode: new SetTrainerMode(full),
       setAccountBlocked: new SetAccountBlocked(full),
-      setGymCreator: new SetGymCreator(full),
-      getGymStatus: new GetGymStatus(full),
+      listOrganizations: new ListAdminOrganizations(full),
+      createOrganization: new CreateAdminOrganization(full),
+      setOrganizationOwner: new SetOrganizationOwner(full),
     }),
   }
 }
@@ -237,27 +239,45 @@ describe('adminStore account actions (P33.5)', () => {
   })
 })
 
-describe('adminStore gym permission (P36.1)', () => {
-  it('loads an account\'s gym status and reloads it after a change', async () => {
-    const getGymStatus = vi.fn()
-      .mockResolvedValueOnce({ canCreate: false, ownedOrgId: null, ownedOrgName: null })
-      .mockResolvedValueOnce({ canCreate: true, ownedOrgId: null, ownedOrgName: null })
-    const { repo, store } = storeWith({ getGymStatus, setGymCreator: vi.fn().mockResolvedValue(true) })
-    await store.getState().fetchGymStatus('k1')
-    expect(store.getState().gymStatus).toEqual({ userId: 'k1', status: { canCreate: false, ownedOrgId: null, ownedOrgName: null } })
-    await store.getState().setGymCreator('k1', true)
-    expect(repo.setGymCreator).toHaveBeenCalledWith('k1', true)
-    expect(store.getState().gymStatus?.status.canCreate).toBe(true)
+describe('adminStore gyms (P36.1)', () => {
+  const iron = { id: 'o1', name: 'Iron Gym', createdAt: '2026-12-17T10:00:00Z', owner: null, coaches: 0, members: 0 }
+
+  it('lists gyms and keeps the error when it fails', async () => {
+    const ok = storeWith({ listOrganizations: vi.fn().mockResolvedValue([iron]) })
+    await ok.store.getState().fetchOrganizations()
+    expect(ok.store.getState().organizations).toEqual([iron])
+    const ko = storeWith({ listOrganizations: vi.fn().mockRejectedValue(new Error('Not allowed')) })
+    await ko.store.getState().fetchOrganizations()
+    expect(ko.store.getState()).toMatchObject({ organizations: null, organizationsError: 'Not allowed' })
   })
 
-  it('never shows another account\'s status, and a failed change throws', async () => {
-    const { store } = storeWith({
-      getGymStatus: vi.fn().mockResolvedValueOnce({ canCreate: true, ownedOrgId: 'o', ownedOrgName: 'Iron' }).mockReturnValueOnce(new Promise(() => {})),
-      setGymCreator: vi.fn().mockRejectedValue(new Error('Not allowed')),
+  it('creates a gym with a trimmed name and a normalised owner email, then reloads', async () => {
+    const { repo, store } = storeWith({ createOrganization: vi.fn().mockResolvedValue({ id: 'o1', name: 'Iron Gym', logoPath: null }), listOrganizations: vi.fn().mockResolvedValue([iron]) })
+    await store.getState().createOrganization({ name: '  Iron Gym ', ownerEmail: ' Owner@X.test ' })
+    expect(repo.createOrganization).toHaveBeenCalledWith({ name: 'Iron Gym', ownerEmail: 'owner@x.test' })
+    await store.getState().createOrganization({ name: 'Box', ownerEmail: '  ' })
+    expect(repo.createOrganization).toHaveBeenLastCalledWith({ name: 'Box', ownerEmail: null })
+    expect(repo.listOrganizations).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses a missing name, a long name or a bad email before reaching the database', async () => {
+    const { repo, store } = storeWith({})
+    await expect(store.getState().createOrganization({ name: ' ', ownerEmail: null })).rejects.toMatchObject({ code: 'gymNameRequired' })
+    await expect(store.getState().createOrganization({ name: 'x'.repeat(81), ownerEmail: null })).rejects.toMatchObject({ code: 'gymNameTooLong' })
+    await expect(store.getState().createOrganization({ name: 'Iron', ownerEmail: 'not-an-email' })).rejects.toMatchObject({ code: 'invalidEmail' })
+    await expect(store.getState().setOrganizationOwner('o1', '')).rejects.toMatchObject({ code: 'invalidEmail' })
+    expect(repo.createOrganization).not.toHaveBeenCalled()
+    expect(repo.setOrganizationOwner).not.toHaveBeenCalled()
+  })
+
+  it('links an owner, then reloads; a refusal throws', async () => {
+    const { repo, store } = storeWith({
+      setOrganizationOwner: vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('That account already owns a gym')),
+      listOrganizations: vi.fn().mockResolvedValue([iron]),
     })
-    await store.getState().fetchGymStatus('k1')
-    void store.getState().fetchGymStatus('k2')
-    expect(store.getState().gymStatus).toBeNull()
-    await expect(store.getState().setGymCreator('k2', true)).rejects.toThrow('Not allowed')
+    await store.getState().setOrganizationOwner('o1', 'Kim@X.test')
+    expect(repo.setOrganizationOwner).toHaveBeenCalledWith('o1', 'kim@x.test')
+    expect(repo.listOrganizations).toHaveBeenCalledTimes(1)
+    await expect(store.getState().setOrganizationOwner('o1', 'kim@x.test')).rejects.toThrow('already owns a gym')
   })
 })

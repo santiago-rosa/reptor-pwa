@@ -18,10 +18,9 @@ import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repo
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
 import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
-import { CanCreateOrganization } from '@/domain/usecases/CanCreateOrganization'
-import { CreateOrganization } from '@/domain/usecases/CreateOrganization'
-import { SetGymCreator } from '@/domain/usecases/SetGymCreator'
-import { GetGymStatus } from '@/domain/usecases/GetGymStatus'
+import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
+import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
+import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
 import { CheckAdminAccess } from '@/domain/usecases/CheckAdminAccess'
 import { GetAdminOverview } from '@/domain/usecases/GetAdminOverview'
 import { ListAdminCoaches } from '@/domain/usecases/ListAdminCoaches'
@@ -153,11 +152,10 @@ const buildUseCases = (r: Repos) => ({
   decideCoachRequest: new DecideCoachRequest(r.admin),
   setTrainerMode: new SetTrainerMode(r.admin),
   setAccountBlocked: new SetAccountBlocked(r.admin),
-  setGymCreator: new SetGymCreator(r.admin),
-  getGymStatus: new GetGymStatus(r.admin),
+  listOrganizations: new ListAdminOrganizations(r.admin),
+  createOrganization: new CreateAdminOrganization(r.admin),
+  setOrganizationOwner: new SetOrganizationOwner(r.admin),
   getMyOrganizations: new GetMyOrganizations(r.organizations),
-  canCreateOrganization: new CanCreateOrganization(r.organizations),
-  createOrganization: new CreateOrganization(r.organizations),
 })
 
 export interface TestUser {

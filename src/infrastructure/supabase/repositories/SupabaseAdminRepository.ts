@@ -2,11 +2,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachClient, AdminCoachProfile } from '@/domain/entities/AdminCoachDetail'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
-import type { GymStatus } from '@/domain/entities/Organization'
+import type { AdminOrganization, CreateOrganizationInput, Organization } from '@/domain/entities/Organization'
+import type { OrganizationRow } from '../types/OrganizationRow'
 import { COACH_ACCESS_STATUSES, type CoachAccessRequest, type CoachAccessStatus } from '@/domain/entities/CoachAccess'
 import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, GymStatusRow } from '../types/AdminRow'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, AdminOrganizationRow } from '../types/AdminRow'
 
 const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
   coachId: row.coach_id,
@@ -148,21 +149,35 @@ export class SupabaseAdminRepository implements IAdminRepository {
     return data === true
   }
 
-  async setGymCreator(userId: string, allowed: boolean): Promise<boolean> {
-    const { data, error } = await this.client.rpc('admin_set_gym_creator', { p_user_id: userId, p_allowed: allowed })
+  async listOrganizations(): Promise<AdminOrganization[]> {
+    const { data, error } = await this.client.rpc('admin_list_organizations')
     if (error) {
-      throw new Error(`Failed to change the gym permission: ${error.message}`)
+      throw new Error(`Failed to fetch the gyms: ${error.message}`)
     }
-    return data === true
+    return ((data ?? []) as AdminOrganizationRow[]).map((row) => ({
+      id: row.org_id,
+      name: row.name,
+      createdAt: row.created_at,
+      owner: row.owner_id ? { id: row.owner_id, email: row.owner_email ?? '', fullName: row.owner_name } : null,
+      coaches: row.coaches ?? 0,
+      members: row.members ?? 0,
+    }))
   }
 
-  async getGymStatus(userId: string): Promise<GymStatus> {
-    const { data, error } = await this.client.rpc('admin_get_gym_status', { p_user_id: userId })
-    if (error) {
-      throw new Error(`Failed to fetch the gym status: ${error.message}`)
+  async createOrganization(input: CreateOrganizationInput): Promise<Organization> {
+    const { data, error } = await this.client.rpc('admin_create_organization', { p_name: input.name, p_owner_email: input.ownerEmail })
+    if (error || !data) {
+      throw new Error(`Failed to create the gym: ${error?.message ?? 'no data'}`)
     }
-    const row = ((data ?? []) as GymStatusRow[])[0]
-    return { canCreate: row?.can_create ?? false, ownedOrgId: row?.owned_org_id ?? null, ownedOrgName: row?.owned_org_name ?? null }
+    const row = data as OrganizationRow
+    return { id: row.id, name: row.name, logoPath: row.logo_path }
+  }
+
+  async setOrganizationOwner(orgId: string, ownerEmail: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_set_organization_owner', { p_org: orgId, p_owner_email: ownerEmail })
+    if (error) {
+      throw new Error(`Failed to set the gym owner: ${error.message}`)
+    }
   }
 
   async listCoachRequests(): Promise<CoachAccessRequest[]> {

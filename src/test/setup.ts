@@ -39,11 +39,9 @@ beforeEach(() => {
     coachDetailError: null,
     subscriptions: null,
     subscriptionsError: null,
-    // P36.1: the coach page's Account panel asks for the gym permission
-    gymStatus: null,
-    fetchGymStatus: async () => {},
+    organizations: null,
+    organizationsError: null,
   })
-  // P36.1: Profile asks for the user's gyms. Every test starts with none and no permission;
-  // gym tests set the state they need.
-  useOrganizationStore.setState({ memberships: [], canCreate: false, error: null, fetch: async () => {} })
+  // P36.1: Profile asks for the user's gyms. Every test starts in none; gym tests set what they need.
+  useOrganizationStore.setState({ memberships: [], error: null, fetch: async () => {} })
 })

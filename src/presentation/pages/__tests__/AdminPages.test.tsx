@@ -5,6 +5,7 @@ import { RequireAdmin } from '../../components/RequireAdmin'
 import { AdminLayout } from '../../layouts/AdminLayout'
 import { AdminOverviewPage } from '../admin/AdminOverviewPage'
 import { AdminCoachDetailPage } from '../admin/AdminCoachDetailPage'
+import { AdminGymsPage } from '../admin/AdminGymsPage'
 import { useAdminStore } from '../../stores/adminStore'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -430,46 +431,69 @@ describe('coach requests on the overview (P35.1)', () => {
   })
 })
 
-describe('admin gym permission (P36.1)', () => {
-  const coach: AdminCoachDetail['coach'] = {
-    id: 'k', email: 'kim@x.test', fullName: 'Kim Coach', isTrainer: true, signedUpAt: '2026-10-01T12:00:00Z',
-    activeClients: 0, pendingInvites: 0, clientPlans: 0, templates: 0, planEditsLast30Days: 0, feedbackLast30Days: 0,
-    lastActivityAt: null, blocked: false, isAdmin: false,
-  }
+describe('admin gyms page (P36.1)', () => {
+  const gyms = [
+    { id: 'o1', name: 'Iron Gym', createdAt: '2026-12-17T10:00:00Z', owner: { id: 'u1', email: 'ana@x.test', fullName: 'Ana Owner' }, coaches: 3, members: 41 },
+    { id: 'o2', name: 'Box Gym', createdAt: '2026-12-16T10:00:00Z', owner: null, coaches: 0, members: 0 },
+  ]
+  const renderGyms = () =>
+    render(
+      <MemoryRouter initialEntries={['/admin/gyms']}>
+        <Routes>
+          <Route element={<AdminLayout />}>
+            <Route path="/admin/gyms" element={<AdminGymsPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
 
   beforeEach(() => {
     useAdminStore.setState({
       isAdmin: true,
-      coachDetail: { coachId: 'k', detail: { coach, clients: [] } },
-      coachDetailError: null,
-      fetchCoachDetail: vi.fn().mockResolvedValue(undefined),
-      fetchSubscriptions: vi.fn().mockResolvedValue(undefined),
+      organizations: gyms,
+      organizationsError: null,
+      fetchOrganizations: vi.fn().mockResolvedValue(undefined),
+      createOrganization: vi.fn().mockResolvedValue(undefined),
+      setOrganizationOwner: vi.fn().mockResolvedValue(undefined),
     })
   })
 
-  it('asks for the coach\'s gym status and allows creating a gym', async () => {
-    const fetchGymStatus = vi.fn().mockResolvedValue(undefined)
-    const setGymCreator = vi.fn().mockResolvedValue(undefined)
-    useAdminStore.setState({ fetchGymStatus, setGymCreator, gymStatus: { userId: 'k', status: { canCreate: false, ownedOrgId: null, ownedOrgName: null } } })
-    renderAt('/admin/coaches/k')
-    expect(fetchGymStatus).toHaveBeenCalledWith('k')
-    expect(screen.getByText("Can't create a gym.")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Allow to create a gym' }))
-    await waitFor(() => expect(setGymCreator).toHaveBeenCalledWith('k', true))
+  it('is in the admin nav and lists every gym with its owner and head counts', () => {
+    renderGyms()
+    expect(screen.getByRole('link', { name: 'Gyms' })).toHaveAttribute('href', '/admin/gyms')
+    expect(useAdminStore.getState().fetchOrganizations).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: '2 gyms' })).toBeInTheDocument()
+    const rows = screen.getAllByTestId('admin-gym-row')
+    expect(rows[0]).toHaveTextContent('Iron Gym')
+    expect(rows[0]).toHaveTextContent('Ana Owner')
+    expect(rows[0]).toHaveTextContent('ana@x.test')
+    expect(rows[0]).toHaveTextContent('41')
+    expect(rows[1]).toHaveTextContent('No owner yet')
   })
 
-  it('shows the owned gym and can remove the permission', async () => {
-    const setGymCreator = vi.fn().mockResolvedValue(undefined)
-    useAdminStore.setState({ setGymCreator, gymStatus: { userId: 'k', status: { canCreate: true, ownedOrgId: 'o', ownedOrgName: 'Iron Gym' } } })
-    renderAt('/admin/coaches/k')
-    expect(screen.getByText(/Can create a gym\. Owns Iron Gym\./)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove gym permission' }))
-    await waitFor(() => expect(setGymCreator).toHaveBeenCalledWith('k', false))
+  it('creates a gym with an owner email', async () => {
+    renderGyms()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Gym name' }), { target: { value: 'Iron Gym' } })
+    fireEvent.change(screen.getByRole('textbox', { name: "Owner's email (optional)" }), { target: { value: 'ana@x.test' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create gym' }))
+    await waitFor(() => expect(useAdminStore.getState().createOrganization).toHaveBeenCalledWith({ name: 'Iron Gym', ownerEmail: 'ana@x.test' }))
   })
 
-  it('shows nothing about gyms until the status for this coach is known', () => {
-    useAdminStore.setState({ gymStatus: { userId: 'other', status: { canCreate: true, ownedOrgId: null, ownedOrgName: null } } })
-    renderAt('/admin/coaches/k')
-    expect(screen.queryByRole('button', { name: /gym/i })).not.toBeInTheDocument()
+  it('shows why a gym could not be created', async () => {
+    useAdminStore.setState({ createOrganization: vi.fn().mockRejectedValue(new Error('Failed to create the gym: No account with that email')) })
+    renderGyms()
+    fireEvent.click(screen.getByRole('button', { name: 'Create gym' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('They need to sign in once first')
+  })
+
+  it('links an owner later, and changes one with the consequence spelled out', async () => {
+    renderGyms()
+    const [iron, box] = screen.getAllByTestId('admin-gym-row')
+    fireEvent.click(within(box!).getByRole('button', { name: 'Link owner' }))
+    fireEvent.change(within(box!).getByRole('textbox', { name: "New owner's email" }), { target: { value: 'leo@x.test' } })
+    fireEvent.click(within(box!).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(useAdminStore.getState().setOrganizationOwner).toHaveBeenCalledWith('o2', 'leo@x.test'))
+    fireEvent.click(within(iron!).getByRole('button', { name: 'Change owner' }))
+    expect(within(iron!).getByText('The current owner stays in the gym as a coach.')).toBeInTheDocument()
   })
 })
