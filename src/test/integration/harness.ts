@@ -18,6 +18,14 @@ import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repo
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
 import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
+import { GetGymInvites } from '@/domain/usecases/GetGymInvites'
+import { CreateGymInvite } from '@/domain/usecases/CreateGymInvite'
+import { RevokeGymInvite } from '@/domain/usecases/RevokeGymInvite'
+import { LookupGymInvite } from '@/domain/usecases/LookupGymInvite'
+import { JoinGym } from '@/domain/usecases/JoinGym'
+import { LeaveGym } from '@/domain/usecases/LeaveGym'
+import { GetGymPeople } from '@/domain/usecases/GetGymPeople'
+import { RemoveGymPerson } from '@/domain/usecases/RemoveGymPerson'
 import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
 import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
 import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
@@ -156,6 +164,14 @@ const buildUseCases = (r: Repos) => ({
   createOrganization: new CreateAdminOrganization(r.admin),
   setOrganizationOwner: new SetOrganizationOwner(r.admin),
   getMyOrganizations: new GetMyOrganizations(r.organizations),
+  getGymInvites: new GetGymInvites(r.organizations),
+  createGymInvite: new CreateGymInvite(r.organizations),
+  revokeGymInvite: new RevokeGymInvite(r.organizations),
+  lookupGymInvite: new LookupGymInvite(r.organizations),
+  joinGym: new JoinGym(r.organizations),
+  leaveGym: new LeaveGym(r.organizations),
+  getGymPeople: new GetGymPeople(r.organizations),
+  removeGymPerson: new RemoveGymPerson(r.organizations),
 })
 
 export interface TestUser {

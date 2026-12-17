@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (1/7) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (2/7) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -101,7 +101,22 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
       - pgTAP `24_gym_foundation_test.sql` (46 checks). Gyms are looked up by the creating test admin, because the integration suites commit gyms too.
       - `organizations.int.test.ts` (3 flows).
       - Unit tests for the stores, the Gyms page and the Profile section.
-- [ ] **P36.2 — Joining and leaving:** coach and member invite links and QR codes (owner creates and revokes them), the member's consent screen, leaving a gym, and the owner removing people. Joining as a coach turns Trainer Mode on.
+- [x] **P36.2 — Joining and leaving:** coach and member invite links and QR codes (owner creates and revokes them), the member's consent screen, leaving a gym, and the owner removing people. Joining as a coach turns Trainer Mode on.
+  - **Decisions (2026-12-17):**
+    - **Links:** one live link per role per gym, owner only. The **coach link expires after 7 days**, because it gives Trainer Mode and access to every member. The **member link doesn't expire**, so a printed QR keeps working. Making a new link turns the old one off.
+    - **Coach access:** a coach link can't undo an admin revoke (P33.5).
+    - **Leaving and removing:** the owner can't leave (the admin changes owners). A removed person could rejoin with a still-live link, which the remove dialog says, so the owner makes a new link if needed.
+    - **Names:** staff read everyone who is or was in their gym; a member reads only the current staff, never other members.
+    - **Owner's page for now:** management lives at `/gyms/:orgId`, reached from Profile, until the gym environment (P36.3).
+  - **Implementation notes (2026-12-17):**
+    - **Migration** `20261217144504_p36_2_gym_joining` (rollback tested). It adds `organization_invites` (12-character codes, a partial unique index for one live link per role, readable only by the owner) and `private.can_see_in_org` with a **new** `profiles_select_org` policy, so the existing `profiles_select` is unchanged.
+    - **RPCs:** `create_organization_invite`, `revoke_organization_invite`, `get_organization_invite` (gym, role, usable, my role, coach access revoked), and `join_organization`. Joining as a coach sets `is_trainer` and an approved coach-access row. Then `leave_organization` and `remove_organization_member`. Joins, leaves, removals and link changes go to `organization_actions`.
+    - **App:** eight small use cases on `IOrganizationRepository`, and `organizationStore` with management data, join and leave (drops late answers after sign-out or after leaving a gym).
+    - **Pages:** `JoinGymPage`, which reloads the profile after a coach join so Trainer Mode shows at once, and `GymManagePage`. The QR code is drawn on the device with `qrcode` (a new dependency, loaded only there, its own ~23 kB chunk), with an SVG download for printing.
+    - **Profile → Gym:** "Manage" for the owner, "Leave" with a confirmation for others.
+    - **Redirect:** `postLoginRedirect` also remembers `/gym/join/:code`.
+    - **Tests:** pgTAP `25_gym_joining_test.sql` (51 checks); `gymJoining.int.test.ts` (3 flows, including a removed coach keeping Trainer Mode and their personal client); unit tests for the store, both pages, the Profile section and the redirect. The no-org baseline and every pre-Epic 36 test pass unedited.
+    - **Unrelated:** `npm audit` reports 5 issues already on `main` (build tools: `cross-spawn`, and `glob` via Workbox); `qrcode` adds none.
 - [ ] **P36.3 — Gym environment shell:** the gym entry in the mode switch, the gym's members list, and the member detail page (reusing the client detail screens, read-only for now).
 - [ ] **P36.4 — Gym plans and routines:** `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.
 - [ ] **P36.5 — Gym template library:** gym templates (create, edit, assign to members); owner-only delete; no copying between personal and gym.

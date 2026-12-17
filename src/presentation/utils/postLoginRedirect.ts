@@ -1,11 +1,11 @@
 /**
- * Remembers a deep link (currently only `/join/:code`) opened while signed out,
+ * Remembers a deep link (a coach's `/join/:code` or a gym's `/gym/join/:code`, P36.2) opened while signed out,
  * so the user lands back on it after logging in — including after an OAuth
  * redirect or an email-confirmation link opened in a new tab.
  */
 const KEY = 'reptor:postLoginRedirect'
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
-const ALLOWED = /^\/join\/[A-Za-z0-9]{1,32}$/
+const ALLOWED = /^\/(?:gym\/)?join\/[A-Za-z0-9]{1,32}$/
 
 export const isRememberablePath = (path: string) => ALLOWED.test(path)
 
