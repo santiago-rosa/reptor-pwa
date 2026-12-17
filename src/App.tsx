@@ -30,7 +30,10 @@ import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
 import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetailPage'
 import { AdminGymsPage } from './presentation/pages/admin/AdminGymsPage'
 import { JoinGymPage } from './presentation/pages/JoinGymPage'
-import { GymManagePage } from './presentation/pages/GymManagePage'
+import { RequireGymStaff } from './presentation/components/RequireGymStaff'
+import { GymLayout } from './presentation/layouts/GymLayout'
+import { GymPeoplePage } from './presentation/pages/gym/GymPeoplePage'
+import { GymInvitePage } from './presentation/pages/gym/GymInvitePage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -72,9 +75,18 @@ export function AppRoutes() {
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/join/:code" element={<JoinTrainerPage />} />
-            {/* Gyms (P36.2): joining with a link, and the owner's management page */}
+            {/* Gyms (P36.2): joining with a link */}
             <Route path="/gym/join/:code" element={<JoinGymPage />} />
-            <Route path="/gyms/:orgId" element={<GymManagePage />} />
+          </Route>
+          {/* A gym's environment (P36.3), for its owner and coaches */}
+          <Route path="/gyms/:orgId" element={<RequireGymStaff />}>
+            <Route element={<GymLayout />}>
+              <Route index element={<Navigate to="members" replace />} />
+              <Route path="members" element={<GymPeoplePage show="members" />} />
+              <Route path="coaches" element={<GymPeoplePage show="coaches" />} />
+              <Route path="invite" element={<GymInvitePage />} />
+              <Route path="*" element={<Navigate to="members" replace />} />
+            </Route>
           </Route>
           {/* Trainer Mode */}
           <Route element={<RequireTrainer />}>

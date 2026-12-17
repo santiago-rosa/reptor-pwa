@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (2/7) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (3/7) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -117,8 +117,17 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
     - **Redirect:** `postLoginRedirect` also remembers `/gym/join/:code`.
     - **Tests:** pgTAP `25_gym_joining_test.sql` (51 checks); `gymJoining.int.test.ts` (3 flows, including a removed coach keeping Trainer Mode and their personal client); unit tests for the store, both pages, the Profile section and the redirect. The no-org baseline and every pre-Epic 36 test pass unedited.
     - **Unrelated:** `npm audit` reports 5 issues already on `main` (build tools: `cross-spawn`, and `glob` via Workbox); `qrcode` adds none.
-- [ ] **P36.3 — Gym environment shell:** the gym entry in the mode switch, the gym's members list, and the member detail page (reusing the client detail screens, read-only for now).
-- [ ] **P36.4 — Gym plans and routines:** `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.
+- [x] **P36.3 — Gym environment shell:** the gym entry in the mode switch, the gym's members list and coaches list, and the owner's Invite section moved inside the gym.
+  - **Changed 2026-12-17:** the member detail page moved to P36.4. Until gym coaches can read members' plans (P36.4) and workouts (P36.6), it would be an empty screen in production.
+  - **Implementation notes (2026-12-17):**
+    - **No database change.**
+    - **Mode switch:** `ModeSwitch` shows Athlete, Trainer (with Trainer Mode on) and **one entry per gym where the user is owner or coach**, never one they're only a member of. It hides itself with fewer than two options, so athletes never see it, and loads the user's gyms once per session. A gym owner without Trainer Mode gets Athlete and their gym. `gymHome(orgId)` lives in `modeMemory`.
+    - **Shared shell:** `WorkspaceLayout` holds the sidebar, mobile header and bottom nav, and the mode switch now sits on its own row under the brand. `TrainerLayout` uses it, and its existing tests pass unchanged. `GymLayout` uses it with the gym's name as a subtitle and Members, Coaches and Invite (owner only).
+    - **Routes:** `/gyms/:orgId` is guarded by `RequireGymStaff`, which lets in owners and coaches, sends members and outsiders to `/routines`, and offers a retry offline. It contains `members`, `coaches` and `invite`, and anything unknown goes to `members`. The P36.2 page at `/gyms/:orgId` is replaced by these.
+    - **Pages:** `GymPeoplePage` lists members or staff, with search and a member count; only the owner sees Remove. `GymInvitePage` holds the links; a coach opening it lands on Members. `GymInviteCard` and `GymPersonRow` are split out as components.
+    - **Profile → Gym:** "Open" for staff, "Leave" for coaches and members.
+    - **Tests:** unit tests for the mode switch, the guard, the lists, the Invite page (the P36.2 management-page cases moved here) and the Profile section. All 580 pgTAP checks and 74 integration tests pass unchanged.
+- [ ] **P36.4 — Member detail, gym plans and routines:** the member detail page (moved from P36.3); `org_id` columns; gym staff create and edit members' gym plans and routines; owner-only delete; a gym badge on the athlete side; the personal/gym filters.
 - [ ] **P36.5 — Gym template library:** gym templates (create, edit, assign to members); owner-only delete; no copying between personal and gym.
 - [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.

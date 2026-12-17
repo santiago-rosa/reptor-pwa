@@ -7,6 +7,8 @@
 const KEY = 'reptor:last-athlete-path'
 export const ATHLETE_HOME = '/routines'
 export const TRAINER_HOME = '/trainer/clients'
+/** A gym's environment opens on its members (P36.3) */
+export const gymHome = (orgId: string): string => `/gyms/${orgId}/members`
 
 const REMEMBERED = /^\/(routines|history|progress)(\/|$)/
 

@@ -16,20 +16,27 @@ describe('Profile → Gym (P36.1)', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('lists the user\'s gyms with their role; the owner opens the management page, never leaves', () => {
+  it('lists the user\'s gyms with their role; the owner opens the gym, never leaves', () => {
     useOrganizationStore.setState({ memberships: [iron] })
     render(<MemoryRouter><GymSection /></MemoryRouter>)
     expect(screen.getByText('Iron Gym')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/gyms/o1')
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/members')
     expect(screen.queryByRole('button', { name: 'Leave' })).not.toBeInTheDocument()
+  })
+
+  it('a coach opens the gym and can also leave it (P36.3)', () => {
+    useOrganizationStore.setState({ memberships: [{ ...iron, role: 'coach' }] })
+    render(<MemoryRouter><GymSection /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/members')
+    expect(screen.getByRole('button', { name: 'Leave' })).toBeInTheDocument()
   })
 
   it('a member leaves after confirming (P36.2)', async () => {
     const leave = vi.fn().mockResolvedValue(undefined)
     useOrganizationStore.setState({ memberships: [{ ...iron, role: 'member' }], leave })
     render(<MemoryRouter><GymSection /></MemoryRouter>)
-    expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     expect(screen.getByText(/Your workouts and plans stay yours/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Yes, leave' }))

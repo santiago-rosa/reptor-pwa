@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ModeSwitch } from '../components/ModeSwitch'
 import { AppBrand } from '../components/AppBrand'
-import { useProfileStore } from '../stores/profileStore'
 import { rememberAthletePath } from '../utils/modeMemory'
 import { BottomNav } from '../components/BottomNav'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
@@ -23,7 +22,6 @@ export function AppLayout() {
   const syncError = useOfflineQueueStore((s) => s.syncError)
   const syncPending = useOfflineQueueStore((s) => s.syncPending)
   const install = useInstallPrompt()
-  const isTrainer = useProfileStore((s) => s.profile?.isTrainer ?? false)
   const { pathname } = useLocation()
 
   // Switching back from Trainer Mode returns here (P31.2)
@@ -37,7 +35,8 @@ export function AppLayout() {
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur">
         <div className="mx-auto flex h-12 w-full max-w-md items-center justify-between px-4">
           <AppBrand to="/routines" />
-          {isTrainer && <ModeSwitch current="athlete" />}
+          {/* Hidden unless the user is a coach or gym staff (P36.3) */}
+          <ModeSwitch current="athlete" />
         </div>
       </header>
       <main className="flex-1 max-w-md w-full mx-auto px-4 pt-4 pb-6">
