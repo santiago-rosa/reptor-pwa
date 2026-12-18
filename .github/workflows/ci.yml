@@ -1,9 +1,8 @@
 name: CI
 
-# Every PR and push: all suites. Push to main, after they pass: migrations to live, THEN the app to both
-# hosts while the move to reptor.app runs (Epic 37): Vercel (reptor-pwa.vercel.app) and Cloudflare.
-# Vercel's own git deploys are off for every branch (vercel.json): main so the app never goes live before its
-# database change, the rest because preview deployments aren't used.
+# Every PR and push: all suites. Push to main, after they pass: migrations to live, THEN the app to
+# Cloudflare (https://reptor.app, Epic 37). The old Vercel address only redirects there; Vercel's own
+# git deploys are off for every branch (vercel.json).
 
 on:
   pull_request:
@@ -78,7 +77,7 @@ jobs:
         run: supabase db push --dry-run --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault
 
   deploy:
-    name: Deploy (migrations to live, then the app to Vercel and Cloudflare)
+    name: Deploy (migrations to live, then the app to reptor.app)
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -109,48 +108,42 @@ jobs:
           node-version: 22
           cache: npm
 
-      # Built on Vercel's servers, not here: the VITE_* values are Sensitive in Vercel, and
-      # `vercel pull` can't read Sensitive values (it writes "[SENSITIVE]"), which once shipped a
-      # black screen (2026-12-05). vite.config.ts also refuses to build without a real Supabase URL.
-      - name: Deploy app to Vercel production (remote build)
+      # The app (Epic 37, ADR 54): built here, then uploaded to a static-assets Worker (wrangler.jsonc)
+      # that serves https://reptor.app. The Supabase URL and publishable key are public (they ship in
+      # the app), so they're environment variables; the support number stays a secret so it's out of
+      # the public repo. vite.config.ts refuses a production build without a real Supabase URL.
+      - run: npm ci
+
+      - name: Build the app
+        env:
+          PRODUCTION_BUILD: '1'
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPPORT_WHATSAPP: ${{ secrets.VITE_SUPPORT_WHATSAPP }}
+        # The commit goes into the app's version (Profile, crash screen, support messages)
+        run: VITE_APP_COMMIT="${GITHUB_SHA::7}" npm run build
+
+      - name: Deploy the app to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4 deploy
+
+      - name: Smoke check the live app
+        run: sh scripts/smoke-check-deploy.sh https://reptor.app
+
+      # The old address only redirects to reptor.app (vercel.json), so links already handed out keep
+      # working. Deployed after reptor.app passed its check. P37.4 drops this step: Vercel then keeps
+      # serving the redirect without further deploys.
+      - name: Deploy the redirect to the old Vercel address
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           npm install --global vercel@latest
-          # The commit goes into the app's version (Profile, crash screen, support messages)
-          vercel deploy --prod --yes --token="$VERCEL_TOKEN" --build-env VITE_APP_COMMIT="${GITHUB_SHA::7}"
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
 
-      - name: Smoke check the live app
-        run: sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app
-
-      # Cloudflare (Epic 37, ADR 54): built here, then uploaded to a static-assets Worker (wrangler.jsonc).
-      # The Supabase URL and publishable key are public (they ship in the app), so they're environment
-      # variables; the support number stays a secret so it's out of the public repo. vite.config.ts
-      # refuses a production build without a real https://<project>.supabase.co.
-      - run: npm ci
-
-      - name: Build the app for Cloudflare
-        env:
-          PRODUCTION_BUILD: '1'
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_SUPPORT_WHATSAPP: ${{ secrets.VITE_SUPPORT_WHATSAPP }}
-        run: VITE_APP_COMMIT="${GITHUB_SHA::7}" npm run build
-
-      - name: Deploy app to Cloudflare
-        id: cloudflare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: |
-          set -o pipefail
-          npx --yes wrangler@4 deploy 2>&1 | tee wrangler.log
-          url="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' wrangler.log | head -1)"
-          if [ -z "$url" ]; then echo "::error::wrangler printed no workers.dev address"; exit 1; fi
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-
-      - name: Smoke check the Cloudflare app
-        run: sh scripts/smoke-check-deploy.sh "${{ steps.cloudflare.outputs.url }}"
+      - name: Check the old address redirects
+        run: sh scripts/check-redirect.sh https://reptor-pwa.vercel.app https://reptor.app

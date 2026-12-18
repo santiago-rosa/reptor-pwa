@@ -2,7 +2,7 @@
 
 A mobile-first, offline-capable PWA for gym workout tracking (routines, live set logging with weight/reps/RPE, history, progress), with a **Trainer Mode** where a coach manages several clients and a client can have several coaches.
 
-**Production:** https://reptor-pwa.vercel.app (moving to **https://reptor.app** on Cloudflare, Epic 37; during the move CI deploys to both)
+**Production:** https://reptor.app (Cloudflare; the old https://reptor-pwa.vercel.app redirects there, Epic 37)
 
 This README is the operating manual: how to run it, test it, change the database and ship. Design and product docs live in [`docs/`](#docs-map).
 
@@ -52,7 +52,6 @@ npm run db:reset                       # build the local database from supabase/
 **Logins** (only needed for the things that use them):
 ```bash
 gh auth login                          # GitHub CLI: browser login
-npx vercel link                        # Vercel CLI: login + link this folder to the reptor-pwa project
 # Cloudflare needs no local login: CI deploys with a token. To try the Worker locally (Node 22+):
 #   npm run build && npx wrangler@4 dev
 ```
@@ -192,15 +191,15 @@ Merging to `main` runs `.github/workflows/ci.yml`:
 1. **Test** job, again on the merged code.
 2. **Deploy** job, only if Test passed:
    1. `supabase db push` applies the migrations live hasn't run yet. The history is tracked in live's `supabase_migrations.schema_migrations` table, so each one runs exactly once. No new migrations means nothing happens.
-   2. **Only if that succeeded:** `vercel deploy --prod` uploads the code and Vercel **builds it on its servers** (where the Sensitive env values are readable), then publishes it to production (`reptor-pwa.vercel.app`).
-   3. **Smoke check:** `scripts/smoke-check-deploy.sh` loads the live app's JavaScript and fails the run if the Supabase URL is missing or a `[SENSITIVE]` placeholder slipped in, and checks that a deep link (`/join/…`) serves the app. It retries for up to 90 s, because right after a deploy the domain can briefly serve the previous `index.html`. You can run it yourself: `sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app`.
-   4. **Cloudflare (Epic 37):** CI builds the app itself (`PRODUCTION_BUILD=1`, the Supabase values from the `production` environment's variables, the support number from its secrets), uploads `dist/` to the `reptor` Worker with `npx wrangler@4 deploy` (`wrangler.jsonc`: static assets only, every app route answered with `index.html`), and smoke-checks its `*.workers.dev` address the same way.
+   2. **Only if that succeeded:** CI builds the app (`PRODUCTION_BUILD=1`; the Supabase URL and publishable key from the `production` environment's variables, the support number from its secrets) and uploads `dist/` to the `reptor` Worker with `npx wrangler@4 deploy` (`wrangler.jsonc`: static assets only, every app route answered with `index.html`). `reptor.app` is attached to the Worker in the Cloudflare dashboard, not in `wrangler.jsonc`.
+   3. **Smoke check:** `scripts/smoke-check-deploy.sh https://reptor.app` loads the live app's JavaScript and fails the run if the Supabase URL is missing or a placeholder slipped in, and checks that a deep link (`/join/…`) serves the app. It retries for up to 90 s, because right after a deploy the domain can briefly serve the previous `index.html`.
+   4. **Old address:** the Vercel project only redirects every path to the same path on reptor.app (`vercel.json`), so old invite links keep working; `scripts/check-redirect.sh` checks it. P37.4 stops redeploying it (the redirect stays live on its own).
 
-- Vercel's own automatic deploys are **off** for every branch (`vercel.json`), so the app can never go live before its migration, and there are no previews.
+- Vercel's own automatic deploys are **off** for every branch (`vercel.json`), and there are no previews.
 - If a migration fails, the app isn't deployed, and users stay on the previous working version.
-- A build can't even start without a real Supabase URL: `vite.config.ts` refuses to build when `VITE_SUPABASE_URL` / the key are missing or placeholders, and production builds (`PRODUCTION_BUILD=1` in CI, `VERCEL_ENV=production` on Vercel) must use `https://<project>.supabase.co`.
-- **For Vercel, never build on the CI runner with `vercel pull` + `vercel build --prebuilt`**: the `VITE_*` values are Sensitive in Vercel, `vercel pull` can't read them, and the app ships with `[SENSITIVE]` baked in. That's what caused the black screen of 2026-12-05. The Cloudflare build doesn't use `vercel pull`: it reads its values from GitHub.
-- **Rolling back the app:** Vercel dashboard → Deployments → previous production deployment → "Instant Rollback". Cloudflare dashboard → Workers & Pages → `reptor` → Deployments → pick the previous version → "Rollback".
+- A build can't even start without a real Supabase URL: `vite.config.ts` refuses to build when `VITE_SUPABASE_URL` / the key are missing or placeholders, and production builds (`PRODUCTION_BUILD=1` in CI) must use `https://<project>.supabase.co`.
+- **The black screen of 2026-12-05** came from building with `vercel pull`, which writes `[SENSITIVE]` for hidden values. The build now reads its values from GitHub, `vite.config.ts` refuses placeholders, and the smoke check would catch one.
+- **Rolling back the app:** Cloudflare dashboard → Workers & Pages → `reptor` → Deployments → pick the previous version → "Rollback".
 - **Rolling back the database:** there's no undo. Ship a fixing migration through the pipeline. `supabase/rollbacks/` scripts are for emergencies.
 - **Watching a deploy:** `gh run list --branch main`, then `gh run watch <id>`.
 - **Cost:** the repo is public, so GitHub Actions minutes are free.
@@ -214,11 +213,11 @@ Merging to `main` runs `.github/workflows/ci.yml`:
 | :--- | :--- | :--- | :--- |
 | `SUPABASE_ACCESS_TOKEN` | repo | CLI looks up the project | supabase.com/dashboard/account/tokens, scoped to this project: Project settings, Database config, Migrations, all **read-only** |
 | `SUPABASE_DB_PASSWORD` | repo | `db push` connects to Postgres (the powerful one) | Supabase → Project Settings → Database → Reset database password |
-| `VERCEL_TOKEN` | `production` environment | Deploys to Vercel | vercel.com/account/tokens |
+| `VERCEL_TOKEN` | `production` environment | Deploys the old address's redirect (until P37.4) | vercel.com/account/tokens |
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `production` environment | Which Vercel project | `.vercel/project.json` after `npx vercel link` |
 | `CLOUDFLARE_API_TOKEN` | `production` environment | Uploads the app to the `reptor` Worker | Cloudflare → Account API Tokens → custom token, account policy: **Workers Scripts: Edit**, **Account Settings: Read**, this account only, no IP filter |
 | `CLOUDFLARE_ACCOUNT_ID` | `production` environment | Which Cloudflare account | Cloudflare account home, right column |
-| `VITE_SUPPORT_WHATSAPP` | `production` environment | The support number in the Cloudflare build (kept out of the public repo) | The same number as in Vercel's settings |
+| `VITE_SUPPORT_WHATSAPP` | `production` environment | The support number in the build (kept out of the public repo) | WhatsApp, international format |
 
 GitHub **variables** (not secret, they ship in the app anyway), `production` environment: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. List them with `gh variable list --env production`.
 
@@ -234,10 +233,9 @@ Only `VITE_*` variables reach the browser: Vite inlines them into the JavaScript
 | :--- | :--- | :--- |
 | `.env.local` (gitignored) | `npm run dev` | Live `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (template: `.env.example`). Sign-in returns to whatever address the app is open on, so there's no redirect setting any more (P37.1) |
 | `.env.localdb` (gitignored, generated) | `npm run dev:local` | Local stack URL + key, written by `scripts/local-env.sh` |
-| Vercel → Settings → Environment Variables | Vercel's production build | The `VITE_*` variables with production values, stored as **Sensitive** (unreadable outside Vercel's builders, so the Vercel build runs on Vercel). `VITE_AUTH_REDIRECT_URL` there is no longer read |
-| GitHub `production` environment (variables + `VITE_SUPPORT_WHATSAPP` secret) | The Cloudflare build in CI | See the table above |
+| GitHub `production` environment (variables + `VITE_SUPPORT_WHATSAPP` secret) | The production build in CI | See the table above |
 
-The Vercel–Supabase integration also added server-side variables (`POSTGRES_*`, `SUPABASE_SERVICE_ROLE_KEY`, …). The app doesn't use them. **Never give a secret key a `VITE_` prefix**: it would be published in the JavaScript bundle.
+**Never give a secret key a `VITE_` prefix**: it would be published in the JavaScript bundle.
 
 ---
 
@@ -252,7 +250,7 @@ The Vercel–Supabase integration also added server-side variables (`POSTGRES_*`
 | Supabase CLI error about Node and WebSocket | Use Node 22+ (the test harness already handles Node 20) |
 | CI dry run/deploy: "password authentication failed" | The DB password changed: reset it in Supabase and `gh secret set SUPABASE_DB_PASSWORD` |
 | CI: permission error from the Supabase API | The access token lacks a permission (the log names it) or expired: edit/recreate it and `gh secret set SUPABASE_ACCESS_TOKEN` |
-| CI deploy failed at the Vercel step | Usually an expired `VERCEL_TOKEN`. Recreate it and `gh secret set VERCEL_TOKEN --env production`, then re-run the job on GitHub |
+| CI deploy failed at the Vercel (redirect) step | Usually an expired `VERCEL_TOKEN`. Recreate it and `gh secret set VERCEL_TOKEN --env production`, then re-run the job. The app on reptor.app is already live by then |
 | CI deploy failed at the Cloudflare step | An expired or too-narrow `CLOUDFLARE_API_TOKEN` (the log names the missing permission): recreate it and `gh secret set CLOUDFLARE_API_TOKEN --env production`. "Refusing to build" means a missing `VITE_SUPABASE_*` variable in the `production` environment |
 | Migration failed in the deploy | Nothing went live (the app deploy was skipped). Reproduce with `npm run db:reset` locally, fix in a new PR |
 | Merge button blocked | The required **Test** check is red or still running: `gh pr checks <n>` |

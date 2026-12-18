@@ -36,7 +36,7 @@ const en = {
       {
         title: 'Services we use',
         body: [
-          'Supabase stores the data and handles sign-in (servers in the United States). Vercel and Cloudflare host the app (they serve its files; your data stays in Supabase). Google handles "Continue with Google" and shares your name and email with us.',
+          'Supabase stores the data and handles sign-in (servers in the United States). Cloudflare hosts the app (it serves its files; your data stays in Supabase). Google handles "Continue with Google" and shares your name and email with us.',
         ],
       },
       {
@@ -125,7 +125,7 @@ const es: typeof en = {
       {
         title: 'Servicios que usamos',
         body: [
-          'Supabase guarda los datos y maneja el inicio de sesión (servidores en Estados Unidos). Vercel y Cloudflare alojan la app (sirven sus archivos; tus datos quedan en Supabase). Google maneja "Continuar con Google" y nos comparte tu nombre y correo.',
+          'Supabase guarda los datos y maneja el inicio de sesión (servidores en Estados Unidos). Cloudflare aloja la app (sirve sus archivos; tus datos quedan en Supabase). Google maneja "Continuar con Google" y nos comparte tu nombre y correo.',
         ],
       },
       {
