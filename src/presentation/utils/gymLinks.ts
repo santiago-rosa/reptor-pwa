@@ -1,6 +1,11 @@
 /** The address a gym's coach or member link opens (P36.2); it survives sign-in (postLoginRedirect) */
 export const gymJoinUrl = (code: string, origin = window.location.origin): string => `${origin}/gym/join/${code}`
 
+/** A gym's members list (P36.3) and its owner's settings (P36.7a) */
+export const gymMembersPath = (orgId: string): string => `/gyms/${orgId}/members`
+export const gymSettingsPath = (orgId: string): string => `/gyms/${orgId}/settings`
+export const gymInvitePath = (orgId: string): string => `/gyms/${orgId}/invite`
+
 /** A gym member's page and its routine builder (P36.4b) */
 export const gymMemberPath = (orgId: string, memberId: string): string => `/gyms/${orgId}/members/${memberId}`
 export const gymNewRoutinePath = (orgId: string, memberId: string, planId?: string): string =>

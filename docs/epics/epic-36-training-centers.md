@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (8/9) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (9/10) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -189,7 +189,25 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
     - **Workout page** `…/members/:memberId/workouts/:sessionId` (`GymSessionDetailPage`): reuses `SessionDetailView` and the `SessionReviewPanel` feedback form. Progress reuses `ExerciseProgressView`.
     - **Not in this story:** a gym "needs your feedback" list, like P30.2's (a candidate for the owner dashboard, P36.7), and a UI for ex-members' history (the database already allows the read).
     - **Tests:** pgTAP `28_gym_workouts_test.sql` (24 checks: reading with exercises and sets, the leave date, no direct writes, feedback by coach or owner, refused for ex-members, strangers, other members and coaches who left, a returning member, the personal coach unchanged), store cases, `GymWorkoutPages.test.tsx` (5 cases) and `gymWorkouts.int.test.ts`.
-- [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.
+- **P36.7 was split in two (2026-12-18)**, because the logo needs Supabase Storage, which the app doesn't use yet, and nothing shows a gym logo until title-bar branding (Later). **Decided 2026-12-18:** every staff member sees the overview; only the owner sees Settings (name, action log).
+- [x] **P36.7a — Gym dashboard:** the overview (head counts, workouts waiting for feedback, members going quiet, recent activity), renaming the gym, and the owner's action log.
+  - **Implementation notes (2026-12-18):**
+    - **Migration** `20261218162556_p36_7a_gym_dashboard` (rollback tested against data). No table policy changes.
+      - `organization_actions` gains a nullable `detail` and the `rename` action. `create_organization_invite` / `revoke_organization_invite` keep their checks and effects and now record the link's role there; older entries stay `null`.
+      - `get_organization_member_activity(org)` (staff): each **current** member's join date, latest finished workout, and finished workouts started in the last 7 and 30 days. Only counts; the staff could already read the workouts (P36.6).
+      - `rename_organization(org, name)` (owner): trimmed, 1–80 characters, logged with the new name.
+      - `list_organization_actions(org, limit)` (owner): newest first, at most 500. Names come back only for people who are or were in the gym, so the app admin (who creates the gym and links its owner) has none and shows as "Reptor". The table itself stays unreadable.
+    - **App:**
+      - `GetGymMemberActivity`, `GetGymActionLog` and `RenameGym` (the `gymNameRequired` / `gymNameTooLong` AppErrors, as for the admin's create). `GetPendingReviews.forAthletes(ids)` is P30.2's list for any athletes; the gym passes its current members, so an ex-member's older history stays out.
+      - `gymDashboardStore` (activity, then the feedback list, whose failure leaves it empty, never the dashboard; and the log). Never persisted, cleared on sign-out. `organizationStore.rename` updates the gym's name in the user's gyms, so the title and mode switch follow.
+      - `summarizeGymActivity` (plain inputs): "going quiet" means no finished workout for `GYM_QUIET_DAYS` (14) days, counted from joining for a member with none, so a new member isn't flagged.
+    - **UI:**
+      - **Overview** (`/gyms/:orgId/overview`) is now the gym's home (`gymHome`; it was Members), for every staff member: four counts, the reused `PendingFeedbackList` (it now takes `nameOf` / `sessionPath`, Trainer Mode unchanged), Going quiet and Recent activity, each opening the member. An empty gym offers the owner the member link.
+      - **Settings** (`/gyms/:orgId/settings`, owner; a coach lands on the overview): rename, and the action log in words. It sits in the sidebar, and on phones behind a Settings button on the overview, so the bottom bar keeps five items (`WorkspaceNavItem.sidebarOnly`).
+    - **Tests:** pgTAP `29_gym_dashboard_test.sql` (29 checks: counts for finished workouts only, current members only, staff-only activity, owner-only rename and log, another gym's owner, a personal coach, anon, the log's names and details). `gymDashboard.int.test.ts` (2 flows); unit tests for the repository, the summary, the store (`gymDashboardStore.test.ts`), the rename in `organizationStore.test.ts`, and `GymDashboardPages.test.tsx` (9 cases).
+    - **Existing tests changed** (the gym's home moved): `GymSection.test.tsx` and `ModeSwitch.test.tsx` now expect `/overview`, and in `GymPages.test.tsx` a coach opening Invite lands on the overview. The pgTAP and integration suites pass unedited.
+    - **Not in this story:** a "needs feedback" count on the gym's menu item (Trainer Mode has one), and the logo (P36.7b).
+- [ ] **P36.7b — Gym logo:** the owner uploads a logo (Supabase Storage bucket and its access rules), shown in the gym's space. Waits until a gym asks for it or title-bar branding is scheduled.
 
 **Later (not in this epic):** assigning a member to a specific coach, gym branding in the title bar, a head-coach or manager role, gym billing (manual first, as in P33.4), the shared-computer sign-in, and a gym display or tablet mode.
 

@@ -52,7 +52,7 @@ describe('mode switch with gyms (P36.3)', () => {
     expect(openSwitch('Athlete')).toEqual(['Athlete', 'Iron Gym'])
   })
 
-  it('opens a gym on its members, and marks the current gym', () => {
+  it('opens a gym on its overview (P36.7a), and marks the current gym', () => {
     useOrganizationStore.setState({ memberships: [gym('o1', 'Iron Gym', 'coach'), gym('o3', 'Owned Gym', 'owner')] })
     const { unmount } = renderSwitch('gym', 'o3')
     openSwitch('Owned Gym')
@@ -63,13 +63,13 @@ describe('mode switch with gyms (P36.3)', () => {
       <MemoryRouter initialEntries={['/start']}>
         <Routes>
           <Route path="/start" element={<ModeSwitch current="athlete" />} />
-          <Route path="/gyms/:orgId/members" element={<p data-testid="landed">members</p>} />
+          <Route path="/gyms/:orgId/overview" element={<p data-testid="landed">overview</p>} />
         </Routes>
       </MemoryRouter>
     )
     openSwitch('Athlete')
     fireEvent.click(screen.getByRole('button', { name: 'Iron Gym' }))
-    expect(landedAt()).toHaveTextContent('members')
+    expect(landedAt()).toHaveTextContent('overview')
   })
 
   it('is a compact dropdown: one button, closed until tapped; closes on Escape, a tap outside, or a choice', () => {

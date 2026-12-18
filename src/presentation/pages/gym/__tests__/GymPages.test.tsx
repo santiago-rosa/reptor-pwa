@@ -5,8 +5,10 @@ import { RequireGymStaff } from '../../../components/RequireGymStaff'
 import { GymLayout } from '../../../layouts/GymLayout'
 import { GymPeoplePage } from '../GymPeoplePage'
 import { GymInvitePage } from '../GymInvitePage'
+import { GymOverviewPage } from '../GymOverviewPage'
 import { useOrganizationStore } from '../../../stores/organizationStore'
 import { useProfileStore } from '../../../stores/profileStore'
+import { useGymDashboardStore } from '../../../stores/gymDashboardStore'
 import type { OrganizationMembership, OrganizationPerson, OrgRole } from '@/domain/entities/Organization'
 
 const membership = (role: OrgRole): OrganizationMembership => ({
@@ -27,6 +29,7 @@ const renderGym = (path: string) =>
         <Route path="/gyms/:orgId" element={<RequireGymStaff />}>
           <Route element={<GymLayout />}>
             <Route index element={<Navigate to="members" replace />} />
+            <Route path="overview" element={<GymOverviewPage />} />
             <Route path="members" element={<GymPeoplePage show="members" />} />
             <Route path="coaches" element={<GymPeoplePage show="coaches" />} />
             <Route path="invite" element={<GymInvitePage />} />
@@ -49,6 +52,7 @@ const as = (role: OrgRole) =>
   })
 
 beforeEach(() => {
+  useGymDashboardStore.setState({ fetch: vi.fn().mockResolvedValue(undefined), fetchLog: vi.fn().mockResolvedValue(undefined) })
   useProfileStore.setState({ profile: { id: 'u0', email: 'owner@x.test', fullName: 'Olga Owner', isTrainer: false } })
 })
 
@@ -90,7 +94,8 @@ describe('gym environment access (P36.3)', () => {
     as('coach')
     const { unmount } = renderGym('/gyms/o1/invite')
     expect(screen.queryByRole('link', { name: 'Invite' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    // A coach lands on the gym's home, the overview since P36.7a (Members before)
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
     unmount()
     as('owner')
     renderGym('/gyms/o1/members')

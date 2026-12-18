@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
+  GymAction,
+  GymActionType,
+  GymMemberActivity,
   InviteRole,
   Organization,
   OrganizationInvite,
@@ -10,6 +13,8 @@ import type {
 } from '@/domain/entities/Organization'
 import type { IOrganizationRepository } from '@/domain/repositories/IOrganizationRepository'
 import type {
+  GymActionRow,
+  GymMemberActivityRow,
   OrganizationInviteLookupRow,
   OrganizationInviteRow,
   OrganizationMembershipRow,
@@ -136,5 +141,42 @@ export class SupabaseOrganizationRepository implements IOrganizationRepository {
     if (error) {
       throw new Error(`Failed to remove them from the gym: ${error.message}`)
     }
+  }
+
+  async getMemberActivity(orgId: string): Promise<GymMemberActivity[]> {
+    const { data, error } = await this.client.rpc('get_organization_member_activity', { p_org: orgId })
+    if (error) {
+      throw new Error(`Failed to fetch the members' activity: ${error.message}`)
+    }
+    return ((data ?? []) as GymMemberActivityRow[]).map((row) => ({
+      userId: row.user_id,
+      joinedAt: row.joined_at,
+      lastWorkoutAt: row.last_workout_at,
+      workouts7d: row.workouts_7d ?? 0,
+      workouts30d: row.workouts_30d ?? 0,
+    }))
+  }
+
+  async listActions(orgId: string, limit?: number): Promise<GymAction[]> {
+    const { data, error } = await this.client.rpc('list_organization_actions', { p_org: orgId, ...(limit ? { p_limit: limit } : {}) })
+    if (error) {
+      throw new Error(`Failed to fetch the gym's activity log: ${error.message}`)
+    }
+    return ((data ?? []) as GymActionRow[]).map((row) => ({
+      id: row.id,
+      action: row.action as GymActionType,
+      detail: row.detail,
+      createdAt: row.created_at,
+      actorName: row.actor_name,
+      targetName: row.target_name,
+    }))
+  }
+
+  async rename(orgId: string, name: string): Promise<Organization> {
+    const { data, error } = await this.client.rpc('rename_organization', { p_org: orgId, p_name: name })
+    if (error || !data) {
+      throw new Error(`Failed to rename the gym: ${error?.message ?? 'no data'}`)
+    }
+    return toOrganization(data as OrganizationRow)
   }
 }

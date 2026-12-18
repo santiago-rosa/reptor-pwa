@@ -18,9 +18,16 @@ export class GetPendingReviews {
   }
 
   async execute(clients: TrainerClient[], now = new Date()): Promise<PendingReview[]> {
-    const clientIds = [
-      ...new Set(clients.filter((c) => c.status === 'active' && c.clientId).map((c) => c.clientId as string)),
-    ]
+    const clientIds = clients.filter((c) => c.status === 'active' && c.clientId).map((c) => c.clientId as string)
+    return this.forAthletes(clientIds, now)
+  }
+
+  /**
+   * The same list for athletes given by id, e.g. a gym's current members (P36.7a). The caller
+   * passes only current members: RLS also lets an ex-coach read history from before a leave.
+   */
+  async forAthletes(athleteIds: string[], now = new Date()): Promise<PendingReview[]> {
+    const clientIds = [...new Set(athleteIds.filter(Boolean))]
     if (clientIds.length === 0) return []
     const since = new Date(now.getTime() - PENDING_REVIEW_DAYS * 86_400_000)
     const pending = await this.repo.findAwaitingReview(clientIds, since)

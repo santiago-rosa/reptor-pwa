@@ -16,6 +16,7 @@ import { JoinGym } from '@/domain/usecases/JoinGym'
 import { LeaveGym } from '@/domain/usecases/LeaveGym'
 import { GetGymPeople } from '@/domain/usecases/GetGymPeople'
 import { RemoveGymPerson } from '@/domain/usecases/RemoveGymPerson'
+import { RenameGym } from '@/domain/usecases/RenameGym'
 import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
@@ -47,6 +48,8 @@ export interface OrganizationState {
   join: (code: string) => Promise<OrgRole>
   /** Leaves a gym and reloads the user's gyms */
   leave: (orgId: string) => Promise<void>
+  /** The owner renames the gym (P36.7a); throws so the page can show it */
+  rename: (orgId: string, name: string) => Promise<void>
   reset: () => void
 }
 
@@ -60,6 +63,7 @@ export interface OrganizationUseCases {
   leaveGym: LeaveGym
   getGymPeople: GetGymPeople
   removeGymPerson: RemoveGymPerson
+  renameGym: RenameGym
 }
 
 const initialState = { memberships: null, error: null, management: null, managementError: null }
@@ -125,6 +129,17 @@ export const createOrganizationStore = (usecases: OrganizationUseCases) => {
       await get().fetch()
     },
 
+    rename: async (orgId, name) => {
+      const mine = generation
+      const renamed = await usecases.renameGym.execute(orgId, name)
+      if (mine !== generation) return
+      set((s) => ({
+        memberships:
+          s.memberships?.map((m) => (m.organization.id === orgId ? { ...m, organization: { ...m.organization, name: renamed.name } } : m)) ??
+          null,
+      }))
+    },
+
     reset: () => {
       generation++
       latestOrg = null
@@ -144,4 +159,5 @@ export const useOrganizationStore = createOrganizationStore({
   leaveGym: new LeaveGym(repo),
   getGymPeople: new GetGymPeople(repo),
   removeGymPerson: new RemoveGymPerson(repo),
+  renameGym: new RenameGym(repo),
 })

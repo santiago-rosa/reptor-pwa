@@ -27,6 +27,9 @@ import { JoinGym } from '@/domain/usecases/JoinGym'
 import { LeaveGym } from '@/domain/usecases/LeaveGym'
 import { GetGymPeople } from '@/domain/usecases/GetGymPeople'
 import { RemoveGymPerson } from '@/domain/usecases/RemoveGymPerson'
+import { GetGymMemberActivity } from '@/domain/usecases/GetGymMemberActivity'
+import { GetGymActionLog } from '@/domain/usecases/GetGymActionLog'
+import { RenameGym } from '@/domain/usecases/RenameGym'
 import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
 import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
 import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
@@ -175,6 +178,9 @@ const buildUseCases = (r: Repos) => ({
   leaveGym: new LeaveGym(r.organizations),
   getGymPeople: new GetGymPeople(r.organizations),
   removeGymPerson: new RemoveGymPerson(r.organizations),
+  getGymMemberActivity: new GetGymMemberActivity(r.organizations),
+  getGymActionLog: new GetGymActionLog(r.organizations),
+  renameGym: new RenameGym(r.organizations),
 })
 
 export interface TestUser {

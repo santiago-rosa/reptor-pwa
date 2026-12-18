@@ -8,21 +8,25 @@ import { useLanguage, useT } from '../i18n/useT'
 
 interface PendingFeedbackListProps {
   items: PendingReview[]
-  clients: TrainerClient[]
+  /** Trainer Mode's roster, for names; a gym passes `nameOf` and `sessionPath` instead (P36.7a) */
+  clients?: TrainerClient[]
+  nameOf?: (athleteId: string) => string
+  sessionPath?: (athleteId: string, sessionId: string) => string
   /** Defaults to the current time (for tests) */
   now?: Date
 }
 
 /**
- * Trainer Mode (P30.2): clients' recent finished workouts nobody has reviewed yet, newest first.
- * Each opens the session page, where the coach leaves feedback or marks it reviewed.
+ * Trainer Mode (P30.2) and a gym's overview (P36.7a): recent finished workouts nobody has reviewed
+ * yet, newest first. Each opens the session page, where the coach leaves feedback or marks it reviewed.
  */
-export function PendingFeedbackList({ items, clients, now }: PendingFeedbackListProps) {
+export function PendingFeedbackList({ items, clients = [], nameOf: nameOfProp, sessionPath = clientSessionPath, now }: PendingFeedbackListProps) {
   const t = useT()
   const language = useLanguage()
   if (items.length === 0) return null
 
   const nameOf = (clientId: string) => {
+    if (nameOfProp) return nameOfProp(clientId)
     const link = clients.find((c) => c.clientId === clientId)
     return link ? clientDisplayName(link, language) : t.profileMenu.fallbackName
   }
@@ -43,7 +47,7 @@ export function PendingFeedbackList({ items, clients, now }: PendingFeedbackList
           return (
             <li key={item.sessionId}>
               <Link
-                to={clientSessionPath(item.clientId, item.sessionId)}
+                to={sessionPath(item.clientId, item.sessionId)}
                 aria-label={t.pendingFeedback.openLabel(workout, client, when)}
                 className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-surface/60"
               >

@@ -21,14 +21,14 @@ describe('Profile → Gym (P36.1)', () => {
     render(<MemoryRouter><GymSection /></MemoryRouter>)
     expect(screen.getByText('Iron Gym')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/members')
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/overview')
     expect(screen.queryByRole('button', { name: 'Leave' })).not.toBeInTheDocument()
   })
 
   it('a coach opens the gym and can also leave it (P36.3)', () => {
     useOrganizationStore.setState({ memberships: [{ ...iron, role: 'coach' }] })
     render(<MemoryRouter><GymSection /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/members')
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/gyms/o1/overview')
     expect(screen.getByRole('button', { name: 'Leave' })).toBeInTheDocument()
   })
 

@@ -70,3 +70,31 @@ export interface OrganizationPerson {
   role: OrgRole
   joinedAt: string
 }
+
+/** A member counts as going quiet after this many days without a finished workout (P36.7a) */
+export const GYM_QUIET_DAYS = 14
+
+/** One current member's training, for the gym dashboard (P36.7a). Finished workouts only. */
+export interface GymMemberActivity {
+  userId: string
+  joinedAt: string
+  /** Start of the latest finished workout; null if none yet */
+  lastWorkoutAt: string | null
+  workouts7d: number
+  workouts30d: number
+}
+
+/** What the gym's action log records (rule 15) */
+export type GymActionType = 'create_gym' | 'set_owner' | 'create_invite' | 'revoke_invite' | 'join' | 'leave' | 'remove' | 'rename'
+
+/** One entry of the gym's action log, as its owner sees it (P36.7a) */
+export interface GymAction {
+  id: number
+  action: GymActionType
+  /** A link's role for link actions, the new name for a rename; null otherwise (and on older entries) */
+  detail: string | null
+  createdAt: string
+  /** Null for someone never in the gym (the app admin) */
+  actorName: string | null
+  targetName: string | null
+}
