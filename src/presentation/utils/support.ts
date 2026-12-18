@@ -1,5 +1,5 @@
 /**
- * The support channel (P34.2): a WhatsApp number from VITE_SUPPORT_WHATSAPP, set in Vercel so it
+ * The support channel (P34.2): a WhatsApp number from VITE_SUPPORT_WHATSAPP, set in each host's build (Vercel settings, GitHub secret for Cloudflare) so it
  * stays out of the public repo. International format, digits only once cleaned ("+54 9 11 …" works).
  * Unset or too short: no link, and the UI shows a fallback line instead.
  */

@@ -20,6 +20,7 @@ import { useGymMemberStore } from './gymMemberStore';
 import { useGymTemplateStore } from './gymTemplateStore';
 import { useGymDashboardStore } from './gymDashboardStore';
 import { idbStorage } from './idbStorage';
+import { authRedirectUrl } from '../utils/authOptions';
 
 export const resetUserStores = () => {
   useWorkoutSessionStore.getState().discard();
@@ -74,7 +75,7 @@ export const useAuthStore = create<AuthState>()(
     set({ loading: true, error: null });
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: import.meta.env.VITE_AUTH_REDIRECT_URL },
+      options: { redirectTo: authRedirectUrl() },
     });
     if (error) {
       set({ error: error.message, loading: false });
@@ -103,7 +104,7 @@ export const useAuthStore = create<AuthState>()(
     const { error, data } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: import.meta.env.VITE_AUTH_REDIRECT_URL },
+      options: { emailRedirectTo: authRedirectUrl() },
     });
     if (error) {
       set({ error: error.message, loading: false });

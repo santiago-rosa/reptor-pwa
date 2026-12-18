@@ -1,0 +1,14 @@
+// Cloudflare hosting (Epic 37, ADR 54): a Worker with only static assets, no server code.
+// CI's deploy job builds the app (dist/) and uploads it with `wrangler deploy`.
+{
+  "name": "reptor",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Every app route (/join/<code>, /gym/join/<code>, /routines…) is answered with index.html,
+    // like vercel.json's rewrite (ADR 23): a phone without the service worker yet asks the server.
+    "not_found_handling": "single-page-application"
+  },
+  // The *.workers.dev address stays on: CI smoke-checks every deploy there
+  "workers_dev": true
+}

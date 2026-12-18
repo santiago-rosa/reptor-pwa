@@ -11,7 +11,7 @@ const en = {
   legal: {
     linkLabel: 'Privacy & terms',
     pageTitle: 'Privacy and terms',
-    lastUpdated: 'Last updated: December 16, 2026',
+    lastUpdated: 'Last updated: December 18, 2026',
     intro:
       'Reptor is a workout tracking app for coaches and their clients, offered as a free beta. This page explains, in plain words, what we store, who can see it, and the rules for using the app.',
     privacyTitle: 'Privacy',
@@ -36,7 +36,7 @@ const en = {
       {
         title: 'Services we use',
         body: [
-          'Supabase stores the data and handles sign-in (servers in the United States). Vercel hosts the app. Google handles "Continue with Google" and shares your name and email with us.',
+          'Supabase stores the data and handles sign-in (servers in the United States). Vercel and Cloudflare host the app (they serve its files; your data stays in Supabase). Google handles "Continue with Google" and shares your name and email with us.',
         ],
       },
       {
@@ -100,7 +100,7 @@ const es: typeof en = {
   legal: {
     linkLabel: 'Privacidad y términos',
     pageTitle: 'Privacidad y términos',
-    lastUpdated: 'Última actualización: 16 de diciembre de 2026',
+    lastUpdated: 'Última actualización: 18 de diciembre de 2026',
     intro:
       'Reptor es una app de registro de entrenamientos para entrenadores y sus clientes, ofrecida como beta gratuita. Esta página explica, en palabras simples, qué guardamos, quién puede verlo y las reglas para usar la app.',
     privacyTitle: 'Privacidad',
@@ -125,7 +125,7 @@ const es: typeof en = {
       {
         title: 'Servicios que usamos',
         body: [
-          'Supabase guarda los datos y maneja el inicio de sesión (servidores en Estados Unidos). Vercel aloja la app. Google maneja "Continuar con Google" y nos comparte tu nombre y correo.',
+          'Supabase guarda los datos y maneja el inicio de sesión (servidores en Estados Unidos). Vercel y Cloudflare alojan la app (sirven sus archivos; tus datos quedan en Supabase). Google maneja "Continuar con Google" y nos comparte tu nombre y correo.',
         ],
       },
       {
