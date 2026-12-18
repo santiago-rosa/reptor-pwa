@@ -7,11 +7,14 @@ export class DeletePlan {
     this.planRepository = planRepository
   }
 
-  /** `targetUserId`: a trainer deleting a linked client's plan (defaults to the signed-in user) */
-  async execute(id: string, targetUserId?: string): Promise<void> {
+  /**
+   * `targetUserId`: a trainer deleting a linked client's plan (defaults to the signed-in user);
+   * null: a gym's own template, which has no owner (P36.5b)
+   */
+  async execute(id: string, targetUserId?: string | null): Promise<void> {
     if (!id) {
       throw new Error('Plan ID is required')
     }
-    return targetUserId ? this.planRepository.delete(id, targetUserId) : this.planRepository.delete(id)
+    return targetUserId !== undefined && targetUserId !== '' ? this.planRepository.delete(id, targetUserId) : this.planRepository.delete(id)
   }
 }

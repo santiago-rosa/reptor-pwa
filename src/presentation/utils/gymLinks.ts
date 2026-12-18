@@ -7,3 +7,9 @@ export const gymNewRoutinePath = (orgId: string, memberId: string, planId?: stri
   `${gymMemberPath(orgId, memberId)}/routines/new${planId ? `?planId=${planId}` : ''}`
 export const gymEditRoutinePath = (orgId: string, memberId: string, routineId: string): string =>
   `${gymMemberPath(orgId, memberId)}/routines/${routineId}/edit`
+
+/** A gym's template library and its routine builder (P36.5b) */
+export const gymTemplatesPath = (orgId: string): string => `/gyms/${orgId}/templates`
+export const gymNewTemplateRoutinePath = (orgId: string, planId?: string): string =>
+  `${gymTemplatesPath(orgId)}/routines/new${planId ? `?planId=${planId}` : ''}`
+export const gymEditTemplateRoutinePath = (orgId: string, routineId: string): string => `${gymTemplatesPath(orgId)}/routines/${routineId}/edit`

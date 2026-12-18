@@ -13,8 +13,8 @@ export interface CreatePlanInput {
 export interface UpdatePlanInput {
   id: string
   name: string
-  /** Owner of the plan being updated; defaults to the authenticated user */
-  targetUserId?: string
+  /** Owner of the plan being updated; defaults to the authenticated user; null: a gym's own template (P36.5b) */
+  targetUserId?: string | null
 }
 
 /**
@@ -27,12 +27,14 @@ export interface IPlanRepository {
    * `orgId`, a gym's staff read a member's gym plans in that gym (P36.4b).
    */
   findAll(targetUserId?: string, orgId?: string): Promise<Plan[]>
-  /** The signed-in trainer's template plans */
-  findTemplates(): Promise<Plan[]>
+  /** The signed-in trainer's template plans; with `orgId`, that gym's own templates (P36.5b) */
+  findTemplates(orgId?: string): Promise<Plan[]>
   /** Deep-copy a template plan (with its routines) into a client's account; returns the new plan id */
   cloneToClient(templatePlanId: string, clientId: string): Promise<string>
-  findById?(id: string, targetUserId?: string): Promise<Plan | null>
+  /** Deep-copy a gym template plan into a current member's gym plans (P36.5b); returns the new plan id */
+  cloneToGymMember(templatePlanId: string, memberId: string): Promise<string>
+  findById?(id: string, targetUserId?: string | null): Promise<Plan | null>
   save(input: CreatePlanInput): Promise<Plan>
   update(input: UpdatePlanInput): Promise<Plan>
-  delete(id: string, targetUserId?: string): Promise<void>
+  delete(id: string, targetUserId?: string | null): Promise<void>
 }
