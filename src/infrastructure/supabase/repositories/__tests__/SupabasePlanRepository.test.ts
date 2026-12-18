@@ -99,6 +99,22 @@ describe('SupabasePlanRepository — trainer support', () => {
     expect(athlete.is).not.toHaveBeenCalled()
   })
 
+  it('a gym\'s view of a member lists that gym\'s plans only, and saves into it (P36.4b)', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null })
+    const is = vi.fn()
+    const eq = vi.fn((): unknown => ({ eq, order, is }))
+    const single = vi.fn().mockResolvedValue({ data: { id: 'p-9', name: 'Gym block', user_id: 'm1', org_id: 'o1' }, error: null })
+    const insert = vi.fn().mockReturnValue({ select: () => ({ single }) })
+    const client = { from: () => ({ select: () => ({ eq }), insert }) } as unknown as SupabaseClient
+    const repo = new SupabasePlanRepository(client)
+    await repo.findAll('m1', 'o1')
+    expect(eq).toHaveBeenCalledWith('org_id', 'o1')
+    expect(is).not.toHaveBeenCalled()
+    const saved = await repo.save({ name: 'Gym block', userId: 'm1', orgId: 'o1' })
+    expect(insert).toHaveBeenCalledWith({ name: 'Gym block', user_id: 'm1', org_id: 'o1' })
+    expect(saved).toMatchObject({ orgId: 'o1' })
+  })
+
   it('maps a gym plan\'s gym; a personal plan gets no gym fields (P36.4a)', async () => {
     const { repo } = setupFindAll([
       { id: 'p-1', name: 'Gym block', user_id: 'me', created_by: 'k', org_id: 'o1', organization: { name: 'Iron Gym' } },

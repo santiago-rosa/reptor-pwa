@@ -35,6 +35,8 @@ import { RequireGymStaff } from './presentation/components/RequireGymStaff'
 import { GymLayout } from './presentation/layouts/GymLayout'
 import { GymPeoplePage } from './presentation/pages/gym/GymPeoplePage'
 import { GymInvitePage } from './presentation/pages/gym/GymInvitePage'
+import { GymMemberDetailPage } from './presentation/pages/gym/GymMemberDetailPage'
+import { GymRoutineBuilderPage } from './presentation/pages/gym/GymRoutineBuilderPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -86,6 +88,9 @@ export function AppRoutes() {
             <Route element={<GymLayout />}>
               <Route index element={<Navigate to="members" replace />} />
               <Route path="members" element={<GymPeoplePage show="members" />} />
+              <Route path="members/:memberId" element={<GymMemberDetailPage />} />
+              <Route path="members/:memberId/routines/new" element={<GymRoutineBuilderPage />} />
+              <Route path="members/:memberId/routines/:routineId/edit" element={<GymRoutineBuilderPage />} />
               <Route path="coaches" element={<GymPeoplePage show="coaches" />} />
               <Route path="invite" element={<GymInvitePage />} />
               <Route path="*" element={<Navigate to="members" replace />} />

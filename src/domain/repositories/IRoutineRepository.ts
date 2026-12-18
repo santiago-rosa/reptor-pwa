@@ -20,6 +20,8 @@ export interface CreateRoutineInput {
   userId?: string | null
   /** Create it as one of the signed-in trainer's templates (always in their own account) */
   isTemplate?: boolean
+  /** A gym routine for a gym member (P36.4b); only the gym's staff may create one */
+  orgId?: string | null
   notes?: string | null
   exercises: CreateRoutineExerciseInput[]
 }
@@ -41,7 +43,8 @@ export interface UpdateRoutineInput {
  */
 export interface IRoutineRepository {
   /** Library routines (never templates) */
-  findAll(targetUserId?: string): Promise<Routine[]>
+  /** See IPlanRepository.findAll: personal for a coach's client view; `orgId` for a gym's (P36.4b) */
+  findAll(targetUserId?: string, orgId?: string): Promise<Routine[]>
   /** The signed-in trainer's template routines */
   findTemplates(): Promise<Routine[]>
   /** Deep-copy a template routine into a client's account (as a loose routine); returns the new id */

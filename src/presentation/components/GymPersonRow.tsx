@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { gymMemberPath } from '../utils/gymLinks'
 import type { OrganizationPerson } from '@/domain/entities/Organization'
 import { useOrganizationStore } from '../stores/organizationStore'
 import { formatDate } from '../i18n/format'
@@ -7,7 +9,7 @@ import { useErrorText, useLanguage, useT } from '../i18n/useT'
 const secondary = 'rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised disabled:opacity-50'
 const danger = 'rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50'
 
-/** Someone in a gym (P36.2, P36.3); the owner can remove coaches and members after confirming */
+/** Someone in a gym (P36.2, P36.3); a member's name opens their page (P36.4b); the owner removes people after confirming */
 export function GymPersonRow({ orgId, person, canRemove }: { orgId: string; person: OrganizationPerson; canRemove: boolean }) {
   const t = useT()
   const errorOf = useErrorText()
@@ -34,7 +36,13 @@ export function GymPersonRow({ orgId, person, canRemove }: { orgId: string; pers
     <li data-testid="gym-person" className="space-y-2 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-fg">{name}</p>
+          {person.role === 'member' ? (
+            <Link to={gymMemberPath(orgId, person.userId)} className="block truncate text-sm font-medium text-fg hover:text-blue-300 hover:underline">
+              {name}
+            </Link>
+          ) : (
+            <p className="truncate text-sm font-medium text-fg">{name}</p>
+          )}
           <p className="truncate text-xs text-muted">
             {person.fullName?.trim() ? `${person.email} · ` : ''}
             {m.joined(formatDate(person.joinedAt, language))}

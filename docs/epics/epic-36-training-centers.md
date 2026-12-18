@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (4/8) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (5/8) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -145,7 +145,16 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
       - `GymBadge` (the gym's name, or "Gym" after leaving) appears on plan and routine cards next to the coach badge.
     - **Tests:** pgTAP `26_gym_plans_test.sql` (34 checks: the shared pool, owner-only delete, refused writes, custom exercises, a personal coach never seeing gym plans, leaving) and `gymPlans.int.test.ts` (2 flows).
     - **Repository tests:** their fake query objects gained the `.is()` step the new filter uses, plus new cases. No other existing test changed.
-- [ ] **P36.4b — Member detail with gym plans and routines:** the member detail page (moved from P36.3), where gym staff create, edit and file a member's gym plans and routines, reusing the coach's builder; owner-only delete.
+- [x] **P36.4b — Member detail with gym plans and routines:** the member detail page (moved from P36.3), where gym staff create, edit and file a member's gym plans and routines, reusing the coach's builder; owner-only delete.
+  - **Implementation notes (2026-12-18):**
+    - **No database change:** it builds on P36.4a's rules.
+    - **Data layer:** `findAll(targetUserId, orgId)` on the plan and routine repositories gets a third scope, one gym's items, besides "all" (your own library) and "personal" (a coach's client view). `CreatePlanInput` and `CreateRoutineInput` take `orgId`, sent as `org_id`. The use cases pass it through, and every existing call behaves as before.
+    - **Store:** `gymMemberStore`, separate from Trainer Mode's `clientDetailStore` so personal coaching is untouched. It loads one member's gym items, writes to the loaded member and gym, drops a slower answer for a member already left, is never persisted, and is cleared on sign-out.
+    - **Member page** `/gyms/:orgId/members/:memberId` (`GymMemberDetailPage`): plans with their routines, unfiled routines, and who wrote each ("by Leo" or "by you"). Any coach adds a plan or routine, renames, edits, and files into any plan. Delete, with a confirmation, is only for the owner (the database enforces it too). Member names in the Members list link here.
+    - **Builder** `…/routines/new[?planId=]` and `…/routines/:routineId/edit` (`GymRoutineBuilderPage`): wraps the shared `RoutineBuilderForm` with a draft scope `gym:<org>:<member>`, so it never mixes with a personal draft. It offers all of the member's gym plans; delete only for the owner. Trainer Mode's builder is unchanged.
+    - **Also fixed** (a gap in the self-update work, ADR 53): the routine draft lives only in memory, and the exercise picker is a screen change, so a waiting update applied there would have lost a half-built routine, including in the athlete's own builder. An open draft now holds the update, like a workout does.
+    - **Tests:** `gymMemberStore.test.ts`, `GymMemberPages.test.tsx` (8 cases) and a repository case for the gym scope. `gymMemberPlans.int.test.ts` covers two coaches sharing and filing into each other's plans, the author keeping credit, owner-only delete, the member seeing the gym badge, and a personal coach of the same member seeing nothing.
+    - **Remaining:** templates and AI import inside the gym (P36.5), and workouts and progress on the member page (P36.6).
 - [ ] **P36.5 — Gym template library:** gym templates (create, edit, assign to members); owner-only delete; no copying between personal and gym.
 - [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.

@@ -9,7 +9,9 @@ export class GetAllPlans {
   }
 
   /** `targetUserId`: a trainer reading a linked client's data (defaults to the signed-in user) */
-  async execute(targetUserId?: string): Promise<Plan[]> {
+  async execute(targetUserId?: string, orgId?: string): Promise<Plan[]> {
+    // A gym's staff reading a member's gym items (P36.4b)
+    if (orgId) return this.planRepository.findAll(targetUserId, orgId)
     return targetUserId ? this.planRepository.findAll(targetUserId) : this.planRepository.findAll()
   }
 }
