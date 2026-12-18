@@ -33,6 +33,7 @@ const en = {
   },
   exerciseCard: {
     target: (value: string) => `Target: ${value}`,
+    setsDone: (done: number, total: number) => `${done} / ${total} completed`,
     toReps: 'Switch to reps',
     toTime: 'Switch to time',
     coachingCue: 'Coaching cue',
@@ -136,6 +137,7 @@ const es: typeof en = {
   },
   exerciseCard: {
     target: (value) => `Objetivo: ${value}`,
+    setsDone: (done, total) => `${done} / ${total} hechas`,
     toReps: 'Cambiar a repeticiones',
     toTime: 'Cambiar a tiempo',
     coachingCue: 'Indicación del entrenador',

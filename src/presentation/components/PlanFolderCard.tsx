@@ -47,7 +47,7 @@ export function PlanFolderCard({
             <h3 className="text-base font-semibold text-fg truncate">{plan.name}</h3>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-muted">
-                {routines.length} {routines.length === 1 ? 'routine' : 'routines'}
+                {t.planFolder.routineCount(routines.length)}
               </p>
               <GymBadge item={plan} />
               <TrainerBadge item={plan} />
