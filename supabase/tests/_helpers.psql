@@ -69,6 +69,20 @@ language sql stable security definer set search_path = '' as $$
   select id from public.trainer_clients
    where trainer_id = tests.uid(p_trainer) and client_id = tests.uid(p_client)
 $$;
+-- A gym template (P36.5a): owner-less (user_id null), found by the test user who wrote it
+create function tests.gym_template_plan(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select tests.one(array(
+    select p.id from public.plans p join tests.users u on u.id = p.created_by
+     where p.name = p_name and p.is_template and p.user_id is null), 'gym template plan ' || p_name)
+$$;
+create function tests.gym_template_routine(p_name text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select tests.one(array(
+    select r.id from public.routines r join tests.users u on u.id = r.created_by
+     where r.name = p_name and r.is_template and r.user_id is null), 'gym template routine ' || p_name)
+$$;
+
 -- The n-th catalog exercise
 create function tests.exercise(p_n int default 1) returns uuid
 language sql stable security definer set search_path = '' as $$
