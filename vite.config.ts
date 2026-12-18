@@ -8,8 +8,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 /**
  * Refuse to build an app that can't reach Supabase. On 2026-12-05 production shipped with the
  * URL and key baked in as "[SENSITIVE]" (env values unreadable at build time) → black screen.
- * Any build: both values must be present and the URL must parse. Vercel production builds
- * (VERCEL_ENV=production): the URL must be a real https://<project>.supabase.co.
+ * Any build: both values must be present and the URL must parse. Production builds, on any host
+ * (PRODUCTION_BUILD=1, set by CI's deploy job; VERCEL_ENV=production on Vercel's remote build):
+ * the URL must be a real https://<project>.supabase.co.
  */
 function assertSupabaseEnv(mode: string) {
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
@@ -18,7 +19,8 @@ function assertSupabaseEnv(mode: string) {
   const problems: string[] = []
   if (!URL.canParse(url)) problems.push(`VITE_SUPABASE_URL is not a URL (got "${url.slice(0, 40)}")`)
   if (!key || key.includes('[') || key === 'undefined') problems.push('VITE_SUPABASE_PUBLISHABLE_KEY is missing or a placeholder')
-  if (process.env.VERCEL_ENV === 'production' && !/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url)) {
+  const production = process.env.PRODUCTION_BUILD === '1' || process.env.VERCEL_ENV === 'production'
+  if (production && !/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url)) {
     problems.push(`production builds need https://<project>.supabase.co (got "${url.slice(0, 40)}")`)
   }
   if (problems.length) throw new Error(`Refusing to build: ${problems.join('; ')}`)
@@ -26,11 +28,11 @@ function assertSupabaseEnv(mode: string) {
 
 /**
  * The app's version, shown in Profile, on the crash screen and in support messages, so a report
- * says which build it came from: the build date (UTC) and the commit. CI passes the commit to
- * Vercel's remote build (VITE_APP_COMMIT); locally it comes from git; otherwise "dev".
+ * says which build it came from: the build date (UTC) and the commit. CI's deploy job passes it
+ * (VITE_APP_COMMIT) to every host's build; locally it comes from git; otherwise "dev".
  */
 function appVersion(): string {
-  let commit = (process.env.VITE_APP_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7)
+  let commit = (process.env.VITE_APP_COMMIT || '').slice(0, 7)
   if (!commit) {
     try {
       commit = execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()

@@ -2,7 +2,7 @@
 # Post-deploy smoke check: the deployed app's JavaScript must contain a real Supabase URL and no
 # placeholder, and a deep link (/join/<code>) must serve the app. Catches the 2026-12-05 incident
 # (env values baked in as "[SENSITIVE]" -> black screen) and the 2026-12-07 one (deep links 404).
-#   usage: sh scripts/smoke-check-deploy.sh https://reptor-pwa.vercel.app [timeout_seconds]
+#   usage: sh scripts/smoke-check-deploy.sh <https://host> [timeout_seconds]   (any host: Vercel, Cloudflare)
 #
 # Right after a deploy, the domain can briefly serve a stale index.html that points at the previous
 # bundle (which then 404s or is the old build). So the whole check (fresh index.html -> its bundle)
@@ -26,7 +26,7 @@ check_once() {
     echo "$JS contains the [SENSITIVE] placeholder (env vars were not available at build time)"; return 1
   fi
   grep -qE 'https://[a-z0-9]+\.supabase\.co' "$TMP/main.js" || { echo "no https://<project>.supabase.co URL in $JS"; return 1; }
-  # Deep links must load the app, not Vercel's 404: a phone without the service worker yet asks the
+  # Deep links must load the app, not the host's 404: a phone without the service worker yet asks the
   # server for /join/<code> directly (invite links failed this way until 2026-12-07).
   curl -fsS -H 'Cache-Control: no-cache' "$BASE/join/smokecheck" -o "$TMP/deep.html" 2>/dev/null \
     || { echo "deep link /join/smokecheck did not return the app (no SPA rewrite?)"; return 1; }

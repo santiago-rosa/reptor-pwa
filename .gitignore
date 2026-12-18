@@ -30,3 +30,6 @@ dist-ssr
 
 # Vercel CLI link (project/org ids, local only)
 .vercel
+
+# Wrangler (Cloudflare) local state
+.wrangler
