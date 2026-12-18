@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ListScope } from './SupabasePlanRepository'
 import type { Routine } from '@/domain/entities/Routine'
 import type { IRoutineRepository, CreateRoutineInput, UpdateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import type { JoinedRoutineRow, RoutineRow } from '../types/RoutineRow'
@@ -18,9 +19,10 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return getCurrentUserId(this.client)
   }
 
-  async findAll(targetUserId?: string): Promise<Routine[]> {
-    // A coach's view of a client is personal coaching only: gym routines live in the gym (P36.4a)
-    return this.list(targetUserId ?? (await this.getUserId()), false, targetUserId !== undefined)
+  async findAll(targetUserId?: string, orgId?: string): Promise<Routine[]> {
+    // Personal for a coach's client view (P36.4a); one gym's for a gym's view of a member (P36.4b)
+    const scope: ListScope = orgId ? { orgId } : targetUserId !== undefined ? 'personal' : 'all'
+    return this.list(targetUserId ?? (await this.getUserId()), false, scope)
   }
 
   async findTemplates(): Promise<Routine[]> {
@@ -38,9 +40,10 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return data as string
   }
 
-  private async list(userId: string, templates: boolean, personalOnly = false): Promise<Routine[]> {
+  private async list(userId: string, templates: boolean, scope: ListScope = 'all'): Promise<Routine[]> {
     let query = this.client.from('routines').select(ROUTINE_SELECT).eq('user_id', userId).eq('is_template', templates)
-    if (personalOnly) query = query.is('org_id', null)
+    if (scope === 'personal') query = query.is('org_id', null)
+    else if (scope !== 'all') query = query.eq('org_id', scope.orgId)
     const { data, error } = await query.order('created_at', { ascending: false })
 
     if (error) {
@@ -75,6 +78,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
         user_id: userId,
         notes: input.notes ?? null,
         ...(input.isTemplate ? { is_template: true } : {}),
+        ...(input.orgId ? { org_id: input.orgId } : {}),
       })
       .select('*')
       .single()

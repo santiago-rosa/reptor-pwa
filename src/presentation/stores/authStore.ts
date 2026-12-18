@@ -16,6 +16,7 @@ import { useTemplateStore } from './templateStore';
 import { useExerciseStore } from './exerciseStore';
 import { useAdminStore } from './adminStore';
 import { useOrganizationStore } from './organizationStore';
+import { useGymMemberStore } from './gymMemberStore';
 import { idbStorage } from './idbStorage';
 
 export const resetUserStores = () => {
@@ -34,6 +35,7 @@ export const resetUserStores = () => {
   useExerciseStore.getState().reset();
   useAdminStore.getState().reset();
   useOrganizationStore.getState().reset();
+  useGymMemberStore.getState().reset();
   forgetAthletePath();
 };
 

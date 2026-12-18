@@ -4,6 +4,7 @@ import { MemoryRouter, Link, Route, Routes } from 'react-router-dom'
 import { AppUpdateBar } from '../AppUpdateBar'
 import { useAppUpdateStore } from '../../stores/appUpdateStore'
 import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
+import { useRoutineDraftStore } from '../../stores/routineDraftStore'
 
 const renderApp = () =>
   render(
@@ -19,6 +20,7 @@ const renderApp = () =>
 beforeEach(() => {
   useAppUpdateStore.setState({ ready: false, apply: null })
   useWorkoutSessionStore.setState({ activeSession: null })
+  useRoutineDraftStore.getState().reset()
 })
 
 describe('the update bar (2026-12-17)', () => {
@@ -54,5 +56,14 @@ describe('the update bar (2026-12-17)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Go to history' }))
     expect(apply).not.toHaveBeenCalled()
     expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('nor while a routine is being built: its draft would be lost on the way to the exercise picker', () => {
+    const apply = vi.fn()
+    useAppUpdateStore.setState({ ready: true, apply })
+    useRoutineDraftStore.setState({ name: 'Push day' })
+    renderApp()
+    fireEvent.click(screen.getByRole('link', { name: 'Go to history' }))
+    expect(apply).not.toHaveBeenCalled()
   })
 })

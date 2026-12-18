@@ -4,6 +4,9 @@ import type { IPlanRepository, CreatePlanInput, UpdatePlanInput } from '@/domain
 import type { PlanRow } from '../types/PlanRow'
 import { creatorDisplayName, getCurrentUserId } from '../currentUser'
 
+/** Which of a user's items to list: all of them (their own library), personal only (a coach's view), or one gym's */
+export type ListScope = 'all' | 'personal' | { orgId: string }
+
 export const PLAN_SELECT =
   '*, creator:profiles!plans_created_by_fkey(full_name, email), organization:organizations!plans_org_id_fkey(name)'
 
@@ -18,9 +21,11 @@ export class SupabasePlanRepository implements IPlanRepository {
     return getCurrentUserId(this.client)
   }
 
-  async findAll(targetUserId?: string): Promise<Plan[]> {
-    // A coach's view of a client is personal coaching only: gym plans live in the gym (P36.4a)
-    return this.list(targetUserId ?? (await this.getUserId()), false, targetUserId !== undefined)
+  async findAll(targetUserId?: string, orgId?: string): Promise<Plan[]> {
+    // A coach's view of a client is personal coaching only: gym plans live in the gym (P36.4a);
+    // a gym's view of a member is that gym's plans only (P36.4b)
+    const scope = orgId ? { orgId } : targetUserId !== undefined ? 'personal' : 'all'
+    return this.list(targetUserId ?? (await this.getUserId()), false, scope)
   }
 
   async findTemplates(): Promise<Plan[]> {
@@ -38,9 +43,10 @@ export class SupabasePlanRepository implements IPlanRepository {
     return data as string
   }
 
-  private async list(userId: string, templates: boolean, personalOnly = false): Promise<Plan[]> {
+  private async list(userId: string, templates: boolean, scope: ListScope = 'all'): Promise<Plan[]> {
     let query = this.client.from('plans').select(PLAN_SELECT).eq('user_id', userId).eq('is_template', templates)
-    if (personalOnly) query = query.is('org_id', null)
+    if (scope === 'personal') query = query.is('org_id', null)
+    else if (scope !== 'all') query = query.eq('org_id', scope.orgId)
     const { data, error } = await query.order('name', { ascending: true })
 
     if (error) {
@@ -76,6 +82,7 @@ export class SupabasePlanRepository implements IPlanRepository {
         name: input.name,
         user_id: userId,
         ...(input.isTemplate ? { is_template: true } : {}),
+        ...(input.orgId ? { org_id: input.orgId } : {}),
       })
       .select(PLAN_SELECT)
       .single()
