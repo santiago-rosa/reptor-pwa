@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (5/8) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (6/9) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -155,7 +155,18 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
     - **Also fixed** (a gap in the self-update work, ADR 53): the routine draft lives only in memory, and the exercise picker is a screen change, so a waiting update applied there would have lost a half-built routine, including in the athlete's own builder. An open draft now holds the update, like a workout does.
     - **Tests:** `gymMemberStore.test.ts`, `GymMemberPages.test.tsx` (8 cases) and a repository case for the gym scope. `gymMemberPlans.int.test.ts` covers two coaches sharing and filing into each other's plans, the author keeping credit, owner-only delete, the member seeing the gym badge, and a personal coach of the same member seeing nothing.
     - **Remaining:** templates and AI import inside the gym (P36.5), and workouts and progress on the member page (P36.6).
-- [ ] **P36.5 — Gym template library:** gym templates (create, edit, assign to members); owner-only delete; no copying between personal and gym.
+- **P36.5 was split in two (2026-12-18)**, like P36.4. **Decided 2026-12-18: gym templates are owned by the gym** (in no person's account), not kept in the owner's account.
+- [x] **P36.5a — Gym templates in the database:** owner-less gym templates, the staff's shared access, owner-only delete, and assigning a template to a member. Rule 11 is enforced both ways.
+  - **Implementation notes (2026-12-18):**
+    - **Migration** `20261218151742_p36_5a_gym_templates` (rollback tested). A gym template is `is_template = true`, `org_id = gym`, `user_id = null`, so it survives an owner change and coaches leaving.
+    - **`guard_org_rows`** accepts gym templates written by the gym's staff, and refuses one in a person's account (`22023`). Gym rows for a member are checked as before.
+    - **`enforce_routine_plan_owner`** compares `user_id` with `is not distinct from`, so a template routine files into a template plan (both null). Every row that has an owner behaves the same.
+    - **New policies:** the staff read, write and edit the gym's templates; only the owner deletes; members and outsiders never see them. `routine_exercises` gets write policies for gym template routines.
+    - **RPCs** `clone_gym_plan_to_member` and `clone_gym_routine_to_member` (SECURITY INVOKER, like the personal clones) deep-copy a gym template into a current member's gym plans, credited to the coach who assigns it.
+    - **Rule 11:** the personal `clone_*_to_client` only take the caller's own templates, and the gym clones only gym templates. Both directions answer "Template not found".
+    - **No app change:** the personal template lists already read only the caller's account, so gym templates never show there, which the integration flow proves through `GetTemplates`.
+    - **Tests:** pgTAP `27_gym_templates_test.sql` (39 checks: sharing, refused writes, visibility, assigning, rule 11, owner-only delete, a coach leaving, an owner change) and `gymTemplates.int.test.ts`. `_helpers.psql` gained `tests.gym_template_plan` and `tests.gym_template_routine`, since owner-less rows can't be found by owner. `26_gym_plans_test` R6 passes unedited: a gym template in a person's account is still refused, now with a clearer message.
+- [ ] **P36.5b — The gym's Templates page:** build gym templates (the shared builder), browse them, and assign them to one or more members; owner-only delete.
 - [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.
 
