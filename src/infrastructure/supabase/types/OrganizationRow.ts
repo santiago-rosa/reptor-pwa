@@ -38,3 +38,24 @@ export interface OrganizationPersonRow {
   joined_at: string
   profiles: { email: string; full_name: string | null } | null
 }
+
+/** get_organization_member_activity(p_org) (P36.7a) */
+export interface GymMemberActivityRow {
+  user_id: string
+  joined_at: string
+  last_workout_at: string | null
+  workouts_7d: number | null
+  workouts_30d: number | null
+}
+
+/** list_organization_actions(p_org, p_limit) (P36.7a) */
+export interface GymActionRow {
+  id: number
+  action: string
+  detail: string | null
+  created_at: string
+  actor_id: string | null
+  actor_name: string | null
+  target_id: string | null
+  target_name: string | null
+}

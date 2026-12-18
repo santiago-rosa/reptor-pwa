@@ -9,6 +9,7 @@ import { JoinGym } from '@/domain/usecases/JoinGym'
 import { LeaveGym } from '@/domain/usecases/LeaveGym'
 import { GetGymPeople } from '@/domain/usecases/GetGymPeople'
 import { RemoveGymPerson } from '@/domain/usecases/RemoveGymPerson'
+import { RenameGym } from '@/domain/usecases/RenameGym'
 import type { IOrganizationRepository } from '@/domain/repositories/IOrganizationRepository'
 
 const iron = { organization: { id: 'o1', name: 'Iron Gym', logoPath: null }, role: 'owner' as const, joinedAt: '2026-12-16T10:00:00Z' }
@@ -26,6 +27,9 @@ const storeWith = (repo: Partial<IOrganizationRepository>) => {
     leave: vi.fn(),
     listPeople: vi.fn().mockResolvedValue([]),
     removePerson: vi.fn(),
+    getMemberActivity: vi.fn().mockResolvedValue([]),
+    listActions: vi.fn().mockResolvedValue([]),
+    rename: vi.fn(),
     ...repo,
   } as IOrganizationRepository
   return {
@@ -40,6 +44,7 @@ const storeWith = (repo: Partial<IOrganizationRepository>) => {
       leaveGym: new LeaveGym(full),
       getGymPeople: new GetGymPeople(full),
       removeGymPerson: new RemoveGymPerson(full),
+      renameGym: new RenameGym(full),
     }),
   }
 }
@@ -105,5 +110,24 @@ describe('organizationStore joining and managing (P36.2)', () => {
     await expect(store.getState().lookupInvite('  ')).resolves.toBeNull()
     expect(repo.lookupInvite).not.toHaveBeenCalled()
     await expect(store.getState().join('ABC')).rejects.toThrow('no longer valid')
+  })
+})
+
+describe('organizationStore renaming (P36.7a)', () => {
+  it('renames the gym, trimmed, and updates it in the user\'s gyms', async () => {
+    const rename = vi.fn().mockResolvedValue({ id: 'o1', name: 'Iron Gym Centro', logoPath: null })
+    const { store } = storeWith({ rename })
+    store.setState({ memberships: [iron] })
+    await store.getState().rename('o1', '  Iron Gym Centro ')
+    expect(rename).toHaveBeenCalledWith('o1', 'Iron Gym Centro')
+    expect(store.getState().memberships?.[0]?.organization.name).toBe('Iron Gym Centro')
+  })
+
+  it('refuses an empty or too-long name before calling the server', async () => {
+    const rename = vi.fn()
+    const { store } = storeWith({ rename })
+    await expect(store.getState().rename('o1', '   ')).rejects.toMatchObject({ code: 'gymNameRequired' })
+    await expect(store.getState().rename('o1', 'a'.repeat(81))).rejects.toMatchObject({ code: 'gymNameTooLong' })
+    expect(rename).not.toHaveBeenCalled()
   })
 })

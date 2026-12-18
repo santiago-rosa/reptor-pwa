@@ -12,6 +12,8 @@ export interface WorkspaceNavItem {
   icon: ReactNode
   /** Optional count next to the item, styled for the sidebar or the mobile bar */
   badge?: (place: 'sidebar' | 'mobile') => ReactNode
+  /** Left out of the mobile bottom bar (it holds five at most); the page reaches it another way */
+  sidebarOnly?: boolean
 }
 
 interface WorkspaceLayoutProps {
@@ -122,7 +124,7 @@ export function WorkspaceLayout({ mode, gymId, brandTo, nav, navLabel, mobileNav
 
       {/* Mobile bottom nav */}
       <nav aria-label={mobileNavLabel} className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface">
-        {nav.map((item) => (
+        {nav.filter((item) => !item.sidebarOnly).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

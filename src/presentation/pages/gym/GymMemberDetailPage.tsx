@@ -12,8 +12,7 @@ import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { finishedSessions } from '../../utils/clientDetail'
 import { formatDate } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
-import { gymHome } from '../../utils/modeMemory'
-import { gymEditRoutinePath, gymNewRoutinePath, gymSessionPath } from '../../utils/gymLinks'
+import { gymEditRoutinePath, gymMembersPath, gymNewRoutinePath, gymSessionPath } from '../../utils/gymLinks'
 
 const TABS = ['plans', 'workouts', 'progress'] as const
 type Tab = (typeof TABS)[number]
@@ -63,7 +62,7 @@ export function GymMemberDetailPage() {
   }, [member, orgId, memberId])
 
   const back = (
-    <Link to={gymHome(orgId)} className="text-sm text-muted hover:text-fg">
+    <Link to={gymMembersPath(orgId)} className="text-sm text-muted hover:text-fg">
       ← {m.backToMembers}
     </Link>
   )

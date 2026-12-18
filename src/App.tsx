@@ -40,6 +40,8 @@ import { GymRoutineBuilderPage } from './presentation/pages/gym/GymRoutineBuilde
 import { GymTemplatesPage } from './presentation/pages/gym/GymTemplatesPage'
 import { GymTemplateBuilderPage } from './presentation/pages/gym/GymTemplateBuilderPage'
 import { GymSessionDetailPage } from './presentation/pages/gym/GymSessionDetailPage'
+import { GymOverviewPage } from './presentation/pages/gym/GymOverviewPage'
+import { GymSettingsPage } from './presentation/pages/gym/GymSettingsPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -89,7 +91,8 @@ export function AppRoutes() {
           {/* A gym's environment (P36.3), for its owner and coaches */}
           <Route path="/gyms/:orgId" element={<RequireGymStaff />}>
             <Route element={<GymLayout />}>
-              <Route index element={<Navigate to="members" replace />} />
+              <Route index element={<Navigate to="overview" replace />} />
+              <Route path="overview" element={<GymOverviewPage />} />
               <Route path="members" element={<GymPeoplePage show="members" />} />
               <Route path="members/:memberId" element={<GymMemberDetailPage />} />
               <Route path="members/:memberId/routines/new" element={<GymRoutineBuilderPage />} />
@@ -100,7 +103,8 @@ export function AppRoutes() {
               <Route path="templates/routines/new" element={<GymTemplateBuilderPage />} />
               <Route path="templates/routines/:routineId/edit" element={<GymTemplateBuilderPage />} />
               <Route path="invite" element={<GymInvitePage />} />
-              <Route path="*" element={<Navigate to="members" replace />} />
+              <Route path="settings" element={<GymSettingsPage />} />
+              <Route path="*" element={<Navigate to="overview" replace />} />
             </Route>
           </Route>
           {/* Trainer Mode */}

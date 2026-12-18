@@ -1,5 +1,8 @@
 import type {
+  GymAction,
+  GymMemberActivity,
   InviteRole,
+  Organization,
   OrganizationInvite,
   OrganizationInviteLookup,
   OrganizationMembership,
@@ -27,4 +30,10 @@ export interface IOrganizationRepository {
   listPeople(orgId: string): Promise<OrganizationPerson[]>
   /** Removes a coach or member; owner only */
   removePerson(orgId: string, userId: string): Promise<void>
+  /** Each current member's training counts; for staff (P36.7a) */
+  getMemberActivity(orgId: string): Promise<GymMemberActivity[]>
+  /** The gym's action log, newest first; owner only (P36.7a) */
+  listActions(orgId: string, limit?: number): Promise<GymAction[]>
+  /** Renames the gym; owner only (P36.7a) */
+  rename(orgId: string, name: string): Promise<Organization>
 }
