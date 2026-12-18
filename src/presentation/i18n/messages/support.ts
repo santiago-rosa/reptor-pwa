@@ -6,8 +6,13 @@ const en = {
     helpTitle: 'Help & feedback',
     helpBody: 'Found a bug, have an idea, or need a hand? Write to us, we read everything.',
     helpButton: 'Message us on WhatsApp',
-    /** Prefilled WhatsApp text: the account, so the reply can find it */
-    prefill: (email: string) => `Hi Reptor! (${email})\n\n`,
+    /** Prefilled WhatsApp text: the account and the app version, so the reply can find and trace it */
+    prefill: (email: string, version: string) => `Hi Reptor! (${email})\nReptor ${version}\n\n`,
+    version: (version: string) => `Version ${version}`,
+  },
+  update: {
+    ready: 'A new version of Reptor is ready',
+    apply: 'Update',
   },
   crash: {
     title: 'Something went wrong',
@@ -32,7 +37,12 @@ const es: typeof en = {
     helpTitle: 'Ayuda y sugerencias',
     helpBody: '¿Encontraste un error, tienes una idea o necesitas ayuda? Escríbenos, leemos todo.',
     helpButton: 'Escríbenos por WhatsApp',
-    prefill: (email) => `¡Hola Reptor! (${email})\n\n`,
+    prefill: (email, version) => `¡Hola Reptor! (${email})\nReptor ${version}\n\n`,
+    version: (version) => `Versión ${version}`,
+  },
+  update: {
+    ready: 'Hay una nueva versión de Reptor',
+    apply: 'Actualizar',
   },
   crash: {
     title: 'Algo salió mal',

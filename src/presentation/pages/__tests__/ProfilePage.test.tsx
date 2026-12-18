@@ -8,6 +8,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
 import { useAdminStore } from '../../stores/adminStore'
 import type { UserProfile } from '@/domain/entities/UserProfile'
+import { APP_VERSION } from '../../utils/appVersion'
 
 const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async () => {
@@ -71,16 +72,21 @@ describe('Profile page (P31.1)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('opens WhatsApp for help, prefilled with the account (P34.3)', () => {
+  it('opens WhatsApp for help, prefilled with the account and the app version (P34.3)', () => {
     vi.stubEnv('VITE_SUPPORT_WHATSAPP', '+54 9 11 2345 6789')
     renderPage()
     expect(screen.getByRole('heading', { name: 'Help & feedback' })).toBeInTheDocument()
     const help = screen.getByRole('link', { name: 'Message us on WhatsApp' })
     expect(help).toHaveAttribute(
       'href',
-      `https://wa.me/5491123456789?text=${encodeURIComponent('Hi Reptor! (me@example.com)\n\n')}`
+      `https://wa.me/5491123456789?text=${encodeURIComponent(`Hi Reptor! (me@example.com)\nReptor ${APP_VERSION}\n\n`)}`
     )
     expect(help).toHaveAttribute('target', '_blank')
+  })
+
+  it('shows the app version at the bottom, so users can tell support which build they have', () => {
+    renderPage()
+    expect(screen.getByTestId('app-version')).toHaveTextContent(`Version ${APP_VERSION}`)
   })
 
   it('hides the WhatsApp button when no support number is set, keeping the privacy link (P34.3)', () => {

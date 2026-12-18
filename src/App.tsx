@@ -15,6 +15,7 @@ import { JoinTrainerPage } from './presentation/pages/JoinTrainerPage'
 import { LegalPage } from './presentation/pages/LegalPage'
 import { NotFoundPage } from './presentation/pages/NotFoundPage'
 import { ErrorBoundary } from './presentation/components/ErrorBoundary'
+import { AppUpdateBar } from './presentation/components/AppUpdateBar'
 import { RequireAuth } from './presentation/components/RequireAuth'
 import { RequireTrainer } from './presentation/components/RequireTrainer'
 import { TrainerLayout } from './presentation/layouts/TrainerLayout'
@@ -57,6 +58,8 @@ export function AppRoutes() {
   const location = useLocation()
   return (
     <ErrorBoundary resetKey={location.pathname}>
+      {/* A new version is waiting: offer it, and apply it on the next screen change */}
+      <AppUpdateBar />
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />

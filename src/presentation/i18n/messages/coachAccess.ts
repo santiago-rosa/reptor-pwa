@@ -8,7 +8,7 @@ const en = {
     pendingBody: "We'll switch Trainer Mode on once it's approved, usually within a day. Come back here to check.",
     tellUs: 'Tell us about you on WhatsApp',
     /** Prefilled WhatsApp text: the account, so the request can be found */
-    prefill: (email: string) => `Hi Reptor! I'd like coach access. (${email})\n\nI coach: `,
+    prefill: (email: string, version: string) => `Hi Reptor! I'd like coach access. (${email})\nReptor ${version}\n\nI coach: `,
     declinedTitle: "Your request wasn't approved",
     declinedBody: "Message us on WhatsApp if you think that's a mistake, or ask again.",
     requestAgain: 'Ask again',
@@ -32,7 +32,7 @@ const es: typeof en = {
     pendingTitle: 'Solicitud enviada',
     pendingBody: 'Activaremos el modo entrenador cuando se apruebe, normalmente en un día. Vuelve aquí para comprobarlo.',
     tellUs: 'Cuéntanos de ti por WhatsApp',
-    prefill: (email: string) => `¡Hola Reptor! Quiero acceso de entrenador. (${email})\n\nEntreno a: `,
+    prefill: (email: string, version: string) => `¡Hola Reptor! Quiero acceso de entrenador. (${email})\nReptor ${version}\n\nEntreno a: `,
     declinedTitle: 'Tu solicitud no fue aprobada',
     declinedBody: 'Escríbenos por WhatsApp si crees que es un error, o vuelve a pedirlo.',
     requestAgain: 'Volver a pedir',
