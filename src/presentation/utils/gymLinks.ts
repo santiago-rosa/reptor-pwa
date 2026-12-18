@@ -13,3 +13,8 @@ export const gymTemplatesPath = (orgId: string): string => `/gyms/${orgId}/templ
 export const gymNewTemplateRoutinePath = (orgId: string, planId?: string): string =>
   `${gymTemplatesPath(orgId)}/routines/new${planId ? `?planId=${planId}` : ''}`
 export const gymEditTemplateRoutinePath = (orgId: string, routineId: string): string => `${gymTemplatesPath(orgId)}/routines/${routineId}/edit`
+
+/** One of a gym member's workouts (P36.6) */
+export const gymSessionPath = (orgId: string, memberId: string, sessionId: string): string =>
+  `${gymMemberPath(orgId, memberId)}/workouts/${sessionId}`
+export const gymMemberWorkoutsPath = (orgId: string, memberId: string): string => `${gymMemberPath(orgId, memberId)}?tab=workouts`

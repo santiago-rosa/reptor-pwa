@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (7/9) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (8/9) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -179,7 +179,16 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
       - `…/templates/routines/new|:id/edit` (`GymTemplateBuilderPage`): the shared builder, with draft scope `gym-templates:<org>`.
     - **Not in this story:** AI import into the gym's templates (Trainer Mode has it). It can come later if gyms ask.
     - **Tests:** repository cases (the gym template query, the owner-less save, update and delete, the RPC), `gymTemplateStore.test.ts`, `GymTemplatePages.test.tsx` (6 cases), and `gymTemplatesApp.int.test.ts`. That flow builds, shares, edits, assigns and deletes through the app's use cases, and keeps personal templates apart.
-- [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
+- [x] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
+  - **Implementation notes (2026-12-18):**
+    - **Migration** `20261218160237_p36_6_gym_workouts` (rollback tested).
+    - **Reading:** a new `workout_sessions_select_gym_staff` policy via `private.can_org_staff_read_session`. A current member's workouts are readable; for a member who left, only workouts from before `left_at` (rule 17, like P18.4). Exercises and sets follow, since their policies check the parent workout.
+    - **Workouts aren't tagged with a gym:** joining a gym lets its coaches see the member's training, as the join page's consent says, the same way a personal coach sees a client's.
+    - **Feedback:** `review_client_session` also accepts `private.is_org_staff_of_current_member`, so ex-members are read-only. There's still one feedback slot per workout, `reviewed_by` shows who wrote it, and the P20.2 guard still blocks direct writes. Personal coaching is unchanged (the no-org baseline covers its feedback).
+    - **App:** `gymMemberStore` also loads the member's workouts (newest first), serves one from the list or the server, and keeps feedback in step. The member page gains **Plans | Workouts | Progress** tabs, kept in the URL (`?tab=`) so coming back from a workout lands on Workouts.
+    - **Workout page** `…/members/:memberId/workouts/:sessionId` (`GymSessionDetailPage`): reuses `SessionDetailView` and the `SessionReviewPanel` feedback form. Progress reuses `ExerciseProgressView`.
+    - **Not in this story:** a gym "needs your feedback" list, like P30.2's (a candidate for the owner dashboard, P36.7), and a UI for ex-members' history (the database already allows the read).
+    - **Tests:** pgTAP `28_gym_workouts_test.sql` (24 checks: reading with exercises and sets, the leave date, no direct writes, feedback by coach or owner, refused for ex-members, strangers, other members and coaches who left, a returning member, the personal coach unchanged), store cases, `GymWorkoutPages.test.tsx` (5 cases) and `gymWorkouts.int.test.ts`.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.
 
 **Later (not in this epic):** assigning a member to a specific coach, gym branding in the title bar, a head-coach or manager role, gym billing (manual first, as in P33.4), the shared-computer sign-in, and a gym display or tablet mode.
