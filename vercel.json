@@ -4,6 +4,7 @@
     "deploymentEnabled": false
   },
   "redirects": [
+    { "source": "/", "destination": "https://reptor.app/", "permanent": true },
     { "source": "/:path*", "destination": "https://reptor.app/:path*", "permanent": true }
   ]
 }

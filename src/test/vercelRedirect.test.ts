@@ -11,9 +11,12 @@ interface Redirect {
 }
 const config = JSON.parse(raw) as { redirects?: Redirect[]; rewrites?: unknown[]; git?: { deploymentEnabled?: boolean } }
 
-// The one rule is "/:path*" → "https://reptor.app/:path*"; resolve it for a path
+// Vercel's "/:path*" doesn't match the bare root (found live, 2026-12-18: "/" kept serving the old
+// app), so "/" has its own rule. Resolve a path the way the two rules do.
 const target = (path: string) => {
-  const rule = (config.redirects ?? []).find((r) => r.source === '/:path*')
+  const rules = config.redirects ?? []
+  if (path === '/') return rules.find((r) => r.source === '/')?.destination ?? null
+  const rule = rules.find((r) => r.source === '/:path*')
   return rule ? rule.destination.replace(':path*', path.replace(/^\//, '')) : null
 }
 
@@ -23,8 +26,8 @@ describe('vercel.json: the old address redirects to reptor.app', () => {
   })
 
   it('is permanent and serves nothing else', () => {
-    expect(config.redirects).toHaveLength(1)
-    expect(config.redirects?.[0]?.permanent).toBe(true)
+    expect(config.redirects).toHaveLength(2)
+    expect(config.redirects?.every((r) => r.permanent)).toBe(true)
     expect(config.rewrites).toBeUndefined()
   })
 

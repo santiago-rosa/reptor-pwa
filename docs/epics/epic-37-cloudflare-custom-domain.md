@@ -34,6 +34,7 @@ Decided 2026-12-18, earlier than the 2026-12-16 plan ("stay on vercel.app until 
     - **`wrangler.jsonc`** declares no domains (reptor.app is attached in the dashboard). Reports from Wrangler's source say that once the config lists any custom domain, each deploy replaces the Worker's domains with that list; a test now keeps domains out of the file.
     - **Privacy page:** "Cloudflare hosts the app" (EN/ES).
     - **README:** production is reptor.app; deploy, rollback (Cloudflare), secrets and troubleshooting updated.
+    - **Fix after the first deploy (2026-12-18):** Vercel's `/:path*` doesn't match the bare root, so `/` kept serving the old app while every deep link redirected. The new redirect check failed the deploy on exactly that. `vercel.json` now has its own rule for `/`.
     - **Manual (product owner):** Supabase → Authentication → URL Configuration → Site URL = `https://reptor.app`. Keep the Vercel entries in Redirect URLs until P37.4.
 - [ ] ~~**P37.3 — "We moved" on the old address**~~ **Cancelled 2026-12-18:** no clients yet (see above).
 - [ ] **P37.4 — Stop deploying to Vercel:** once the redirect is live, CI's Vercel steps, the `VERCEL_*` secrets and the `VERCEL_ENV` build guard go; the Vercel project stays, serving its last deploy (the redirect). Then remove the Vercel entries from Supabase's Redirect URLs (keep localhost) and the old `VITE_*` values from Vercel's settings.
