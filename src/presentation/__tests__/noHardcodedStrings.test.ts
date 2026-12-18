@@ -60,6 +60,13 @@ function findViolations(source: string): string[] {
     if (previous.endsWith('>') && !previous.endsWith('=>') && /^[A-Z¿¡"+←•·][^=;(){}<>]*$/.test(code.trim()) && hasWords(code)) {
       found.push(where)
     }
+    // Words after an expression on such a line: "{done} / {total} completed" (missed until 2026-12-18)
+    if (previous.endsWith('>') && !previous.endsWith('=>') && /^\{/.test(trimmed) && /^[^=;(){}<>:?'"`]*$/.test(code.trim()) && hasWords(code)) {
+      found.push(where)
+    }
+    // Lowercase words picked by a ternary: n === 1 ? 'routine' : 'routines' (missed until 2026-12-18)
+    // (JSX children only, lines starting with "{", so code like d === 'asc' ? 'desc' : 'asc' isn't text)
+    if (/^\{/.test(trimmed) && /\?\s*(['"`])[a-z]{3,}\1\s*:\s*(['"`])[a-z]{3,}\2/.test(line)) found.push(where)
     // Sentence-like string literals ('Save routine', "You're offline."), outside imports and class names
     const literals = line.replace(/className=(\{`[^`]*`\}|"[^"]*")/g, '')
     for (const m of literals.matchAll(/(['"`])([A-Z][a-z’]+(?: [^'"`]*)?)\1/g)) {
@@ -89,8 +96,12 @@ describe('no hard-coded user-facing text (P25.2)', () => {
       '<h2>',
       '  Section title',
       '</h2>',
+      '<span>',
+      '  {done} / {total} completed',
+      '</span>',
+      "{n} {n === 1 ? 'routine' : 'routines'}",
     ].join('\n')
-    expect(findViolations(sample)).toHaveLength(4)
+    expect(findViolations(sample)).toHaveLength(6)
     expect(findViolations('<p>{t.common.save}</p>\n<img alt="Reptor" />\n<span>kg</span>')).toEqual([])
   })
 })

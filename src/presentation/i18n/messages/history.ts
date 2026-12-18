@@ -3,6 +3,7 @@ const en = {
   history: {
     title: 'Workout History',
     subtitle: 'Past logged sessions',
+    count: (n: number) => (n === 1 ? '1 workout' : `${n} workouts`),
     emptyTitle: 'No workouts logged yet',
     emptyBody: 'Complete a workout from your routines to see your session history here.',
     goToRoutines: 'Go to Routines',
@@ -94,6 +95,7 @@ const es: typeof en = {
   history: {
     title: 'Historial de entrenamientos',
     subtitle: 'Entrenamientos registrados',
+    count: (n) => (n === 1 ? '1 entrenamiento' : `${n} entrenamientos`),
     emptyTitle: 'Todavía no registraste entrenamientos',
     emptyBody: 'Completa un entrenamiento de tus rutinas para ver tu historial aquí.',
     goToRoutines: 'Ir a rutinas',

@@ -37,6 +37,7 @@ const en = {
     menu: 'Plan menu',
     toggle: 'Toggle folder',
     empty: 'No routines in this folder yet',
+    routineCount: (n: number) => (n === 1 ? '1 routine' : `${n} routines`),
   },
   planModal: {
     renameTitle: 'Rename Plan',
@@ -92,6 +93,7 @@ const es: typeof en = {
     menu: 'Menú del plan',
     toggle: 'Abrir o cerrar carpeta',
     empty: 'Todavía no hay rutinas en esta carpeta',
+    routineCount: (n) => (n === 1 ? '1 rutina' : `${n} rutinas`),
   },
   planModal: {
     renameTitle: 'Renombrar plan',

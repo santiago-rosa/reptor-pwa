@@ -89,7 +89,7 @@ export function SessionExerciseCard({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span className="ts-xs font-medium text-muted bg-raised px-2.5 py-1 rounded-full">
-            {completedCount} / {totalCount} completed
+            {t.exerciseCard.setsDone(completedCount, totalCount)}
           </span>
           {onOpenActions && (
             <button

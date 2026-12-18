@@ -44,7 +44,7 @@ export function WorkoutHistoryPage() {
         </div>
         {mergedSessions.length > 0 && (
           <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
-            {mergedSessions.length} {mergedSessions.length === 1 ? 'workout' : 'workouts'}
+            {t.history.count(mergedSessions.length)}
           </span>
         )}
       </header>
