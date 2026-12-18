@@ -52,6 +52,9 @@ const en = {
   },
   gymMember: {
     backToMembers: 'Members',
+    tabsLabel: 'Member sections',
+    tabs: { plans: 'Plans', workouts: 'Workouts', progress: 'Progress' },
+    backToWorkouts: (name: string) => `${name}'s workouts`,
     plansTitle: 'Gym plans',
     plansSubtitle: 'Every coach in the gym can work on these. Only the owner deletes.',
     newPlan: 'New plan',
@@ -204,6 +207,9 @@ const es: typeof en = {
   },
   gymMember: {
     backToMembers: 'Socios',
+    tabsLabel: 'Secciones del socio',
+    tabs: { plans: 'Planes', workouts: 'Entrenamientos', progress: 'Progreso' },
+    backToWorkouts: (name: string) => `Entrenamientos de ${name}`,
     plansTitle: 'Planes del gimnasio',
     plansSubtitle: 'Todos los entrenadores del gimnasio pueden trabajar en ellos. Solo el dueño los borra.',
     newPlan: 'Nuevo plan',

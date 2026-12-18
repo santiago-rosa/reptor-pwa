@@ -39,6 +39,7 @@ import { GymMemberDetailPage } from './presentation/pages/gym/GymMemberDetailPag
 import { GymRoutineBuilderPage } from './presentation/pages/gym/GymRoutineBuilderPage'
 import { GymTemplatesPage } from './presentation/pages/gym/GymTemplatesPage'
 import { GymTemplateBuilderPage } from './presentation/pages/gym/GymTemplateBuilderPage'
+import { GymSessionDetailPage } from './presentation/pages/gym/GymSessionDetailPage'
 import { useOfflineSync } from './presentation/hooks/useOfflineSync'
 import { useBackgroundRefresh } from './presentation/hooks/useBackgroundRefresh'
 import { useDocumentLanguage } from './presentation/i18n/useT'
@@ -93,6 +94,7 @@ export function AppRoutes() {
               <Route path="members/:memberId" element={<GymMemberDetailPage />} />
               <Route path="members/:memberId/routines/new" element={<GymRoutineBuilderPage />} />
               <Route path="members/:memberId/routines/:routineId/edit" element={<GymRoutineBuilderPage />} />
+              <Route path="members/:memberId/workouts/:sessionId" element={<GymSessionDetailPage />} />
               <Route path="coaches" element={<GymPeoplePage show="coaches" />} />
               <Route path="templates" element={<GymTemplatesPage />} />
               <Route path="templates/routines/new" element={<GymTemplateBuilderPage />} />

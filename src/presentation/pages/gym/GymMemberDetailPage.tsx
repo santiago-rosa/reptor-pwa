@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
 import { useOrganizationStore } from '../../stores/organizationStore'
@@ -7,10 +7,16 @@ import { useGymMemberStore } from '../../stores/gymMemberStore'
 import { useAuthStore } from '../../stores/authStore'
 import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { EmptyState } from '../../components/EmptyState'
+import { SessionSummaryCard } from '../../components/SessionSummaryCard'
+import { ExerciseProgressView } from '../../components/ExerciseProgressView'
+import { finishedSessions } from '../../utils/clientDetail'
 import { formatDate } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 import { gymHome } from '../../utils/modeMemory'
-import { gymEditRoutinePath, gymNewRoutinePath } from '../../utils/gymLinks'
+import { gymEditRoutinePath, gymNewRoutinePath, gymSessionPath } from '../../utils/gymLinks'
+
+const TABS = ['plans', 'workouts', 'progress'] as const
+type Tab = (typeof TABS)[number]
 
 const linkButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-blue-400 hover:bg-blue-500/10'
 const dangerButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/10'
@@ -18,9 +24,10 @@ const dangerButton = 'rounded-lg px-2 py-1 text-xs font-semibold text-red-400 ho
 type PendingDelete = { kind: 'plan'; item: Plan } | { kind: 'routine'; item: Routine }
 
 /**
- * `/gyms/:orgId/members/:memberId` (P36.4b): one member's gym plans and routines. Every coach of
- * the gym creates, edits and files them (the shared pool); only the owner deletes. The member
- * sees them in their app with the gym's badge. Workouts and progress arrive with P36.6.
+ * `/gyms/:orgId/members/:memberId` (P36.4b, P36.6): one member's gym plans and routines (every coach
+ * creates, edits and files them; only the owner deletes), their workouts (open one to leave
+ * feedback) and their progress. The tab is in the URL (`?tab=`), so coming back from a workout
+ * lands on Workouts.
  */
 export function GymMemberDetailPage() {
   const t = useT()
@@ -35,9 +42,14 @@ export function GymMemberDetailPage() {
   const loadedOrg = useGymMemberStore((s) => s.orgId)
   const plans = useGymMemberStore((s) => s.plans)
   const routines = useGymMemberStore((s) => s.routines)
+  const sessions = useGymMemberStore((s) => s.sessions)
   const loading = useGymMemberStore((s) => s.loading)
   const error = useGymMemberStore((s) => s.error)
   const [planModal, setPlanModal] = useState<Plan | null | undefined>(undefined)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : 'plans'
+  const done = useMemo(() => finishedSessions(sessions), [sessions])
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -145,6 +157,46 @@ export function GymMemberDetailPage() {
         </div>
       </header>
 
+      <div role="tablist" aria-label={m.tabsLabel} className="flex gap-1 rounded-xl border border-line bg-surface p-1">
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setSearchParams(id === 'plans' ? {} : { tab: id }, { replace: true })}
+            className={`flex-1 rounded-lg px-3 py-1.5 text-sm transition-colors ${tab === id ? 'bg-raised font-semibold text-fg' : 'text-muted hover:text-fg'}`}
+          >
+            {m.tabs[id]}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'workouts' &&
+        (!isCurrent ? (
+          <div className="flex justify-center py-12" aria-label={m.loading}>
+            <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+          </div>
+        ) : done.length === 0 ? (
+          <EmptyState title={t.clientDetail.noWorkouts} description={t.clientDetail.historyEmpty(name)} />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {done.map((s) => (
+              <SessionSummaryCard key={s.id} session={s} onClick={() => navigate(gymSessionPath(orgId, memberId, s.id))} />
+            ))}
+          </div>
+        ))}
+
+      {tab === 'progress' && isCurrent && (
+        <ExerciseProgressView
+          key={memberId}
+          sessions={done}
+          selectPrompt={t.progress.selectPromptFor(name)}
+          emptyState={<EmptyState title={t.clientDetail.progressEmptyTitle} description={t.clientDetail.progressEmpty(name)} />}
+        />
+      )}
+
+      {tab === 'plans' && (
       <section aria-labelledby="gym-member-plans" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -219,6 +271,7 @@ export function GymMemberDetailPage() {
           </div>
         )}
       </section>
+      )}
 
       <CreatePlanModal isOpen={planModal !== undefined} planToEdit={planModal ?? null} onClose={() => setPlanModal(undefined)} onSubmit={submitPlan} />
 
