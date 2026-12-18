@@ -17,6 +17,11 @@ export class SupabasePlanRepository implements IPlanRepository {
     this.client = client
   }
 
+  /** undefined: the signed-in user; null: owner-less, a gym's own template (P36.5b) */
+  private async owner(targetUserId?: string | null): Promise<string | null> {
+    return targetUserId === undefined ? this.getUserId() : targetUserId
+  }
+
   private getUserId(): Promise<string> {
     return getCurrentUserId(this.client)
   }
@@ -28,8 +33,28 @@ export class SupabasePlanRepository implements IPlanRepository {
     return this.list(targetUserId ?? (await this.getUserId()), false, scope)
   }
 
-  async findTemplates(): Promise<Plan[]> {
-    return this.list(await this.getUserId(), true)
+  async findTemplates(orgId?: string): Promise<Plan[]> {
+    if (!orgId) return this.list(await this.getUserId(), true)
+    // A gym's own templates (P36.5b): owner-less, in that gym
+    const { data, error } = await this.client
+      .from('plans')
+      .select(PLAN_SELECT)
+      .is('user_id', null)
+      .eq('org_id', orgId)
+      .eq('is_template', true)
+      .order('name', { ascending: true })
+    if (error) {
+      throw new Error(`Failed to fetch the gym's templates: ${error.message}`)
+    }
+    return ((data ?? []) as PlanRow[]).map((row) => this.toDomain(row))
+  }
+
+  async cloneToGymMember(templateId: string, memberId: string): Promise<string> {
+    const { data, error } = await this.client.rpc('clone_gym_plan_to_member', { p_plan_id: templateId, p_member_id: memberId })
+    if (error) {
+      throw new Error(`Failed to assign the gym template: ${error.message}`)
+    }
+    return data as string
   }
 
   async cloneToClient(templatePlanId: string, clientId: string): Promise<string> {
@@ -56,13 +81,15 @@ export class SupabasePlanRepository implements IPlanRepository {
     return ((data ?? []) as PlanRow[]).map((row) => this.toDomain(row))
   }
 
-  async findById(id: string, targetUserId?: string): Promise<Plan | null> {
-    const userId = targetUserId ?? (await this.getUserId())
-    const { data, error } = await this.client
+  async findById(id: string, targetUserId?: string | null): Promise<Plan | null> {
+    const userId = await this.owner(targetUserId)
+    let owned = this.client
       .from('plans')
       .select(PLAN_SELECT)
       .eq('id', id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { data, error } = await owned
       .maybeSingle()
 
     if (error) {
@@ -75,7 +102,8 @@ export class SupabasePlanRepository implements IPlanRepository {
 
   async save(input: CreatePlanInput): Promise<Plan> {
     // Templates always live in the signed-in trainer's own account
-    const userId = (!input.isTemplate && input.userId) || (await this.getUserId())
+    // Templates live in the signed-in trainer's account, or (with orgId) in no one's: the gym's (P36.5b)
+    const userId = input.isTemplate && input.orgId ? null : (!input.isTemplate && input.userId) || (await this.getUserId())
     const { data, error } = await this.client
       .from('plans')
       .insert({
@@ -95,15 +123,17 @@ export class SupabasePlanRepository implements IPlanRepository {
   }
 
   async update(input: UpdatePlanInput): Promise<Plan> {
-    const userId = input.targetUserId ?? (await this.getUserId())
-    const { data, error } = await this.client
+    const userId = await this.owner(input.targetUserId)
+    let owned = this.client
       .from('plans')
       .update({
         name: input.name,
         updated_at: new Date().toISOString(),
       })
       .eq('id', input.id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { data, error } = await owned
       .select(PLAN_SELECT)
       .single()
 
@@ -114,13 +144,15 @@ export class SupabasePlanRepository implements IPlanRepository {
     return this.toDomain(data as PlanRow)
   }
 
-  async delete(id: string, targetUserId?: string): Promise<void> {
-    const userId = targetUserId ?? (await this.getUserId())
-    const { error } = await this.client
+  async delete(id: string, targetUserId?: string | null): Promise<void> {
+    const userId = await this.owner(targetUserId)
+    let owned = this.client
       .from('plans')
       .delete()
       .eq('id', id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { error } = await owned
 
     if (error) {
       throw new Error(`Failed to delete plan: ${error.message}`)

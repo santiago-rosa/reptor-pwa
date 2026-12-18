@@ -187,3 +187,50 @@ describe('SupabasePlanRepository — templates (P18.2)', () => {
     await expect(repo.cloneToClient('t-1', 'x')).rejects.toThrow('Not one of your active clients')
   })
 })
+
+describe('SupabasePlanRepository — gym templates (P36.5b)', () => {
+  it('lists a gym\'s own templates: owner-less, in that gym', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [{ id: 't1', name: 'Gym 12-week', user_id: null, org_id: 'o1', is_template: true }], error: null })
+    const eqTpl = vi.fn().mockReturnValue({ order })
+    const eqOrg = vi.fn().mockReturnValue({ eq: eqTpl })
+    const is = vi.fn().mockReturnValue({ eq: eqOrg })
+    const client = { from: () => ({ select: () => ({ is }) }) } as unknown as SupabaseClient
+    const [tpl] = await new SupabasePlanRepository(client).findTemplates('o1')
+    expect(is).toHaveBeenCalledWith('user_id', null)
+    expect(eqOrg).toHaveBeenCalledWith('org_id', 'o1')
+    expect(eqTpl).toHaveBeenCalledWith('is_template', true)
+    expect(tpl).toMatchObject({ id: 't1', isTemplate: true, orgId: 'o1' })
+  })
+
+  it('a gym template is saved with no owner; renaming and deleting target owner-less rows', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { id: 't1', name: 'Gym 12-week', user_id: null, org_id: 'o1', is_template: true }, error: null })
+    const insert = vi.fn().mockReturnValue({ select: () => ({ single }) })
+    const updateIs = vi.fn().mockReturnValue({ select: () => ({ single }) })
+    const deleteIs = vi.fn().mockResolvedValue({ error: null })
+    const getUser = vi.fn()
+    const client = {
+      from: () => ({
+        insert,
+        update: () => ({ eq: () => ({ is: updateIs }) }),
+        delete: () => ({ eq: () => ({ is: deleteIs }) }),
+      }),
+      auth: { getUser },
+    } as unknown as SupabaseClient
+    const repo = new SupabasePlanRepository(client)
+    await repo.save({ name: 'Gym 12-week', isTemplate: true, orgId: 'o1' })
+    expect(insert).toHaveBeenCalledWith({ name: 'Gym 12-week', user_id: null, is_template: true, org_id: 'o1' })
+    await repo.update({ id: 't1', name: 'v2', targetUserId: null })
+    expect(updateIs).toHaveBeenCalledWith('user_id', null)
+    await repo.delete('t1', null)
+    expect(deleteIs).toHaveBeenCalledWith('user_id', null)
+    expect(getUser).not.toHaveBeenCalled()
+  })
+
+  it('assigns a gym template to a member through the gym RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'copy-1', error: null })
+    const repo = new SupabasePlanRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.cloneToGymMember('t1', 'm1')).resolves.toBe('copy-1')
+    expect(rpc).toHaveBeenCalledWith('clone_gym_plan_to_member', { p_plan_id: 't1', p_member_id: 'm1' })
+  })
+})
+

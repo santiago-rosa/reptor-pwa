@@ -1,6 +1,6 @@
 # Epic 36 — Training Centers
 
-MVP 5 (Organisations) · Status: **In Progress** (6/9) · [Roadmap](../roadmap.md)
+MVP 5 (Organisations) · Status: **In Progress** (7/9) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Let a gym or training center use Reptor as one team. The owner brings in their coaches and members, and the gym's coaches share one pool of members, plans and templates, so whoever is on the floor can help any member at any hour. Independent coaching stays exactly as it is today.
@@ -166,7 +166,19 @@ Everything is **additive (expand-only)**. Existing rows get `org_id = null` and 
     - **Rule 11:** the personal `clone_*_to_client` only take the caller's own templates, and the gym clones only gym templates. Both directions answer "Template not found".
     - **No app change:** the personal template lists already read only the caller's account, so gym templates never show there, which the integration flow proves through `GetTemplates`.
     - **Tests:** pgTAP `27_gym_templates_test.sql` (39 checks: sharing, refused writes, visibility, assigning, rule 11, owner-only delete, a coach leaving, an owner change) and `gymTemplates.int.test.ts`. `_helpers.psql` gained `tests.gym_template_plan` and `tests.gym_template_routine`, since owner-less rows can't be found by owner. `26_gym_plans_test` R6 passes unedited: a gym template in a person's account is still refused, now with a clearer message.
-- [ ] **P36.5b — The gym's Templates page:** build gym templates (the shared builder), browse them, and assign them to one or more members; owner-only delete.
+- [x] **P36.5b — The gym's Templates page:** build gym templates (the shared builder), browse them, and assign them to one or more members; owner-only delete.
+  - **Implementation notes (2026-12-18):**
+    - **No database change:** it builds on P36.5a.
+    - **Owner-less rows in the data layer:** the plan and routine repositories accept `targetUserId: null` to mean "the gym's own template, which has no owner". Their find, update, delete and file calls then filter `user_id is null`; everything else still uses `.eq('user_id', …)`, so existing calls send the same queries. `DeletePlan` and `DeleteRoutine` pass `null` through instead of treating it as "me".
+    - **Repository and use case additions:** `findTemplates(orgId)` lists a gym's templates; `save` stores a template with `orgId` and no owner; `cloneToGymMember` calls the P36.5a RPCs. `GetTemplates.execute(orgId?)` and the new `CloneGymPlanToMembers` / `CloneGymRoutineToMembers` reuse the personal assign's per-recipient `cloneToEach`, so one failure doesn't block the others.
+    - **Store:** `gymTemplateStore` is separate from Trainer Mode's `templateStore` (rule 11). It's never persisted and is cleared on sign-out.
+    - **UI:**
+      - a **Templates** item in the gym's menu, for every staff member;
+      - `/gyms/:orgId/templates` (`GymTemplatesPage`): plans with their routines, loose routines, and who wrote each. Any coach creates, renames, edits and assigns; delete, with a confirmation, is only for the owner;
+      - `AssignToMembersModal` picks from the gym's current members, never personal clients, and shows each result;
+      - `…/templates/routines/new|:id/edit` (`GymTemplateBuilderPage`): the shared builder, with draft scope `gym-templates:<org>`.
+    - **Not in this story:** AI import into the gym's templates (Trainer Mode has it). It can come later if gyms ask.
+    - **Tests:** repository cases (the gym template query, the owner-less save, update and delete, the RPC), `gymTemplateStore.test.ts`, `GymTemplatePages.test.tsx` (6 cases), and `gymTemplatesApp.int.test.ts`. That flow builds, shares, edits, assigns and deletes through the app's use cases, and keeps personal templates apart.
 - [ ] **P36.6 — Workouts and feedback:** gym staff see members' workouts and progress, and leave feedback; the ex-member read-only rule.
 - [ ] **P36.7 — Owner dashboard:** coaches, members, recent activity, members going quiet; gym settings (name, logo); the owner action log.
 

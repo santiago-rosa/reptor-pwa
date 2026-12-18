@@ -12,7 +12,7 @@ type CloneOne = (templateId: string, clientId: string) => Promise<string>
  * Copy one template to each client, one independent (atomic) copy per client, so a
  * failure for one client (e.g. they just unlinked) doesn't block the others.
  */
-async function cloneToEach(clone: CloneOne, templateId: string, clientIds: string[]): Promise<CloneResult[]> {
+export async function cloneToEach(clone: CloneOne, templateId: string, clientIds: string[]): Promise<CloneResult[]> {
   const unique = [...new Set(clientIds)]
   if (!templateId) throw new Error('A template is required')
   if (unique.length === 0) throw new AppError('chooseClient', 'Choose at least one client')

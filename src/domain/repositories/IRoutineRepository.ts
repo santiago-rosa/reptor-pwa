@@ -34,7 +34,7 @@ export interface UpdateRoutineInput {
   notes?: string | null
   exercises?: CreateRoutineExerciseInput[]
   /** Owner of the routine being updated; defaults to the authenticated user */
-  targetUserId?: string
+  targetUserId?: string | null
 }
 
 /**
@@ -46,12 +46,14 @@ export interface IRoutineRepository {
   /** See IPlanRepository.findAll: personal for a coach's client view; `orgId` for a gym's (P36.4b) */
   findAll(targetUserId?: string, orgId?: string): Promise<Routine[]>
   /** The signed-in trainer's template routines */
-  findTemplates(): Promise<Routine[]>
+  findTemplates(orgId?: string): Promise<Routine[]>
   /** Deep-copy a template routine into a client's account (as a loose routine); returns the new id */
   cloneToClient(templateRoutineId: string, clientId: string): Promise<string>
-  findById(id: string, targetUserId?: string): Promise<Routine | null>
+  /** Deep-copy a gym template routine into a current member's gym plans (P36.5b) */
+  cloneToGymMember(templateRoutineId: string, memberId: string): Promise<string>
+  findById(id: string, targetUserId?: string | null): Promise<Routine | null>
   save(input: CreateRoutineInput): Promise<Routine>
   update(input: UpdateRoutineInput): Promise<Routine>
-  delete(id: string, targetUserId?: string): Promise<void>
-  assignToPlan(routineId: string, planId: string | null, targetUserId?: string): Promise<void>
+  delete(id: string, targetUserId?: string | null): Promise<void>
+  assignToPlan(routineId: string, planId: string | null, targetUserId?: string | null): Promise<void>
 }

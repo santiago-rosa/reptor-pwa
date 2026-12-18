@@ -15,6 +15,11 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     this.client = client
   }
 
+  /** undefined: the signed-in user; null: owner-less, a gym's own template (P36.5b) */
+  private async owner(targetUserId?: string | null): Promise<string | null> {
+    return targetUserId === undefined ? this.getUserId() : targetUserId
+  }
+
   private getUserId(): Promise<string> {
     return getCurrentUserId(this.client)
   }
@@ -25,8 +30,28 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return this.list(targetUserId ?? (await this.getUserId()), false, scope)
   }
 
-  async findTemplates(): Promise<Routine[]> {
-    return this.list(await this.getUserId(), true)
+  async findTemplates(orgId?: string): Promise<Routine[]> {
+    if (!orgId) return this.list(await this.getUserId(), true)
+    // A gym's own templates (P36.5b): owner-less, in that gym
+    const { data, error } = await this.client
+      .from('routines')
+      .select(ROUTINE_SELECT)
+      .is('user_id', null)
+      .eq('org_id', orgId)
+      .eq('is_template', true)
+      .order('created_at', { ascending: false })
+    if (error) {
+      throw new Error(`Failed to fetch the gym's templates: ${error.message}`)
+    }
+    return ((data ?? []) as JoinedRoutineRow[]).map((row) => this.toDomain(row))
+  }
+
+  async cloneToGymMember(templateId: string, memberId: string): Promise<string> {
+    const { data, error } = await this.client.rpc('clone_gym_routine_to_member', { p_routine_id: templateId, p_member_id: memberId })
+    if (error) {
+      throw new Error(`Failed to assign the gym template: ${error.message}`)
+    }
+    return data as string
   }
 
   async cloneToClient(templateRoutineId: string, clientId: string): Promise<string> {
@@ -52,13 +77,15 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return ((data ?? []) as JoinedRoutineRow[]).map((row) => this.toDomain(row))
   }
 
-  async findById(id: string, targetUserId?: string): Promise<Routine | null> {
-    const userId = targetUserId ?? (await this.getUserId())
-    const { data, error } = await this.client
+  async findById(id: string, targetUserId?: string | null): Promise<Routine | null> {
+    const userId = await this.owner(targetUserId)
+    let owned = this.client
       .from('routines')
       .select(ROUTINE_SELECT)
       .eq('id', id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { data, error } = await owned
       .maybeSingle()
     if (error) {
       throw new Error(`Failed to fetch routine: ${error.message}`)
@@ -69,7 +96,8 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
 
   async save(input: CreateRoutineInput): Promise<Routine> {
     // Templates always live in the signed-in trainer's own account
-    const userId = (!input.isTemplate && input.userId) || (await this.getUserId())
+    // Templates live in the signed-in trainer's account, or (with orgId) in no one's: the gym's (P36.5b)
+    const userId = input.isTemplate && input.orgId ? null : (!input.isTemplate && input.userId) || (await this.getUserId())
     const { data: routineData, error: routineError } = await this.client
       .from('routines')
       .insert({
@@ -114,7 +142,7 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
   }
 
   async update(input: UpdateRoutineInput): Promise<Routine> {
-    const userId = input.targetUserId ?? (await this.getUserId())
+    const userId = await this.owner(input.targetUserId)
     const updatePayload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     }
@@ -122,11 +150,13 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     if (input.planId !== undefined) updatePayload.plan_id = input.planId
     if (input.notes !== undefined) updatePayload.notes = input.notes
 
-    const { error: routineError } = await this.client
+    let owned = this.client
       .from('routines')
       .update(updatePayload)
       .eq('id', input.id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { error: routineError } = await owned
     if (routineError) {
       throw new Error(`Failed to update routine: ${routineError.message}`)
     }
@@ -163,25 +193,29 @@ export class SupabaseRoutineRepository implements IRoutineRepository {
     return updated
   }
 
-  async delete(id: string, targetUserId?: string): Promise<void> {
-    const userId = targetUserId ?? (await this.getUserId())
-    const { error } = await this.client
+  async delete(id: string, targetUserId?: string | null): Promise<void> {
+    const userId = await this.owner(targetUserId)
+    let owned = this.client
       .from('routines')
       .delete()
       .eq('id', id)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { error } = await owned
     if (error) {
       throw new Error(`Failed to delete routine: ${error.message}`)
     }
   }
 
-  async assignToPlan(routineId: string, planId: string | null, targetUserId?: string): Promise<void> {
-    const userId = targetUserId ?? (await this.getUserId())
-    const { error } = await this.client
+  async assignToPlan(routineId: string, planId: string | null, targetUserId?: string | null): Promise<void> {
+    const userId = await this.owner(targetUserId)
+    let owned = this.client
       .from('routines')
       .update({ plan_id: planId, updated_at: new Date().toISOString() })
       .eq('id', routineId)
-      .eq('user_id', userId)
+    // An account's row, or (null) a gym's own template, which has no owner (P36.5b)
+    owned = userId === null ? owned.is('user_id', null) : owned.eq('user_id', userId)
+    const { error } = await owned
     if (error) {
       throw new Error(`Failed to assign routine to plan: ${error.message}`)
     }

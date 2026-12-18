@@ -18,6 +18,7 @@ import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repo
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
 import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
+import { CloneGymPlanToMembers, CloneGymRoutineToMembers } from '@/domain/usecases/CloneGymTemplateToMembers'
 import { GetGymInvites } from '@/domain/usecases/GetGymInvites'
 import { CreateGymInvite } from '@/domain/usecases/CreateGymInvite'
 import { RevokeGymInvite } from '@/domain/usecases/RevokeGymInvite'
@@ -164,6 +165,8 @@ const buildUseCases = (r: Repos) => ({
   createOrganization: new CreateAdminOrganization(r.admin),
   setOrganizationOwner: new SetOrganizationOwner(r.admin),
   getMyOrganizations: new GetMyOrganizations(r.organizations),
+  cloneGymPlanToMembers: new CloneGymPlanToMembers(r.plans),
+  cloneGymRoutineToMembers: new CloneGymRoutineToMembers(r.routines),
   getGymInvites: new GetGymInvites(r.organizations),
   createGymInvite: new CreateGymInvite(r.organizations),
   revokeGymInvite: new RevokeGymInvite(r.organizations),
