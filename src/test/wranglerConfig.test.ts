@@ -21,7 +21,11 @@ describe('wrangler.jsonc (Cloudflare hosting)', () => {
     expect(config.assets?.not_found_handling).toBe('single-page-application')
   })
 
-  it('keeps the workers.dev address on, where CI smoke-checks each deploy', () => {
+  it('keeps the workers.dev address on, as a fallback for checking a deploy', () => {
     expect(config.workers_dev).toBe(true)
+  })
+
+  it('declares no domains: reptor.app is attached in the dashboard, and a list here would replace it on deploy', () => {
+    expect(raw.replace(/^\s*\/\/.*$/gm, '')).not.toMatch(/"routes"|"route"|custom_domain/)
   })
 })

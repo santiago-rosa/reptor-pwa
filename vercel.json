@@ -3,7 +3,7 @@
   "git": {
     "deploymentEnabled": false
   },
-  "rewrites": [
-    { "source": "/([^.]*)", "destination": "/index.html" }
+  "redirects": [
+    { "source": "/:path*", "destination": "https://reptor.app/:path*", "permanent": true }
   ]
 }

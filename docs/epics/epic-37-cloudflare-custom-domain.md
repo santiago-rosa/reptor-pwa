@@ -1,6 +1,6 @@
 # Epic 37 — Custom Domain & Cloudflare Hosting
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3, P37.3 cancelled) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Move Reptor from `reptor-pwa.vercel.app` to its own domain, **reptor.app**, hosted on Cloudflare, without losing anyone's data or breaking a link already handed out (coach invites, printed gym QR codes).
@@ -8,7 +8,7 @@ Move Reptor from `reptor-pwa.vercel.app` to its own domain, **reptor.app**, host
 Decided 2026-12-18, earlier than the 2026-12-16 plan ("stay on vercel.app until 3–4 coaches"): Reptor is about to charge coaches (Mercado Pago links first), and Vercel's free Hobby plan is for non-commercial use only, while Cloudflare's free plan allows commercial use. The domain was registered on Cloudflare the same day. Supabase stays the backend.
 
 ## Rules
-1. **Both hosts serve the app until the move is over.** Vercel keeps `reptor-pwa.vercel.app` live while Cloudflare serves `reptor.app`. Each phone's installed app, its signed-in session, its settings and its **offline queue** belong to one address, so nobody is pushed off the old one while workouts are waiting to sync.
+1. ~~**Both hosts serve the app until the move is over.**~~ (Dropped 2026-12-18 with P37.3: no clients yet.) Vercel keeps `reptor-pwa.vercel.app` live while Cloudflare serves `reptor.app`. Each phone's installed app, its signed-in session, its settings and its **offline queue** belong to one address, so nobody is pushed off the old one while workouts are waiting to sync.
 2. **The app never names its host.** Links, QR codes and the sign-in return address come from the address the app is opened on. Host-specific setup lives only in the deploy config and CI.
 3. **Old links keep working forever.** Once Vercel stops serving the app, it becomes a redirect-only stub, so `/join/<code>` and `/gym/join/<code>` on the old address land on the same path on reptor.app.
 4. **Every deploy is smoke-checked** on every host it reaches (ADR 22, ADR 23).
@@ -24,8 +24,18 @@ Decided 2026-12-18, earlier than the 2026-12-16 plan ("stay on vercel.app until 
     - **Docs:** README deploy, secrets and troubleshooting sections; the stale "Vercel preview" text is gone (previews have been off since `vercel.json`). ADR 54.
     - **Tests:** `wranglerConfig.test.ts` (static assets, single-page routing, workers.dev on) and `authOptions.test.ts`.
     - **After merge (dashboard, manual):** attach `reptor.app` to the `reptor` Worker (Workers & Pages → reptor → Settings → Domains & Routes → Add → Custom domain), and add `https://reptor.app/**` to Supabase Auth → URL Configuration → Redirect URLs (keep the Vercel one). Until then, Google sign-in on reptor.app lands back on the Site URL (Vercel).
-- [ ] **P37.2 — reptor.app becomes the main address:** Supabase Auth's Site URL, the README and the smoke check move to reptor.app; Google sign-in checked from it.
-- [ ] **P37.3 — "We moved" on the old address:** the app on `reptor-pwa.vercel.app` shows a banner pointing to reptor.app, only once the device's offline queue is empty (and says what to expect: sign in once more, reinstall the app).
-- [ ] **P37.4 — Retire Vercel:** after a few weeks, Vercel only redirects (keeping old links working); the Vercel deploy step, `vercel.json` and its secrets go; the privacy page names only Cloudflare.
+- **Changed 2026-12-18 (product owner):** there are no clients yet, only friends testing the app, so the move is done at once: no "we moved" banner, and Vercel stops serving the app as soon as reptor.app is the main address. Friends who installed the old address reinstall from reptor.app. Rule 3 stays: the old address redirects.
+- [x] **P37.2 — reptor.app is the only address:** CI deploys the app only to Cloudflare and smoke-checks `https://reptor.app`; the old Vercel address becomes a permanent redirect to the same path on reptor.app; the privacy page names only Cloudflare; Supabase Auth's Site URL moves to reptor.app.
+  - **Found 2026-12-18:** the Site URL was `https://reptor-pwa-santiago-rosa.vercel.app` (Vercel's team alias). A return address missing from Supabase's Redirect URLs falls back to it, which is how a reptor.app sign-in first ended on Vercel, until `https://reptor.app/**` was added.
+  - **Implementation notes (2026-12-18):**
+    - **`vercel.json`** is a redirect stub: one permanent rule, `/:path*` → `https://reptor.app/:path*`, and no rewrite. Git deploys stay off. `vercelRedirect.test.ts` replaces the rewrite test.
+    - **CI deploy job:** build, `wrangler deploy`, smoke check `https://reptor.app`; only then the Vercel deploy (the redirect stub) and `scripts/check-redirect.sh` (`/`, `/join/…`, `/gym/join/…` must answer 301/308 to the same path on reptor.app; tested against a local redirect server and against today's Vercel, which it correctly fails). So the old address never points at a reptor.app that didn't pass.
+    - **Installed apps on the old address** keep running from their service worker and still sync with Supabase; their update check now fails and is ignored (`registerAppUpdates` catches it), so they stay on their current version until reinstalled from reptor.app.
+    - **`wrangler.jsonc`** declares no domains (reptor.app is attached in the dashboard). Reports from Wrangler's source say that once the config lists any custom domain, each deploy replaces the Worker's domains with that list; a test now keeps domains out of the file.
+    - **Privacy page:** "Cloudflare hosts the app" (EN/ES).
+    - **README:** production is reptor.app; deploy, rollback (Cloudflare), secrets and troubleshooting updated.
+    - **Manual (product owner):** Supabase → Authentication → URL Configuration → Site URL = `https://reptor.app`. Keep the Vercel entries in Redirect URLs until P37.4.
+- [ ] ~~**P37.3 — "We moved" on the old address**~~ **Cancelled 2026-12-18:** no clients yet (see above).
+- [ ] **P37.4 — Stop deploying to Vercel:** once the redirect is live, CI's Vercel steps, the `VERCEL_*` secrets and the `VERCEL_ENV` build guard go; the Vercel project stays, serving its last deploy (the redirect). Then remove the Vercel entries from Supabase's Redirect URLs (keep localhost) and the old `VITE_*` values from Vercel's settings.
 
 **After this epic:** a "Pay" button for coaches with a Mercado Pago link (P33.4 billing stays manual), then automatic monthly subscriptions when manual tracking gets heavy.

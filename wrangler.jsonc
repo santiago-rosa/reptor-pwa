@@ -9,6 +9,9 @@
     // like vercel.json's rewrite (ADR 23): a phone without the service worker yet asks the server.
     "not_found_handling": "single-page-application"
   },
-  // The *.workers.dev address stays on: CI smoke-checks every deploy there
+  // https://reptor.app is attached in the dashboard (Settings → Domains & Routes). Don't add "routes"
+  // or custom domains here: once the config lists any, each deploy replaces the Worker's domains with
+  // that list (dropping reptor.app if it's missing), and the CI token has no zone permission anyway.
+  // The *.workers.dev address stays on as a fallback for checking a deploy.
   "workers_dev": true
 }
