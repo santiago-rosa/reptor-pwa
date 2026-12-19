@@ -217,7 +217,8 @@
     // the camera is fitted to everything the loop ever covers, so nothing is cropped.
     const box = new T.Box3(), len = loopLength(ex);
     for (let i = 0; i <= 12; i++) { setTime((len * i) / 12); doll.root.updateMatrixWorld(true); scene.updateMatrixWorld(true);
-      scene.traverse((o) => { if (o.isMesh && o !== floor) box.expandByObject(o); }); }
+      // fit: 'doll' frames the doll only (props may be cropped) when a small movement needs a close-up.
+      (ex.fit === 'doll' ? doll.root : scene).traverse((o) => { if (o.isMesh && o !== floor) box.expandByObject(o); }); }
     const view = ex.view || [45, 15], az = view[0] * D, el = view[1] * D;
     const dir = new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const c = box.getCenter(new T.Vector3()), corners = [];

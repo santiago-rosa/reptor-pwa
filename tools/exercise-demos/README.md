@@ -44,4 +44,5 @@ Needs Google Chrome installed (`/Applications/Google Chrome.app`); the renderer 
   Generic parts: `box`/`cyl` (static at `pos`, or `follow` an anchor with an `offset`) and `link` (a cable or lever between two points or anchors).
   Anchors: `gripL`, `gripR`, `grips`, `ankles`, `shinFront`, `shinBack`, `back`, `hips`.
 - Camera: barbell lifts look best at a three-quarter `view` (~55–60°); in a pure side view the near plate hides the body.
+  For a small movement, `fit: 'doll'` frames the doll only (props may be cropped), as in the calf raise.
 - `props.js` and `exercises.js` keep their helpers inside a `{ }` block: a top-level `const` would shadow the renderer's globals.

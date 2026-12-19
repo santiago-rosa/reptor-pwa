@@ -65,11 +65,13 @@ window.EXERCISES = [
       { root: { p: [0, 0.2, -0.12], r: [-47.4, 0, 0] }, neck: [25], ...sym('leg', [0.2, 0.075, 0.48], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
       { root: { p: [0, 0.55, 0], r: [-90, 0, 0] }, neck: [40], ...sym('leg', [0.2, 0.075, 0.48], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
     ] },
-  { id: 'smith-calf-raise', name: 'Smith Machine Standing Calf Raise', es: 'Elevación de talones de pie en Smith', view: [140, 10], tempo: [0.7, 0.4, 1.0, 0.3],
-    props: [P.smith({ z: -0.12 }), { type: 'barbell', attach: 'back' }],
+  // Calf raise on a block: the foot pivots on the ball of the foot (ankle targets solved for a
+  // pivot 0.12 m ahead of the ankle, on a 0.08 m block), so the heels drop below it and rise high.
+  { id: 'smith-calf-raise', name: 'Smith Machine Standing Calf Raise', es: 'Elevación de talones de pie en Smith', view: [50, 4], fit: 'doll', tempo: [0.8, 0.5, 1.0, 0.4],
+    props: [P.smith({ z: -0.09 }), { type: 'box', size: [0.5, 0.08, 0.14], pos: [0, 0.04, 0.14], c: 'metal' }, { type: 'barbell', attach: 'back' }],
     keys: [
-      { root: { p: [0, UP, 0] }, spine: [2, 0, 0], ...BAR_ON_BACK, ...STAND(0.13, 6) },
-      { root: { p: [0, UP + 0.095, 0] }, spine: [2, 0, 0], ...BAR_ON_BACK, ...sym('leg', [0.13, 0.17, 0], [0.25, 0, 1], { toeOut: 6, footPitch: 32 }) },
+      { root: { p: [0, 1.026, 0.03] }, spine: [2, 0, 0], ...BAR_ON_BACK, ...sym('leg', [0.13, 0.121, -0.015], [0.25, 0, 1], { footPitch: -15 }) },
+      { root: { p: [0, 1.12, 0.03] }, spine: [2, 0, 0], ...BAR_ON_BACK, ...sym('leg', [0.13, 0.215, 0.076], [0.25, 0, 1], { footPitch: 40 }) },
     ] },
 
   // ---------- Hinge ----------
