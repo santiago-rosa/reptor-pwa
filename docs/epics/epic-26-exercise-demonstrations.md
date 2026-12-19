@@ -1,6 +1,6 @@
 # Epic 26 — Exercise Demonstrations (GIFs)
 
-MVP 3 · Status: **Parked** (2026-12-11) · [Roadmap](../roadmap.md)
+MVP 3 · Status: **In progress** (P26.1 restarted 2026-12-19) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Users can see how an exercise is performed: a short looping demonstration in the picker and during the session.
@@ -33,3 +33,11 @@ Users can see how an exercise is performed: a short looping demonstration in the
 - **Coverage:** an automated name match gives each library about 33% of our 819 exercises (~160 exact + ~110 close). Many of our entries are variants (grip, 1.5 reps, pin squat), so map **exercise → shared demo** (many-to-one) rather than one file per id. Expect ~60–75% coverage of the exercises people actually log after a manual mapping.
 - **Gradual options:** YouTube embeds of a timestamped segment (free, allowed, needs network), buying clips one at a time for the most-logged exercises, or filming our own.
 - **Storage:** a public Supabase Storage bucket on the CDN (~75 MB for ~800 MP4s), cached at runtime by the service worker and not precached. Both vendors forbid making the whole catalog bulk-downloadable, and our exercise ids are public, so confirm with the vendor before buying.
+
+## Progress (P26.1, 2026-12-19): generate our own with one fixed doll
+- **Direction:** we render our own demos instead of licensing. One 3D mannequin defined in code (`tools/exercise-demos/doll.js`). Each exercise is data: a start and end pose, props, a view angle and a tempo. A headless Chrome renders it with Three.js and encodes a GIF. Every demo shows the same doll by construction, which an AI image generator can't guarantee even with a reference picture.
+- **Base model approved** by the user on 2026-12-19 (`tools/exercise-demos/reference/base-model.png`). Changing `DIM`/`COL` restyles every demo on the next render.
+- **Proof of concept:** squat, bench press, dumbbell curl, Romanian deadlift and push-up. That took 33 s for all six, about 5 s per exercise. Each GIF is 250–400 KB at 360 px and 15 fps. Cost per GIF is $0; the work is writing the poses.
+- **Batch 1 (2026-12-19): 24 demos** plus the base model, with an equipment kit in `props.js`: benches (flat, incline, upright), Smith machine, pull-up bar, cable tower + rope, lat pulldown, seated row, leg press, and the leg curl/extension machine. Rollers, sleds and cables follow the doll. All 25 render in 13 s (~0.5 s each, so ~5 min for 500), at 260–420 KB per GIF. Live usage was too thin to rank exercises (top one: 6 sessions), so the batch is chosen by movement family. About half of what's logged is machines or cables.
+- **Decided (ADR 56):** animated WebP at quality 75, ~70 KB per demo, 5× smaller than GIF. Quality 60 left faint trails in the background, and lossless (383 KB) was bigger than GIF. The files are stored in Cloudflare R2 (`reptor-media/demos/v1/`, immutable, no egress fees), rendered locally after a review, and uploaded before the app change that uses them. The catalog → demo map (`catalog-map.js`, checked against the catalog by `npm run map`) covers **45 catalog exercises with 24 demos**.
+- **Left for P26.1:** the user's review of batch 1, creating the R2 bucket and `media.reptor.app` in Cloudflare (the user's account), and the first upload.
