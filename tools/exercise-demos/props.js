@@ -43,16 +43,17 @@ window.PROPS = {
     post(0.75, z, y + 0.05), post(-0.75, z, y + 0.05), frame([0.07, 0.05, 0.8], [0.75, 0.025, z]), frame([0.07, 0.05, 0.8], [-0.75, 0.025, z]),
   ],
   // A cable tower at (x, z) with its pulley at height y; the cable runs to `to` (an anchor).
-  cable: ({ x = 0, z = 0.6, y = 2.0, to = 'grips', toOffset } = {}) => [
-    frame([0.16, 2.2, 0.12], [x, 1.1, z + 0.1]),
+  // `behind: true` puts the tower on the -Z side of the pulley (the doll faces away from it).
+  cable: ({ x = 0, z = 0.6, y = 2.0, to = 'grips', toOffset, behind = false } = {}) => [
+    frame([0.16, 2.2, 0.12], [x, 1.1, z + (behind ? -0.1 : 0.1)]),
     { type: 'cyl', r: 0.045, len: 0.03, pos: [x, y, z], rot: X90, c: 'metal' },
     { type: 'link', from: [x, y, z], to, toOffset },
   ],
   // Rope attachment: a knot above the hands and two strands to the grips.
-  rope: (knotUp = 0.12) => [
-    { type: 'link', from: 'grips', fromOffset: [0, knotUp, 0], to: 'gripL', r: 0.012, c: 'pad' },
-    { type: 'link', from: 'grips', fromOffset: [0, knotUp, 0], to: 'gripR', r: 0.012, c: 'pad' },
-  ],
+  rope: (knot = 0.12) => { const k = Array.isArray(knot) ? knot : [0, knot, 0]; return [
+    { type: 'link', from: 'grips', fromOffset: k, to: 'gripL', r: 0.012, c: 'pad' },
+    { type: 'link', from: 'grips', fromOffset: k, to: 'gripR', r: 0.012, c: 'pad' },
+  ]; },
   // Lat pulldown: seat, thigh pad, tower behind and a high pulley over the bar.
   pulldown: () => [
     pad([0.36, 0.08, 0.38], [0, 0.46, 0.05]), post(0, 0.08, 0.42, 0.08),
@@ -79,13 +80,49 @@ window.PROPS = {
     { type: 'box', size: [0.7, 0.05, 0.55], follow: 'ankles', offset: [0, 0.11, 0.03], rot: [45, 0, 0], c: 'pad' },
   ],
   // Seated leg curl / extension: seat, back pad, a roller on the shins and its lever to the knee pivot.
-  legMachine: ({ roller = 'shinFront', thighPad = false } = {}) => [
+  legMachine: ({ roller = 'shinFront', thighPad = false, rollerX = 0, rollerLen = 0.44 } = {}) => [
     pad([0.42, 0.08, 0.48], [0, 0.46, 0.08]), pad([0.42, 0.75, 0.08], [0, 0.92, -0.18], [-10, 0, 0]),
     frame([0.5, 0.42, 0.5], [0, 0.21, 0.0]),
-    { type: 'cyl', r: 0.055, len: 0.44, follow: roller, rot: X90, c: 'pad' },
-    { type: 'link', from: [0.3, 0.56, 0.44], to: roller, toOffset: [0.3, 0, 0], r: 0.022, c: 'frame' },
+    { type: 'cyl', r: 0.055, len: rollerLen, follow: roller, rot: X90, c: 'pad' },
+    { type: 'link', from: [0.3, 0.56, 0.44], to: roller, toOffset: [0.3 - rollerX, 0, 0], r: 0.022, c: 'frame' },
     { type: 'cyl', r: 0.05, len: 0.1, pos: [0.3, 0.56, 0.44], rot: X90, c: 'frame' },
     ...(thighPad ? [{ type: 'cyl', r: 0.055, len: 0.44, pos: [0, 0.675, 0.33], rot: X90, c: 'pad' }, frame([0.06, 0.06, 0.3], [0.27, 0.675, 0.25])] : []),
   ],
+  // Hack squat: the back pad and shoulder pads ride on rails with the doll (torso 35 degrees back).
+  hackSquat: () => [
+    { type: 'box', size: [0.45, 0.08, 0.9], follow: 'root', offset: [0, 0.154, -0.303], rot: [55, 0, 0], c: 'pad' },
+    { type: 'cyl', r: 0.05, len: 0.22, follow: 'root', offset: [0.2, 0.53, -0.2], rot: [55, 0, 0], c: 'pad' },
+    { type: 'cyl', r: 0.05, len: 0.22, follow: 'root', offset: [-0.2, 0.53, -0.2], rot: [55, 0, 0], c: 'pad' },
+    { type: 'cyl', r: 0.03, len: 1.9, pos: [0.33, 0.95, -0.42], rot: [-35, 0, 0] }, { type: 'cyl', r: 0.03, len: 1.9, pos: [-0.33, 0.95, -0.42], rot: [-35, 0, 0] },
+    frame([0.62, 0.05, 0.5], [0, 0.075, 0.28]), frame([0.8, 0.05, 1.6], [0, 0.025, -0.3]),
+    frame([0.08, 1.7, 0.08], [0.33, 0.85, -0.95]), frame([0.08, 1.7, 0.08], [-0.33, 0.85, -0.95]),
+  ],
+  // Seated chest press: seat, reclined back pad, a lever and handle for each hand.
+  chestPress: () => [
+    pad([0.4, 0.08, 0.42], [0, 0.46, 0.05]), pad([0.42, 0.8, 0.08], [0, 0.95, -0.2], [-12, 0, 0]), frame([0.45, 0.42, 0.5], [0, 0.21, -0.02]),
+    frame([0.08, 1.7, 0.1], [0.5, 0.85, -0.3]), frame([0.08, 1.7, 0.1], [-0.5, 0.85, -0.3]),
+    { type: 'link', from: [0.5, 1.55, -0.3], to: 'gripL', toOffset: [0.06, 0, 0], r: 0.025, c: 'frame' },
+    { type: 'link', from: [-0.5, 1.55, -0.3], to: 'gripR', toOffset: [-0.06, 0, 0], r: 0.025, c: 'frame' },
+    { type: 'cyl', r: 0.02, len: 0.16, follow: 'gripL' }, { type: 'cyl', r: 0.02, len: 0.16, follow: 'gripR' },
+  ],
+  dipBars: ({ y = 1.25 } = {}) => [
+    { type: 'cyl', r: 0.02, len: 0.9, pos: [0.27, y, 0.1], rot: [90, 0, 0] }, { type: 'cyl', r: 0.02, len: 0.9, pos: [-0.27, y, 0.1], rot: [90, 0, 0] },
+    ...[0.27, -0.27].flatMap((x) => [post(x, -0.3, y), post(x, 0.5, y)]), frame([0.7, 0.05, 0.07], [0, 0.025, -0.3]), frame([0.7, 0.05, 0.07], [0, 0.025, 0.5]),
+  ],
+  // Chest-supported T-bar row: an angled chest pad, a lever from a floor pivot, plates at the handle.
+  tbarRow: () => [
+    pad([0.36, 0.08, 0.6], [0, 1.075, 0.127], [-40, 0, 0]), frame([0.07, 0.95, 0.07], [0.2, 0.475, 0.2]), frame([0.07, 0.95, 0.07], [-0.2, 0.475, 0.2]), frame([0.6, 0.05, 0.6], [0, 0.025, 0.1]),
+    { type: 'link', from: [0, 0.12, 1.15], to: 'grips', r: 0.025, c: 'metal' }, frame([0.1, 0.1, 0.1], [0, 0.06, 1.15]),
+    { type: 'cyl', r: 0.02, len: 0.34, follow: 'grips', rot: X90 },
+    { type: 'cyl', r: 0.2, len: 0.05, follow: 'grips', offset: [0, -0.03, 0.18], rot: [90, 0, 0], c: 'plate' },
+  ],
+  // Lying leg curl: prone pad, a roller on the back of the ankles, its lever to the knee pivot.
+  lyingLegCurl: () => [
+    pad([0.36, 0.08, 1.3], [0, 0.4, 0.23]), frame([0.4, 0.36, 0.9], [0, 0.18, 0.3]),
+    { type: 'cyl', r: 0.055, len: 0.44, follow: 'shinBack', rot: X90, c: 'pad' },
+    { type: 'link', from: [0.3, 0.54, -0.49], to: 'shinBack', toOffset: [0.3, 0, 0], r: 0.022, c: 'frame' },
+    { type: 'cyl', r: 0.05, len: 0.1, pos: [0.3, 0.54, -0.49], rot: X90, c: 'frame' },
+  ],
+  mat: (z = 0.1, len = 1.6) => [{ type: 'box', size: [0.65, 0.02, len], pos: [0, 0.01, z], c: 'pad' }],
 };
 }

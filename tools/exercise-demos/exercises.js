@@ -181,4 +181,6 @@ window.EXERCISES = [
       { root: { p: [0, UP, 0] }, ...STAND(0.13, 6), ...fkPair('arm', [12, 8, 0, 140]) },
     ] },
 ];
+// Shared with the later batch files.
+window.DEMO = { sym, fkPair, STAND, SEATED, UP, BAR_ON_BACK, FLAT, INCLINE, BENCH_POLE, INCLINE_POLE };
 }

@@ -22,7 +22,7 @@ Needs Google Chrome installed (`/Applications/Google Chrome.app`); the renderer 
   Changing them restyles every demo on the next render; do it on purpose, not per exercise.
   `reference/base-model.png|gif` is what it looks like.
 - `props.js`: the equipment kit (benches, Smith machine, pull-up bar, cable tower and rope, lat pulldown, seated row, leg press, leg curl/extension machine).
-- `exercises.js`: one entry per demo: `keys` (start and end pose), `props`, `view` ([azimuth from the front, elevation]) and `tempo` ([down, hold, up, hold] seconds).
+- `exercises.js` (batch 1) and `exercises-2.js` (batch 2, appended to `window.EXERCISES`, sharing batch 1's helpers via `window.DEMO`): one entry per demo: `keys` (start and end pose), `props`, `view` ([azimuth from the front, elevation]) and `tempo` ([down, hold, up, hold] seconds).
 - `catalog-map.js`: which catalog exercises (exact names) each demo serves. Variants share a demo only when they look the same to a learner.
 - `render.html` + `render.mjs`: headless render to frames, then animated WebP via `sharp` (or GIF via `gifenc`).
 - `upload.mjs`: uploads `out/*.webp` to `reptor-media/demos/<VERSION>/`. Versions are immutable: a restyle bumps `VERSION`.

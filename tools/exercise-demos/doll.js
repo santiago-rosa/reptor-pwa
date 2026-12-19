@@ -136,13 +136,16 @@
   const PMAT = {};
   const pm = (c) => PMAT[c] || (PMAT[c] = c === 'metal' ? mat(COL.metal, 0.35) : c === 'plate' ? mat(COL.plate, 0.6)
     : c === 'cable' ? mat(0xb6bdc8, 0.5) : c === 'pad' ? mat(COL.pad, 0.9) : mat(COL.frame, 0.55));
-  function barbell({ len = 2.0, plates = true } = {}) {
-    const g = new T.Group();
+  // A bar along X. Olympic by default; `plateR`/`len` make a curl or skullcrusher bar,
+  // `plates: false` a cable bar (`ends: true` bends its tips like a lat bar).
+  function barbell({ len = 2.0, plates = true, plateR = 0.225, ends = true } = {}) {
+    const g = new T.Group(), px = len / 2 - 0.28 * (len / 2) / 1.0;
     const bar = mesh(new T.CylinderGeometry(0.014, 0.014, len, 10), pm('metal'), g); bar.rotation.z = Math.PI / 2;
     if (plates) for (const s of [1, -1]) {
-      const pl = mesh(new T.CylinderGeometry(0.225, 0.225, 0.05, 32), pm('plate'), g); pl.rotation.z = Math.PI / 2; pl.position.x = s * 0.72;
-      const c = mesh(new T.CylinderGeometry(0.03, 0.03, 0.03, 12), pm('metal'), g); c.rotation.z = Math.PI / 2; c.position.x = s * 0.68;
-    } else for (const s of [1, -1]) { // lat bar: angled ends
+      const at = len >= 2 ? 0.72 : px;
+      const pl = mesh(new T.CylinderGeometry(plateR, plateR, 0.05, 32), pm('plate'), g); pl.rotation.z = Math.PI / 2; pl.position.x = s * at;
+      const c = mesh(new T.CylinderGeometry(0.03, 0.03, 0.03, 12), pm('metal'), g); c.rotation.z = Math.PI / 2; c.position.x = s * (at - 0.04);
+    } else if (ends) for (const s of [1, -1]) { // lat bar: angled ends
       const e = mesh(new T.CylinderGeometry(0.016, 0.016, 0.16, 8), pm('metal'), g); e.position.set(s * (len / 2 + 0.05), -0.04, 0); e.rotation.z = s * 1.0;
     }
     return g;
@@ -161,6 +164,8 @@
       case 'grips': return mid(W(L.armL.end), W(L.armR.end));
       case 'ankles': return mid(W(L.legL.end), W(L.legR.end));
       case 'shinFront': return mid(W(L.legL.b, 0, -0.35, 0.09), W(L.legR.b, 0, -0.35, 0.09));
+      case 'shinFrontL': return W(L.legL.b, 0, -0.35, 0.09);
+      case 'root': return W(doll.root);
       case 'shinBack': return mid(W(L.legL.b, 0, -0.37, -0.085), W(L.legR.b, 0, -0.37, -0.085));
       case 'back': return W(doll.spine, 0, 0.47, -0.12);
       case 'hips': return W(doll.root, 0, -0.03, 0.17);
@@ -183,7 +188,7 @@
         o.position.copy(a).addScaledVector(d, 0.5); o.scale.set(1, d.length(), 1); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); };
     }
     if (pr.type === 'barbell' || pr.type === 'latbar') {
-      const b = barbell(pr.type === 'latbar' ? { len: pr.len || 1.1, plates: false } : {}); scene.add(b);
+      const b = barbell(pr.type === 'latbar' ? { len: pr.len || 1.1, plates: false, ends: pr.ends !== false } : { len: pr.len, plateR: pr.plateR }); scene.add(b);
       return () => {
         if (pr.attach === 'back') { b.position.copy(anchor(doll, 'back')); b.quaternion.copy(doll.spine.getWorldQuaternion(new T.Quaternion())); }
         else if (pr.attach === 'hips') { b.position.copy(anchor(doll, 'hips')); b.quaternion.identity(); }
@@ -193,8 +198,8 @@
         }
       };
     }
-    if (pr.type === 'dumbbells') {
-      const ds = ['gripL', 'gripR'].map((g) => { const d = dumbbell(); scene.add(d); return [g, d]; });
+    if (pr.type === 'dumbbells' || pr.type === 'dumbbell') { // a pair, or one held `at` gripL, gripR or grips (goblet)
+      const ds = (pr.type === 'dumbbell' ? [pr.at || 'gripR'] : ['gripL', 'gripR']).map((g) => { const d = dumbbell(); scene.add(d); return [g, d]; });
       const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), v(pr.axis || [1, 0, 0]).normalize());
       return () => ds.forEach(([g, d]) => { d.position.copy(anchor(doll, g)); d.quaternion.copy(q); });
     }
