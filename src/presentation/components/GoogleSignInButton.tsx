@@ -1,9 +1,21 @@
+import { useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useT } from '../i18n/useT';
+import { detectInAppBrowser } from '../utils/inAppBrowser';
+import { peekPostLoginRedirect } from '../utils/postLoginRedirect';
+import { InAppBrowserNotice } from './InAppBrowserNotice';
 
-/** Primary auth action: Google is the low-friction path, so it sits above the email form. */
+/** The page to reopen in the real browser: a remembered invite link if there is one, else this page */
+const addressToReopen = (): URL => new URL(peekPostLoginRedirect() ?? `${window.location.pathname}${window.location.search}`, window.location.origin);
+
+/**
+ * Primary auth action: Google is the low-friction path, so it sits above the email form. Inside an
+ * app's built-in browser (Instagram…), Google refuses to sign in, so it offers the real browser (P38.1).
+ */
 export const GoogleSignInButton = ({ label }: { label: string }) => {
   const { signInWithGoogle, loading } = useAuthStore();
+  const [inApp] = useState(() => detectInAppBrowser());
+  if (inApp) return <InAppBrowserNotice browser={inApp} url={addressToReopen()} />;
   return (
     <button
       type="button"
