@@ -1,0 +1,20 @@
+{
+  "name": "reptor-exercise-demos",
+  "private": true,
+  "type": "module",
+  "description": "Renders exercise demonstration WebPs from one fixed mannequin (Epic 26). Not part of the app bundle.",
+  "scripts": {
+    "sheet": "node render.mjs sheet && node sheet.mjs",
+    "webp": "node render.mjs webp",
+    "gif": "node render.mjs gif",
+    "map": "node map.mjs",
+    "upload": "node upload.mjs"
+  },
+  "devDependencies": {
+    "gifenc": "1.0.3",
+    "pngjs": "7.0.0",
+    "puppeteer-core": "23.11.1",
+    "sharp": "0.34.5",
+    "three": "0.149.0"
+  }
+}

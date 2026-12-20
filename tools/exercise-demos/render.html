@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>render</title>
+<style>body{margin:0;background:#000}</style></head><body>
+<script src="node_modules/three/build/three.min.js"></script>
+<script src="doll.js"></script><script src="props.js"></script><script src="exercises.js"></script><script src="exercises-2.js"></script>
+<script>
+{
+  const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.outputEncoding = THREE.sRGBEncoding;
+  document.body.appendChild(R.domElement);
+  const stages = {};
+  const stage = (id) => stages[id] || (stages[id] = Doll.makeStage(EXERCISES.find((e) => e.id === id)));
+  window.size = (n) => R.setSize(n, n, false);
+  window.frame = (id, sec) => { const s = stage(id); s.setTime(sec); R.render(s.scene, s.cam); return R.domElement.toDataURL('image/png'); };
+  window.raw = (id, sec, n) => { // RGBA pixels of one frame, top row first
+    const s = stage(id); s.setTime(sec); R.render(s.scene, s.cam);
+    const gl = R.getContext(), px = new Uint8Array(n * n * 4); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const out = new Uint8Array(n * n * 4), row = n * 4;
+    for (let y = 0; y < n; y++) out.set(px.subarray((n - 1 - y) * row, (n - y) * row), y * row);
+    let b = ''; for (let i = 0; i < out.length; i += 0x8000) b += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+    return btoa(b); // base64: far cheaper to pass to Node than a JSON array
+  };
+  window.ids = EXERCISES.map((e) => e.id);
+  window.loop = (id) => Doll.loopLength(EXERCISES.find((e) => e.id === id));
+  window.ready = true;
+}
+</script></body></html>
