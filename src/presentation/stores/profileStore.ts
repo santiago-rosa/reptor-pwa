@@ -6,6 +6,9 @@ import { GetCurrentProfile } from '@/domain/usecases/GetCurrentProfile'
 import type { CoachAccessStatus } from '@/domain/entities/CoachAccess'
 import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
 import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
+import { LookupCoachInvite } from '@/domain/usecases/LookupCoachInvite'
+import { AcceptCoachInvite } from '@/domain/usecases/AcceptCoachInvite'
+import type { CoachInviteLookup } from '@/domain/entities/CoachInvite'
 import { UpdateProfile } from '@/domain/usecases/UpdateProfile'
 import { SupabaseProfileRepository } from '@/infrastructure/supabase/repositories/SupabaseProfileRepository'
 import { supabase } from '@/infrastructure/supabase/client'
@@ -25,6 +28,10 @@ export interface ProfileState {
   fetchCoachAccess: () => Promise<void>
   /** Asks for Trainer Mode; throws so the page can show the error */
   requestCoachAccess: () => Promise<CoachAccessStatus>
+  /** What a coach invite link means for the signed-in person (P35.2); null for an unknown code */
+  lookupCoachInvite: (code: string) => Promise<CoachInviteLookup | null>
+  /** Uses a coach invite link, then reloads the profile so Trainer Mode shows up now; throws on refusal */
+  acceptCoachInvite: (code: string) => Promise<void>
   updateFullName: (fullName: string) => Promise<UserProfile>
   /** @internal approved by the admin but the cached profile predates it: reload it */
   syncApproval: () => Promise<void>
@@ -35,6 +42,8 @@ export interface ProfileStoreUseCases {
   getCurrentProfile: GetCurrentProfile
   getCoachAccess: GetCoachAccess
   requestCoachAccess: RequestCoachAccess
+  lookupCoachInvite: LookupCoachInvite
+  acceptCoachInvite: AcceptCoachInvite
   updateProfile: UpdateProfile
 }
 
@@ -103,6 +112,14 @@ export const createProfileStore = (
           return coachAccess
         },
 
+        lookupCoachInvite: (code: string) => usecases.lookupCoachInvite.execute(code),
+
+        acceptCoachInvite: async (code: string) => {
+          const coachAccess = await usecases.acceptCoachInvite.execute(code)
+          set({ coachAccess })
+          await get().syncApproval()
+        },
+
         syncApproval: async () => {
           const { profile, coachAccess } = get()
           if (coachAccess === 'approved' && profile && !profile.isTrainer) await get().fetchProfile(profile.id, true)
@@ -136,5 +153,7 @@ export const useProfileStore = createProfileStore({
   getCurrentProfile: new GetCurrentProfile(repo),
   getCoachAccess: new GetCoachAccess(repo),
   requestCoachAccess: new RequestCoachAccess(repo),
+  lookupCoachInvite: new LookupCoachInvite(repo),
+  acceptCoachInvite: new AcceptCoachInvite(repo),
   updateProfile: new UpdateProfile(repo),
 })

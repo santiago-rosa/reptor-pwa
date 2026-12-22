@@ -5,6 +5,8 @@ import { GetCurrentProfile } from '@/domain/usecases/GetCurrentProfile'
 import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
 import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { UpdateProfile } from '@/domain/usecases/UpdateProfile'
+import { LookupCoachInvite } from '@/domain/usecases/LookupCoachInvite'
+import { AcceptCoachInvite } from '@/domain/usecases/AcceptCoachInvite'
 import type { IProfileRepository } from '@/domain/repositories/IProfileRepository'
 import type { UserProfile } from '@/domain/entities/UserProfile'
 
@@ -25,6 +27,8 @@ const setupStore = (repo: Partial<IProfileRepository>) => {
     updateProfile: vi.fn(),
     getCoachAccess: vi.fn().mockResolvedValue('none'),
     requestCoachAccess: vi.fn().mockResolvedValue('pending'),
+    lookupCoachInvite: vi.fn().mockResolvedValue(null),
+    acceptCoachInvite: vi.fn().mockResolvedValue('approved'),
     ...repo,
   } as IProfileRepository
   const store = createProfileStore(
@@ -32,6 +36,8 @@ const setupStore = (repo: Partial<IProfileRepository>) => {
       getCurrentProfile: new GetCurrentProfile(full),
       getCoachAccess: new GetCoachAccess(full),
       requestCoachAccess: new RequestCoachAccess(full),
+      lookupCoachInvite: new LookupCoachInvite(full),
+      acceptCoachInvite: new AcceptCoachInvite(full),
       updateProfile: new UpdateProfile(full),
     },
     createMemoryStorage()
@@ -143,5 +149,31 @@ describe('useProfileStore', () => {
     await store.getState().fetchProfile('u-1')
     store.getState().reset()
     expect(store.getState()).toMatchObject({ profile: null, hasFetched: false, error: null, loading: false, coachAccess: null })
+  })
+})
+
+describe('coach invite links (P35.2)', () => {
+  it('using a link turns coach access on and reloads the profile so Trainer Mode shows now', async () => {
+    const getCurrentProfile = vi.fn().mockResolvedValueOnce(profile).mockResolvedValueOnce({ ...profile, isTrainer: true })
+    const { store, repo } = setupStore({ getCurrentProfile })
+    await store.getState().fetchProfile('u-1')
+    await store.getState().acceptCoachInvite(' ABC123 ')
+    expect(repo.acceptCoachInvite).toHaveBeenCalledWith('ABC123')
+    expect(store.getState().coachAccess).toBe('approved')
+    expect(store.getState().profile?.isTrainer).toBe(true)
+  })
+
+  it('a refused link throws and changes nothing', async () => {
+    const { store } = setupStore({ acceptCoachInvite: vi.fn().mockRejectedValue(new Error('no longer valid')) })
+    await store.getState().fetchProfile('u-1')
+    await expect(store.getState().acceptCoachInvite('USED')).rejects.toThrow('no longer valid')
+    expect(store.getState().coachAccess).toBeNull()
+    expect(store.getState().profile?.isTrainer).toBe(false)
+  })
+
+  it('looking up a blank code asks nothing', async () => {
+    const { store, repo } = setupStore({})
+    await expect(store.getState().lookupCoachInvite('  ')).resolves.toBeNull()
+    expect(repo.lookupCoachInvite).not.toHaveBeenCalled()
   })
 })

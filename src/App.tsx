@@ -31,6 +31,7 @@ import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
 import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetailPage'
 import { AdminGymsPage } from './presentation/pages/admin/AdminGymsPage'
 import { JoinGymPage } from './presentation/pages/JoinGymPage'
+import { JoinCoachPage } from './presentation/pages/JoinCoachPage'
 import { RequireGymStaff } from './presentation/components/RequireGymStaff'
 import { GymLayout } from './presentation/layouts/GymLayout'
 import { GymPeoplePage } from './presentation/pages/gym/GymPeoplePage'
@@ -87,6 +88,8 @@ export function AppRoutes() {
             <Route path="/join/:code" element={<JoinTrainerPage />} />
             {/* Gyms (P36.2): joining with a link */}
             <Route path="/gym/join/:code" element={<JoinGymPage />} />
+            {/* Coach invite links (P35.2): Trainer Mode on, from a link the admin sent */}
+            <Route path="/coach/join/:code" element={<JoinCoachPage />} />
           </Route>
           {/* A gym's environment (P36.3), for its owner and coaches */}
           <Route path="/gyms/:orgId" element={<RequireGymStaff />}>

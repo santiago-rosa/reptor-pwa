@@ -13,6 +13,10 @@ import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
 import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations'
 import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
 import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
+import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
+import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
+import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
+import type { CoachInvite } from '@/domain/entities/CoachInvite'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
@@ -27,7 +31,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), createCoachInvite: vi.fn(), listCoachInvites: vi.fn(), revokeCoachInvite: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -44,6 +48,9 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       listOrganizations: new ListAdminOrganizations(full),
       createOrganization: new CreateAdminOrganization(full),
       setOrganizationOwner: new SetOrganizationOwner(full),
+      createCoachInvite: new CreateCoachInvite(full),
+      listCoachInvites: new ListCoachInvites(full),
+      revokeCoachInvite: new RevokeCoachInvite(full),
     }),
   }
 }
@@ -279,5 +286,39 @@ describe('adminStore gyms (P36.1)', () => {
     expect(repo.setOrganizationOwner).toHaveBeenCalledWith('o1', 'kim@x.test')
     expect(repo.listOrganizations).toHaveBeenCalledTimes(1)
     await expect(store.getState().setOrganizationOwner('o1', 'kim@x.test')).rejects.toThrow('already owns a gym')
+  })
+})
+
+describe('adminStore coach invites (P35.2)', () => {
+  const invite = (id: string, status: CoachInvite['status'] = 'open'): CoachInvite => ({
+    id, code: `CODE${id}`, label: null, status, createdAt: '2026-12-22T10:00:00Z', expiresAt: '2027-01-05T10:00:00Z', closedAt: null, usedBy: null,
+  })
+
+  it('creates a link with a trimmed label (none when blank) and puts it first', async () => {
+    const { repo, store } = storeWith({ createCoachInvite: vi.fn().mockImplementation(async (label) => ({ ...invite('new'), label })) })
+    store.setState({ coachInvites: [invite('old')] })
+    const created = await store.getState().createCoachInvite('  @juan on IG ')
+    expect(repo.createCoachInvite).toHaveBeenCalledWith('@juan on IG')
+    expect(created.label).toBe('@juan on IG')
+    expect(store.getState().coachInvites?.map((i) => i.id)).toEqual(['new', 'old'])
+    await store.getState().createCoachInvite('   ')
+    expect(repo.createCoachInvite).toHaveBeenLastCalledWith(null)
+  })
+
+  it('revoking reloads the list; a failed load keeps its error', async () => {
+    const list = vi.fn().mockResolvedValueOnce([invite('a', 'revoked')]).mockRejectedValueOnce(new Error('offline'))
+    const { repo, store } = storeWith({ listCoachInvites: list, revokeCoachInvite: vi.fn().mockResolvedValue(undefined) })
+    await store.getState().revokeCoachInvite('a')
+    expect(repo.revokeCoachInvite).toHaveBeenCalledWith('a')
+    expect(store.getState().coachInvites?.[0]?.status).toBe('revoked')
+    await store.getState().fetchCoachInvites()
+    expect(store.getState().coachInvitesError).toBe('offline')
+  })
+
+  it('a refused creation throws for the form and leaves the list alone', async () => {
+    const { store } = storeWith({ createCoachInvite: vi.fn().mockRejectedValue(new Error('Not allowed')) })
+    store.setState({ coachInvites: [invite('old')] })
+    await expect(store.getState().createCoachInvite('x')).rejects.toThrow('Not allowed')
+    expect(store.getState().coachInvites).toHaveLength(1)
   })
 })

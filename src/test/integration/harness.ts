@@ -52,6 +52,11 @@ import { DeleteRoutine } from '@/domain/usecases/DeleteRoutine'
 import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
 import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
+import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
+import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
+import { LookupCoachInvite } from '@/domain/usecases/LookupCoachInvite'
+import { AcceptCoachInvite } from '@/domain/usecases/AcceptCoachInvite'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
@@ -125,6 +130,8 @@ const buildUseCases = (r: Repos) => ({
   updateProfile: new UpdateProfile(r.profiles),
   getCoachAccess: new GetCoachAccess(r.profiles),
   requestCoachAccess: new RequestCoachAccess(r.profiles),
+  lookupCoachInvite: new LookupCoachInvite(r.profiles),
+  acceptCoachInvite: new AcceptCoachInvite(r.profiles),
   getAllPlans: new GetAllPlans(r.plans),
   createPlan: new CreatePlan(r.plans),
   updatePlan: new UpdatePlan(r.plans),
@@ -162,6 +169,9 @@ const buildUseCases = (r: Repos) => ({
   setCoachSubscription: new SetCoachSubscription(r.admin),
   listCoachRequests: new ListCoachRequests(r.admin),
   decideCoachRequest: new DecideCoachRequest(r.admin),
+  createCoachInvite: new CreateCoachInvite(r.admin),
+  listCoachInvites: new ListCoachInvites(r.admin),
+  revokeCoachInvite: new RevokeCoachInvite(r.admin),
   setTrainerMode: new SetTrainerMode(r.admin),
   setAccountBlocked: new SetAccountBlocked(r.admin),
   listOrganizations: new ListAdminOrganizations(r.admin),

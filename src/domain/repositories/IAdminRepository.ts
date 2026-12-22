@@ -4,6 +4,7 @@ import type { AdminOverview } from '../entities/AdminOverview'
 import type { CoachAccessRequest, CoachAccessStatus } from '../entities/CoachAccess'
 import type { AdminOrganization, CreateOrganizationInput, Organization } from '../entities/Organization'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '../entities/CoachSubscription'
+import type { CoachInvite } from '../entities/CoachInvite'
 
 /**
  * Admin mode (Epic 33). The database decides who is an admin (`app_admins`, seeded by SQL only)
@@ -37,4 +38,10 @@ export interface IAdminRepository {
   listCoachRequests(): Promise<CoachAccessRequest[]>
   /** Approves (Trainer Mode on) or declines a pending request; returns the new status */
   decideCoachRequest(userId: string, approve: boolean): Promise<CoachAccessStatus>
+  /** A new single-use coach invite link, valid for 14 days (P35.2); the label is the admin's note */
+  createCoachInvite(label: string | null): Promise<CoachInvite>
+  /** Open links, then links closed in the last 30 days, newest first (P35.2) */
+  listCoachInvites(): Promise<CoachInvite[]>
+  /** Turns an open link off; revoking twice is harmless (P35.2) */
+  revokeCoachInvite(inviteId: string): Promise<void>
 }

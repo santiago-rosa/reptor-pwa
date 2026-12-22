@@ -11,6 +11,7 @@ import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import type { AdminCoach } from '@/domain/entities/AdminCoach'
 import type { AdminCoachDetail } from '@/domain/entities/AdminCoachDetail'
 import type { CoachSubscription } from '@/domain/entities/CoachSubscription'
+import type { CoachInvite } from '@/domain/entities/CoachInvite'
 import { localDate } from '../../utils/adminCoaches'
 
 const overview: AdminOverview = {
@@ -33,9 +34,12 @@ const renderAt = (path = '/admin') =>
     </MemoryRouter>
   )
 
-// Coach requests (P35.1) are loaded with the overview: never from the network here
+// Coach requests (P35.1) and invites (P35.2) are loaded with the overview: never from the network here
 beforeEach(() => {
-  useAdminStore.setState({ fetchCoachRequests: vi.fn().mockResolvedValue(undefined), coachRequests: null, coachRequestsError: null })
+  useAdminStore.setState({
+    fetchCoachRequests: vi.fn().mockResolvedValue(undefined), coachRequests: null, coachRequestsError: null,
+    fetchCoachInvites: vi.fn().mockResolvedValue(undefined), coachInvites: null, coachInvitesError: null,
+  })
 })
 
 describe('admin mode (P33.1)', () => {
@@ -495,5 +499,67 @@ describe('admin gyms page (P36.1)', () => {
     await waitFor(() => expect(useAdminStore.getState().setOrganizationOwner).toHaveBeenCalledWith('o2', 'leo@x.test'))
     fireEvent.click(within(iron!).getByRole('button', { name: 'Change owner' }))
     expect(within(iron!).getByText('The current owner stays in the gym as a coach.')).toBeInTheDocument()
+  })
+})
+
+describe('admin coach invites (P35.2)', () => {
+  const invite = (over: Partial<CoachInvite>): CoachInvite => ({
+    id: 'i1', code: 'ABCDEF123456', label: '@juan on IG', status: 'open',
+    createdAt: '2026-12-22T10:00:00Z', expiresAt: '2027-01-05T10:00:00Z', closedAt: null, usedBy: null, ...over,
+  })
+
+  const showOverview = (invites: CoachInvite[], extra: Record<string, unknown> = {}) => {
+    useAdminStore.setState({
+      isAdmin: true, overview,
+      fetchOverview: vi.fn(), fetchCoaches: vi.fn(), fetchSubscriptions: vi.fn(),
+      coachInvites: invites, ...extra,
+    })
+    renderAt()
+    return within(screen.getByRole('region', { name: 'Coach invites' }))
+  }
+
+  it('lists open links with their address and expiry, and closed ones with what happened', () => {
+    const panel = showOverview([
+      invite({}),
+      invite({ id: 'i2', label: null, status: 'used', closedAt: '2026-12-21T10:00:00Z', usedBy: { id: 'u9', email: 'ana@x.test', fullName: 'Ana' } }),
+      invite({ id: 'i3', status: 'revoked', closedAt: '2026-12-20T10:00:00Z' }),
+    ])
+    expect(useAdminStore.getState().fetchCoachInvites).toHaveBeenCalled()
+    const open = within(screen.getByTestId('coach-invite-i1'))
+    expect(open.getByText(`${window.location.origin}/coach/join/ABCDEF123456`)).toBeInTheDocument()
+    expect(open.getByText(/^Expires /)).toBeInTheDocument()
+    expect(open.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
+    const used = within(screen.getByTestId('coach-invite-i2'))
+    expect(used.getByText('No note')).toBeInTheDocument()
+    expect(used.getByText(/^Used by Ana on /)).toBeInTheDocument()
+    expect(used.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('coach-invite-i3')).getByText(/^Turned off /)).toBeInTheDocument()
+    expect(panel.queryByText(/No links yet/)).not.toBeInTheDocument()
+  })
+
+  it('creates a link with the note and copies it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    const createCoachInvite = vi.fn().mockResolvedValue(invite({ code: 'NEWCODE00000' }))
+    const panel = showOverview([], { createCoachInvite })
+    expect(panel.getByText(/No links yet/)).toBeInTheDocument()
+    fireEvent.change(panel.getByLabelText('Who is it for? (only you see this)'), { target: { value: '@ana' } })
+    fireEvent.click(panel.getByRole('button', { name: 'Create link' }))
+    await waitFor(() => expect(createCoachInvite).toHaveBeenCalledWith('@ana'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/coach/join/NEWCODE00000`))
+    expect(panel.getByLabelText('Who is it for? (only you see this)')).toHaveValue('')
+  })
+
+  it('turns a link off; a failure stays on its row', async () => {
+    const revokeCoachInvite = vi.fn().mockRejectedValue(new Error('Coach invite not found or already used'))
+    showOverview([invite({})], { revokeCoachInvite })
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+    await waitFor(() => expect(revokeCoachInvite).toHaveBeenCalledWith('i1'))
+    expect(await within(screen.getByTestId('coach-invite-i1')).findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('says when the list could not load', () => {
+    const panel = showOverview([], { coachInvites: null, coachInvitesError: 'offline' })
+    expect(panel.getByRole('alert')).toHaveTextContent("Couldn't load the coach invites.")
   })
 })

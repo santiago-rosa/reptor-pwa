@@ -12,6 +12,10 @@ import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
+import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
+import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
+import type { CoachInvite } from '@/domain/entities/CoachInvite'
 import { DecideCoachRequest } from '@/domain/usecases/DecideCoachRequest'
 import { SetTrainerMode } from '@/domain/usecases/SetTrainerMode'
 import { SetAccountBlocked } from '@/domain/usecases/SetAccountBlocked'
@@ -45,6 +49,9 @@ export interface AdminState {
   /** Pending coach access requests (P35.1); null until loaded */
   coachRequests: CoachAccessRequest[] | null
   coachRequestsError: string | null
+  /** Coach invite links (P35.2): open ones, then recently closed; null until loaded */
+  coachInvites: CoachInvite[] | null
+  coachInvitesError: string | null
   /** Every gym (P36.1); null until loaded */
   organizations: AdminOrganization[] | null
   organizationsError: string | null
@@ -63,6 +70,11 @@ export interface AdminState {
   setTrainerMode: (userId: string, on: boolean) => Promise<void>
   /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
   setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
+  fetchCoachInvites: () => Promise<void>
+  /** Creates a link and puts it first in the list; throws so the form can show the error */
+  createCoachInvite: (label: string) => Promise<CoachInvite>
+  /** Turns a link off, then reloads the list; throws so the row can show the error */
+  revokeCoachInvite: (inviteId: string) => Promise<void>
   fetchOrganizations: () => Promise<void>
   /** Creates a gym (and links its owner), then reloads the list; throws so the form can show it */
   createOrganization: (input: CreateOrganizationInput) => Promise<void>
@@ -80,6 +92,9 @@ export interface AdminUseCases {
   setCoachSubscription: SetCoachSubscription
   listCoachRequests: ListCoachRequests
   decideCoachRequest: DecideCoachRequest
+  createCoachInvite: CreateCoachInvite
+  listCoachInvites: ListCoachInvites
+  revokeCoachInvite: RevokeCoachInvite
   setTrainerMode: SetTrainerMode
   setAccountBlocked: SetAccountBlocked
   listOrganizations: ListAdminOrganizations
@@ -102,6 +117,8 @@ const initialState = {
   subscriptionsError: null,
   coachRequests: null,
   coachRequestsError: null,
+  coachInvites: null,
+  coachInvitesError: null,
   organizations: null,
   organizationsError: null,
 }
@@ -220,6 +237,26 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         patchAccount(userId, { blocked: now })
       },
 
+      fetchCoachInvites: async () => {
+        set({ coachInvitesError: null })
+        try {
+          set({ coachInvites: await usecases.listCoachInvites.execute() })
+        } catch (err) {
+          set({ coachInvitesError: err instanceof Error ? err.message : 'Failed to load coach invites' })
+        }
+      },
+
+      createCoachInvite: async (label) => {
+        const invite = await usecases.createCoachInvite.execute(label)
+        set((s) => ({ coachInvites: [invite, ...(s.coachInvites ?? []).filter((i) => i.id !== invite.id)] }))
+        return invite
+      },
+
+      revokeCoachInvite: async (inviteId) => {
+        await usecases.revokeCoachInvite.execute(inviteId)
+        await get().fetchCoachInvites()
+      },
+
       fetchOrganizations: async () => {
         set({ organizationsError: null })
         try {
@@ -258,6 +295,9 @@ export const useAdminStore = createAdminStore({
   setCoachSubscription: new SetCoachSubscription(repo),
   listCoachRequests: new ListCoachRequests(repo),
   decideCoachRequest: new DecideCoachRequest(repo),
+  createCoachInvite: new CreateCoachInvite(repo),
+  listCoachInvites: new ListCoachInvites(repo),
+  revokeCoachInvite: new RevokeCoachInvite(repo),
   setTrainerMode: new SetTrainerMode(repo),
   setAccountBlocked: new SetAccountBlocked(repo),
   listOrganizations: new ListAdminOrganizations(repo),

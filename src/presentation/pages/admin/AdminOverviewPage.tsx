@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useAdminStore } from '../../stores/adminStore'
 import { AdminCoachesTable } from '../../components/AdminCoachesTable'
 import { AdminCoachRequests } from '../../components/AdminCoachRequests'
+import { AdminCoachInvites } from '../../components/AdminCoachInvites'
 import type { AdminOverview } from '@/domain/entities/AdminOverview'
 import { formatNumber } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
@@ -17,14 +18,18 @@ const STATS: (keyof AdminOverview)[] = [
 ]
 
 const refreshAll = () => {
-  const { fetchOverview, fetchCoaches, fetchSubscriptions, fetchCoachRequests } = useAdminStore.getState()
+  const { fetchOverview, fetchCoaches, fetchSubscriptions, fetchCoachRequests, fetchCoachInvites } = useAdminStore.getState()
   void fetchCoachRequests()
+  void fetchCoachInvites()
   void fetchOverview()
   void fetchCoaches()
   void fetchSubscriptions()
 }
 
-/** `/admin` (P33.1, P33.2): coach requests waiting for an answer (P35.1), the whole app at a glance, then every coach. */
+/**
+ * `/admin` (P33.1, P33.2): coach requests waiting for an answer (P35.1), coach invite links (P35.2),
+ * the whole app at a glance, then every coach.
+ */
 export function AdminOverviewPage() {
   const t = useT()
   const errorOf = useErrorText()
@@ -39,6 +44,8 @@ export function AdminOverviewPage() {
   const subscriptionsError = useAdminStore((s) => s.subscriptionsError)
   const coachRequests = useAdminStore((s) => s.coachRequests)
   const coachRequestsError = useAdminStore((s) => s.coachRequestsError)
+  const coachInvites = useAdminStore((s) => s.coachInvites)
+  const coachInvitesError = useAdminStore((s) => s.coachInvitesError)
   const busy = loading || coachesLoading
 
   useEffect(refreshAll, [])
@@ -66,6 +73,7 @@ export function AdminOverviewPage() {
         </div>
       )}
       {coachRequests && <AdminCoachRequests requests={coachRequests} />}
+      <AdminCoachInvites invites={coachInvites} loadError={coachInvitesError} />
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
