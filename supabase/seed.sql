@@ -1,6 +1,7 @@
 -- Local/CI seed: the shared exercise catalog only (no user data).
 -- Mirrors live public.exercises (826 rows: the 819 from src/infrastructure/data/exercises.json
--- plus 7 legacy rows from the original seed that old workouts may reference).
+-- plus 7 legacy rows from the original seed that old workouts may reference; their English and
+-- Spanish names were filled in by P38.2).
 insert into public.exercises (id, name, name_en, name_es, muscle_groups, equipment, category) values
   ('00000000-0000-4000-8000-000000000001', 'Flat Barbell Bench Press', 'Flat Barbell Bench Press', 'Press de banca plano con barra', '["chest", "Pecho / Chest"]'::jsonb, 'barbell', 'strength'),
   ('00000000-0000-4000-8000-000000000002', 'Incline Barbell Bench Press', 'Incline Barbell Bench Press', 'Press de banca inclinado con barra', '["chest", "Pecho / Chest"]'::jsonb, 'barbell', 'strength'),
@@ -821,11 +822,11 @@ insert into public.exercises (id, name, name_en, name_es, muscle_groups, equipme
   ('00000000-0000-4000-8000-000000000817', 'Curved Manual Treadmill Sprint', 'Curved Manual Treadmill Sprint', 'Sprints en cinta curva sin motor', '["full_body", "Cuerpo Completo y Cardio / Full Body & Cardio"]'::jsonb, 'other', 'cardio'),
   ('00000000-0000-4000-8000-000000000818', 'Shadow Boxing', 'Shadow Boxing', 'Boxeo de sombra', '["full_body", "Cuerpo Completo y Cardio / Full Body & Cardio"]'::jsonb, 'other', 'cardio'),
   ('00000000-0000-4000-8000-000000000819', 'Heavy Bag Boxing', 'Heavy Bag Boxing', 'Golpeo a saco de boxeo', '["full_body", "Cuerpo Completo y Cardio / Full Body & Cardio"]'::jsonb, 'other', 'cardio'),
-  ('2151a2dd-1fdc-4077-9de8-829a91a226f7', 'Ab Wheel Rollout', null, null, '["core"]'::jsonb, 'bodyweight', 'strength'),
-  ('dcd03df6-ba4f-4a25-a051-19a9c96eb00a', 'Barbell Curl', null, null, '["biceps"]'::jsonb, 'barbell', 'strength'),
-  ('43bc1831-e81d-4e3f-aacb-ef21b1e7db60', 'Bench Press', null, null, '["chest", "triceps"]'::jsonb, 'barbell', 'strength'),
-  ('46a0560f-ce5b-48e4-92b6-70503f5354f3', 'Incline Bench Press', null, null, '["chest", "triceps", "shoulders"]'::jsonb, 'barbell', 'strength'),
-  ('3f51b10e-2dba-4613-935e-8bfc16251037', 'Lat Pulldown', null, null, '["back", "biceps"]'::jsonb, 'cable', 'strength'),
-  ('f8520d84-d424-486f-877d-a9428048517d', 'Pull-Up', null, null, '["back", "biceps"]'::jsonb, 'bodyweight', 'strength'),
-  ('57645006-85cd-4fad-b456-28f56b4fb832', 'Seated Cable Row', null, null, '["back", "biceps"]'::jsonb, 'cable', 'strength')
+  ('2151a2dd-1fdc-4077-9de8-829a91a226f7', 'Ab Wheel Rollout', 'Ab Wheel Rollout', 'Rueda abdominal (Ab wheel)', '["core"]'::jsonb, 'bodyweight', 'strength'),
+  ('dcd03df6-ba4f-4a25-a051-19a9c96eb00a', 'Barbell Curl', 'Barbell Curl', 'Curl con barra', '["biceps"]'::jsonb, 'barbell', 'strength'),
+  ('43bc1831-e81d-4e3f-aacb-ef21b1e7db60', 'Bench Press', 'Bench Press', 'Press de banca', '["chest", "triceps"]'::jsonb, 'barbell', 'strength'),
+  ('46a0560f-ce5b-48e4-92b6-70503f5354f3', 'Incline Bench Press', 'Incline Bench Press', 'Press de banca inclinado', '["chest", "triceps", "shoulders"]'::jsonb, 'barbell', 'strength'),
+  ('3f51b10e-2dba-4613-935e-8bfc16251037', 'Lat Pulldown', 'Lat Pulldown', 'Jalón al pecho', '["back", "biceps"]'::jsonb, 'cable', 'strength'),
+  ('f8520d84-d424-486f-877d-a9428048517d', 'Pull-Up', 'Pull-Up', 'Dominadas', '["back", "biceps"]'::jsonb, 'bodyweight', 'strength'),
+  ('57645006-85cd-4fad-b456-28f56b4fb832', 'Seated Cable Row', 'Seated Cable Row', 'Remo sentado en polea baja', '["back", "biceps"]'::jsonb, 'cable', 'strength')
 on conflict (id) do nothing;
