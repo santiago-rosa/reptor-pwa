@@ -1,6 +1,6 @@
 # Epic 38 — Coach Outreach Readiness
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/2) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (2/2), 2026-12-22 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Make the first minute work for a coach who finds Reptor on Instagram or gets a link by DM, before the owner starts messaging coaches (decided 2026-12-18, after the Instagram carousel). Coach invite links (P35.2) follow this epic.
@@ -20,4 +20,10 @@ Make the first minute work for a coach who finds Reptor on Instagram or gets a l
       - `InAppBrowserNotice.test.tsx`: Google button vs notice, Safari and Chrome links, the remembered invite, copying, Spanish.
     - **Checked in Chrome** with Instagram's iPhone and Android user agents against the local stack: the panel shows, and the Android link keeps `/gym/join/<code>` after the redirect to sign-in.
     - **Still to check on real phones** (owner): Instagram on iPhone and Android, from the bio link and from a DM.
-- [ ] **P38.2 — Spanish names for the last catalog exercises:** 7 of 826 catalog exercises have no Spanish name (e.g. plain "Pull-Up", "Lat Pulldown"), so they show in English in Spanish mode. Found 2026-12-18 while preparing the Instagram screenshots.
+- [x] **P38.2 — Spanish names for the last catalog exercises:** 7 of 826 catalog exercises have no Spanish name (e.g. plain "Pull-Up", "Lat Pulldown"), so they show in English in Spanish mode. Found 2026-12-18 while preparing the Instagram screenshots.
+  - **Implementation notes (2026-12-22):**
+    - **The 7 rows** are legacy entries from the original seed, kept because old workouts reference them (each was logged once on live, none is in a routine). They had no `name_en` or `name_es`.
+    - **Migration** `20261222215612_p38_2_spanish_exercise_names.sql`: data only. It sets `name_es` (and `name_en` to the name) only where `name_es` is empty, so re-running it is harmless and nothing in production needs to change first. The wording follows the catalog's own variants: Dominadas, Jalón al pecho, Remo sentado en polea baja, Press de banca, Press de banca inclinado, Curl con barra, Rueda abdominal (Ab wheel). Rollback: `supabase/rollbacks/p38_2_rollback.sql`.
+    - **`seed.sql`** carries the same names, so a fresh local database matches live.
+    - **Proven on the local stack** from live's state (the 7 rows set back to null): migration → 0 missing, re-run → 0, rollback → 7, migration again → 0.
+    - **Integration:** `spanishNames.int.test.ts` checks, through the app's use case, that every catalog exercise has a Spanish name, including the legacy rows.

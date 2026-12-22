@@ -37,4 +37,17 @@ describe('Spanish exercise names (P25.1)', () => {
     const asCoach = await coach.uc.getWorkoutSession.execute(saved.id, client.id)
     expect(asCoach?.exercises.map((e) => e.exerciseNameEs ?? null)).toEqual([bench.nameEs, null])
   })
+
+  it('every catalog exercise has a Spanish name, the legacy rows included (P38.2)', async () => {
+    const athlete = await createUser('EsCatalog')
+    const catalog = (await athlete.uc.getAllExercises.execute()).filter((e) => !e.createdBy)
+    expect(catalog.length).toBeGreaterThanOrEqual(826)
+    expect(catalog.filter((e) => !e.nameEs?.trim()).map((e) => e.name)).toEqual([])
+
+    // The 7 legacy rows from the original seed, which old workouts reference
+    const byName = new Map(catalog.map((e) => [e.name, e]))
+    expect(byName.get('Pull-Up')).toMatchObject({ nameEn: 'Pull-Up', nameEs: 'Dominadas' })
+    expect(byName.get('Lat Pulldown')?.nameEs).toBe('Jalón al pecho')
+    expect(byName.get('Seated Cable Row')?.nameEs).toBe('Remo sentado en polea baja')
+  })
 })
