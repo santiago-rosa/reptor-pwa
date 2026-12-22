@@ -61,6 +61,20 @@ export default defineConfig(({ command, mode }) => {
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,
+          // Exercise demos (P26.2, ADR 56): cached the first time each one is watched, never at install.
+          // The files are immutable (a restyle is a new version folder), so the cache never needs revalidating.
+          // They load as plain images, so the response is opaque (status 0) on origins R2's CORS doesn't list.
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.origin === 'https://media.reptor.app' && url.pathname.startsWith('/demos/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'exercise-demos',
+                expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+          ],
         },
         manifest: {
           // One manifest serves every language (P25.2): the brand name, a bilingual description

@@ -9,7 +9,7 @@ npm install
 npm run sheet   # key poses (start, middle, end) as PNGs + out/sheet.png, for review
 npm run webp    # out/<id>.webp for every exercise: what the app serves (360 px, 15 fps, quality 75, ~70 KB)
 npm run gif     # out/<id>.gif, only for comparison (~330 KB)
-npm run map     # out/demo-map.json: catalog exercise id -> demo, checked against the catalog
+npm run map     # out/demo-map.json + the app's src/presentation/utils/exerciseDemoMap.ts, checked against the catalog
 npm run upload  # dry run of the R2 upload; `node upload.mjs --go` uploads (after `npx wrangler@4 login`)
 node render.mjs webp back-squat,rdl   # only these ids
 node render.mjs sheet leg-press && node pair.mjs leg-press   # full-size start/end check
@@ -25,12 +25,13 @@ Needs Google Chrome installed (`/Applications/Google Chrome.app`); the renderer 
 - `exercises.js` (batch 1) and `exercises-2.js` (batch 2, appended to `window.EXERCISES`, sharing batch 1's helpers via `window.DEMO`): one entry per demo: `keys` (start and end pose), `props`, `view` ([azimuth from the front, elevation]) and `tempo` ([down, hold, up, hold] seconds).
 - `catalog-map.js`: which catalog exercises (exact names) each demo serves. Variants share a demo only when they look the same to a learner.
 - `render.html` + `render.mjs`: headless render to frames, then animated WebP via `sharp` (or GIF via `gifenc`).
-- `upload.mjs`: uploads `out/*.webp` to `reptor-media/demos/<VERSION>/`. Versions are immutable: a restyle bumps `VERSION`.
+- `version.js`: the published version (`VERSION`), shared by `upload.mjs` and the app's generated map. Versions are immutable: a restyle bumps it; new demos go into the current one.
+- `upload.mjs`: uploads `out/*.webp` to `reptor-media/demos/<VERSION>/`.
 
 ## Releasing demos
 1. Edit the recipe, then `npm run sheet` and look at the poses (`node pair.mjs <id>` for full size).
 2. `npm run webp`, watch the loops, `npm run map`.
-3. `node upload.mjs --go`, **then** merge the app change that points at the new files or map (upload first, like a migration).
+3. `node upload.mjs --go`, **then** commit the regenerated `src/presentation/utils/exerciseDemoMap.ts` and merge it (upload first, like a migration).
 
 ## Writing a pose
 - Doll faces +Z, its left is +X, Y is up, metres. The pelvis is the root: `root: { p: [x, y, z], r: [pitch, yaw, roll] }` (pitch > 0 leans forward).

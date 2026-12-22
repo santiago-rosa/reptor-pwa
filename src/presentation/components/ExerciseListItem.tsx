@@ -1,5 +1,6 @@
 import { isCustomExercise, type Exercise } from '@/domain/entities/Exercise'
 import { useExerciseName, useT } from '../i18n/useT'
+import { ExerciseDemoButton } from './ExerciseDemo'
 
 interface ExerciseListItemProps {
   exercise: Exercise
@@ -65,7 +66,9 @@ export function ExerciseListItem({
         </div>
       </div>
 
-      <div className="shrink-0 flex items-center">
+      <div className="shrink-0 flex items-center gap-2">
+        {/* Watching a demo (P26.2) works even for an exercise that's already added */}
+        <ExerciseDemoButton exerciseId={exercise.id} name={name} className={isAlreadyAdded ? 'cursor-pointer' : ''} />
         {isAlreadyAdded ? (
           <span className="text-xs font-medium text-subtle bg-raised/80 px-2 py-1 rounded">
             {t.picker.added}

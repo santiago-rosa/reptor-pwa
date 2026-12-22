@@ -4,8 +4,8 @@
 // Order: upload first, then merge the app change that points at this version.
 // Never overwrite a published version: a restyle goes to a new VERSION.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import map from './catalog-map.js';
-const BUCKET = 'reptor-media', VERSION = 'v1', go = process.argv.includes('--go');
+import map from './catalog-map.js'; import { VERSION } from './version.js';
+const BUCKET = 'reptor-media', go = process.argv.includes('--go');
 const demos = Object.keys(map), missing = demos.filter((d) => !fs.existsSync(`out/${d}.webp`));
 if (missing.length) { console.error('Render these first (npm run webp):', missing.join(', ')); process.exit(1); }
 for (const d of demos) {
