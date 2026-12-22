@@ -1,6 +1,6 @@
 # Epic 26 — Exercise Demonstrations (GIFs)
 
-MVP 3 · Status: **In progress** (1/2): P26.1 done 2026-12-20 · [Roadmap](../roadmap.md)
+MVP 3 · Status: **In progress** (2/3): P26.1 done 2026-12-20, P26.2 done 2026-12-22, P26.3 (the rest of the catalog) open · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Users can see how an exercise is performed: a short looping demonstration in the picker and during the session.
@@ -11,7 +11,8 @@ Users can see how an exercise is performed: a short looping demonstration in the
 
 ## Stories
 - [x] **P26.1 — Research and decide: sourcing, generation and storage**
-- [ ] **P26.2 — Show demonstrations in the picker and the session**
+- [x] **P26.2 — Show demonstrations in the picker and the session**
+- [ ] **P26.3 — Demos for the rest of the catalog** (80 of 826 catalog exercises have one)
 
 ---
 
@@ -23,7 +24,22 @@ Users can see how an exercise is performed: a short looping demonstration in the
 ### P26.2 — Show demonstrations in the picker and the session
 **Scope:** a thumbnail and tap-to-play demo in the exercise picker and in `SessionExerciseCard`, lazy-loaded, with a graceful fallback when missing or offline.
 #### Acceptance Criteria
-- [ ] The user can watch the demo for an exercise from the picker and mid-session; missing media doesn't break anything.
+- [x] The user can watch the demo for an exercise from the picker and mid-session; missing media doesn't break anything.
+
+**Implementation notes (2026-12-22):**
+- `ExerciseDemoButton` (`components/ExerciseDemo.tsx`): a small play button that renders nothing for exercises without a demo. It sits before the checkbox in each picker row (and in already-added rows) and next to the sets count on the workout card. Tapping it doesn't select the row. It opens a sheet, portalled to `<body>`, with the looping WebP on the demos' dark backdrop, a spinner until it loads, and a message instead of a broken image if the file fails ("You're offline…" or "couldn't load"). Escape closes it, and focus starts on Close.
+- **A play button instead of a thumbnail:** the picker lists all 826 exercises, so thumbnails would mean up to 80 animated images of ~70 KB each, looping in a scrolling list on mobile data. Nothing downloads until the user taps.
+- `utils/exerciseDemo.ts` builds `https://media.reptor.app/demos/<version>/<demo>.webp` from `utils/exerciseDemoMap.ts`. That file is **generated** by `npm run map` in `tools/exercise-demos` (from `catalog-map.js`). The version comes from the new `version.js`, which `upload.mjs` also reads, so the app and the upload can't disagree. A unit test checks that every mapped id is in `seed.sql`.
+- **Plain `<img>`, no `crossOrigin`:** R2's CORS lists only reptor.app and localhost:5173, so a CORS request would fail on a phone testing over the LAN or on `vite preview`. The service worker caches the opaque responses instead (`CacheFirst`, cache `exercise-demos`, statuses 0 and 200, 120 entries, a year, purged on quota errors). A demo watched once plays offline afterwards. Nothing is precached.
+- Tests: `ExerciseDemo.test.tsx` (picker and workout card: opens without selecting, closes, no button without a demo, failed load, offline, Escape) and `exerciseDemo.test.ts`.
+
+### P26.3 — Demos for the rest of the catalog
+**Scope:** render and publish demos for the catalog exercises that still have none, in batches with the existing pipeline (recipe → `npm run sheet` review → `npm run webp` → `npm run map` → `node upload.mjs --go` → commit the regenerated `exerciseDemoMap.ts`). New demos go into the current version folder as new files. Only a restyle of existing demos needs a new version. Variants share a demo only when they look the same to a learner (ADR 56).
+**Order:** what people actually log first (re-check live usage, which was too thin to rank on 2026-12-19), then by movement family. New equipment goes into `props.js` as each batch needs it.
+#### Acceptance Criteria
+- [ ] Every catalog exercise that real users have logged has a demo, or a recorded reason it can't have one yet.
+- [ ] Each batch is reviewed by the user before it's uploaded, and uploaded before the app change that maps it.
+- [ ] Coverage is tracked here after each batch (exercises with a demo / catalog size).
 
 ---
 
@@ -42,4 +58,4 @@ Users can see how an exercise is performed: a short looping demonstration in the
 - **Decided (ADR 56):** animated WebP at quality 75, ~70 KB per demo, 5× smaller than GIF. Quality 60 left faint trails in the background, and lossless (383 KB) was bigger than GIF. The files are stored in Cloudflare R2 (`reptor-media/demos/v1/`, immutable, no egress fees), rendered locally after a review, and uploaded before the app change that uses them. The catalog → demo map (`catalog-map.js`, checked against the catalog by `npm run map`) covers **45 catalog exercises with 24 demos**.
 - **Batch 2 (2026-12-19): 25 demos** in `exercises-2.js`. They cover single-leg and machine variants people log (single-leg extension, hack squat, machine chest press, lying leg curl), arms (hammer, alternating, barbell, incline and Bayesian curls; skullcrusher, dips, overhead and straight-bar triceps), pulls (chest-supported T-bar, single-arm dumbbell row, straight-arm pulldown) and core (hanging leg raise, ab wheel). The new machines are hack squat, chest press, dip bars, T-bar row and lying leg curl, plus a single dumbbell and adjustable bars. The user had reviewed batch 1: all good, and the calf raise was redone on a block with a doll close-up (`fit: 'doll'`). **Total: 49 demos covering 80 catalog exercises.**
 - **Live (2026-12-20):** the user reviewed batch 2 (all good). R2 was enabled in the dashboard by the user (it asks for a card even within the free tier). Everything else was done with `wrangler` from a local OAuth login: the bucket `reptor-media`, CORS (GET/HEAD from `https://reptor.app` and `http://localhost:5173`), the custom domain `media.reptor.app` (TLS 1.2 minimum) and the upload of 49 demos to `demos/v1/`. Checked: 200 with `image/webp`, bytes identical to the local render, `cache-control: public, max-age=31536000, immutable`, CDN `HIT` on the second request, CORS only for reptor.app, and 404 for a missing demo.
-- **Next, P26.2:** show the demos in the picker and the session, using `out/demo-map.json` (from `npm run map`) as the app's static map and `https://media.reptor.app/demos/v1/<demo>.webp` with `crossOrigin="anonymous"`, cached at runtime by the service worker.
+- **Done in P26.2 (2026-12-22):** the demos show in the picker and the workout, served from `https://media.reptor.app/demos/v1/<demo>.webp` and cached by the service worker at runtime. They load as plain images, without the `crossOrigin` planned here; see the P26.2 notes.

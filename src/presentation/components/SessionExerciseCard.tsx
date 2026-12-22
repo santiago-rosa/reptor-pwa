@@ -12,6 +12,7 @@ import { CoachingNote } from './CoachingNote'
 import { formatReps } from '@/presentation/utils/formatReps'
 import { formatDate } from '../i18n/format'
 import { SupersetBadge } from './Superset'
+import { ExerciseDemoButton } from './ExerciseDemo'
 import { useExerciseName, useLanguage, useT } from '../i18n/useT'
 
 interface SessionExerciseCardProps {
@@ -88,6 +89,7 @@ export function SessionExerciseCard({
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <ExerciseDemoButton exerciseId={exercise.exerciseId} name={exerciseName} className="mr-0.5" />
           <span className="ts-xs font-medium text-muted bg-raised px-2.5 py-1 rounded-full">
             {t.exerciseCard.setsDone(completedCount, totalCount)}
           </span>

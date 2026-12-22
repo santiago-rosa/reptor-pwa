@@ -18,6 +18,15 @@ const en = {
     custom: 'Custom',
     added: 'Added',
   },
+  demo: {
+    watch: (name: string) => `Watch how to do ${name}`,
+    title: (name: string) => `How to do ${name}`,
+    alt: (name: string) => `Animated demonstration of ${name}`,
+    close: 'Close',
+    loading: 'Loading demonstration',
+    offline: "You're offline. The demonstration shows once you're back online.",
+    unavailable: "The demonstration couldn't load. Try again later.",
+  },
   createExercise: {
     title: 'Create exercise',
     visibility: 'Only you, your coaches and your clients can see it',
@@ -80,6 +89,15 @@ const es: typeof en = {
     chooseReplacement: 'Elige un ejercicio',
     custom: 'Propio',
     added: 'Agregado',
+  },
+  demo: {
+    watch: (name: string) => `Ver cómo se hace ${name}`,
+    title: (name: string) => `Cómo se hace ${name}`,
+    alt: (name: string) => `Demostración animada de ${name}`,
+    close: 'Cerrar',
+    loading: 'Cargando demostración',
+    offline: 'Estás sin conexión. La demostración se verá cuando vuelvas a tener conexión.',
+    unavailable: 'No se pudo cargar la demostración. Intenta de nuevo más tarde.',
   },
   createExercise: {
     title: 'Crear ejercicio',
