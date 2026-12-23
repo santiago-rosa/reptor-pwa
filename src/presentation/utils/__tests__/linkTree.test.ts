@@ -3,7 +3,7 @@ import type { LinkTreePerson, LinkTreeRow } from '@/domain/entities/LinkTree'
 import { buildLinkTree, filterLinkTree, otherPlaces } from '../linkTree'
 
 const person = (id: string, fullName: string | null = null, over: Partial<LinkTreePerson> = {}): LinkTreePerson => ({
-  id, email: `${id}@x.test`, fullName, isTrainer: false, trainerRevoked: false, blocked: false, ...over,
+  id, email: `${id}@x.test`, fullName, isTrainer: false, trainerRevoked: false, blocked: false, isAdmin: false, ...over,
 })
 const coachRef = (id: string, fullName: string | null = null) => ({ id, email: `${id}@x.test`, fullName })
 const row = (over: Partial<LinkTreeRow>): LinkTreeRow => ({

@@ -98,6 +98,7 @@ export function buildLinkTree(rows: LinkTreeRow[]): LinkTree {
     isTrainer: true,
     trainerRevoked: false,
     blocked: false,
+    isAdmin: false,
   })
 
   for (const row of rows) {

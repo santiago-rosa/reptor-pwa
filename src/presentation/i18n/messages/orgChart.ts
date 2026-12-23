@@ -43,6 +43,7 @@ const en = {
       unlinkLabel: (name: string) => `Unlink ${name}`,
       removeLabel: (name: string, gym: string) => `Remove ${name} from ${gym}`,
       cancelLabel: (invite: string) => `Cancel invite: ${invite}`,
+      menuFor: (name: string) => `Actions for ${name}`,
     },
     confirm: {
       coachClientTitle: (client: string, coach: string) => `Unlink ${client} from coach ${coach}?`,
@@ -55,6 +56,8 @@ const en = {
       inviteTitle: (coach: string, email: string) => `Cancel ${coach}'s invite to ${email}?`,
       inviteLinkTitle: (coach: string) => `Cancel ${coach}'s invite link?`,
       inviteBody: 'The link stops working.',
+      revokeTitle: (name: string) => `Revoke Trainer Mode for ${name}?`,
+      blockTitle: (name: string) => `Block ${name}'s account?`,
     },
   },
   confirmDialog: {
@@ -107,6 +110,7 @@ const es: typeof en = {
       unlinkLabel: (name: string) => `Desvincular a ${name}`,
       removeLabel: (name: string, gym: string) => `Quitar a ${name} de ${gym}`,
       cancelLabel: (invite: string) => `Cancelar invitación: ${invite}`,
+      menuFor: (name: string) => `Acciones para ${name}`,
     },
     confirm: {
       coachClientTitle: (client: string, coach: string) => `¿Desvincular a ${client} de su entrenador ${coach}?`,
@@ -119,6 +123,8 @@ const es: typeof en = {
       inviteTitle: (coach: string, email: string) => `¿Cancelar la invitación de ${coach} a ${email}?`,
       inviteLinkTitle: (coach: string) => `¿Cancelar el enlace de invitación de ${coach}?`,
       inviteBody: 'El enlace deja de funcionar.',
+      revokeTitle: (name: string) => `¿Quitar el modo entrenador a ${name}?`,
+      blockTitle: (name: string) => `¿Bloquear la cuenta de ${name}?`,
     },
   },
   confirmDialog: {

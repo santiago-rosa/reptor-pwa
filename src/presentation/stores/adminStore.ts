@@ -80,6 +80,8 @@ export interface AdminState {
   fetchLinkTree: () => Promise<void>
   /** Cuts a link (P39.3); the row leaves the chart at once, then the chart reloads. Throws for the dialog. */
   unlink: (target: UnlinkTarget) => Promise<void>
+  /** Revoke/restore Trainer Mode or block/unblock from the chart (P39.4), then reload it. Throws for the caller. */
+  setAccessFromChart: (userId: string, change: { trainer: boolean } | { blocked: boolean }) => Promise<void>
   fetchCoachInvites: () => Promise<void>
   /** Creates a link and puts it first in the list; throws so the form can show the error */
   createCoachInvite: (label: string) => Promise<CoachInvite>
@@ -270,6 +272,13 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         set((s) => ({ linkTree: s.linkTree ? s.linkTree.filter((r) => !gone(r)) : s.linkTree }))
         // Someone may now have no coach: the server knows where they belong
         void get().fetchLinkTree()
+      },
+
+      setAccessFromChart: async (userId, change) => {
+        if ('trainer' in change) await get().setTrainerMode(userId, change.trainer)
+        else await get().setAccountBlocked(userId, change.blocked)
+        // The person may appear in several places: the server's view updates them all
+        await get().fetchLinkTree()
       },
 
       fetchCoachInvites: async () => {

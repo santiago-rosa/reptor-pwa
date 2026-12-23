@@ -370,3 +370,24 @@ describe('adminStore unlink (P39.3)', () => {
     expect(store.getState().linkTree).toHaveLength(5)
   })
 })
+
+describe('adminStore access from the org chart (P39.4)', () => {
+  it('revokes or blocks through the P33.5 actions, then reloads the chart', async () => {
+    const setTrainerMode = vi.fn().mockResolvedValue(false)
+    const setAccountBlocked = vi.fn().mockResolvedValue(true)
+    const listLinkTree = vi.fn().mockResolvedValue([])
+    const { store } = storeWith({ setTrainerMode, setAccountBlocked, listLinkTree, getOverview: vi.fn().mockResolvedValue(overview) })
+    await store.getState().setAccessFromChart('k1', { trainer: false })
+    expect(setTrainerMode).toHaveBeenCalledWith('k1', false)
+    await store.getState().setAccessFromChart('u1', { blocked: true })
+    expect(setAccountBlocked).toHaveBeenCalledWith('u1', true)
+    expect(listLinkTree).toHaveBeenCalledTimes(2)
+  })
+
+  it('a refusal throws and the chart is not reloaded', async () => {
+    const listLinkTree = vi.fn()
+    const { store } = storeWith({ setAccountBlocked: vi.fn().mockRejectedValue(new Error('An admin cannot be blocked')), listLinkTree })
+    await expect(store.getState().setAccessFromChart('a1', { blocked: true })).rejects.toThrow('An admin cannot be blocked')
+    expect(listLinkTree).not.toHaveBeenCalled()
+  })
+})

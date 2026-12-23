@@ -117,4 +117,6 @@ export interface LinkTreeRowDto {
   person_is_trainer: boolean | null
   person_trainer_revoked: boolean | null
   person_blocked: boolean | null
+  /** P39.4; absent before that migration */
+  person_is_admin?: boolean | null
 }
