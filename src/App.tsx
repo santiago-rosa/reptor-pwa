@@ -30,6 +30,7 @@ import { AdminLayout } from './presentation/layouts/AdminLayout'
 import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
 import { AdminCoachDetailPage } from './presentation/pages/admin/AdminCoachDetailPage'
 import { AdminGymsPage } from './presentation/pages/admin/AdminGymsPage'
+import { AdminOrgChartPage } from './presentation/pages/admin/AdminOrgChartPage'
 import { JoinGymPage } from './presentation/pages/JoinGymPage'
 import { JoinCoachPage } from './presentation/pages/JoinCoachPage'
 import { RequireGymStaff } from './presentation/components/RequireGymStaff'
@@ -131,6 +132,8 @@ export function AppRoutes() {
               <Route path="/admin" element={<AdminOverviewPage />} />
               <Route path="/admin/coaches/:coachId" element={<AdminCoachDetailPage />} />
               <Route path="/admin/gyms" element={<AdminGymsPage />} />
+              {/* Every link in one tree (P39.2) */}
+              <Route path="/admin/org-chart" element={<AdminOrgChartPage />} />
               <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>

@@ -12,6 +12,8 @@ import { GetAdminCoachDetail } from '@/domain/usecases/GetAdminCoachDetail'
 import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions'
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
+import { ListLinkTree } from '@/domain/usecases/ListLinkTree'
+import type { LinkTreeRow } from '@/domain/entities/LinkTree'
 import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
 import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
 import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
@@ -52,6 +54,10 @@ export interface AdminState {
   /** Coach invite links (P35.2): open ones, then recently closed; null until loaded */
   coachInvites: CoachInvite[] | null
   coachInvitesError: string | null
+  /** The org chart's rows (P39.2); null until loaded */
+  linkTree: LinkTreeRow[] | null
+  linkTreeLoading: boolean
+  linkTreeError: string | null
   /** Every gym (P36.1); null until loaded */
   organizations: AdminOrganization[] | null
   organizationsError: string | null
@@ -70,6 +76,7 @@ export interface AdminState {
   setTrainerMode: (userId: string, on: boolean) => Promise<void>
   /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
   setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
+  fetchLinkTree: () => Promise<void>
   fetchCoachInvites: () => Promise<void>
   /** Creates a link and puts it first in the list; throws so the form can show the error */
   createCoachInvite: (label: string) => Promise<CoachInvite>
@@ -93,6 +100,7 @@ export interface AdminUseCases {
   listCoachRequests: ListCoachRequests
   decideCoachRequest: DecideCoachRequest
   createCoachInvite: CreateCoachInvite
+  listLinkTree: ListLinkTree
   listCoachInvites: ListCoachInvites
   revokeCoachInvite: RevokeCoachInvite
   setTrainerMode: SetTrainerMode
@@ -119,6 +127,9 @@ const initialState = {
   coachRequestsError: null,
   coachInvites: null,
   coachInvitesError: null,
+  linkTree: null,
+  linkTreeLoading: false,
+  linkTreeError: null,
   organizations: null,
   organizationsError: null,
 }
@@ -237,6 +248,15 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         patchAccount(userId, { blocked: now })
       },
 
+      fetchLinkTree: async () => {
+        set({ linkTreeLoading: true, linkTreeError: null })
+        try {
+          set({ linkTree: await usecases.listLinkTree.execute(), linkTreeLoading: false })
+        } catch (err) {
+          set({ linkTreeLoading: false, linkTreeError: err instanceof Error ? err.message : 'Failed to load the org chart' })
+        }
+      },
+
       fetchCoachInvites: async () => {
         set({ coachInvitesError: null })
         try {
@@ -296,6 +316,7 @@ export const useAdminStore = createAdminStore({
   listCoachRequests: new ListCoachRequests(repo),
   decideCoachRequest: new DecideCoachRequest(repo),
   createCoachInvite: new CreateCoachInvite(repo),
+  listLinkTree: new ListLinkTree(repo),
   listCoachInvites: new ListCoachInvites(repo),
   revokeCoachInvite: new RevokeCoachInvite(repo),
   setTrainerMode: new SetTrainerMode(repo),

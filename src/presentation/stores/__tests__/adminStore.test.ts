@@ -14,6 +14,7 @@ import { ListAdminOrganizations } from '@/domain/usecases/ListAdminOrganizations
 import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganization'
 import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
 import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
+import { ListLinkTree } from '@/domain/usecases/ListLinkTree'
 import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
 import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
 import type { CoachInvite } from '@/domain/entities/CoachInvite'
@@ -49,6 +50,7 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       createOrganization: new CreateAdminOrganization(full),
       setOrganizationOwner: new SetOrganizationOwner(full),
       createCoachInvite: new CreateCoachInvite(full),
+      listLinkTree: new ListLinkTree(full),
       listCoachInvites: new ListCoachInvites(full),
       revokeCoachInvite: new RevokeCoachInvite(full),
     }),
@@ -320,5 +322,17 @@ describe('adminStore coach invites (P35.2)', () => {
     store.setState({ coachInvites: [invite('old')] })
     await expect(store.getState().createCoachInvite('x')).rejects.toThrow('Not allowed')
     expect(store.getState().coachInvites).toHaveLength(1)
+  })
+})
+
+describe('adminStore org chart (P39.2)', () => {
+  it('loads the rows, and keeps the error when it fails', async () => {
+    const rows = [{ kind: 'unlinked', linkId: null, org: null, coach: null, person: null, inviteEmail: null, linkedOn: '2026-12-01' }]
+    const listLinkTree = vi.fn().mockResolvedValueOnce(rows).mockRejectedValueOnce(new Error('Not allowed'))
+    const { store } = storeWith({ listLinkTree })
+    await store.getState().fetchLinkTree()
+    expect(store.getState()).toMatchObject({ linkTree: rows, linkTreeLoading: false, linkTreeError: null })
+    await store.getState().fetchLinkTree()
+    expect(store.getState()).toMatchObject({ linkTree: rows, linkTreeLoading: false, linkTreeError: 'Not allowed' })
   })
 })

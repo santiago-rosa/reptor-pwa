@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3), agreed 2026-12-23 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3), agreed 2026-12-23 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.
@@ -27,7 +27,7 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 
 ## Stories
 - [x] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
-- [ ] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
+- [x] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
 - [ ] **P39.3 — Unlink from the chart:** cut any link, with confirmation
 
 ---
@@ -62,11 +62,18 @@ Athletes with no active link (no coach, no gym) come from the same RPC as `kind 
 - Sections start collapsed beyond a first level, so the page stays readable with hundreds of people. English and Spanish, and light and dark themes.
 - Pure data-shaping in a util (`buildLinkTree(rows)`), unit-tested apart from the page (CLAUDE.md: utils take plain inputs).
 #### Acceptance Criteria
-- [ ] The admin sees every gym, its owner, coaches and members; every personal coach with clients and pending invites; and every athlete with no coach.
-- [ ] Someone in several places appears in each, with a badge naming the others.
-- [ ] Search finds a person by name or email and shows them in context. Clearing it restores the tree.
-- [ ] An empty section says so ("No gyms yet"). A failed load shows an error with Retry.
-- [ ] Unit tests cover `buildLinkTree` (shared people, unlinked athletes, empty world) and the page (sections, badges, search, Spanish).
+- [x] The admin sees every gym, its owner, coaches and members; every personal coach with clients and pending invites; and every athlete with no coach.
+- [x] Someone in several places appears in each, with a badge naming the others.
+- [x] Search finds a person by name or email and shows them in context. Clearing it restores the tree.
+- [x] An empty section says so ("No gyms yet"). A failed load shows an error with Retry.
+- [x] Unit tests cover `buildLinkTree` (shared people, unlinked athletes, empty world) and the page (sections, badges, search, Spanish).
+
+**Implementation notes (2026-12-23):**
+- `/admin/org-chart` (`AdminOrgChartPage`) and an "Org chart" link in the admin nav. Each gym and coach is a branch with an expand button (`aria-expanded`, named after the gym or coach) and a count summary ("1 coach · 3 members", "4 clients · 1 pending invite"). Branches start collapsed. "Expand all" and "Collapse all" sit by the search. Athletes with no coach are one collapsible branch.
+- Rows show the name (email underneath, or the email alone), a role chip (Owner, Coach, Member, Client, Athlete, Invite), the date ("Joined" for gyms, "Invited" for coach links, "Signed up" for athletes with no coach) and badges: Trainer Mode off, Blocked, and where else the person is ("coaches at Iron Gym", "coaches 3 clients", "client of Gus", "member of …", "owns …"). A coach's name opens their coach page (P33.3), a gym's name the Gyms page.
+- **Search** (accent-insensitive, name or email): a matching gym or coach keeps their whole branch, otherwise only matching people stay, and every branch with a match opens. Sections with no match hide, and "Nobody matches your search" shows when nothing does.
+- `utils/linkTree.ts`: `buildLinkTree(rows)` (three sorted sections plus every person's places; a coach seen only through a link still gets a branch), `otherPlaces(tree, person, here)` for the badges, `filterLinkTree(tree, query)`. `adminStore.fetchLinkTree` / `linkTree` / `linkTreeLoading` / `linkTreeError` (admin state is never persisted). Strings in `messages/orgChart.ts`.
+- Tests: `linkTree.test.ts` (10), `AdminOrgChartPage.test.tsx` (10: sections and counts, gym and coach branches, badges, expand and collapse all, search, empty sections, error with Retry, spinner, Spanish) and an `adminStore` test.
 
 ### P39.3 — Unlink from the chart
 **Scope:** every link row gets an **Unlink** action (**Cancel invite** for a pending invite). It opens a confirmation dialog that names both sides and says what happens; Cancel and a red confirm button. Admin RPCs with the same effect as the user-side ones:

@@ -16,7 +16,15 @@ export function AdminLayout() {
             </span>
           </div>
           <nav className="flex items-center gap-1">
-            {/* Coaches live on the overview; gyms have their own page (P36.1) */}
+            {/* Coaches live on the overview; gyms have their own page (P36.1); the org chart shows every link (P39.2) */}
+            <NavLink
+              to="/admin/org-chart"
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-raised text-fg' : 'text-muted hover:bg-raised hover:text-fg'}`
+              }
+            >
+              {t.orgChart.nav}
+            </NavLink>
             <NavLink
               to="/admin/gyms"
               className={({ isActive }) =>
