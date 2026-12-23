@@ -16,6 +16,7 @@ import {
   AI_IMPORT_SKILL_FILENAME,
   buildAiImportPrompt,
   buildAiImportSkill,
+  PLAN_TEXT_MAX,
 } from '@/domain/usecases/BuildAiImportPrompt'
 import { supersetLabels } from '@/domain/entities/Superset'
 import { formatTarget } from '@/presentation/utils/formatReps'
@@ -44,7 +45,7 @@ const parser = new ParseWorkoutImportJson()
 const JSON_PLACEHOLDER = '{"name":"Push Day","exercises":[{"exerciseId":"...","sets":3,"repsMin":8,"repsMax":12}]}' // i18n-ignore
 
 
-type PromptStatus = 'copied' | 'copy-failed' | 'downloaded' | null
+type PromptStatus = 'copied' | 'copied-with-plan' | 'copy-failed' | 'downloaded' | null
 
 function saveErrorMessage(err: unknown, t: Dictionary): string {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return t.importModal.offline
@@ -84,6 +85,8 @@ export function ImportRoutineModal({
   const t = useT()
   const language = useLanguage()
   const [rawJson, setRawJson] = useState('')
+  /** The plan's text, pasted to go inside the prompt (P41.1); never saved */
+  const [planText, setPlanText] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -93,10 +96,13 @@ export function ImportRoutineModal({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const titleId = useId()
   const textareaId = useId()
+  const planId = useId()
+  const planHintId = useId()
 
   useEffect(() => {
     if (isOpen) {
       setRawJson('')
+      setPlanText('')
       setFileName(null)
       setIsSubmitting(false)
       setSubmitError(null)
@@ -149,8 +155,8 @@ export function ImportRoutineModal({
 
   const handleCopyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(buildAiImportPrompt(exercises))
-      setPromptStatus('copied')
+      await navigator.clipboard.writeText(buildAiImportPrompt(exercises, planText))
+      setPromptStatus(planText.trim() ? 'copied-with-plan' : 'copied')
     } catch {
       setPromptStatus('copy-failed')
     }
@@ -258,6 +264,24 @@ export function ImportRoutineModal({
             <p className="text-xs text-tertiary">
               {t.importModal.promptIntro}
             </p>
+            {/* The plan goes inside the prompt (P41.1) */}
+            <label htmlFor={planId} className="block text-xs font-medium text-tertiary">
+              {t.importModal.planLabel}
+            </label>
+            <textarea
+              id={planId}
+              rows={4}
+              maxLength={PLAN_TEXT_MAX}
+              value={planText}
+              onChange={(e) => {
+                setPlanText(e.target.value)
+                setPromptStatus(null)
+              }}
+              placeholder={t.importModal.planPlaceholder}
+              aria-describedby={planHintId}
+              className="w-full rounded-xl border border-line bg-canvas p-3 text-xs text-fg-soft placeholder-faint focus:border-blue-500 focus:outline-none"
+            />
+            <p id={planHintId} className="text-[11px] text-subtle">{t.importModal.planHint}</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -279,6 +303,7 @@ export function ImportRoutineModal({
             {promptStatus && (
               <p role="status" className={`text-[11px] ${promptStatus === 'copy-failed' ? 'text-red-300' : 'text-emerald-300'}`}>
                 {promptStatus === 'copied' && t.importModal.copied}
+                {promptStatus === 'copied-with-plan' && t.importModal.copiedWithPlan}
                 {promptStatus === 'copy-failed' && t.importModal.copyFailed}
                 {promptStatus === 'downloaded' && t.importModal.downloaded}
               </p>
