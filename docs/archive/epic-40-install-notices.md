@@ -1,6 +1,6 @@
 # Epic 40 — Install Hint & In-App Notices
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (3/3) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Everyone who signs in learns, on their home screen, how to install Reptor on the device and browser they're using, in steps simple enough for someone who has never installed a web app. The app's own banners share one place on screen, so they never stack.
@@ -20,12 +20,12 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 
 ## Definition of Done
 - Every story's acceptance criteria are checked below.
-- Checked by hand on real devices: iPhone Safari, iPhone Chrome, Android Chrome, desktop Chrome, Mac Safari.
+- Checked by hand on real devices: iPhone Safari, iPhone Chrome, Android Chrome, desktop Chrome, Mac Safari (part of P40.3's manual test plan).
 
 ## Stories
 - [x] **P40.1 — One place for the app's banners**
 - [x] **P40.2 — The install hint on every home page**
-- [ ] **P40.3 — Clear steps for every browser**
+- [x] **P40.3 — Clear steps for every browser**
 
 ---
 
@@ -73,7 +73,14 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 - **The iPhone/iPad warning:** one line under the steps saying the home-screen app asks you to sign in once more. If workouts are still waiting to sync, the card asks you to sync first (iOS keeps Safari's storage apart from the home-screen app's).
 - New icons drawn as inline SVG next to the existing `ShareIcon`, `AddIcon` and `MenuIcon`: the vertical ⋮, the address-bar install icon and the Mac Dock. EN and ES strings side by side.
 #### Acceptance Criteria
-- [ ] On iPhone Safari the steps read, in order: tap Share (with the icon) at the bottom of the screen, scroll down and tap Add to Home Screen (with the icon), then tap Add.
-- [ ] Android Chrome without the one-tap prompt, desktop Chrome/Edge without it, and desktop Firefox each get their own text; none gets an empty card.
-- [ ] On iPhone/iPad the card warns about signing in again, and asks to sync first when workouts are waiting.
-- [ ] `installPlatform.test.ts` covers each new user agent, and the step text exists in both languages.
+- [x] On iPhone Safari the steps read, in order: tap Share (with the icon) at the bottom of the screen, scroll down and tap Add to Home Screen (with the icon), then tap Add.
+- [x] Android Chrome without the one-tap prompt, desktop Chrome/Edge without it, and desktop Firefox each get their own text; none gets an empty card.
+- [x] On iPhone/iPad the card warns about signing in again, and asks to sync first when workouts are waiting.
+- [x] `installPlatform.test.ts` covers each new user agent, and the step text exists in both languages.
+#### Implementation notes (2026-12-23)
+- **New platforms** in `detectInstallPlatform`: `'android-chrome'` (Chrome, Edge… on Android without the prompt: ⋮ top right → Install app / Add to Home screen), `'samsung'` (Samsung Internet: ≡ bottom right → Add page to → Home screen), `'desktop-chromium'` (Chrome/Edge on Windows, Mac, Linux, ChromeOS: the address-bar install icon, or ⋮ → Cast, save and share → Install page as app; Edge's path too) and `'desktop-firefox'` (Windows/Mac/Linux Firefox: can't install, so the card says so and suggests Chrome, Edge or Safari; `CANNOT_INSTALL`). Android in-app browsers (`; wv)`, Instagram, Facebook, TikTok, Line) and desktop Opera stay `null`. The one-tap `'prompt'` still wins whenever Chromium offers it.
+- **Known trade-off:** Chromium also holds its prompt back when the app is already installed, which is why P22.1 showed nothing there. A device that installed before P22.1 (whose installs aren't remembered) and opens Reptor in a Chrome tab sees the steps once, until "Not now". Installs since P22.1 are remembered through `appinstalled`.
+- **Steps:** every platform has three numbered steps (filled blue circles, `text-sm`), each saying where to look, and each icon named in words next to its drawing ("the Share button (a square with an arrow pointing up)"). Icons are 20 px; new ones: `{lines}` (Samsung's ≡) and `{install}` (a screen with a down arrow). `InstallInstructions` renders `**bold**` labels and `{icon}` tokens through one `RichText`.
+- **iPhone/iPad** (`isIosPlatform`): a line under the steps says the home-screen app starts fresh and asks to sign in once more. When workouts are waiting to sync, an amber row says how many and offers **Sync now** (`offlineQueueStore.syncPending`), because those workouts would stay in the browser.
+- The same card appears in the banner and in Profile.
+- Tests: `installPlatform.test.ts` (Samsung, Android Edge, Windows/ChromeOS Chrome and Edge, Mac/Windows Firefox, an Android webview, Instagram, Opera), `InstallBanner.test.tsx` (iPhone order, where to look and icons, iPhone Chrome, the sign-in note, the sync row, Android Chrome, desktop Chrome, desktop Firefox), and `spanish.test.tsx` (every platform has its text in both languages, with the same number of steps).

@@ -11,6 +11,15 @@ const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
   androidFirefox: 'Mozilla/5.0 (Android 14; Mobile; rv:127.0) Gecko/127.0 Firefox/127.0',
   desktopFirefox: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:127.0) Gecko/20100101 Firefox/127.0',
+  macFirefox: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Gecko/20100101 Firefox/127.0',
+  windowsChrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  windowsEdge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+  chromebook: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  operaDesktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 OPR/111.0.0.0',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36',
+  androidEdge: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 EdgA/126.0.0.0',
+  androidWebview: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.0.0 Mobile Safari/537.36',
+  androidInstagram: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Instagram 340.0.0.0',
 }
 
 const detect = (userAgent: string, opts: { maxTouchPoints?: number; hasPrompt?: boolean } = {}) =>
@@ -35,10 +44,30 @@ describe('detectInstallPlatform', () => {
     expect(detect(UA.macSafari)).toBe('mac-safari')
   })
 
+  it('gives menu steps to Chromium on Android without the one-tap prompt (P40.3)', () => {
+    expect(detect(UA.androidChrome)).toBe('android-chrome')
+    expect(detect(UA.androidEdge)).toBe('android-chrome')
+    expect(detect(UA.samsung)).toBe('samsung')
+    // …and the one-tap button once Chromium offers it
+    expect(detect(UA.samsung, { hasPrompt: true })).toBe('prompt')
+  })
+
+  it('points Chrome and Edge on a computer to the address bar (P40.3)', () => {
+    expect(detect(UA.macChrome)).toBe('desktop-chromium')
+    expect(detect(UA.windowsChrome)).toBe('desktop-chromium')
+    expect(detect(UA.windowsEdge)).toBe('desktop-chromium')
+    expect(detect(UA.chromebook)).toBe('desktop-chromium')
+  })
+
+  it("tells desktop Firefox it can't install, instead of showing nothing (P40.3)", () => {
+    expect(detect(UA.desktopFirefox)).toBe('desktop-firefox')
+    expect(detect(UA.macFirefox)).toBe('desktop-firefox')
+  })
+
   it('offers nothing where there is no way to install', () => {
-    expect(detect(UA.desktopFirefox)).toBeNull()
-    expect(detect(UA.macChrome)).toBeNull() // Chrome without its event: installed already, or not eligible yet
-    expect(detect(UA.androidChrome)).toBeNull()
+    expect(detect(UA.androidWebview)).toBeNull()
+    expect(detect(UA.androidInstagram)).toBeNull()
+    expect(detect(UA.operaDesktop)).toBeNull()
   })
 })
 
