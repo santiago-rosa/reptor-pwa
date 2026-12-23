@@ -1,0 +1,7 @@
+# Keeps the CI actions pinned to exact commits up to date (the pins live in ci.yml)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
