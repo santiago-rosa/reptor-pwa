@@ -1,6 +1,6 @@
 # Epic 40 — Install Hint & In-App Notices
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Everyone who signs in learns, on their home screen, how to install Reptor on the device and browser they're using, in steps simple enough for someone who has never installed a web app. The app's own banners share one place on screen, so they never stack.
@@ -24,7 +24,7 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 
 ## Stories
 - [x] **P40.1 — One place for the app's banners**
-- [ ] **P40.2 — The install hint on every home page**
+- [x] **P40.2 — The install hint on every home page**
 - [ ] **P40.3 — Clear steps for every browser**
 
 ---
@@ -50,10 +50,17 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 ### P40.2 — The install hint on every home page
 **Scope:** show the install card on each mode's home page: athlete `/routines`, trainer `/trainer/clients`, gym `…/overview`, admin `/admin`. Show it to anyone signed in whose browser can install, with no finished-workout requirement. Remove `hasFinishedWorkout` from the gate. Devices that already store the flag must still load their saved state (it lives in localStorage). Keep the 14-day "Not now" and the Profile entry. Dismissing it in one mode hides it in every mode on that device.
 #### Acceptance Criteria
-- [ ] A brand-new account on a phone browser sees the hint on its home page right after signing in.
-- [ ] A coach on desktop Chrome sees it on the trainer clients page, and a gym coach on the gym overview.
-- [ ] It doesn't show on other pages, during a workout, in the installed app, or within 14 days of "Not now".
-- [ ] It is unchanged in Profile.
+- [x] A brand-new account on a phone browser sees the hint on its home page right after signing in.
+- [x] A coach on desktop Chrome sees it on the trainer clients page, and a gym coach on the gym overview.
+- [x] It doesn't show on other pages, during a workout, in the installed app, or within 14 days of "Not now".
+- [x] It is unchanged in Profile.
+#### Implementation notes (2026-12-23)
+- `utils/notices.ts`: the install rule is now `installDue && isHomePath(pathname)`. `isHomePath` matches `/routines`, `/trainer/clients`, `/gyms/<id>/overview` and `/admin` (a trailing slash is fine). `NoticeInputs` takes `pathname` instead of a shell, and `NoticeSlot` reads it with `useLocation()`, so the three layouts render a plain `<NoticeSlot />`.
+- The finished-workout gate is gone: `hasFinishedWorkout` and `markWorkoutFinished()` were removed from `installPromptStore`, `shouldShowInstallBanner` and `WorkoutSessionPage`. A device that stored the old flag still loads its snooze and install state; the extra key is ignored.
+- "Not now" is one device-wide timestamp, so dismissing it in any mode hides it in all of them.
+- The banner is capped at `max-w-lg`, so the Install button doesn't stretch across a desktop workspace; the athlete app is narrower than that anyway.
+- ADR 25 updated.
+- Tests: `notices.test.ts` (`isHomePath`, home pages only), `installPromptStore.test.ts` (old stored state), and `InstallBanner.test.tsx` (home page with no workout, not on History, trainer and gym homes only, "Not now" across modes). The `WorkoutSessionPage` tests for the removed flag are gone.
 
 ### P40.3 — Clear steps for every browser
 **Scope:** rewrite the steps for people who have never installed an app from a browser, and cover the browsers that get nothing today.

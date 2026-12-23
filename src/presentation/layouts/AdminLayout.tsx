@@ -41,7 +41,7 @@ export function AdminLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-        <NoticeSlot shell="admin" />
+        <NoticeSlot />
         <Outlet />
       </main>
     </div>

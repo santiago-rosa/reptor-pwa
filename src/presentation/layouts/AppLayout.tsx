@@ -126,7 +126,7 @@ export function AppLayout() {
             </button>
           </div>
         )}
-        <NoticeSlot shell="athlete" />
+        <NoticeSlot />
         <Outlet />
       </main>
       <BottomNav />

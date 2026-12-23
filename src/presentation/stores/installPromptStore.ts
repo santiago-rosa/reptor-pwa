@@ -9,17 +9,15 @@ export interface BeforeInstallPromptEvent extends Event {
 }
 
 /**
- * Install prompt state (P22.1). Per device, like display prefs (ADR 24/25): whether this browser
- * finished a workout, when "Not now" was tapped and whether the app was installed are facts about
- * the device, so they survive sign-out and are not in resetUserStores(). The deferred Chromium
- * event is in memory only.
+ * Install prompt state (P22.1). Per device, like display prefs (ADR 24/25): when "Not now" was
+ * tapped and whether the app was installed are facts about the device, so they survive sign-out
+ * and are not in resetUserStores(). The deferred Chromium event is in memory only. P40.2 dropped
+ * the "finished a workout" flag: devices that stored it still load, the old key is just ignored.
  */
 export interface InstallPromptState {
   deferredPrompt: BeforeInstallPromptEvent | null
-  hasFinishedWorkout: boolean
   dismissedAt: number | null
   installed: boolean
-  markWorkoutFinished: () => void
   dismiss: (now?: number) => void
   /** Shows Chromium's native dialog; resolves to whether the user accepted. */
   promptInstall: () => Promise<boolean>
@@ -31,12 +29,8 @@ export const useInstallPromptStore = create<InstallPromptState>()(
   persist(
     (set, get) => ({
       deferredPrompt: null,
-      hasFinishedWorkout: false,
       dismissedAt: null,
       installed: false,
-      markWorkoutFinished: () => {
-        if (!get().hasFinishedWorkout) set({ hasFinishedWorkout: true })
-      },
       dismiss: (now = Date.now()) => set({ dismissedAt: now }),
       promptInstall: async () => {
         const event = get().deferredPrompt
@@ -54,12 +48,11 @@ export const useInstallPromptStore = create<InstallPromptState>()(
       name: INSTALL_PROMPT_KEY,
       version: 1,
       storage: createJSONStorage(() => safeLocalStorage),
-      partialize: (s) => ({ hasFinishedWorkout: s.hasFinishedWorkout, dismissedAt: s.dismissedAt, installed: s.installed }),
+      partialize: (s) => ({ dismissedAt: s.dismissedAt, installed: s.installed }),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<Record<'hasFinishedWorkout' | 'dismissedAt' | 'installed', unknown>>
+        const p = (persisted ?? {}) as Partial<Record<'dismissedAt' | 'installed', unknown>>
         return {
           ...current,
-          hasFinishedWorkout: p.hasFinishedWorkout === true,
           dismissedAt: typeof p.dismissedAt === 'number' ? p.dismissedAt : null,
           installed: p.installed === true,
         }

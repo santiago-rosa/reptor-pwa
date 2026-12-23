@@ -1,6 +1,7 @@
+import { useLocation } from 'react-router-dom'
 import { useAppUpdateStore } from '../stores/appUpdateStore'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
-import { selectNotice, type NoticeShell } from '../utils/notices'
+import { selectNotice } from '../utils/notices'
 import { InstallBanner } from './InstallBanner'
 
 /**
@@ -8,10 +9,11 @@ import { InstallBanner } from './InstallBanner'
  * by priority. A waiting update is drawn by the global `AppUpdateBar` (it also covers public
  * pages), so here it only keeps lower notices away.
  */
-export function NoticeSlot({ shell }: { shell: NoticeShell }) {
+export function NoticeSlot() {
+  const { pathname } = useLocation()
   const updateReady = useAppUpdateStore((s) => s.ready && s.apply != null)
   const install = useInstallPrompt()
-  const notice = selectNotice({ shell, updateReady, installDue: install.showBanner })
+  const notice = selectNotice({ pathname, updateReady, installDue: install.showBanner })
   if (notice === 'install' && install.platform) return <InstallBanner platform={install.platform} />
   return null
 }

@@ -14,7 +14,7 @@ const fakePrompt = (outcome: 'accepted' | 'dismissed') => {
 describe('installPromptStore', () => {
   beforeEach(() => {
     localStorage.clear()
-    useInstallPromptStore.setState({ deferredPrompt: null, hasFinishedWorkout: false, dismissedAt: null, installed: false })
+    useInstallPromptStore.setState({ deferredPrompt: null, dismissedAt: null, installed: false })
   })
 
   it('captures the browser install event and stops its own infobar', () => {
@@ -52,13 +52,19 @@ describe('installPromptStore', () => {
 
   it('persists device facts, never the event, and ignores broken stored values', async () => {
     useInstallPromptStore.setState({ deferredPrompt: fakePrompt('accepted') as never })
-    useInstallPromptStore.getState().markWorkoutFinished()
     useInstallPromptStore.getState().dismiss(123)
     const stored = JSON.parse(localStorage.getItem(INSTALL_PROMPT_KEY) ?? '{}')
-    expect(stored.state).toEqual({ hasFinishedWorkout: true, dismissedAt: 123, installed: false })
+    expect(stored.state).toEqual({ dismissedAt: 123, installed: false })
 
-    localStorage.setItem(INSTALL_PROMPT_KEY, JSON.stringify({ state: { hasFinishedWorkout: 'yes', dismissedAt: 'x' }, version: 1 }))
+    localStorage.setItem(INSTALL_PROMPT_KEY, JSON.stringify({ state: { dismissedAt: 'x', installed: 'yes' }, version: 1 }))
     await useInstallPromptStore.persist.rehydrate()
-    expect(useInstallPromptStore.getState()).toMatchObject({ hasFinishedWorkout: false, dismissedAt: null, installed: false })
+    expect(useInstallPromptStore.getState()).toMatchObject({ dismissedAt: null, installed: false })
+  })
+
+  it('still loads what a device stored before P40.2 dropped the finished-workout flag', async () => {
+    localStorage.setItem(INSTALL_PROMPT_KEY, JSON.stringify({ state: { hasFinishedWorkout: true, dismissedAt: 456, installed: false }, version: 1 }))
+    await useInstallPromptStore.persist.rehydrate()
+    expect(useInstallPromptStore.getState()).toMatchObject({ dismissedAt: 456, installed: false })
+    expect(useInstallPromptStore.getState()).not.toHaveProperty('hasFinishedWorkout')
   })
 })

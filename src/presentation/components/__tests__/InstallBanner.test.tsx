@@ -20,12 +20,26 @@ const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) Ap
 const chromePrompt = (outcome: 'accepted' | 'dismissed' = 'accepted') =>
   ({ prompt: vi.fn().mockResolvedValue(undefined), userChoice: Promise.resolve({ outcome }) }) as never
 
-const renderLayout = () =>
+/** The athlete app on its home page (Routines) unless told otherwise */
+const renderLayout = (path = '/routines') =>
   render(
-    <MemoryRouter initialEntries={['/history']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/history" element={<div>History</div>} />
+          <Route path="/routines" element={<div>Routines</div>} />
+          <Route path="/history" element={<div>History page</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  )
+
+/** A workspace shell (trainer or gym) on the given page */
+const renderWorkspace = (path: string, mode: 'trainer' | 'gym' = 'trainer') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<WorkspaceLayout mode={mode} gymId="g-1" brandTo="/" nav={[]} navLabel="Nav" mobileNavLabel="Nav" sidebarTestId="sidebar" />}>
+          <Route path="*" element={<div>Page</div>} />
         </Route>
       </Routes>
     </MemoryRouter>
@@ -38,8 +52,9 @@ describe('install prompt (P22.1)', () => {
     localStorage.clear()
     useWorkoutSessionStore.getState().discard()
     useOfflineQueueStore.setState({ pendingSessions: [], isSyncing: false, syncError: null })
-    useInstallPromptStore.setState({ deferredPrompt: null, hasFinishedWorkout: true, dismissedAt: null, installed: false })
+    useInstallPromptStore.setState({ deferredPrompt: null, dismissedAt: null, installed: false })
     useAppUpdateStore.setState({ ready: false, apply: null })
+    useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
   })
 
   afterEach(() => {
@@ -48,7 +63,7 @@ describe('install prompt (P22.1)', () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it('offers one-tap install on Chrome after a finished workout', async () => {
+  it('offers one-tap install on Chrome', async () => {
     const prompt = chromePrompt()
     useInstallPromptStore.setState({ deferredPrompt: prompt })
     renderLayout()
@@ -81,9 +96,16 @@ describe('install prompt (P22.1)', () => {
     expect(steps).not.toHaveTextContent(/open as web app/i)
   })
 
-  it('waits for the first finished workout', () => {
-    useInstallPromptStore.setState({ deferredPrompt: chromePrompt(), hasFinishedWorkout: false })
-    renderLayout()
+  it("shows on the home page right after signing in, with no workout needed (P40.2)", () => {
+    useInstallPromptStore.setState({ deferredPrompt: chromePrompt() })
+    renderLayout('/routines')
+    expect(banner()).toBeInTheDocument()
+  })
+
+  it('stays off the other athlete pages (P40.2)', () => {
+    useInstallPromptStore.setState({ deferredPrompt: chromePrompt() })
+    renderLayout('/history')
+    expect(screen.getByText('History page')).toBeInTheDocument()
     expect(banner()).not.toBeInTheDocument()
   })
 
@@ -122,19 +144,32 @@ describe('install prompt (P22.1)', () => {
     expect(banner()).toBeInTheDocument()
   })
 
-  it('is not shown in the trainer or gym workspace yet (P40.1)', () => {
+  it("shows on the trainer and gym home pages, and nowhere else in them (P40.2)", () => {
+    useInstallPromptStore.setState({ deferredPrompt: chromePrompt() })
+    renderWorkspace('/trainer/clients')
+    expect(banner()).toBeInTheDocument()
+    cleanup()
+
+    renderWorkspace('/gyms/g-1/overview', 'gym')
+    expect(banner()).toBeInTheDocument()
+    cleanup()
+
+    renderWorkspace('/trainer/templates')
+    expect(screen.getByText('Page')).toBeInTheDocument()
+    expect(banner()).not.toBeInTheDocument()
+    cleanup()
+
+    renderWorkspace('/gyms/g-1/members', 'gym')
+    expect(banner()).not.toBeInTheDocument()
+  })
+
+  it('"Not now" in one mode hides it in every mode (P40.2)', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
-    useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
-    render(
-      <MemoryRouter initialEntries={['/trainer/clients']}>
-        <Routes>
-          <Route element={<WorkspaceLayout mode="trainer" brandTo="/trainer" nav={[]} navLabel="Trainer" mobileNavLabel="Trainer" sidebarTestId="sidebar" />}>
-            <Route path="/trainer/clients" element={<div>Clients</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    )
-    expect(screen.getByText('Clients')).toBeInTheDocument()
+    renderWorkspace('/trainer/clients')
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    cleanup()
+
+    renderLayout('/routines')
     expect(banner()).not.toBeInTheDocument()
   })
 
@@ -157,9 +192,9 @@ describe('install prompt (P22.1)', () => {
         </MemoryRouter>
       )
 
-    it('is always available before installing, even after "Not now" and before any workout', () => {
+    it('is always available before installing, even after "Not now"', () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
-      useInstallPromptStore.setState({ hasFinishedWorkout: false, dismissedAt: Date.now() })
+      useInstallPromptStore.setState({ dismissedAt: Date.now() })
       renderMenu()
       expect(screen.getByTestId('profile-install')).toHaveTextContent(/add to home screen/i)
       expect(screen.queryByRole('button', { name: 'Not now' })).not.toBeInTheDocument()

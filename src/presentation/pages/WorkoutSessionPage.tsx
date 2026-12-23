@@ -12,7 +12,6 @@ import { textScaleStyle } from '../utils/textSize'
 import { getPreviousExerciseSets } from '../utils/previousPerformance'
 import { previousExerciseNote } from '@/domain/entities/PreviousPerformance'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
-import { useInstallPromptStore } from '../stores/installPromptStore'
 import { CoachingNote } from '../components/CoachingNote'
 import { SupersetGroup, SupersetLinkButton } from '../components/Superset'
 import { supersetTone } from '../utils/supersetTone'
@@ -181,8 +180,6 @@ export function WorkoutSessionPage() {
     setLocalError(null)
     try {
       const saved = await finishSession()
-      // A finished workout is the moment to offer installing (P22.1)
-      useInstallPromptStore.getState().markWorkoutFinished()
       if (!saved.routineId && saved.exercises.length > 0) {
         setCompletedSessionToSave(saved)
       } else {
