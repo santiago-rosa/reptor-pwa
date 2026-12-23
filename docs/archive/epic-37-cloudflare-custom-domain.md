@@ -1,6 +1,6 @@
 # Epic 37 — Custom Domain & Cloudflare Hosting
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3, P37.3 cancelled) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (3/3 with P37.3 cancelled) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Move Reptor from `reptor-pwa.vercel.app` to its own domain, **reptor.app**, hosted on Cloudflare, without losing anyone's data or breaking a link already handed out (coach invites, printed gym QR codes).
@@ -37,6 +37,8 @@ Decided 2026-12-18, earlier than the 2026-12-16 plan ("stay on vercel.app until 
     - **Fix after the first deploy (2026-12-18):** Vercel's `/:path*` doesn't match the bare root, so `/` kept serving the old app while every deep link redirected. The new redirect check failed the deploy on exactly that. `vercel.json` now has its own rule for `/`.
     - **Manual (product owner):** Supabase → Authentication → URL Configuration → Site URL = `https://reptor.app`. Keep the Vercel entries in Redirect URLs until P37.4.
 - [ ] ~~**P37.3 — "We moved" on the old address**~~ **Cancelled 2026-12-18:** no clients yet (see above).
-- [ ] **P37.4 — Stop deploying to Vercel:** once the redirect is live, CI's Vercel steps, the `VERCEL_*` secrets and the `VERCEL_ENV` build guard go; the Vercel project stays, serving its last deploy (the redirect). Then remove the Vercel entries from Supabase's Redirect URLs (keep localhost) and the old `VITE_*` values from Vercel's settings.
+- [x] **P37.4 — Stop deploying to Vercel:** once the redirect is live, CI's Vercel steps, the `VERCEL_*` secrets and the `VERCEL_ENV` build guard go; the Vercel project stays, serving its last deploy (the redirect). Then remove the Vercel entries from Supabase's Redirect URLs (keep localhost) and the old `VITE_*` values from Vercel's settings.
+    - **Done (2026-12-23):** `ci.yml`'s deploy job ends at the reptor.app smoke check; the Vercel deploy and the redirect check left it (`scripts/check-redirect.sh` stays for a manual check). `vite.config.ts`'s production guard reads only `PRODUCTION_BUILD=1`. `vercel.json` and its test stay: they describe what the Vercel project still serves. README (deploys, secrets, troubleshooting) and CLAUDE.md now name only Cloudflare.
+    - **Manual (product owner), after the merge:** delete the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` secrets from the `production` environment; remove the Vercel entries from Supabase's Redirect URLs (keep localhost); remove the `VITE_*` values from the Vercel project's settings; check the old address still redirects.
 
 **After this epic:** a "Pay" button for coaches with a Mercado Pago link (P33.4 billing stays manual), then automatic monthly subscriptions when manual tracking gets heavy.

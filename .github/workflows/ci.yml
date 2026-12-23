@@ -1,8 +1,9 @@
 name: CI
 
 # Every PR and push: all suites. Push to main, after they pass: migrations to live, THEN the app to
-# Cloudflare (https://reptor.app, Epic 37). The old Vercel address only redirects there; Vercel's own
-# git deploys are off for every branch (vercel.json).
+# Cloudflare (https://reptor.app, Epic 37). The old Vercel address keeps serving its last deploy, a
+# redirect to reptor.app (vercel.json); since P37.4 CI no longer deploys there, and Vercel's own git
+# deploys are off for every branch.
 
 on:
   pull_request:
@@ -133,18 +134,3 @@ jobs:
 
       - name: Smoke check the live app
         run: sh scripts/smoke-check-deploy.sh https://reptor.app
-
-      # The old address only redirects to reptor.app (vercel.json), so links already handed out keep
-      # working. Deployed after reptor.app passed its check. P37.4 drops this step: Vercel then keeps
-      # serving the redirect without further deploys.
-      - name: Deploy the redirect to the old Vercel address
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          npm install --global vercel@latest
-          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
-
-      - name: Check the old address redirects
-        run: sh scripts/check-redirect.sh https://reptor-pwa.vercel.app https://reptor.app
