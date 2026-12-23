@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useT } from '../i18n/useT'
 import { AppBrand } from '../components/AppBrand'
+import { NoticeSlot } from '../components/NoticeSlot'
 
 /** Desktop-first shell for admin mode (P33.1): a top bar and a wide workspace. */
 export function AdminLayout() {
@@ -40,6 +41,7 @@ export function AdminLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
+        <NoticeSlot shell="admin" />
         <Outlet />
       </main>
     </div>
