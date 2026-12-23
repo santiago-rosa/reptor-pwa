@@ -81,3 +81,21 @@ export interface AdminOrganizationRow {
   coaches: number | null
   members: number | null
 }
+
+/** admin_create_coach_invite (P35.2) */
+export interface CreatedCoachInviteRow {
+  id: string
+  code: string
+  label: string | null
+  created_at: string
+  expires_at: string
+}
+
+/** admin_list_coach_invites (P35.2) */
+export interface CoachInviteRow extends CreatedCoachInviteRow {
+  status: string
+  closed_at: string | null
+  used_by: string | null
+  used_by_email: string | null
+  used_by_name: string | null
+}

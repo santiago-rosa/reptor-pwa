@@ -7,7 +7,26 @@ import type { OrganizationRow } from '../types/OrganizationRow'
 import { COACH_ACCESS_STATUSES, type CoachAccessRequest, type CoachAccessStatus } from '@/domain/entities/CoachAccess'
 import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, AdminOrganizationRow } from '../types/AdminRow'
+import { COACH_INVITE_STATUSES, type CoachInvite, type CoachInviteStatus } from '@/domain/entities/CoachInvite'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, AdminOrganizationRow, CoachInviteRow, CreatedCoachInviteRow } from '../types/AdminRow'
+
+const toCoachInviteStatus = (status: string): CoachInviteStatus => {
+  if (!COACH_INVITE_STATUSES.includes(status as CoachInviteStatus)) {
+    throw new Error(`Failed to read coach invites: unexpected status ${status}`)
+  }
+  return status as CoachInviteStatus
+}
+
+const toCoachInvite = (row: CoachInviteRow): CoachInvite => ({
+  id: row.id,
+  code: row.code,
+  label: row.label,
+  status: toCoachInviteStatus(row.status),
+  createdAt: row.created_at,
+  expiresAt: row.expires_at,
+  closedAt: row.closed_at,
+  usedBy: row.used_by ? { id: row.used_by, email: row.used_by_email, fullName: row.used_by_name } : null,
+})
 
 const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
   coachId: row.coach_id,
@@ -202,5 +221,30 @@ export class SupabaseAdminRepository implements IAdminRepository {
       throw new Error(`Failed to answer the coach request: unexpected answer ${String(data)}`)
     }
     return data as CoachAccessStatus
+  }
+
+  async createCoachInvite(label: string | null): Promise<CoachInvite> {
+    const { data, error } = await this.client.rpc('admin_create_coach_invite', { p_label: label })
+    if (error) {
+      throw new Error(`Failed to create the coach invite: ${error.message}`)
+    }
+    const row = ((data ?? []) as CreatedCoachInviteRow[])[0]
+    if (!row) throw new Error('Failed to create the coach invite: no link returned')
+    return toCoachInvite({ ...row, status: 'open', closed_at: null, used_by: null, used_by_email: null, used_by_name: null })
+  }
+
+  async listCoachInvites(): Promise<CoachInvite[]> {
+    const { data, error } = await this.client.rpc('admin_list_coach_invites')
+    if (error) {
+      throw new Error(`Failed to fetch coach invites: ${error.message}`)
+    }
+    return ((data ?? []) as CoachInviteRow[]).map(toCoachInvite)
+  }
+
+  async revokeCoachInvite(inviteId: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_revoke_coach_invite', { p_invite: inviteId })
+    if (error) {
+      throw new Error(`Failed to turn the coach invite off: ${error.message}`)
+    }
   }
 }

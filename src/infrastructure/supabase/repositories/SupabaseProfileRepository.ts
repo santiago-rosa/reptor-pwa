@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { COACH_ACCESS_STATUSES, type CoachAccessStatus } from '@/domain/entities/CoachAccess'
+import { COACH_INVITE_STATUSES, type CoachInviteLookup, type CoachInviteStatus } from '@/domain/entities/CoachInvite'
 import type { UserProfile } from '@/domain/entities/UserProfile'
 import type { IProfileRepository, UpdateProfileInput } from '@/domain/repositories/IProfileRepository'
-import type { ProfileRow } from '../types/ProfileRow'
+import type { CoachInviteLookupRow, ProfileRow } from '../types/ProfileRow'
 import { getCurrentUserId } from '../currentUser'
 
 export class SupabaseProfileRepository implements IProfileRepository {
@@ -39,9 +40,31 @@ export class SupabaseProfileRepository implements IProfileRepository {
     return this.coachAccessRpc('request_coach_access', 'request coach access')
   }
 
+  async lookupCoachInvite(code: string): Promise<CoachInviteLookup | null> {
+    const { data, error } = await this.client.rpc('get_coach_invite', { p_code: code })
+    if (error) {
+      throw new Error(`Failed to look up the coach invite: ${error.message}`)
+    }
+    const row = ((data ?? []) as CoachInviteLookupRow[])[0]
+    if (!row) return null
+    if (!COACH_INVITE_STATUSES.includes(row.status as CoachInviteStatus)) {
+      throw new Error(`Failed to look up the coach invite: unexpected status ${row.status}`)
+    }
+    return {
+      status: row.status as CoachInviteStatus,
+      usedByMe: row.used_by_me ?? false,
+      alreadyCoach: row.already_coach ?? false,
+      coachAccessRevoked: row.coach_access_revoked ?? false,
+    }
+  }
+
+  async acceptCoachInvite(code: string): Promise<CoachAccessStatus> {
+    return this.coachAccessRpc('accept_coach_invite', 'use the coach invite', { p_code: code })
+  }
+
   /** Trainer Mode is granted by the database (P35.1): the app never writes is_trainer */
-  private async coachAccessRpc(fn: string, action: string): Promise<CoachAccessStatus> {
-    const { data, error } = await this.client.rpc(fn)
+  private async coachAccessRpc(fn: string, action: string, args?: Record<string, string>): Promise<CoachAccessStatus> {
+    const { data, error } = await (args ? this.client.rpc(fn, args) : this.client.rpc(fn))
     if (error) {
       throw new Error(`Failed to ${action}: ${error.message}`)
     }

@@ -1,4 +1,5 @@
 import type { CoachAccessStatus } from '../entities/CoachAccess'
+import type { CoachInviteLookup } from '../entities/CoachInvite'
 import type { UserProfile } from '../entities/UserProfile'
 
 export interface UpdateProfileInput {
@@ -13,4 +14,8 @@ export interface IProfileRepository {
   getCoachAccess(): Promise<CoachAccessStatus>
   /** Asks for Trainer Mode; returns the new state */
   requestCoachAccess(): Promise<CoachAccessStatus>
+  /** What a coach invite link means for the caller (P35.2); null for an unknown code */
+  lookupCoachInvite(code: string): Promise<CoachInviteLookup | null>
+  /** Uses a coach invite link: Trainer Mode on. Refused for a used, expired or revoked link. */
+  acceptCoachInvite(code: string): Promise<CoachAccessStatus>
 }
