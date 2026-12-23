@@ -40,7 +40,7 @@ npx tsc -b       # type-check only
 ## Database changes
 - Supabase project ref `chxafsotrojcurokygrl`. Local stack: Supabase CLI + Docker (`supabase/config.jsonc`). Live schema changes reach production **only through CI** (`.github/workflows/ci.yml`); the Supabase MCP is for reads, advisors and emergencies.
 - `supabase/migrations/` starts from `20261204200000_baseline.sql` (the full live schema, verified identical with `scripts/schema-fingerprint.sql`) and is the source of truth. Older files are history only, in `supabase/migrations_archive/`. `supabase/seed.sql` seeds the exercise catalog only.
-- **New migration:** `supabase migration new <name>` (timestamped file in `supabase/migrations/`), `npm run db:reset`, prove it with `npm run test:db` + `npm run test:integration`, add a rollback to `supabase/rollbacks/`. The PR's `migration-plan` job shows what will run on live; on push to `main` the `deploy` job runs `supabase db push`, and only then deploys the app to Vercel.
+- **New migration:** `supabase migration new <name>` (timestamped file in `supabase/migrations/`), `npm run db:reset`, prove it with `npm run test:db` + `npm run test:integration`, add a rollback to `supabase/rollbacks/`. The PR's `migration-plan` job shows what will run on live; on push to `main` the `deploy` job runs `supabase db push`, and only then deploys the app to Cloudflare (reptor.app).
 - **Expand, then contract:** every migration must keep working with the app already in production, including cached PWAs and queued offline writes that may arrive days later. Add freely; split renames and drops over two releases (add + switch the app, then drop later).
 - **Emergency only:** MCP `apply_migration` on live, then immediately commit a file named with the version live recorded, so `db push` treats it as applied. After any live change, the fingerprint must still match between local and live.
 - RLS: one policy per access pattern, using `(select auth.uid())`. Prove every RLS/trigger/RPC change with a pgTAP file in `supabase/tests/` (add or update one; fixtures in `_helpers.psql`), run `npm run test:db`, then re-run the advisors. No throwaway `DO` blocks.
@@ -48,7 +48,7 @@ npx tsc -b       # type-check only
 ## Git & delivery workflow
 - One branch per story: `feat/<story>-<slug>`. Commit when the story is done. **Don't push unless asked.** Merging into `main` deploys to production (migrations, then the app); `main` is protected and requires the CI **Test** check.
 - Before handing off, all of these must pass: `npm test`, `npm run test:integration` and `npm run test:db` (local stack running), `npx tsc -b`, `npm run lint`, `npm run build`.
-- Hand off with a concise summary and a **manual test plan**. When asked, push the branch and open a PR (`gh pr create`); CI runs every suite (there are no Vercel preview deployments). The user does the manual regression locally and merges the PR on GitHub. Afterwards, sync local `main` and delete the branch.
+- Hand off with a concise summary and a **manual test plan**. When asked, push the branch and open a PR (`gh pr create`); CI runs every suite (there are no preview deployments). The user does the manual regression locally and merges the PR on GitHub. Afterwards, sync local `main` and delete the branch.
 - Commit style: `feat: <what> (P18.1)` / `docs: ...`.
 
 ## Workflow & Tracking

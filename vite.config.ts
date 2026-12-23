@@ -9,7 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa'
  * Refuse to build an app that can't reach Supabase. On 2026-12-05 production shipped with the
  * URL and key baked in as "[SENSITIVE]" (env values unreadable at build time) → black screen.
  * Any build: both values must be present and the URL must parse. Production builds, on any host
- * (PRODUCTION_BUILD=1, set by CI's deploy job; VERCEL_ENV=production on Vercel's remote build):
+ * (PRODUCTION_BUILD=1, set by CI's deploy job):
  * the URL must be a real https://<project>.supabase.co.
  */
 function assertSupabaseEnv(mode: string) {
@@ -19,7 +19,7 @@ function assertSupabaseEnv(mode: string) {
   const problems: string[] = []
   if (!URL.canParse(url)) problems.push(`VITE_SUPABASE_URL is not a URL (got "${url.slice(0, 40)}")`)
   if (!key || key.includes('[') || key === 'undefined') problems.push('VITE_SUPABASE_PUBLISHABLE_KEY is missing or a placeholder')
-  const production = process.env.PRODUCTION_BUILD === '1' || process.env.VERCEL_ENV === 'production'
+  const production = process.env.PRODUCTION_BUILD === '1'
   if (production && !/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url)) {
     problems.push(`production builds need https://<project>.supabase.co (got "${url.slice(0, 40)}")`)
   }
