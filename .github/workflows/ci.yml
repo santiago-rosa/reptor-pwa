@@ -61,8 +61,9 @@ jobs:
 
   migration-plan:
     name: Migrations that would run on live (dry run)
-    # Same-repo PRs only: forks get no secrets (public repo)
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Same-repo PRs only: forks get no secrets (public repo), and neither do Dependabot's PRs
+    # (they only see Dependabot secrets, and they only bump action versions: never a migration)
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

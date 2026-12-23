@@ -5,3 +5,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One PR for all action updates, not one per action
+    groups:
+      github-actions:
+        patterns: ['*']
