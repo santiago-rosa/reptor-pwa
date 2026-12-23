@@ -8,7 +8,7 @@ const base: LinkTreeRowDto = {
   coach_id: 'k1', coach_email: 'k@x.test', coach_name: 'Kim',
   person_id: 'c1', person_email: 'c@x.test', person_name: null,
   invite_email: null, linked_on: '2026-12-01T10:00:00Z',
-  person_is_trainer: false, person_trainer_revoked: false, person_blocked: true,
+  person_is_trainer: false, person_trainer_revoked: false, person_blocked: true, person_is_admin: false,
 }
 
 const repoReturning = (data: unknown, error: unknown = null) => {
@@ -28,7 +28,7 @@ describe('SupabaseAdminRepository.listLinkTree (P39.1)', () => {
     expect(link).toEqual({
       kind: 'coach_client', linkId: 'l1', org: null,
       coach: { id: 'k1', email: 'k@x.test', fullName: 'Kim' },
-      person: { id: 'c1', email: 'c@x.test', fullName: null, isTrainer: false, trainerRevoked: false, blocked: true },
+      person: { id: 'c1', email: 'c@x.test', fullName: null, isTrainer: false, trainerRevoked: false, blocked: true, isAdmin: false },
       inviteEmail: null, linkedOn: '2026-12-01T10:00:00Z',
     })
     expect(gym).toMatchObject({ kind: 'gym', org: { id: 'o1', name: 'Iron Gym' }, coach: null, person: null })
@@ -43,5 +43,14 @@ describe('SupabaseAdminRepository.listLinkTree (P39.1)', () => {
   it('passes the database refusal on', async () => {
     const { repo } = repoReturning(null, { message: 'Not allowed' })
     await expect(repo.listLinkTree()).rejects.toThrow('Failed to fetch the org chart: Not allowed')
+  })
+})
+
+describe('SupabaseAdminRepository.listLinkTree admin flag (P39.4)', () => {
+  it('reads person_is_admin, and treats a missing one as false', async () => {
+    const { repo } = repoReturning([{ ...base, person_is_admin: true }, { ...base, person_is_admin: undefined }])
+    const [admin, older] = await repo.listLinkTree()
+    expect(admin?.person?.isAdmin).toBe(true)
+    expect(older?.person?.isAdmin).toBe(false)
   })
 })

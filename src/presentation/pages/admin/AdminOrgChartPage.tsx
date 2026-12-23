@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdminStore } from '../../stores/adminStore'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import type { UnlinkTarget } from '@/domain/entities/LinkTree'
+import type { LinkTreePerson } from '@/domain/entities/LinkTree'
 import { formatDate } from '../../i18n/format'
-import { useLanguage, useT } from '../../i18n/useT'
+import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 import {
   buildLinkTree,
   filterLinkTree,
@@ -25,11 +25,80 @@ const actionButton = 'rounded-lg border border-line-strong px-2.5 py-1 text-xs f
 type RowAction = { label: string; ariaLabel: string; onClick: () => void } | { label: string; to: string }
 
 /** What the confirmation dialog will say and do */
-interface PendingUnlink {
+interface PendingConfirm {
   title: string
   body: string
   confirmLabel: string
-  target: UnlinkTarget
+  run: () => Promise<void>
+}
+
+/** One entry of a row's "⋯" menu: a button, or a link (the owner's "Change owner") */
+type MenuItem = { label: string; onClick: () => void } | { label: string; to: string }
+
+const toMenuItem = (action: RowAction): MenuItem => ('to' in action ? action : { label: action.label, onClick: action.onClick })
+
+/** A person's actions behind one "⋯" button (P39.4), so rows stay short on a phone */
+function RowMenu({ name, items }: { name: string; items: MenuItem[] }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [open])
+
+  if (items.length === 0) return null
+  const item = 'block w-full whitespace-nowrap px-3 py-2 text-left text-sm text-secondary hover:bg-raised hover:text-fg'
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={t.orgChart.actions.menuFor(name)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-fg"
+      >
+        <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </button>
+      {open && (
+        <div role="menu" aria-label={t.orgChart.actions.menuFor(name)} className="absolute right-0 z-30 mt-1 min-w-48 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-xl">
+          {items.map((it) =>
+            'to' in it ? (
+              <Link key={it.label} role="menuitem" to={it.to} className={item}>
+                {it.label}
+              </Link>
+            ) : (
+              <button
+                key={it.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false)
+                  it.onClick()
+                }}
+                className={item}
+              >
+                {it.label}
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Badges({ node, places }: { node: TreeNode; places: Place[] }) {
@@ -60,7 +129,19 @@ function ActionButton({ action }: { action: RowAction }) {
   )
 }
 
-function PersonRow({ node, role, date, tree, here, action }: { node: TreeNode; role: Role; date: string; tree: LinkTree; here: Here; action?: RowAction }) {
+function PersonRow({ node, role, date, tree, here, action, access, error }: {
+  node: TreeNode
+  role: Role
+  date: string
+  tree: LinkTree
+  here: Here
+  /** The link action (P39.3), first in the menu */
+  action?: RowAction
+  /** Revoke/restore and block/unblock for this person (P39.4) */
+  access: MenuItem[]
+  /** A one-tap action that failed for this person */
+  error?: ReactNode
+}) {
   const t = useT()
   return (
     <li data-testid={`org-person-${node.person.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4">
@@ -71,7 +152,8 @@ function PersonRow({ node, role, date, tree, here, action }: { node: TreeNode; r
       <Badges node={node} places={otherPlaces(tree, node.person.id, here)} />
       <span className={`${chip} bg-blue-500/10 text-blue-400`}>{t.orgChart.roles[role]}</span>
       <span className="w-full text-xs text-subtle sm:w-auto">{date}</span>
-      {action && <ActionButton action={action} />}
+      <RowMenu name={node.label} items={[...(action ? [toMenuItem(action)] : []), ...access]} />
+      {error}
     </li>
   )
 }
@@ -141,6 +223,7 @@ function Section({ title, count, empty, children }: { title: string; count: numb
 /**
  * `/admin/org-chart` (P39.2): every gym, coach and client, and how they're linked. Any link can be
  * cut after a confirmation that names both sides (P39.3); a gym's owner offers Change owner instead.
+ * Each person's "⋯" menu also revokes or restores Trainer Mode and blocks or unblocks the account (P39.4).
  */
 export function AdminOrgChartPage() {
   const t = useT()
@@ -150,10 +233,56 @@ export function AdminOrgChartPage() {
   const error = useAdminStore((s) => s.linkTreeError)
   const [query, setQuery] = useState('')
   const [openIds, setOpenIds] = useState<Set<string>>(new Set())
-  const [pending, setPending] = useState<PendingUnlink | null>(null)
+  const [pending, setPending] = useState<PendingConfirm | null>(null)
+  const [rowError, setRowError] = useState<{ personId: string; error: unknown } | null>(null)
+  const errorOf = useErrorText()
   const o = t.orgChart
   const a = o.actions
   const c = o.confirm
+  const acc = t.admin.account
+
+  // Revoke/restore Trainer Mode and block/unblock (P39.4): taking access away asks first, giving it back is one tap
+  const oneTap = (personId: string, change: { trainer: boolean } | { blocked: boolean }) => {
+    setRowError(null)
+    useAdminStore
+      .getState()
+      .setAccessFromChart(personId, change)
+      .catch((error: unknown) => setRowError({ personId, error }))
+  }
+  const accessItems = (person: LinkTreePerson, label: string): MenuItem[] => {
+    const items: MenuItem[] = []
+    if (person.trainerRevoked) items.push({ label: acc.restore, onClick: () => oneTap(person.id, { trainer: true }) })
+    else if (person.isTrainer)
+      items.push({
+        label: acc.revoke,
+        onClick: () =>
+          setPending({
+            title: c.revokeTitle(label),
+            body: acc.revokeExplain,
+            confirmLabel: acc.confirmRevoke,
+            run: () => useAdminStore.getState().setAccessFromChart(person.id, { trainer: false }),
+          }),
+      })
+    if (person.blocked) items.push({ label: acc.unblock, onClick: () => oneTap(person.id, { blocked: false }) })
+    else if (!person.isAdmin)
+      items.push({
+        label: acc.block,
+        onClick: () =>
+          setPending({
+            title: c.blockTitle(label),
+            body: acc.blockExplain,
+            confirmLabel: acc.confirmBlock,
+            run: () => useAdminStore.getState().setAccessFromChart(person.id, { blocked: true }),
+          }),
+      })
+    return items
+  }
+  const errorFor = (personId: string) =>
+    rowError?.personId === personId ? (
+      <p role="alert" className="w-full text-xs text-red-400">
+        {errorOf(rowError.error)}
+      </p>
+    ) : undefined
 
   useEffect(() => {
     void useAdminStore.getState().fetchLinkTree()
@@ -244,6 +373,8 @@ export function AdminOrgChartPage() {
                     {gym.owner ? (
                       <PersonRow
                         node={gym.owner}
+                        access={accessItems(gym.owner.person, gym.owner.label)}
+                        error={errorFor(gym.owner.person.id)}
                         role="owner"
                         date={o.joined(date(gym.owner.linkedOn))}
                         tree={tree}
@@ -257,6 +388,8 @@ export function AdminOrgChartPage() {
                       <PersonRow
                         key={n.person.id}
                         node={n}
+                        access={accessItems(n.person, n.label)}
+                        error={errorFor(n.person.id)}
                         role="coach"
                         date={o.joined(date(n.linkedOn))}
                         tree={tree}
@@ -269,7 +402,7 @@ export function AdminOrgChartPage() {
                               title: c.gymCoachTitle(n.label, gym.name),
                               body: c.gymCoachBody(n.label),
                               confirmLabel: a.remove,
-                              target: { kind: 'gym', orgId: gym.id, userId: n.person.id },
+                              run: () => useAdminStore.getState().unlink({ kind: 'gym', orgId: gym.id, userId: n.person.id }),
                             }),
                         }}
                       />
@@ -278,6 +411,8 @@ export function AdminOrgChartPage() {
                       <PersonRow
                         key={n.person.id}
                         node={n}
+                        access={accessItems(n.person, n.label)}
+                        error={errorFor(n.person.id)}
                         role="member"
                         date={o.joined(date(n.linkedOn))}
                         tree={tree}
@@ -290,7 +425,7 @@ export function AdminOrgChartPage() {
                               title: c.gymMemberTitle(n.label, gym.name),
                               body: c.gymMemberBody(n.label),
                               confirmLabel: a.remove,
-                              target: { kind: 'gym', orgId: gym.id, userId: n.person.id },
+                              run: () => useAdminStore.getState().unlink({ kind: 'gym', orgId: gym.id, userId: n.person.id }),
                             }),
                         }}
                       />
@@ -320,6 +455,10 @@ export function AdminOrgChartPage() {
                           {coach.label}
                         </Link>
                         <Badges node={coach} places={otherPlaces(tree, coach.person.id, { kind: 'coaching' })} />
+                        <span className="ml-auto">
+                          <RowMenu name={coach.label} items={accessItems(coach.person, coach.label)} />
+                        </span>
+                        {errorFor(coach.person.id)}
                       </div>
                     }
                     summary={summary}
@@ -328,6 +467,8 @@ export function AdminOrgChartPage() {
                       <PersonRow
                         key={n.linkId ?? n.person.id}
                         node={n}
+                        access={accessItems(n.person, n.label)}
+                        error={errorFor(n.person.id)}
                         role="client"
                         date={o.invitedOn(date(n.linkedOn))}
                         tree={tree}
@@ -342,7 +483,7 @@ export function AdminOrgChartPage() {
                                     title: c.coachClientTitle(n.label, coach.label),
                                     body: c.coachClientBody(n.label, coach.label),
                                     confirmLabel: a.unlink,
-                                    target: { kind: 'coach_client', linkId: n.linkId! },
+                                    run: () => useAdminStore.getState().unlink({ kind: 'coach_client', linkId: n.linkId! }),
                                   }),
                               }
                             : undefined
@@ -361,7 +502,7 @@ export function AdminOrgChartPage() {
                               title: inv.email ? c.inviteTitle(coach.label, inv.email) : c.inviteLinkTitle(coach.label),
                               body: c.inviteBody,
                               confirmLabel: a.cancelInvite,
-                              target: { kind: 'invite', linkId: inv.linkId },
+                              run: () => useAdminStore.getState().unlink({ kind: 'invite', linkId: inv.linkId }),
                             }),
                         }}
                       />
@@ -383,7 +524,16 @@ export function AdminOrgChartPage() {
                 summary={o.athletes(shown.unlinked.length)}
               >
                 {shown.unlinked.map((n) => (
-                  <PersonRow key={n.person.id} node={n} role="athlete" date={o.signedUp(date(n.linkedOn))} tree={tree} here={{ kind: 'unlinked' }} />
+                  <PersonRow
+                    key={n.person.id}
+                    node={n}
+                    access={accessItems(n.person, n.label)}
+                    error={errorFor(n.person.id)}
+                    role="athlete"
+                    date={o.signedUp(date(n.linkedOn))}
+                    tree={tree}
+                    here={{ kind: 'unlinked' }}
+                  />
                 ))}
               </Branch>
             </Section>
@@ -397,7 +547,7 @@ export function AdminOrgChartPage() {
           body={pending.body}
           confirmLabel={pending.confirmLabel}
           onConfirm={async () => {
-            await useAdminStore.getState().unlink(pending.target)
+            await pending.run()
             setPending(null)
           }}
           onClose={() => setPending(null)}

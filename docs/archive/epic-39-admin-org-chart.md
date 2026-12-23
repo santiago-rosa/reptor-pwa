@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4): reopened 2026-12-23 for P39.4 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (4/4), 2026-12-23 (reopened the same day for P39.4) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.
@@ -29,7 +29,7 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 - [x] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
 - [x] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
 - [x] **P39.3 — Unlink from the chart:** cut any link, with confirmation
-- [ ] **P39.4 — Revoke and restore access from the chart:** Trainer Mode and app access (block), for any account, with confirmation
+- [x] **P39.4 — Revoke and restore access from the chart:** Trainer Mode and app access (block), for any account, with confirmation
 
 ---
 
@@ -125,11 +125,18 @@ The owner's row has no Unlink. It offers **Change owner**, which opens the exist
 - **One small database change:** `admin_list_link_tree()` gains `person_is_admin`, so the chart hides Block for admins instead of letting the database refuse it. Changing the RPC's columns is a drop-and-create in one migration (the app in production reads columns by name, so an extra column is harmless), with pgTAP and integration updates.
 
 #### Acceptance Criteria
-- [ ] From any person row, the admin can revoke or restore Trainer Mode (when it applies) and block or unblock the account (except admins), with the same effect as on the coach page, enforced by the database.
-- [ ] Revoking and blocking ask first in a dialog that names the person and says what happens. Go back, Escape and a tap outside change nothing. Restore and Unblock are one tap.
-- [ ] After any action, every place the person appears shows the new badges and menu without a manual reload. An error stays in the dialog (or on the row, for one-tap actions).
-- [ ] The row menu is keyboard- and screen-reader-usable (a button with the person's name, menu items, Escape closes), in English and Spanish.
-- [ ] pgTAP proves `person_is_admin` is right and still admin-only. Integration flow: revoke a coach from the chart's use case, and they lose client access while the client keeps their plans; restore brings it back; a blocked account can't sign in.
+- [x] From any person row, the admin can revoke or restore Trainer Mode (when it applies) and block or unblock the account (except admins), with the same effect as on the coach page, enforced by the database.
+- [x] Revoking and blocking ask first in a dialog that names the person and says what happens. Go back, Escape and a tap outside change nothing. Restore and Unblock are one tap.
+- [x] After any action, every place the person appears shows the new badges and menu without a manual reload. An error stays in the dialog (or on the row, for one-tap actions).
+- [x] The row menu is keyboard- and screen-reader-usable (a button with the person's name, menu items, Escape closes), in English and Spanish.
+- [x] pgTAP proves `person_is_admin` is right and still admin-only. Integration flow: revoke a coach from the chart's use case, and they lose client access while the client keeps their plans; restore brings it back; a blocked account can't sign in.
+
+**Implementation notes (2026-12-23):**
+- Migration `20261223144806_p39_4_link_tree_admin_flag.sql` drops and recreates `admin_list_link_tree()` with `person_is_admin` (one transaction, otherwise identical to P39.1). Rollback `supabase/rollbacks/p39_4_rollback.sql` puts P39.1's version back (proven locally: rollback, then re-apply). The app reads a missing column as `false`, so the order of deploys doesn't matter.
+- **Row menu** (`RowMenu` in `AdminOrgChartPage`): a "⋯" button named "Actions for <name>" (`aria-haspopup="menu"`), a `menu` of `menuitem`s, and Escape or a click outside closes it. Person rows list the P39.3 link action first, then the access items; a personal coach's header lists the access items. Pending invites keep their single Cancel invite button.
+- **Access items** (`accessItems(person)`): Restore Trainer Mode if flagged off, else Revoke if Trainer Mode is on; Unblock if blocked, else Block unless an admin. Revoke and Block open `ConfirmDialog` with "Revoke Trainer Mode for Kim?" / "Block Ana's account?" and the coach page's explanations (`t.admin.account`); Restore and Unblock are one tap, and a failure shows on that person's rows. `ConfirmDialog`'s pending state is now generic (`run`), shared by unlinking and access.
+- `adminStore.setAccessFromChart(userId, { trainer } | { blocked })` calls P33.5's `setTrainerMode` / `setAccountBlocked`, then reloads the chart, so every place the person appears updates.
+- Tests: pgTAP `33_link_tree_admin_flag_test.sql` (7), `orgChartAccess.int.test.ts` (2 flows: revoke pauses the coach everywhere in the chart, the client keeps the plan, restore brings it back; block stops sign-in and shows the badge, unblock restores, admins are flagged), page tests (the P39.3 ones now go through the menu, plus 6 for access: items per person, revoke and block dialogs, one-tap restore and unblock with a row error, no Block for admins, Spanish), and store and mapping tests.
 
 ---
 

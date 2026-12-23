@@ -46,6 +46,7 @@ const toLinkTreeRow = (row: LinkTreeRowDto): LinkTreeRow => {
           isTrainer: row.person_is_trainer ?? false,
           trainerRevoked: row.person_trainer_revoked ?? false,
           blocked: row.person_blocked ?? false,
+          isAdmin: row.person_is_admin ?? false,
         }
       : null,
     inviteEmail: row.invite_email,

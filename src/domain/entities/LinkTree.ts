@@ -24,6 +24,8 @@ export interface LinkTreePerson {
   /** The admin turned their Trainer Mode off (P33.5) */
   trainerRevoked: boolean
   blocked: boolean
+  /** An admin account: it can't be blocked (P39.4) */
+  isAdmin: boolean
 }
 
 export interface LinkTreeRow {
