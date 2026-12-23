@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **Done** (3/3), 2026-12-23 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (3/4): reopened 2026-12-23 for P39.4 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.
@@ -29,6 +29,7 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 - [x] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
 - [x] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
 - [x] **P39.3 — Unlink from the chart:** cut any link, with confirmation
+- [ ] **P39.4 — Revoke and restore access from the chart:** Trainer Mode and app access (block), for any account, with confirmation
 
 ---
 
@@ -103,8 +104,38 @@ The owner's row has no Unlink. It offers **Change owner**, which opens the exist
 
 ---
 
+### P39.4 — Revoke and restore access from the chart
+**Added 2026-12-23.** When the admin sees someone misbehaving in the chart (a coach doing wrong things, a spam account), they can take access away from the same screen instead of opening the coach page.
+
+**Decisions (agreed 2026-12-23):**
+- **A story in this epic, not a new one.** It's the same screen and dialog, and it reuses P33.5's actions (`admin_set_trainer_mode`, `admin_set_account_blocked`), which already record every change in `admin_actions`. A separate "admin moderation" epic can come later if warnings, reports or timed suspensions are wanted.
+- **Revoke Trainer Mode is the P33.5 pause, unchanged.** The coach loses all access to clients' data at once (RLS), the clients stay linked and keep the coach's plans and workouts, and restoring brings everything back. No "revoke and unlink all": to separate a coach from clients for good, unlink them (P39.3).
+- **Any account can be blocked:** coaches, gym owners, members, clients and athletes with no coach (e.g. a spam sign-up). Admin accounts can't be blocked, as in P33.5.
+- **The undo lives on the chart too.** Rows flagged "Trainer Mode off" offer Restore Trainer Mode, and rows flagged "Blocked" offer Unblock, one tap each, as on the coach page. Only revoking and blocking ask first.
+
+**Scope:**
+- **A "⋯" menu per person row** replaces the single action button, so a row doesn't crowd on a phone. It lists only what applies:
+  - the link action from P39.3 (Unlink, Remove, Cancel invite, or Change owner for an owner);
+  - **Revoke Trainer Mode** for an account with Trainer Mode on, or **Restore Trainer Mode** for one flagged off;
+  - **Block account** or **Unblock account**, except for admin accounts.
+- **Confirmation for revoke and block**, with `ConfirmDialog` (P39.3), naming the person and reusing the coach page's explanations (`t.admin.account`):
+  - "Revoke Trainer Mode for Juan? They go back to being an athlete. Trainer Mode and all their clients' data close to them right away. Their clients keep their plans and workouts, and restoring brings everything back."
+  - "Block Juan's account? They can't sign in anymore and their sessions end; an app already open keeps working for up to an hour. Nothing is deleted, and unblocking restores access."
+- **The person is the same everywhere:** someone shown in several places (a gym coach who also coaches personally) changes in all of them. The chart reloads after each action, so badges and menus update everywhere.
+- **One small database change:** `admin_list_link_tree()` gains `person_is_admin`, so the chart hides Block for admins instead of letting the database refuse it. Changing the RPC's columns is a drop-and-create in one migration (the app in production reads columns by name, so an extra column is harmless), with pgTAP and integration updates.
+
+#### Acceptance Criteria
+- [ ] From any person row, the admin can revoke or restore Trainer Mode (when it applies) and block or unblock the account (except admins), with the same effect as on the coach page, enforced by the database.
+- [ ] Revoking and blocking ask first in a dialog that names the person and says what happens. Go back, Escape and a tap outside change nothing. Restore and Unblock are one tap.
+- [ ] After any action, every place the person appears shows the new badges and menu without a manual reload. An error stays in the dialog (or on the row, for one-tap actions).
+- [ ] The row menu is keyboard- and screen-reader-usable (a button with the person's name, menu items, Escape closes), in English and Spanish.
+- [ ] pgTAP proves `person_is_admin` is right and still admin-only. Integration flow: revoke a coach from the chart's use case, and they lose client access while the client keeps their plans; restore brings it back; a blocked account can't sign in.
+
+---
+
 ## Out of scope (for now)
 - A visual pan-and-zoom diagram.
 - Showing ended links, and re-linking from the chart (people re-link with a new invite, as today).
 - Notifying people about an admin unlink.
 - Moving a person between coaches or gyms in one step, or bulk unlinks.
+- "Revoke and unlink all" in one action, warnings, reports, timed suspensions, or private notes on accounts (a possible "admin moderation" epic later).
