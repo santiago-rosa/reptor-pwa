@@ -218,6 +218,21 @@ describe('ImportRoutineModal', () => {
     click.mockRestore()
   })
 
+  it('puts the pasted plan inside the copied prompt (P41.1)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<ImportRoutineModal isOpen exercises={catalog} onClose={vi.fn()} onSaveRoutines={vi.fn()} />)
+
+    fireEvent.change(screen.getByLabelText('Your plan (optional)'), { target: { value: 'Lunes: press banca 4x8' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for your AI' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Prompt and plan copied'))
+    expect(writeText.mock.calls[0]?.[0]).toContain('<<<PLAN\nLunes: press banca 4x8\nPLAN>>>')
+
+    // Editing the plan clears the old status, so it never claims a stale copy
+    fireEvent.change(screen.getByLabelText('Your plan (optional)'), { target: { value: '' } })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('says so when copying fails, and waits for the exercise list before offering the prompt', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true })
     const { rerender } = render(

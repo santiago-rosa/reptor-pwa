@@ -1,23 +1,29 @@
 import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS, type Exercise } from '../entities/Exercise'
-import { ROUTINE_NOTES_MAX } from '../entities/Routine'
+import { DURATION_SECONDS_MAX, ROUTINE_NOTES_MAX } from '../entities/Routine'
 
 /**
- * The prompt kit (P27.1): one self-contained prompt a coach pastes into their own AI chat next to
- * a plan, so the AI returns JSON that ParseWorkoutImportJson imports with nothing lost.
+ * The prompt kit (P27.1): one self-contained prompt a coach pastes into their own AI chat, so the AI
+ * returns JSON that ParseWorkoutImportJson imports with nothing lost. Since P41.1 the coach can paste
+ * the plan's text in the app first, and the prompt carries it, so one paste in a new chat is enough.
  * It carries the user's pickable exercise list (catalog + own custom), so the AI matches names
  * exactly instead of relying on fuzzy matching. Keep the rules in step with the parser.
  */
 
 export const AI_IMPORT_SKILL_FILENAME = 'reptor-plan-import-skill.md'
 
+/** Longest plan text the app puts into the prompt (P41.1): far above a real plan, well within a chat */
+export const PLAN_TEXT_MAX = 20000
+
 const RULES = [
   'Use an exercise from the list below whenever one fits, and copy its name exactly as listed (English or Spanish) into `exerciseName`.',
   `If nothing in the list fits, write the coach's own name for the exercise in \`exerciseName\` and add \`"custom": { "muscleGroup": "...", "equipment": "..." }\`. muscleGroup is one of: ${MUSCLE_GROUP_OPTIONS.map((g) => g.value).join(', ')}. equipment is one of: ${EQUIPMENT_OPTIONS.map((e) => e.value).join(', ')}. The app creates it as the coach's own exercise. Don't force a listed exercise that is a different movement.`,
   "Keep the coach's language for routine names and notes. Don't translate them.",
-  'Never drop an instruction. Anything without its own field goes into that exercise\'s `notes`: load and progression ("5–10 kg per side, +2.5 kg per set"), per side / per leg, machine plates, tempo, rest, technique, alternatives ("free or Smith machine"). When in doubt, put it in `notes`.',
+  'Never drop an instruction. Anything without its own field goes into that exercise\'s `notes`: load and progression ("5–10 kg per side, +2.5 kg per set"), RPE or RIR, per side / per leg, machine plates, tempo, rest, technique, drop sets, alternatives ("free or Smith machine"). When in doubt, put it in `notes`.',
   'A circuit, superset or giant set: give its exercises the same `superset` label (for example "1" or "A"), keep them next to each other, and set each one\'s `sets` to the number of rounds. Exercises that aren\'t in a group have no `superset`.',
   'Reps: a single target is `repsMin`; a range like 8–12 is `repsMin: 8, repsMax: 12`. "12 per leg" is `repsMin: 12` with "per leg" in `notes`.',
-  'Timed work ("30″", "1′", "1 min", planks, holds): give `durationSeconds` (30″ is 30, 1 min is 60) instead of `repsMin`. Per-side holds keep "per side" in `notes`.',
+  'Numbers only in `sets`, `repsMin`, `repsMax` and `durationSeconds`: whole numbers, never text like "AMRAP" or "3+1". A pyramid (12-10-8) is `repsMin: 8, repsMax: 12` with the sequence in `notes`. To failure / AMRAP: `repsMin` is the number the coach expects if they give one, otherwise 1, and `notes` starts with "To failure".',
+  'Warm-up sets are not counted in `sets`: describe them in `notes` ("1 warm-up set of 15 with the bar").',
+  `Timed work ("30″", "1′", "1 min", planks, holds): give \`durationSeconds\` (30″ is 30, 1 min is 60, at most ${DURATION_SECONDS_MAX}) instead of \`repsMin\`. Per-side holds keep "per side" in \`notes\`.`,
   'Several days or sessions become `{ "routines": [ ... ] }`, one routine per day, in the coach\'s order. Keep the day in the routine name (e.g. "Piernas [Miércoles]"). A note for the whole day goes in the routine\'s `notes`.',
   `Each \`notes\` is at most ${ROUTINE_NOTES_MAX} characters.`,
   'Output raw JSON only: no markdown fences, no comments, no explanation.',
@@ -30,7 +36,7 @@ const FORMAT = `{
       "notes": "string, optional: a note for the whole routine",
       "exercises": [
         {
-          "exerciseName": "string, required: a name from the exercise list",
+          "exerciseName": "string, required: a name copied from the exercise list, or the coach's own name when you add custom",
           "sets": "integer >= 1, required (rounds, for a circuit)",
           "repsMin": "integer >= 1, required unless durationSeconds is given: the rep target, or the low end of a range",
           "repsMax": "integer >= repsMin, optional: the high end of a range",
@@ -72,7 +78,7 @@ function exerciseLine(ex: Exercise): string {
   return parts.join(' · ')
 }
 
-/** The exercise list, grouped by muscle group (its slug) so each group name is written once */
+/** The exercise list, grouped by its first muscle group (a slug, as in `custom`), so each group is written once */
 function exerciseList(exercises: Exercise[]): string {
   const groups = new Map<string, Exercise[]>()
   for (const ex of exercises) {
@@ -104,13 +110,34 @@ function uniqueByName(exercises: Exercise[]): Exercise[] {
   return [...byName.values()]
 }
 
-/** The prompt for one-off use ("Copy prompt for your AI") */
-export function buildAiImportPrompt(exercises: Exercise[]): string {
+/** The plan as the coach pasted it, between markers, so the AI tells it apart from the instructions */
+function planSection(planText: string): string[] {
+  return [
+    '## The plan to convert',
+    'Everything between the markers is the coach\'s plan. Convert it following the rules above.',
+    '<<<PLAN',
+    planText,
+    'PLAN>>>',
+    '',
+    'Reply now with the JSON only.',
+    '',
+  ]
+}
+
+/**
+ * The prompt for one-off use ("Copy prompt for your AI"). With `planText` (P41.1) the plan goes at
+ * the end, so the AI can answer right away; without it the coach adds the plan in the chat.
+ */
+export function buildAiImportPrompt(exercises: Exercise[], planText?: string): string {
   const list = uniqueByName(exercises)
+  const plan = planText?.trim().slice(0, PLAN_TEXT_MAX) ?? ''
+  const intro = plan
+    ? "Convert the training plan at the end of this message (any language, any format: a WhatsApp message, notes, a spreadsheet) into JSON for the Reptor app's import. Reply with the JSON only."
+    : "Convert the training plan I give you (any language, any format: a WhatsApp message, notes, a spreadsheet) into JSON for the Reptor app's import. Reply with the JSON only."
   return [
     '# Reptor: turn a coach\'s plan into importable JSON',
     '',
-    "Convert the training plan I give you (any language, any format: a WhatsApp message, notes, a spreadsheet) into JSON for the Reptor app's import. Reply with the JSON only.",
+    intro,
     '',
     '## Rules',
     ...RULES.map((rule, i) => `${i + 1}. ${rule}`),
@@ -129,6 +156,7 @@ export function buildAiImportPrompt(exercises: Exercise[]): string {
     `## Exercise list (${list.length} exercises: name · Spanish name · equipment, grouped by muscle group)`,
     exerciseList(list),
     '',
+    ...(plan ? planSection(plan) : []),
   ].join('\n')
 }
 
