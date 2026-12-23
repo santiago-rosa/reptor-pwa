@@ -8,7 +8,8 @@ import { COACH_ACCESS_STATUSES, type CoachAccessRequest, type CoachAccessStatus 
 import type { CoachSubscription, SetCoachSubscriptionInput, SubscriptionStatus } from '@/domain/entities/CoachSubscription'
 import type { IAdminRepository } from '@/domain/repositories/IAdminRepository'
 import { COACH_INVITE_STATUSES, type CoachInvite, type CoachInviteStatus } from '@/domain/entities/CoachInvite'
-import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, AdminOrganizationRow, CoachInviteRow, CreatedCoachInviteRow } from '../types/AdminRow'
+import { LINK_TREE_KINDS, type LinkTreeKind, type LinkTreeRow } from '@/domain/entities/LinkTree'
+import type { AdminCoachClientRow, AdminCoachDetailRow, AdminCoachRow, AdminOverviewRow, CoachAccessRequestRow, CoachSubscriptionRow, AdminOrganizationRow, CoachInviteRow, CreatedCoachInviteRow, LinkTreeRowDto } from '../types/AdminRow'
 
 const toCoachInviteStatus = (status: string): CoachInviteStatus => {
   if (!COACH_INVITE_STATUSES.includes(status as CoachInviteStatus)) {
@@ -27,6 +28,30 @@ const toCoachInvite = (row: CoachInviteRow): CoachInvite => ({
   closedAt: row.closed_at,
   usedBy: row.used_by ? { id: row.used_by, email: row.used_by_email, fullName: row.used_by_name } : null,
 })
+
+const toLinkTreeRow = (row: LinkTreeRowDto): LinkTreeRow => {
+  if (!LINK_TREE_KINDS.includes(row.kind as LinkTreeKind)) {
+    throw new Error(`Failed to read the org chart: unexpected kind ${row.kind}`)
+  }
+  return {
+    kind: row.kind as LinkTreeKind,
+    linkId: row.link_id,
+    org: row.org_id ? { id: row.org_id, name: row.org_name ?? '' } : null,
+    coach: row.coach_id ? { id: row.coach_id, email: row.coach_email ?? '', fullName: row.coach_name } : null,
+    person: row.person_id
+      ? {
+          id: row.person_id,
+          email: row.person_email ?? '',
+          fullName: row.person_name,
+          isTrainer: row.person_is_trainer ?? false,
+          trainerRevoked: row.person_trainer_revoked ?? false,
+          blocked: row.person_blocked ?? false,
+        }
+      : null,
+    inviteEmail: row.invite_email,
+    linkedOn: row.linked_on,
+  }
+}
 
 const toSubscription = (row: CoachSubscriptionRow): CoachSubscription => ({
   coachId: row.coach_id,
@@ -246,5 +271,13 @@ export class SupabaseAdminRepository implements IAdminRepository {
     if (error) {
       throw new Error(`Failed to turn the coach invite off: ${error.message}`)
     }
+  }
+
+  async listLinkTree(): Promise<LinkTreeRow[]> {
+    const { data, error } = await this.client.rpc('admin_list_link_tree')
+    if (error) {
+      throw new Error(`Failed to fetch the org chart: ${error.message}`)
+    }
+    return ((data ?? []) as LinkTreeRowDto[]).map(toLinkTreeRow)
   }
 }

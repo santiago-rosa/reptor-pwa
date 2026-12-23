@@ -99,3 +99,22 @@ export interface CoachInviteRow extends CreatedCoachInviteRow {
   used_by_email: string | null
   used_by_name: string | null
 }
+
+/** admin_list_link_tree (P39.1) */
+export interface LinkTreeRowDto {
+  kind: string
+  link_id: string | null
+  org_id: string | null
+  org_name: string | null
+  coach_id: string | null
+  coach_email: string | null
+  coach_name: string | null
+  person_id: string | null
+  person_email: string | null
+  person_name: string | null
+  invite_email: string | null
+  linked_on: string
+  person_is_trainer: boolean | null
+  person_trainer_revoked: boolean | null
+  person_blocked: boolean | null
+}

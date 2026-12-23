@@ -53,6 +53,7 @@ import { GetCoachAccess } from '@/domain/usecases/GetCoachAccess'
 import { RequestCoachAccess } from '@/domain/usecases/RequestCoachAccess'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
+import { ListLinkTree } from '@/domain/usecases/ListLinkTree'
 import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
 import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
 import { LookupCoachInvite } from '@/domain/usecases/LookupCoachInvite'
@@ -170,6 +171,7 @@ const buildUseCases = (r: Repos) => ({
   listCoachRequests: new ListCoachRequests(r.admin),
   decideCoachRequest: new DecideCoachRequest(r.admin),
   createCoachInvite: new CreateCoachInvite(r.admin),
+  listLinkTree: new ListLinkTree(r.admin),
   listCoachInvites: new ListCoachInvites(r.admin),
   revokeCoachInvite: new RevokeCoachInvite(r.admin),
   setTrainerMode: new SetTrainerMode(r.admin),
