@@ -7,8 +7,7 @@ import { BottomNav } from '../components/BottomNav'
 import { useWorkoutSessionStore } from '../stores/workoutSessionStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
-import { useInstallPrompt } from '../hooks/useInstallPrompt'
-import { InstallBanner } from '../components/InstallBanner'
+import { NoticeSlot } from '../components/NoticeSlot'
 import { useErrorText, useT } from '../i18n/useT'
 
 export function AppLayout() {
@@ -21,7 +20,6 @@ export function AppLayout() {
   const isSyncing = useOfflineQueueStore((s) => s.isSyncing)
   const syncError = useOfflineQueueStore((s) => s.syncError)
   const syncPending = useOfflineQueueStore((s) => s.syncPending)
-  const install = useInstallPrompt()
   const { pathname } = useLocation()
 
   // Switching back from Trainer Mode returns here (P31.2)
@@ -128,7 +126,7 @@ export function AppLayout() {
             </button>
           </div>
         )}
-        {install.showBanner && install.platform && <InstallBanner platform={install.platform} />}
+        <NoticeSlot shell="athlete" />
         <Outlet />
       </main>
       <BottomNav />

@@ -1,6 +1,6 @@
 # Epic 40 — Install Hint & In-App Notices
 
-MVP 4 (Reptor 2.0) · Status: **Not Started** (0/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3) · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Everyone who signs in learns, on their home screen, how to install Reptor on the device and browser they're using, in steps simple enough for someone who has never installed a web app. The app's own banners share one place on screen, so they never stack.
@@ -23,7 +23,7 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 - Checked by hand on real devices: iPhone Safari, iPhone Chrome, Android Chrome, desktop Chrome, Mac Safari.
 
 ## Stories
-- [ ] **P40.1 — One place for the app's banners**
+- [x] **P40.1 — One place for the app's banners**
 - [ ] **P40.2 — The install hint on every home page**
 - [ ] **P40.3 — Clear steps for every browser**
 
@@ -36,9 +36,16 @@ Agreed 2026-12-23. P22.1 (Epic 22) already detects the browser, offers one-tap i
 - A `<NoticeSlot>` component rendered at the top of the content area in both shells.
 - No visible change on its own: the update bar and install banner look and behave as today.
 #### Acceptance Criteria
-- [ ] When an update is ready and the install hint is due, only the update shows; the install hint comes back once the update is applied.
-- [ ] The update bar works as today in every layout (athlete, trainer, gym, admin), including applying on navigation and never mid-workout (ADR 53).
-- [ ] `selectNotice()` is unit-tested for priority, the routes each notice may show on, and snooze.
+- [x] When an update is ready and the install hint is due, only the update shows; the install hint comes back once the update is applied.
+- [x] The update bar works as today in every layout (athlete, trainer, gym, admin), including applying on navigation and never mid-workout (ADR 53).
+- [x] `selectNotice()` is unit-tested for priority, the routes each notice may show on, and snooze.
+#### Implementation notes (2026-12-23)
+- `utils/notices.ts`: `selectNotice({ shell, updateReady, installDue })` returns the single `NoticeId` to show (`'update' | 'install'`, `NOTICE_PRIORITY` highest first) or null. Each notice's rule is one entry in `MAY_SHOW`; for now the install hint may show only in the `'athlete'` shell, as in P22.1.
+- `components/NoticeSlot.tsx` is rendered at the top of the content in `AppLayout` (`athlete`), `WorkspaceLayout` (`workspace`: trainer and gym) and `AdminLayout` (`admin`). It replaces the inline `InstallBanner` in `AppLayout`.
+- **Changed from the plan:** `AppUpdateBar` stays global in `App.tsx`, floating at the top, because it must also show on public pages (sign-in) that have no shell. Since the update is the top priority, the slot only needs to know it is waiting so it can hold lower notices back. Nothing about the update bar changed.
+- **Snooze** stays in each notice's own rule: the install hint's 14-day "Not now" is `shouldShowInstallBanner` (tested in `installPlatform.test.ts`), passed in as `installDue`; the update has no dismissal.
+- Visible change: the install banner now hides while a new version is waiting.
+- Tests: `notices.test.ts` (priority, shells), and in `InstallBanner.test.tsx` the banner steps aside for a waiting update and stays out of the workspace shell.
 
 ### P40.2 — The install hint on every home page
 **Scope:** show the install card on each mode's home page: athlete `/routines`, trainer `/trainer/clients`, gym `…/overview`, admin `/admin`. Show it to anyone signed in whose browser can install, with no finished-workout requirement. Remove `hasFinishedWorkout` from the gate. Devices that already store the flag must still load their saved state (it lives in localStorage). Keep the 14-day "Not now" and the Profile entry. Dismissing it in one mode hides it in every mode on that device.

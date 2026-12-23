@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ModeSwitch, type AppMode } from '../components/ModeSwitch'
 import { AppBrand } from '../components/AppBrand'
+import { NoticeSlot } from '../components/NoticeSlot'
 import { useAuthStore } from '../stores/authStore'
 import { useProfileStore } from '../stores/profileStore'
 import { useT } from '../i18n/useT'
@@ -118,6 +119,7 @@ export function WorkspaceLayout({ mode, gymId, brandTo, nav, navLabel, mobileNav
       {/* Workspace */}
       <div className="pb-20 md:pb-0 md:pl-60">
         <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
+          <NoticeSlot shell="workspace" />
           <Outlet />
         </main>
       </div>

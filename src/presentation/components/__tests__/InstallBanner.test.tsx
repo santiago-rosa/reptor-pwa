@@ -9,6 +9,8 @@ import { useWorkoutSessionStore } from '../../stores/workoutSessionStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useTrainerConnectionsStore } from '../../stores/trainerConnectionsStore'
+import { useAppUpdateStore } from '../../stores/appUpdateStore'
+import { WorkspaceLayout } from '../../layouts/WorkspaceLayout'
 import { INSTALL_SNOOZE_MS } from '../../utils/installPlatform'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -37,6 +39,7 @@ describe('install prompt (P22.1)', () => {
     useWorkoutSessionStore.getState().discard()
     useOfflineQueueStore.setState({ pendingSessions: [], isSyncing: false, syncError: null })
     useInstallPromptStore.setState({ deferredPrompt: null, hasFinishedWorkout: true, dismissedAt: null, installed: false })
+    useAppUpdateStore.setState({ ready: false, apply: null })
   })
 
   afterEach(() => {
@@ -104,6 +107,34 @@ describe('install prompt (P22.1)', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
     window.matchMedia = vi.fn((q: string) => ({ matches: q === '(display-mode: standalone)' })) as never
     renderLayout()
+    expect(banner()).not.toBeInTheDocument()
+  })
+
+  it('steps aside while a new version is waiting, and comes back once it is gone (P40.1)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+    useAppUpdateStore.setState({ ready: true, apply: vi.fn() })
+    renderLayout()
+    expect(banner()).not.toBeInTheDocument()
+    cleanup()
+
+    useAppUpdateStore.setState({ ready: false, apply: null })
+    renderLayout()
+    expect(banner()).toBeInTheDocument()
+  })
+
+  it('is not shown in the trainer or gym workspace yet (P40.1)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+    useAuthStore.setState({ user: { id: 'u-1', email: 'me@example.com' }, loading: false })
+    render(
+      <MemoryRouter initialEntries={['/trainer/clients']}>
+        <Routes>
+          <Route element={<WorkspaceLayout mode="trainer" brandTo="/trainer" nav={[]} navLabel="Trainer" mobileNavLabel="Trainer" sidebarTestId="sidebar" />}>
+            <Route path="/trainer/clients" element={<div>Clients</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByText('Clients')).toBeInTheDocument()
     expect(banner()).not.toBeInTheDocument()
   })
 
