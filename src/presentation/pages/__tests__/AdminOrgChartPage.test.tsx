@@ -1,0 +1,146 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AdminOrgChartPage } from '../admin/AdminOrgChartPage'
+import { useAdminStore } from '../../stores/adminStore'
+import { useLanguageStore } from '../../i18n/languageStore'
+import type { LinkTreePerson, LinkTreeRow } from '@/domain/entities/LinkTree'
+
+const person = (id: string, fullName: string | null, over: Partial<LinkTreePerson> = {}): LinkTreePerson => ({
+  id, email: `${id}@x.test`, fullName, isTrainer: false, trainerRevoked: false, blocked: false, ...over,
+})
+const row = (over: Partial<LinkTreeRow>): LinkTreeRow => ({
+  kind: 'unlinked', linkId: null, org: null, coach: null, person: null, inviteEmail: null, linkedOn: '2026-12-01T12:00:00Z', ...over,
+})
+const iron = { id: 'g1', name: 'Iron Gym' }
+const kim = { id: 'kim', email: 'kim@x.test', fullName: 'Kim' }
+const gus = { id: 'gus', email: 'gus@x.test', fullName: 'Gus' }
+
+const world: LinkTreeRow[] = [
+  row({ kind: 'gym', org: iron }),
+  row({ kind: 'gym_owner', org: iron, person: person('olga', 'Olga') }),
+  row({ kind: 'gym_coach', org: iron, person: person('gus', 'Gus', { isTrainer: true }) }),
+  row({ kind: 'gym_member', org: iron, person: person('mia', 'Mia') }),
+  row({ kind: 'coach', person: person('kim', 'Kim', { isTrainer: true }) }),
+  row({ kind: 'coach', person: person('gus', 'Gus', { isTrainer: true }) }),
+  row({ kind: 'coach_client', linkId: 'l1', coach: kim, person: person('ana', 'Ana') }),
+  row({ kind: 'coach_client', linkId: 'l2', coach: gus, person: person('ana', 'Ana') }),
+  row({ kind: 'pending_invite', linkId: 'i1', coach: kim, inviteEmail: null }),
+  row({ kind: 'unlinked', person: person('rex', null, { trainerRevoked: true }) }),
+  row({ kind: 'unlinked', person: person('uma', 'Uma', { blocked: true }) }),
+]
+
+const renderPage = (rows: LinkTreeRow[] | null, extra: Record<string, unknown> = {}) => {
+  useAdminStore.setState({ linkTree: rows, linkTreeLoading: false, linkTreeError: null, fetchLinkTree: vi.fn().mockResolvedValue(undefined), ...extra })
+  return render(
+    <MemoryRouter initialEntries={['/admin/org-chart']}>
+      <Routes>
+        <Route path="/admin/org-chart" element={<AdminOrgChartPage />} />
+        <Route path="/admin/coaches/:id" element={<div>Coach page</div>} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+const section = (name: string) => within(screen.getByRole('region', { name }))
+
+const initialLanguage = useLanguageStore.getState().chosen
+beforeEach(() => useLanguageStore.setState({ chosen: 'en' }))
+afterEach(() => useLanguageStore.setState({ chosen: initialLanguage }))
+
+describe('admin org chart page (P39.2)', () => {
+  it('loads the chart and shows the three sections with counts, branches collapsed', () => {
+    renderPage(world)
+    expect(useAdminStore.getState().fetchLinkTree).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: /Gyms\s*\(1\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Personal coaches\s*\(2\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Athletes with no coach\s*\(2\)/ })).toBeInTheDocument()
+    expect(section('Gyms').getByText('1 coach · 1 member')).toBeInTheDocument()
+    expect(section('Personal coaches').getByText('1 client · 1 pending invite')).toBeInTheDocument()
+    expect(screen.queryByTestId('org-person-mia')).not.toBeInTheDocument()
+  })
+
+  it('a gym expands to its owner, coaches and members, with where else they are', () => {
+    renderPage(world)
+    const toggle = screen.getByRole('button', { name: 'Iron Gym' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(within(screen.getByTestId('org-person-olga')).getByText('Owner')).toBeInTheDocument()
+    const gusRow = within(screen.getByTestId('org-person-gus'))
+    expect(gusRow.getByText('Coach')).toBeInTheDocument()
+    expect(gusRow.getByText('coaches 1 client')).toBeInTheDocument()
+    expect(within(screen.getByTestId('org-person-mia')).getByText(/^Joined /)).toBeInTheDocument()
+  })
+
+  it('a coach expands to clients (with their other coach) and invites; the name opens the coach page', () => {
+    renderPage(world)
+    fireEvent.click(screen.getByRole('button', { name: 'Kim' }))
+    const ana = within(screen.getAllByTestId('org-person-ana')[0]!)
+    expect(ana.getByText('client of Gus')).toBeInTheDocument()
+    expect(ana.getByText(/^Invited /)).toBeInTheDocument()
+    expect(within(screen.getByTestId('org-invite-i1')).getByText('Invite link (no email)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: "Open Kim's coach page" }))
+    expect(screen.getByText('Coach page')).toBeInTheDocument()
+  })
+
+  it('flags Trainer Mode off and blocked accounts, and shows the email when there is no name', () => {
+    renderPage(world)
+    fireEvent.click(screen.getByRole('button', { name: 'Athletes with no coach' }))
+    const rex = within(screen.getByTestId('org-person-rex'))
+    expect(rex.getByText('rex@x.test')).toBeInTheDocument()
+    expect(rex.getByText('Trainer Mode off')).toBeInTheDocument()
+    expect(rex.getByText('Athlete')).toBeInTheDocument()
+    expect(within(screen.getByTestId('org-person-uma')).getByText('Blocked')).toBeInTheDocument()
+  })
+
+  it('expand all and collapse all', () => {
+    renderPage(world)
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByTestId('org-person-mia')).toBeInTheDocument()
+    expect(screen.getByTestId('org-person-uma')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByTestId('org-person-mia')).not.toBeInTheDocument()
+  })
+
+  it('search shows matches in context, opened; clearing restores the tree', () => {
+    renderPage(world)
+    const search = screen.getByRole('searchbox', { name: 'Search by name or email' })
+    fireEvent.change(search, { target: { value: 'ana' } })
+    expect(screen.queryByRole('region', { name: 'Gyms' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Athletes with no coach' })).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('org-person-ana')).toHaveLength(2) // under Kim and under Gus
+    fireEvent.change(search, { target: { value: 'nobody-here' } })
+    expect(screen.getByText('Nobody matches your search')).toBeInTheDocument()
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getByRole('region', { name: 'Gyms' })).toBeInTheDocument()
+    expect(screen.queryByTestId('org-person-ana')).not.toBeInTheDocument()
+  })
+
+  it('says when a section is empty', () => {
+    renderPage([row({ kind: 'unlinked', person: person('u', 'U') })])
+    expect(section('Gyms').getByText('No gyms yet')).toBeInTheDocument()
+    expect(section('Personal coaches').getByText('No coaches yet')).toBeInTheDocument()
+  })
+
+  it('a failed load offers Retry', () => {
+    const fetchLinkTree = vi.fn().mockResolvedValue(undefined)
+    renderPage(null, { linkTreeError: 'Not allowed', fetchLinkTree })
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load the org chart.")
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(fetchLinkTree).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a spinner on first load', () => {
+    renderPage(null, { linkTreeLoading: true })
+    expect(screen.getByLabelText('Loading the org chart')).toBeInTheDocument()
+  })
+
+  it('speaks Spanish', () => {
+    useLanguageStore.setState({ chosen: 'es' })
+    renderPage(world)
+    expect(screen.getByRole('heading', { name: 'Organigrama' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Atletas sin entrenador\s*\(2\)/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Iron Gym' }))
+    expect(within(screen.getByTestId('org-person-gus')).getByText('entrena a 1 cliente')).toBeInTheDocument()
+  })
+})

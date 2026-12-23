@@ -19,6 +19,7 @@ import { legalMessages } from '../messages/legal'
 import { supportMessages } from '../messages/support'
 import { coachAccessMessages } from '../messages/coachAccess'
 import { organizationMessages } from '../messages/organizations'
+import { orgChartMessages } from '../messages/orgChart'
 
 export const en = {
   ...adminMessages.en,
@@ -26,6 +27,7 @@ export const en = {
   ...supportMessages.en,
   ...coachAccessMessages.en,
   ...organizationMessages.en,
+  ...orgChartMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,

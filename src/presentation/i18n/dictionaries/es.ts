@@ -15,6 +15,7 @@ import { legalMessages } from '../messages/legal'
 import { supportMessages } from '../messages/support'
 import { coachAccessMessages } from '../messages/coachAccess'
 import { organizationMessages } from '../messages/organizations'
+import { orgChartMessages } from '../messages/orgChart'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
@@ -23,6 +24,7 @@ export const es: Dictionary = {
   ...supportMessages.es,
   ...coachAccessMessages.es,
   ...organizationMessages.es,
+  ...orgChartMessages.es,
   ...importMessages.es,
   ...trainerMessages.es,
   ...coachingMessages.es,

@@ -96,7 +96,7 @@ scripts/
 | `/profile` | `AppLayout` | account, coaching (switch to Trainer Mode, or request coach access: P35.1), admin entry, language, My trainers, install, sign out (P31.1; was a pop-up). Trainer Mode links here from the sidebar account and the mobile avatar |
 | `/exercises/pick`, `/session` | full-screen | picker (`?mode=routine\|session`), live logging |
 | `/trainer` → `/trainer/clients`, `/trainer/clients/:clientId` (`?tab=plans\|history\|progress`), `/trainer/clients/:clientId/routines/new[?planId=]`, `/trainer/clients/:clientId/routines/:routineId/edit`, `/trainer/clients/:clientId/history/:sessionId` (read-only session), `/trainer/templates`, `/trainer/templates/routines/new[?planId=]`, `/trainer/templates/routines/:routineId/edit`; unknown `/trainer/*` → clients | `TrainerLayout` | gated by `RequireTrainer` |
-| `/admin` (overview: coach requests, coach invite links (P35.2), numbers, coaches table), `/admin/coaches/:coachId` (coach detail), `/admin/gyms` (create gyms, link owners, P36.1); unknown `/admin/*` → `/admin` | `AdminLayout` | gated by `RequireAdmin`; the admin RPCs refuse anyone else (Epic 33) |
+| `/admin` (overview: coach requests, coach invite links (P35.2), numbers, coaches table), `/admin/org-chart` (every link in one tree, P39.2), `/admin/coaches/:coachId` (coach detail), `/admin/gyms` (create gyms, link owners, P36.1); unknown `/admin/*` → `/admin` | `AdminLayout` | gated by `RequireAdmin`; the admin RPCs refuse anyone else (Epic 33) |
 
 - `AppLayout`: mobile column (`max-w-md`), bottom nav (Routines, History, Progress, Profile → the `/profile` page, P31.1), resume-workout and offline/sync banners.
 - `AdminLayout`: desktop top bar (Admin badge, back to the app) + `max-w-6xl` workspace. Online only, nothing persisted.
