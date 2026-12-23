@@ -58,14 +58,10 @@ describe('isRunningStandalone', () => {
 
 describe('shouldShowInstallBanner', () => {
   const now = 1_000_000_000_000
-  const base = { standalone: false, installed: false, hasFinishedWorkout: true, dismissedAt: null, platform: 'ios-safari' as const, now }
+  const base = { standalone: false, installed: false, dismissedAt: null, platform: 'ios-safari' as const, now }
 
-  it('shows after a finished workout on an installable browser', () => {
+  it('is due on an installable browser, with no workout needed (P40.2)', () => {
     expect(shouldShowInstallBanner(base)).toBe(true)
-  })
-
-  it('waits for the first finished workout', () => {
-    expect(shouldShowInstallBanner({ ...base, hasFinishedWorkout: false })).toBe(false)
   })
 
   it('never shows inside the installed app, after installing, or without a way to install', () => {

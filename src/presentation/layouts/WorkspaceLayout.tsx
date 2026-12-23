@@ -119,7 +119,7 @@ export function WorkspaceLayout({ mode, gymId, brandTo, nav, navLabel, mobileNav
       {/* Workspace */}
       <div className="pb-20 md:pb-0 md:pl-60">
         <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-          <NoticeSlot shell="workspace" />
+          <NoticeSlot />
           <Outlet />
         </main>
       </div>

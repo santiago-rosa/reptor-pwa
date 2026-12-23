@@ -45,16 +45,14 @@ export const INSTALL_SNOOZE_MS = 14 * 24 * 60 * 60 * 1000
 export interface InstallPromptGate {
   standalone: boolean
   installed: boolean
-  /** This device has finished at least one workout */
-  hasFinishedWorkout: boolean
   /** Epoch ms of the last "Not now", or null */
   dismissedAt: number | null
   platform: InstallPlatform | null
   now: number
 }
 
-/** Whether the automatic install banner should show (the profile menu entry ignores timing). */
+/** Whether the automatic install banner is due (the profile menu entry ignores timing). Where it shows is `selectNotice`'s job. */
 export function shouldShowInstallBanner(g: InstallPromptGate): boolean {
-  if (g.standalone || g.installed || !g.platform || !g.hasFinishedWorkout) return false
+  if (g.standalone || g.installed || !g.platform) return false
   return g.dismissedAt == null || g.now - g.dismissedAt >= INSTALL_SNOOZE_MS
 }

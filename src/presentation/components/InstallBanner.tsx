@@ -60,7 +60,7 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
   )
 }
 
-/** Shown on the athlete pages after a finished workout, until installed or snoozed. */
+/** Shown on each mode's home page to anyone signed in, until installed or snoozed (P40.2). */
 export function InstallBanner({ platform }: { platform: InstallPlatform }) {
   const t = useT()
   const dismiss = useInstallPromptStore((s) => s.dismiss)
@@ -68,7 +68,7 @@ export function InstallBanner({ platform }: { platform: InstallPlatform }) {
     <section
       aria-label={t.install.title}
       data-testid="install-banner"
-      className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4"
+      className="mb-4 max-w-lg rounded-xl border border-blue-500/30 bg-blue-500/10 p-4"
     >
       <InstallCard platform={platform} onDismiss={() => dismiss()} />
     </section>
