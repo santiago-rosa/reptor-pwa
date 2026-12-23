@@ -31,7 +31,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), createCoachInvite: vi.fn(), listCoachInvites: vi.fn(), revokeCoachInvite: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), createCoachInvite: vi.fn(), listCoachInvites: vi.fn(), revokeCoachInvite: vi.fn(), listLinkTree: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({

@@ -5,6 +5,7 @@ import type { CoachAccessRequest, CoachAccessStatus } from '../entities/CoachAcc
 import type { AdminOrganization, CreateOrganizationInput, Organization } from '../entities/Organization'
 import type { CoachSubscription, SetCoachSubscriptionInput } from '../entities/CoachSubscription'
 import type { CoachInvite } from '../entities/CoachInvite'
+import type { LinkTreeRow } from '../entities/LinkTree'
 
 /**
  * Admin mode (Epic 33). The database decides who is an admin (`app_admins`, seeded by SQL only)
@@ -44,4 +45,6 @@ export interface IAdminRepository {
   listCoachInvites(): Promise<CoachInvite[]>
   /** Turns an open link off; revoking twice is harmless (P35.2) */
   revokeCoachInvite(inviteId: string): Promise<void>
+  /** Every active link, plus gyms, coaches and athletes with no coach, for the org chart (P39.1) */
+  listLinkTree(): Promise<LinkTreeRow[]>
 }

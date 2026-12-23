@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **Not Started** (0/3), agreed 2026-12-23 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3), agreed 2026-12-23 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.
@@ -26,7 +26,7 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 - After an admin unlink, every affected person sees the same thing as when they unlink themselves, proven in an integration flow for each link type.
 
 ## Stories
-- [ ] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
+- [x] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
 - [ ] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
 - [ ] **P39.3 — Unlink from the chart:** cut any link, with confirmation
 
@@ -41,10 +41,17 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 
 Athletes with no active link (no coach, no gym) come from the same RPC as `kind = 'unlinked'` rows, so one call fills the whole page. Ended links (archived, left) aren't returned. A "show ended links" view can come later.
 #### Acceptance Criteria
-- [ ] Only the admin can call it (`42501` for a coach, an athlete and anon), proven by pgTAP.
-- [ ] It returns every active gym membership, active coach ↔ client link and pending invite, and every account with no active link. It never returns archived links, left memberships or other users' workout data.
-- [ ] A person in several places (gym coach + personal coach, a client with two coaches) has one row per link.
-- [ ] An integration flow builds a small world (a gym, two coaches, shared and unlinked clients, a pending invite) and checks the rows through the app's use case.
+- [x] Only the admin can call it (`42501` for a coach, an athlete and anon), proven by pgTAP.
+- [x] It returns every active gym membership, active coach ↔ client link and pending invite, and every account with no active link. It never returns archived links, left memberships or other users' workout data.
+- [x] A person in several places (gym coach + personal coach, a client with two coaches) has one row per link.
+- [x] An integration flow builds a small world (a gym, two coaches, shared and unlinked clients, a pending invite) and checks the rows through the app's use case.
+
+**Implementation notes (2026-12-23):**
+- Migration `20261223134617_p39_1_admin_link_tree.sql`, rollback `supabase/rollbacks/p39_1_rollback.sql` (proven locally: rollback, then re-apply). One SECURITY DEFINER RPC, `admin_list_link_tree()`, returns flat rows: `kind`, `link_id`, gym (`org_id`, `org_name`), coach (`coach_id`, email, name), person (`person_id`, email, name), `invite_email`, `linked_on`, and the badges `person_is_trainer`, `person_trainer_revoked`, `person_blocked` (`auth.users.banned_until` in the future).
+- **Two row kinds added to the plan**, so empty branches still draw: `gym` (one per gym, so a gym with no owner yet shows) and `coach` (one per account with Trainer Mode or with active or pending links as coach, so a coach with no clients shows). The full set: `gym`, `gym_owner`, `gym_coach`, `gym_member`, `coach`, `coach_client`, `pending_invite`, `unlinked`.
+- **"Athletes with no coach"** (`unlinked`) means accounts with no Trainer Mode, no active or pending link on either side, and no active gym membership. Admins are left out. A revoked coach with no links lands here, flagged.
+- App: `LinkTreeRow` (`domain/entities/LinkTree.ts`), `IAdminRepository.listLinkTree`, use case `ListLinkTree`, mapping in `SupabaseAdminRepository` (an unknown kind is an error, not a wrong drawing). The store and page come in P39.2.
+- Tests: pgTAP `31_admin_link_tree_test.sql` (29 checks: access, every kind, two coaches, invites with and without email, ended links and left members excluded, badges, no workout columns, the tree following changes), `adminLinkTree.int.test.ts` (a real gym, shared client, ended link and invites through the use cases), `SupabaseAdminRepository.test.ts` (mapping).
 
 ### P39.2 — Org chart page
 **Scope:** `/admin/org-chart` in `AdminLayout`, plus an "Org chart" link in the admin nav.
