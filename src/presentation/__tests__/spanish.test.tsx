@@ -15,6 +15,7 @@ import { getLoggedExercises } from '../utils/exerciseProgress'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 import type { Routine } from '@/domain/entities/Routine'
 import { InstallInstructions } from '../components/InstallInstructions'
+import { INSTALL_PLATFORMS, CANNOT_INSTALL } from '../utils/installPlatform'
 import { DICTIONARIES } from '../i18n/dictionaries'
 import { errorText, issueText } from '../i18n/errors'
 import { AppError } from '@/domain/errors'
@@ -159,6 +160,20 @@ describe('every screen reads in Spanish (P25.2)', () => {
     const steps = screen.getByTestId('install-instructions')
     expect(steps).toHaveTextContent('Agregar a pantalla de inicio')
     expect(within(steps).getByText('Compartir').tagName).toBe('STRONG')
+  })
+
+  it('every browser has its install steps (or its "can\'t install" note) in both languages (P40.3)', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const install = DICTIONARIES[lang].install
+      for (const platform of INSTALL_PLATFORMS.filter((p) => p !== 'prompt')) {
+        if (CANNOT_INSTALL.has(platform)) expect(install.cannotInstall[platform], `${lang} ${platform}`).toBeTruthy()
+        else expect(install.steps[platform]?.length, `${lang} ${platform}`).toBeGreaterThanOrEqual(2)
+      }
+      // The same number of steps in each language, so they read the same
+      for (const [platform, steps] of Object.entries(DICTIONARIES.en.install.steps)) {
+        expect(install.steps[platform]?.length, `${lang} ${platform}`).toBe(steps.length)
+      }
+    }
   })
 })
 

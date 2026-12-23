@@ -46,21 +46,60 @@ const en = {
     title: 'Install Reptor',
     body: 'Opens full screen from your home screen and works offline at the gym.',
     notNow: 'Not now',
-    // **bold**, and {share} / {add} / {menu} for the browser's icons
+    // **bold** for the browser's own labels, and {share} / {add} / {menu} / {lines} / {install} for
+    // its icons. Each step says where to look (P40.3)
     steps: {
       'ios-safari': [
-        'Tap **⋯** next to the address bar (or **Share** {share})',
-        'Scroll down and choose **Add to Home Screen** {add}',
-        'Keep **Open as Web App** on, then tap **Add**',
+        "Tap the **Share** button {share} (a square with an arrow pointing up) at the bottom of the screen. Don't see it? Tap **⋯** first. On iPad it's at the top.",
+        'Scroll down and tap **Add to Home Screen** {add}',
+        'Leave **Open as Web App** on and tap **Add** (top right)',
       ],
       'ios-chrome': [
-        'Tap **Share** {share} in the address bar (or **⋯** → **Share**)',
-        'Choose **Add to Home Screen** {add}',
+        "Tap the **Share** button {share} (a square with an arrow pointing up) at the right end of the address bar. Don't see it? Tap **⋯** → **Share**.",
+        'Scroll down and tap **Add to Home Screen** {add}',
+        'Tap **Add** (top right)',
       ],
-      ios: ['Tap **Share** {share} in the browser bar', 'Scroll down and choose **Add to Home Screen** {add}'],
-      'firefox-android': ['Tap the menu {menu}', 'Choose **Install** (or **Add to Home screen**)'],
-      'mac-safari': ['Open the **File** menu (or Share {share})', 'Choose **Add to Dock**'],
+      ios: [
+        "Tap the **Share** button {share} (a square with an arrow pointing up) in the browser's toolbar or menu",
+        'Scroll down and tap **Add to Home Screen** {add}',
+        'Tap **Add** (top right)',
+      ],
+      'android-chrome': [
+        'Tap the menu {menu} (three dots) at the top right of the screen',
+        'Tap **Install app** or **Add to Home screen** {add}',
+        'Tap **Install** to confirm',
+      ],
+      samsung: [
+        'Tap the menu {lines} (three lines) at the bottom right of the screen',
+        'Tap **Add page to** {add}, then **Home screen**',
+        'Tap **Add** to confirm',
+      ],
+      'firefox-android': [
+        'Tap the menu {menu} (three dots), at the top or bottom right of the screen',
+        'Tap **Add app to Home screen** (or **Install**)',
+        'Tap **Add** to confirm',
+      ],
+      'desktop-chromium': [
+        'Click the install icon {install} at the right end of the address bar',
+        'No icon? Open the menu {menu} (top right) → **Cast, save and share** → **Install page as app**. In Edge: **⋯** → **Apps** → **Install this site as an app**',
+        'Click **Install**',
+      ],
+      'mac-safari': [
+        "Click **File** in the menu bar at the top of the screen (or the **Share** button {share} in Safari's toolbar)",
+        'Choose **Add to Dock**',
+        'Click **Add**',
+      ],
     } as Record<string, string[]>,
+    // Browsers that can't install: what to do instead
+    cannotInstall: {
+      'desktop-firefox': "Firefox can't install apps on a computer. Open Reptor in **Chrome**, **Edge** or **Safari** to install it, or keep using it here.",
+    } as Record<string, string>,
+    // iPhone/iPad keep the home-screen app's storage apart from the browser's
+    iosSignInAgain: 'The app on your Home Screen starts fresh: sign in once more there.',
+    pendingBeforeInstall: (n: number) =>
+      n === 1
+        ? '1 workout is still waiting to sync. Sync it before installing, or it stays in this browser.'
+        : `${n} workouts are still waiting to sync. Sync them before installing, or they stay in this browser.`,
   },
 }
 
@@ -113,18 +152,54 @@ const es: typeof en = {
     notNow: 'Ahora no',
     steps: {
       'ios-safari': [
-        'Toca **⋯** junto a la barra de direcciones (o **Compartir** {share})',
-        'Desliza hacia abajo y elige **Agregar a pantalla de inicio** {add}',
-        'Deja activado **Abrir como app web** y toca **Agregar**',
+        'Toca el botón **Compartir** {share} (un cuadrado con una flecha hacia arriba) abajo en la pantalla. ¿No lo ves? Toca primero **⋯**. En iPad está arriba.',
+        'Desliza hacia abajo y toca **Agregar a pantalla de inicio** {add}',
+        'Deja activado **Abrir como app web** y toca **Agregar** (arriba a la derecha)',
       ],
       'ios-chrome': [
-        'Toca **Compartir** {share} en la barra de direcciones (o **⋯** → **Compartir**)',
-        'Elige **Agregar a pantalla de inicio** {add}',
+        'Toca el botón **Compartir** {share} (un cuadrado con una flecha hacia arriba) a la derecha de la barra de direcciones. ¿No lo ves? Toca **⋯** → **Compartir**.',
+        'Desliza hacia abajo y toca **Agregar a pantalla de inicio** {add}',
+        'Toca **Agregar** (arriba a la derecha)',
       ],
-      ios: ['Toca **Compartir** {share} en la barra del navegador', 'Desliza hacia abajo y elige **Agregar a pantalla de inicio** {add}'],
-      'firefox-android': ['Toca el menú {menu}', 'Elige **Instalar** (o **Agregar a pantalla de inicio**)'],
-      'mac-safari': ['Abre el menú **Archivo** (o Compartir {share})', 'Elige **Agregar al Dock**'],
+      ios: [
+        'Toca el botón **Compartir** {share} (un cuadrado con una flecha hacia arriba) en la barra o el menú del navegador',
+        'Desliza hacia abajo y toca **Agregar a pantalla de inicio** {add}',
+        'Toca **Agregar** (arriba a la derecha)',
+      ],
+      'android-chrome': [
+        'Toca el menú {menu} (tres puntos) arriba a la derecha de la pantalla',
+        'Toca **Instalar app** o **Agregar a la pantalla principal** {add}',
+        'Toca **Instalar** para confirmar',
+      ],
+      samsung: [
+        'Toca el menú {lines} (tres líneas) abajo a la derecha de la pantalla',
+        'Toca **Agregar página a** {add} y luego **Pantalla de inicio**',
+        'Toca **Agregar** para confirmar',
+      ],
+      'firefox-android': [
+        'Toca el menú {menu} (tres puntos), arriba o abajo a la derecha de la pantalla',
+        'Toca **Agregar app a la pantalla de inicio** (o **Instalar**)',
+        'Toca **Agregar** para confirmar',
+      ],
+      'desktop-chromium': [
+        'Haz clic en el ícono de instalar {install} a la derecha de la barra de direcciones',
+        '¿No está el ícono? Abre el menú {menu} (arriba a la derecha) → **Transmitir, guardar y compartir** → **Instalar página como app**. En Edge: **⋯** → **Aplicaciones** → **Instalar este sitio como una aplicación**',
+        'Haz clic en **Instalar**',
+      ],
+      'mac-safari': [
+        'Haz clic en **Archivo** en la barra de menús, arriba de la pantalla (o en el botón **Compartir** {share} de Safari)',
+        'Elige **Agregar al Dock**',
+        'Haz clic en **Agregar**',
+      ],
     },
+    cannotInstall: {
+      'desktop-firefox': 'Firefox no puede instalar apps en una computadora. Abre Reptor en **Chrome**, **Edge** o **Safari** para instalarla, o sigue usándola aquí.',
+    },
+    iosSignInAgain: 'La app de tu pantalla de inicio empieza de cero: vuelve a iniciar sesión ahí una vez.',
+    pendingBeforeInstall: (n) =>
+      n === 1
+        ? '1 entrenamiento todavía no se sincronizó. Sincronízalo antes de instalar, o se queda en este navegador.'
+        : `${n} entrenamientos todavía no se sincronizaron. Sincronízalos antes de instalar, o se quedan en este navegador.`,
   },
 }
 

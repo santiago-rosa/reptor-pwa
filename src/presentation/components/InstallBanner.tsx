@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useInstallPromptStore } from '../stores/installPromptStore'
-import type { InstallPlatform } from '../utils/installPlatform'
+import { isIosPlatform, type InstallPlatform } from '../utils/installPlatform'
+import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { InstallInstructions } from './InstallInstructions'
 import { useT } from '../i18n/useT'
 
@@ -10,11 +11,19 @@ interface InstallCardProps {
   onDismiss?: () => void
 }
 
-/** The install offer: one tap on Chromium, short steps elsewhere (P22.1). */
+/**
+ * The install offer: one tap on Chromium, numbered steps elsewhere (P22.1, P40.3). On iPhone/iPad it
+ * warns that the home-screen app starts signed out, and asks to sync waiting workouts first,
+ * because iOS keeps that app's storage apart from the browser's.
+ */
 export function InstallCard({ platform, onDismiss }: InstallCardProps) {
   const t = useT()
   const promptInstall = useInstallPromptStore((s) => s.promptInstall)
+  const pendingCount = useOfflineQueueStore((s) => s.pendingSessions.length)
+  const isSyncing = useOfflineQueueStore((s) => s.isSyncing)
+  const syncPending = useOfflineQueueStore((s) => s.syncPending)
   const [busy, setBusy] = useState(false)
+  const ios = isIosPlatform(platform)
 
   const install = async () => {
     setBusy(true)
@@ -35,6 +44,20 @@ export function InstallCard({ platform, onDismiss }: InstallCardProps) {
         </div>
       </div>
       {platform !== 'prompt' && <InstallInstructions platform={platform} />}
+      {ios && pendingCount > 0 && (
+        <div data-testid="install-pending-sync" className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-warning-soft">
+          <span className="min-w-0">{t.install.pendingBeforeInstall(pendingCount)}</span>
+          <button
+            type="button"
+            onClick={() => void syncPending()}
+            disabled={isSyncing}
+            className="shrink-0 rounded-lg bg-tint/10 px-3 py-1 font-semibold text-fg transition-colors hover:bg-tint/20 disabled:opacity-50"
+          >
+            {t.shell.syncNow}
+          </button>
+        </div>
+      )}
+      {ios && <p data-testid="install-ios-note" className="text-xs text-subtle">{t.install.iosSignInAgain}</p>}
       <div className="flex gap-2">
         {platform === 'prompt' && (
           <button

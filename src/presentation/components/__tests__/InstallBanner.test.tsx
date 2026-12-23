@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { AppLayout } from '../../layouts/AppLayout'
 import { ProfilePage } from '../../pages/ProfilePage'
@@ -14,6 +14,10 @@ import { WorkspaceLayout } from '../../layouts/WorkspaceLayout'
 import { INSTALL_SNOOZE_MS } from '../../utils/installPlatform'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+
+const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
+const WINDOWS_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+const WINDOWS_FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:127.0) Gecko/20100101 Firefox/127.0'
 
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1'
 
@@ -76,24 +80,76 @@ describe('install prompt (P22.1)', () => {
     expect(useInstallPromptStore.getState().installed).toBe(true)
   })
 
-  it('shows Share → Add to Home Screen steps on iPhone Safari', () => {
+  /** The numbered steps, as their visible text */
+  const stepTexts = () => within(screen.getByTestId('install-instructions')).getAllByRole('listitem').map((li) => li.textContent ?? '')
+
+  it('walks iPhone Safari through Share → Add to Home Screen → Add, saying where to look (P40.3)', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
     renderLayout()
+    const [share, addToHome, add] = stepTexts()
+    expect(share).toMatch(/share button .*square with an arrow pointing up.* at the bottom of the screen/i)
+    // iOS 26 Safari hides Share behind ⋯
+    expect(share).toMatch(/tap ⋯ first/i)
+    expect(addToHome).toMatch(/scroll down and tap add to home screen/i)
+    expect(add).toMatch(/open as web app on and tap add/i)
+    // The browser's icons are drawn next to their names
     const steps = screen.getByTestId('install-instructions')
-    // iOS 26 Safari hides Share behind ⋯, and the action is below the first row
-    expect(steps).toHaveTextContent(/⋯.*share/i)
-    expect(steps).toHaveTextContent(/scroll down and choose add to home screen/i)
-    expect(steps).toHaveTextContent(/open as web app/i)
+    expect(steps.querySelector('[data-icon="share"]')).not.toBeNull()
+    expect(steps.querySelector('[data-icon="add"]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Install Reptor' })).not.toBeInTheDocument()
   })
 
   it('points Chrome on iPhone to Share in the address bar', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_CHROME)
     renderLayout()
-    const steps = screen.getByTestId('install-instructions')
-    expect(steps).toHaveTextContent(/share in the address bar/i)
-    expect(steps).toHaveTextContent(/add to home screen/i)
-    expect(steps).not.toHaveTextContent(/open as web app/i)
+    const [share, addToHome] = stepTexts()
+    expect(share).toMatch(/share button .* at the right end of the address bar/i)
+    expect(addToHome).toMatch(/add to home screen/i)
+    expect(screen.getByTestId('install-instructions')).not.toHaveTextContent(/open as web app/i)
+  })
+
+  it('warns on iPhone that the home-screen app asks to sign in again (P40.3)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+    renderLayout()
+    expect(screen.getByTestId('install-ios-note')).toHaveTextContent(/sign in once more/i)
+    expect(screen.queryByTestId('install-pending-sync')).not.toBeInTheDocument()
+  })
+
+  it('asks to sync waiting workouts before installing on iPhone (P40.3)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE)
+    const syncPending = vi.fn().mockResolvedValue(2)
+    useOfflineQueueStore.setState({ pendingSessions: [{ id: 's-1' }, { id: 's-2' }] as never, syncPending })
+    renderLayout()
+    const pending = screen.getByTestId('install-pending-sync')
+    expect(pending).toHaveTextContent(/2 workouts are still waiting to sync/i)
+    fireEvent.click(within(pending).getByRole('button', { name: 'Sync now' }))
+    expect(syncPending).toHaveBeenCalledOnce()
+  })
+
+  it('gives Android Chrome menu steps when its one-tap prompt is missing (P40.3)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID_CHROME)
+    renderLayout()
+    const [menu, install] = stepTexts()
+    expect(menu).toMatch(/menu .*three dots.* at the top right/i)
+    expect(install).toMatch(/install app or add to home screen/i)
+    // No iPhone warning off iOS
+    expect(screen.queryByTestId('install-ios-note')).not.toBeInTheDocument()
+  })
+
+  it('points desktop Chrome to the install icon in the address bar (P40.3)', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(WINDOWS_CHROME)
+    renderWorkspace('/trainer/clients')
+    const [icon, menu] = stepTexts()
+    expect(icon).toMatch(/install icon .*right end of the address bar/i)
+    expect(menu).toMatch(/install page as app/i)
+    expect(screen.getByTestId('install-instructions').querySelector('[data-icon="install"]')).not.toBeNull()
+  })
+
+  it("tells desktop Firefox it can't install, and suggests another browser (P40.3)", () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(WINDOWS_FIREFOX)
+    renderWorkspace('/trainer/clients')
+    expect(screen.getByTestId('install-cannot')).toHaveTextContent(/can't install apps .* chrome, edge or safari/i)
+    expect(screen.queryByTestId('install-instructions')).not.toBeInTheDocument()
   })
 
   it("shows on the home page right after signing in, with no workout needed (P40.2)", () => {
@@ -173,7 +229,7 @@ describe('install prompt (P22.1)', () => {
     expect(banner()).not.toBeInTheDocument()
   })
 
-  it('stays hidden where the browser cannot install (jsdom acts like desktop Firefox)', () => {
+  it('stays hidden where no way to install is known (jsdom names no browser)', () => {
     renderLayout()
     expect(banner()).not.toBeInTheDocument()
   })
