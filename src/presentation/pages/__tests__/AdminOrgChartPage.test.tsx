@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AdminOrgChartPage } from '../admin/AdminOrgChartPage'
 import { useAdminStore } from '../../stores/adminStore'
@@ -142,5 +142,91 @@ describe('admin org chart page (P39.2)', () => {
     expect(screen.getByRole('heading', { name: /Atletas sin entrenador\s*\(2\)/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Iron Gym' }))
     expect(within(screen.getByTestId('org-person-gus')).getByText('entrena a 1 cliente')).toBeInTheDocument()
+  })
+})
+
+describe('unlinking from the org chart (P39.3)', () => {
+  const withUnlink = (unlink = vi.fn().mockResolvedValue(undefined)) => {
+    renderPage(world, { unlink })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    return unlink
+  }
+  const dialog = () => within(screen.getByRole('alertdialog'))
+
+  it('a coach ↔ client link: the dialog names both and the consequence, and confirming unlinks', async () => {
+    const unlink = withUnlink()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Unlink Ana' })[0]!)
+    expect(dialog().getByRole('heading', { name: 'Unlink Ana from coach Gus?' })).toBeInTheDocument()
+    expect(dialog().getByText(/Gus loses access to Ana's new workouts and keeps read-only access to the ones before today/)).toBeInTheDocument()
+    expect(dialog().getByRole('button', { name: 'Go back' })).toHaveFocus()
+    expect(unlink).not.toHaveBeenCalled()
+    fireEvent.click(dialog().getByRole('button', { name: 'Unlink' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(unlink).toHaveBeenCalledWith({ kind: 'coach_client', linkId: 'l2' })
+  })
+
+  it('Go back, Escape and a tap outside close it with no change', () => {
+    const unlink = withUnlink()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Mia from Iron Gym' }))
+    fireEvent.click(dialog().getByRole('button', { name: 'Go back' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Mia from Iron Gym' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Mia from Iron Gym' }))
+    fireEvent.click(screen.getByRole('alertdialog'))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(unlink).not.toHaveBeenCalled()
+  })
+
+  it('removing a gym coach or member says what stays', async () => {
+    const unlink = withUnlink()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Gus from Iron Gym' }))
+    expect(dialog().getByRole('heading', { name: 'Remove Gus from Iron Gym?' })).toBeInTheDocument()
+    expect(dialog().getByText(/Their personal clients and Trainer Mode stay/)).toBeInTheDocument()
+    fireEvent.click(dialog().getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(unlink).toHaveBeenCalledWith({ kind: 'gym', orgId: 'g1', userId: 'gus' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Mia from Iron Gym' }))
+    expect(dialog().getByText(/coaches keep read-only access to Mia's gym workouts before today/)).toBeInTheDocument()
+  })
+
+  it('the owner offers Change owner, never Remove', () => {
+    withUnlink()
+    const owner = within(screen.getByTestId('org-person-olga'))
+    expect(owner.getByRole('link', { name: 'Change owner' })).toHaveAttribute('href', '/admin/gyms')
+    expect(owner.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
+  })
+
+  it('cancels a link-only invite', async () => {
+    const unlink = withUnlink()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel invite: Invite link (no email)' }))
+    expect(dialog().getByRole('heading', { name: "Cancel Kim's invite link?" })).toBeInTheDocument()
+    expect(dialog().getByText('The link stops working.')).toBeInTheDocument()
+    fireEvent.click(dialog().getByRole('button', { name: 'Cancel invite' }))
+    await waitFor(() => expect(unlink).toHaveBeenCalledWith({ kind: 'invite', linkId: 'i1' }))
+  })
+
+  it('a refusal stays in the dialog and nothing changes', async () => {
+    withUnlink(vi.fn().mockRejectedValue(new Error('Link not found or already ended')))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Unlink Ana' })[0]!)
+    fireEvent.click(dialog().getByRole('button', { name: 'Unlink' }))
+    expect(await dialog().findByRole('alert')).toBeInTheDocument()
+    expect(dialog().getByRole('button', { name: 'Unlink' })).toBeEnabled()
+    expect(screen.getAllByTestId('org-person-ana')).toHaveLength(2)
+  })
+
+  it('athletes with no coach have nothing to unlink', () => {
+    withUnlink()
+    const uma = within(screen.getByTestId('org-person-uma'))
+    expect(uma.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('speaks Spanish', () => {
+    useLanguageStore.setState({ chosen: 'es' })
+    renderPage(world, { unlink: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir todo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar a Mia de Iron Gym' }))
+    expect(dialog().getByRole('heading', { name: '¿Quitar a Mia de Iron Gym?' })).toBeInTheDocument()
+    expect(dialog().getByRole('button', { name: 'Volver' })).toBeInTheDocument()
   })
 })

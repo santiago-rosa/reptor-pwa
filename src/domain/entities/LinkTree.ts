@@ -41,3 +41,9 @@ export interface LinkTreeRow {
   /** Gym created, joined, account signed up, or invite created (acceptance isn't recorded) */
   linkedOn: string
 }
+
+/** What the admin cuts from the org chart (P39.3). A gym's owner is never a target: change the owner instead. */
+export type UnlinkTarget =
+  | { kind: 'coach_client'; linkId: string }
+  | { kind: 'gym'; orgId: string; userId: string }
+  | { kind: 'invite'; linkId: string }
