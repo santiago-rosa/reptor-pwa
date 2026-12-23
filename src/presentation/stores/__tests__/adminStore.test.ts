@@ -15,6 +15,7 @@ import { CreateAdminOrganization } from '@/domain/usecases/CreateAdminOrganizati
 import { SetOrganizationOwner } from '@/domain/usecases/SetOrganizationOwner'
 import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
 import { ListLinkTree } from '@/domain/usecases/ListLinkTree'
+import { UnlinkFromOrgChart } from '@/domain/usecases/UnlinkFromOrgChart'
 import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
 import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
 import type { CoachInvite } from '@/domain/entities/CoachInvite'
@@ -32,7 +33,7 @@ const coaches: AdminCoach[] = [
 ]
 
 const storeWith = (repo: Partial<IAdminRepository>) => {
-  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), createCoachInvite: vi.fn(), listCoachInvites: vi.fn(), revokeCoachInvite: vi.fn(), listLinkTree: vi.fn(), ...repo } as IAdminRepository
+  const full = { isAdmin: vi.fn(), getOverview: vi.fn(), listCoaches: vi.fn(), getCoach: vi.fn(), listCoachClients: vi.fn(), listSubscriptions: vi.fn(), setSubscription: vi.fn(), listCoachRequests: vi.fn(), decideCoachRequest: vi.fn(), setTrainerMode: vi.fn(), setAccountBlocked: vi.fn(), listOrganizations: vi.fn(), createOrganization: vi.fn(), setOrganizationOwner: vi.fn(), createCoachInvite: vi.fn(), listCoachInvites: vi.fn(), revokeCoachInvite: vi.fn(), listLinkTree: vi.fn(), endTrainerLink: vi.fn(), removeFromGym: vi.fn(), cancelTrainerInvite: vi.fn(), ...repo } as IAdminRepository
   return {
     repo: full,
     store: createAdminStore({
@@ -51,6 +52,7 @@ const storeWith = (repo: Partial<IAdminRepository>) => {
       setOrganizationOwner: new SetOrganizationOwner(full),
       createCoachInvite: new CreateCoachInvite(full),
       listLinkTree: new ListLinkTree(full),
+      unlinkFromOrgChart: new UnlinkFromOrgChart(full),
       listCoachInvites: new ListCoachInvites(full),
       revokeCoachInvite: new RevokeCoachInvite(full),
     }),
@@ -334,5 +336,37 @@ describe('adminStore org chart (P39.2)', () => {
     expect(store.getState()).toMatchObject({ linkTree: rows, linkTreeLoading: false, linkTreeError: null })
     await store.getState().fetchLinkTree()
     expect(store.getState()).toMatchObject({ linkTree: rows, linkTreeLoading: false, linkTreeError: 'Not allowed' })
+  })
+})
+
+describe('adminStore unlink (P39.3)', () => {
+  const r = (over: Record<string, unknown>) => ({ kind: 'coach_client', linkId: null, org: null, coach: null, person: null, inviteEmail: null, linkedOn: '2026-12-01', ...over })
+  const rows = [
+    r({ kind: 'coach_client', linkId: 'l1', person: { id: 'ana' } }),
+    r({ kind: 'coach_client', linkId: 'l2', person: { id: 'ben' } }),
+    r({ kind: 'gym', org: { id: 'g1', name: 'Iron' } }),
+    r({ kind: 'gym_member', org: { id: 'g1', name: 'Iron' }, person: { id: 'mia' } }),
+    r({ kind: 'pending_invite', linkId: 'i1' }),
+  ]
+
+  it('calls the right RPC per kind, drops the row at once, then reloads the chart', async () => {
+    const listLinkTree = vi.fn().mockReturnValue(new Promise(() => {})) // the reload stays in flight
+    const { repo, store } = storeWith({ listLinkTree, endTrainerLink: vi.fn().mockResolvedValue(undefined), removeFromGym: vi.fn().mockResolvedValue(undefined), cancelTrainerInvite: vi.fn().mockResolvedValue(undefined) })
+    store.setState({ linkTree: rows as never })
+    await store.getState().unlink({ kind: 'coach_client', linkId: 'l1' })
+    await store.getState().unlink({ kind: 'gym', orgId: 'g1', userId: 'mia' })
+    await store.getState().unlink({ kind: 'invite', linkId: 'i1' })
+    expect(repo.endTrainerLink).toHaveBeenCalledWith('l1')
+    expect(repo.removeFromGym).toHaveBeenCalledWith('g1', 'mia')
+    expect(repo.cancelTrainerInvite).toHaveBeenCalledWith('i1')
+    expect(store.getState().linkTree?.map((x) => x.linkId ?? x.kind)).toEqual(['l2', 'gym'])
+    expect(listLinkTree).toHaveBeenCalledTimes(3)
+  })
+
+  it('a refusal throws for the dialog and leaves the chart alone', async () => {
+    const { store } = storeWith({ endTrainerLink: vi.fn().mockRejectedValue(new Error('Link not found or already ended')), listLinkTree: vi.fn() })
+    store.setState({ linkTree: rows as never })
+    await expect(store.getState().unlink({ kind: 'coach_client', linkId: 'l1' })).rejects.toThrow('already ended')
+    expect(store.getState().linkTree).toHaveLength(5)
   })
 })

@@ -47,4 +47,10 @@ export interface IAdminRepository {
   revokeCoachInvite(inviteId: string): Promise<void>
   /** Every active link, plus gyms, coaches and athletes with no coach, for the org chart (P39.1) */
   listLinkTree(): Promise<LinkTreeRow[]>
+  /** Ends an active coach ↔ client link, as either side would (P39.3) */
+  endTrainerLink(linkId: string): Promise<void>
+  /** Removes a coach or member from a gym, as the owner would; never the owner (P39.3) */
+  removeFromGym(orgId: string, userId: string): Promise<void>
+  /** Cancels a pending coach → client invite, as the coach would (P39.3) */
+  cancelTrainerInvite(inviteId: string): Promise<void>
 }

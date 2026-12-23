@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (2/3), agreed 2026-12-23 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (3/3), 2026-12-23 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.
@@ -28,7 +28,7 @@ In admin mode, the owner sees every link in Reptor at once (gyms with their owne
 ## Stories
 - [x] **P39.1 — Org chart data:** one admin RPC returning every link in the tree
 - [x] **P39.2 — Org chart page:** the expandable tree in admin mode, read-only
-- [ ] **P39.3 — Unlink from the chart:** cut any link, with confirmation
+- [x] **P39.3 — Unlink from the chart:** cut any link, with confirmation
 
 ---
 
@@ -86,15 +86,20 @@ The owner's row has no Unlink. It offers **Change owner**, which opens the exist
 
 **Dialog wording** (English shown; Spanish alongside):
 - Coach ↔ client: "Unlink Ana from coach Juan? Juan loses access to Ana's new workouts and keeps read-only access to the ones before today. Re-linking later restores everything."
-- Gym ↔ coach: "Remove Juan from Iron Gym? He stops seeing the gym's members and plans. His personal clients and Trainer Mode stay."
+- Gym ↔ coach: "Remove Juan from Iron Gym? Juan stops seeing the gym's members and plans. Their personal clients and Trainer Mode stay."
 - Gym ↔ member: "Remove Ana from Iron Gym? The gym's coaches keep read-only access to her gym workouts before today."
 - Pending invite: "Cancel Juan's invite to ana@mail.com? The link stops working." ("Cancel Juan's invite link?" for a link-only invite)
 #### Acceptance Criteria
-- [ ] Only the admin can call the three RPCs (`42501` otherwise), proven by pgTAP. A missing or already-ended link is `P0002`, and the gym owner can't be removed.
-- [ ] After each kind of unlink, the people involved see exactly what they'd see after their own unlink: the coach's roster, the client's coaches, history access before the date, the gym's member list. Proven in an integration flow per link type.
-- [ ] Nothing happens without confirming. Cancel and Escape close the dialog with no change, and the dialog names both sides and the consequence.
-- [ ] After confirming, the row leaves the tree without a reload. An error stays in the dialog and nothing changes.
-- [ ] Each unlink is recorded in `admin_actions` (and the gym's action log shows the removal).
+- [x] Only the admin can call the three RPCs (`42501` otherwise), proven by pgTAP. A missing or already-ended link is `P0002`, and the gym owner can't be removed.
+- [x] After each kind of unlink, the people involved see exactly what they'd see after their own unlink: the coach's roster, the client's coaches, history access before the date, the gym's member list. Proven in an integration flow per link type.
+- [x] Nothing happens without confirming. Cancel and Escape close the dialog with no change, and the dialog names both sides and the consequence.
+- [x] After confirming, the row leaves the tree without a reload. An error stays in the dialog and nothing changes.
+- [x] Each unlink is recorded in `admin_actions` (and the gym's action log shows the removal).
+
+**Implementation notes (2026-12-23):**
+- Migration `20261223140739_p39_3_admin_unlink.sql`, rollback `supabase/rollbacks/p39_3_rollback.sql` (proven locally: rollback, then re-apply). `admin_end_trainer_link(link)` archives an active link with `ended_at` (as `archive_trainer_link`). `admin_remove_organization_member(org, user)` sets `left` / `left_at` (as `remove_organization_member`) and refuses the owner ("change the owner instead"). `admin_cancel_trainer_invite(invite)` archives a pending invite and refuses an accepted one ("no longer pending"). `admin_actions` gains `end_trainer_link` (target: the link), `remove_from_gym` (the person) and `cancel_trainer_invite` (the invite). A gym removal also writes `remove` to the gym's log with `detail = 'reptor'`, and the owner's activity log shows "Reptor removed Max" (the admin isn't in the gym, so their name wouldn't show).
+- App: `UnlinkTarget` (`coach_client` / `gym` / `invite`) and one use case, `UnlinkFromOrgChart`, over three repository methods. `adminStore.unlink` drops the row at once after success, then reloads the chart, since the person may now belong under "Athletes with no coach". UI: Unlink (clients), Remove (gym coaches and members), Cancel invite (invites), and Change owner (a link to the Gyms page) on owners. Athletes with no coach have no action. `ConfirmDialog` (a new reusable `alertdialog`): title and body naming both sides, focus on "Go back", Escape or a tap outside closes, a red confirm button, and an error stays inside.
+- Tests: pgTAP `32_admin_unlink_test.sql` (34 checks, including the coach reading only the workouts from before an admin unlink), `adminUnlink.int.test.ts` (one flow per link type through the app's use cases: rosters, history, gym people, Trainer Mode kept, the log, a cancelled invite that no longer works), 8 page tests (each dialog's wording, Go back / Escape / outside, owner, error, Spanish), store tests, and the gym log's "Reptor removed Max".
 
 ---
 

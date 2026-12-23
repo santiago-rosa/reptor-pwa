@@ -57,7 +57,8 @@ export function GymSettingsPage() {
   }
 
   const describe = (a: GymAction) => {
-    const actor = a.actorName ?? (a.action === 'create_gym' ? s.reptor : s.someone)
+    // The admin acts as Reptor: creating the gym, and removals from the org chart (detail 'reptor', P39.3)
+    const actor = a.detail === 'reptor' ? s.reptor : (a.actorName ?? (a.action === 'create_gym' ? s.reptor : s.someone))
     const target = a.targetName ?? s.someone
     const link = (a.detail && s.linkRole[a.detail]) || s.linkFallback
     const describeAction = s.actions[a.action]

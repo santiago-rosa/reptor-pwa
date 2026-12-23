@@ -280,4 +280,19 @@ export class SupabaseAdminRepository implements IAdminRepository {
     }
     return ((data ?? []) as LinkTreeRowDto[]).map(toLinkTreeRow)
   }
+
+  async endTrainerLink(linkId: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_end_trainer_link', { p_link: linkId })
+    if (error) throw new Error(`Failed to unlink: ${error.message}`)
+  }
+
+  async removeFromGym(orgId: string, userId: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_remove_organization_member', { p_org: orgId, p_user: userId })
+    if (error) throw new Error(`Failed to remove from the gym: ${error.message}`)
+  }
+
+  async cancelTrainerInvite(inviteId: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_cancel_trainer_invite', { p_invite: inviteId })
+    if (error) throw new Error(`Failed to cancel the invite: ${error.message}`)
+  }
 }

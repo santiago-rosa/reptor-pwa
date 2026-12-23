@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdminStore } from '../../stores/adminStore'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import type { UnlinkTarget } from '@/domain/entities/LinkTree'
 import { formatDate } from '../../i18n/format'
 import { useLanguage, useT } from '../../i18n/useT'
 import {
@@ -17,6 +19,18 @@ import {
 type Role = 'owner' | 'coach' | 'member' | 'client' | 'athlete'
 
 const chip = 'rounded-full px-2 py-0.5 text-[11px] font-semibold'
+const actionButton = 'rounded-lg border border-line-strong px-2.5 py-1 text-xs font-semibold text-secondary hover:border-red-500/50 hover:text-red-400'
+
+/** A row's way out: a button that opens the confirmation, or a link (the owner's "Change owner") */
+type RowAction = { label: string; ariaLabel: string; onClick: () => void } | { label: string; to: string }
+
+/** What the confirmation dialog will say and do */
+interface PendingUnlink {
+  title: string
+  body: string
+  confirmLabel: string
+  target: UnlinkTarget
+}
 
 function Badges({ node, places }: { node: TreeNode; places: Place[] }) {
   const t = useT()
@@ -34,7 +48,19 @@ function Badges({ node, places }: { node: TreeNode; places: Place[] }) {
   )
 }
 
-function PersonRow({ node, role, date, tree, here }: { node: TreeNode; role: Role; date: string; tree: LinkTree; here: Here }) {
+function ActionButton({ action }: { action: RowAction }) {
+  return 'to' in action ? (
+    <Link to={action.to} className={actionButton}>
+      {action.label}
+    </Link>
+  ) : (
+    <button type="button" onClick={action.onClick} aria-label={action.ariaLabel} className={actionButton}>
+      {action.label}
+    </button>
+  )
+}
+
+function PersonRow({ node, role, date, tree, here, action }: { node: TreeNode; role: Role; date: string; tree: LinkTree; here: Here; action?: RowAction }) {
   const t = useT()
   return (
     <li data-testid={`org-person-${node.person.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 pl-4">
@@ -45,11 +71,12 @@ function PersonRow({ node, role, date, tree, here }: { node: TreeNode; role: Rol
       <Badges node={node} places={otherPlaces(tree, node.person.id, here)} />
       <span className={`${chip} bg-blue-500/10 text-blue-400`}>{t.orgChart.roles[role]}</span>
       <span className="w-full text-xs text-subtle sm:w-auto">{date}</span>
+      {action && <ActionButton action={action} />}
     </li>
   )
 }
 
-function InviteRow({ invite }: { invite: TreeInvite }) {
+function InviteRow({ invite, action }: { invite: TreeInvite; action: RowAction }) {
   const t = useT()
   const language = useLanguage()
   return (
@@ -57,6 +84,7 @@ function InviteRow({ invite }: { invite: TreeInvite }) {
       <p className="min-w-0 flex-1 truncate text-sm text-muted italic">{invite.email ?? t.orgChart.linkOnlyInvite}</p>
       <span className={`${chip} bg-raised text-muted`}>{t.orgChart.roles.invite}</span>
       <span className="w-full text-xs text-subtle sm:w-auto">{t.orgChart.invitedOn(formatDate(invite.createdOn, language))}</span>
+      <ActionButton action={action} />
     </li>
   )
 }
@@ -110,7 +138,10 @@ function Section({ title, count, empty, children }: { title: string; count: numb
   )
 }
 
-/** `/admin/org-chart` (P39.2): every gym, coach and client, and how they're linked. Read-only. */
+/**
+ * `/admin/org-chart` (P39.2): every gym, coach and client, and how they're linked. Any link can be
+ * cut after a confirmation that names both sides (P39.3); a gym's owner offers Change owner instead.
+ */
 export function AdminOrgChartPage() {
   const t = useT()
   const language = useLanguage()
@@ -119,7 +150,10 @@ export function AdminOrgChartPage() {
   const error = useAdminStore((s) => s.linkTreeError)
   const [query, setQuery] = useState('')
   const [openIds, setOpenIds] = useState<Set<string>>(new Set())
+  const [pending, setPending] = useState<PendingUnlink | null>(null)
   const o = t.orgChart
+  const a = o.actions
+  const c = o.confirm
 
   useEffect(() => {
     void useAdminStore.getState().fetchLinkTree()
@@ -208,15 +242,58 @@ export function AdminOrgChartPage() {
                     summary={`${o.coaches(gym.coaches.length)} · ${o.members(gym.members.length)}`}
                   >
                     {gym.owner ? (
-                      <PersonRow node={gym.owner} role="owner" date={o.joined(date(gym.owner.linkedOn))} tree={tree} here={here} />
+                      <PersonRow
+                        node={gym.owner}
+                        role="owner"
+                        date={o.joined(date(gym.owner.linkedOn))}
+                        tree={tree}
+                        here={here}
+                        action={{ label: a.changeOwner, to: '/admin/gyms' }}
+                      />
                     ) : (
                       !searching && <li className="py-2 pl-4 text-sm text-muted italic">{o.noOwner}</li>
                     )}
                     {gym.coaches.map((n) => (
-                      <PersonRow key={n.person.id} node={n} role="coach" date={o.joined(date(n.linkedOn))} tree={tree} here={here} />
+                      <PersonRow
+                        key={n.person.id}
+                        node={n}
+                        role="coach"
+                        date={o.joined(date(n.linkedOn))}
+                        tree={tree}
+                        here={here}
+                        action={{
+                          label: a.remove,
+                          ariaLabel: a.removeLabel(n.label, gym.name),
+                          onClick: () =>
+                            setPending({
+                              title: c.gymCoachTitle(n.label, gym.name),
+                              body: c.gymCoachBody(n.label),
+                              confirmLabel: a.remove,
+                              target: { kind: 'gym', orgId: gym.id, userId: n.person.id },
+                            }),
+                        }}
+                      />
                     ))}
                     {gym.members.map((n) => (
-                      <PersonRow key={n.person.id} node={n} role="member" date={o.joined(date(n.linkedOn))} tree={tree} here={here} />
+                      <PersonRow
+                        key={n.person.id}
+                        node={n}
+                        role="member"
+                        date={o.joined(date(n.linkedOn))}
+                        tree={tree}
+                        here={here}
+                        action={{
+                          label: a.remove,
+                          ariaLabel: a.removeLabel(n.label, gym.name),
+                          onClick: () =>
+                            setPending({
+                              title: c.gymMemberTitle(n.label, gym.name),
+                              body: c.gymMemberBody(n.label),
+                              confirmLabel: a.remove,
+                              target: { kind: 'gym', orgId: gym.id, userId: n.person.id },
+                            }),
+                        }}
+                      />
                     ))}
                   </Branch>
                 )
@@ -248,10 +325,46 @@ export function AdminOrgChartPage() {
                     summary={summary}
                   >
                     {branch.clients.map((n) => (
-                      <PersonRow key={n.linkId ?? n.person.id} node={n} role="client" date={o.invitedOn(date(n.linkedOn))} tree={tree} here={{ kind: 'client', coachId: coach.person.id }} />
+                      <PersonRow
+                        key={n.linkId ?? n.person.id}
+                        node={n}
+                        role="client"
+                        date={o.invitedOn(date(n.linkedOn))}
+                        tree={tree}
+                        here={{ kind: 'client', coachId: coach.person.id }}
+                        action={
+                          n.linkId
+                            ? {
+                                label: a.unlink,
+                                ariaLabel: a.unlinkLabel(n.label),
+                                onClick: () =>
+                                  setPending({
+                                    title: c.coachClientTitle(n.label, coach.label),
+                                    body: c.coachClientBody(n.label, coach.label),
+                                    confirmLabel: a.unlink,
+                                    target: { kind: 'coach_client', linkId: n.linkId! },
+                                  }),
+                              }
+                            : undefined
+                        }
+                      />
                     ))}
                     {branch.invites.map((inv) => (
-                      <InviteRow key={inv.linkId} invite={inv} />
+                      <InviteRow
+                        key={inv.linkId}
+                        invite={inv}
+                        action={{
+                          label: a.cancelInvite,
+                          ariaLabel: a.cancelLabel(inv.email ?? o.linkOnlyInvite),
+                          onClick: () =>
+                            setPending({
+                              title: inv.email ? c.inviteTitle(coach.label, inv.email) : c.inviteLinkTitle(coach.label),
+                              body: c.inviteBody,
+                              confirmLabel: a.cancelInvite,
+                              target: { kind: 'invite', linkId: inv.linkId },
+                            }),
+                        }}
+                      />
                     ))}
                   </Branch>
                 )
@@ -276,6 +389,19 @@ export function AdminOrgChartPage() {
             </Section>
           )}
         </>
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          onConfirm={async () => {
+            await useAdminStore.getState().unlink(pending.target)
+            setPending(null)
+          }}
+          onClose={() => setPending(null)}
+        />
       )}
     </div>
   )

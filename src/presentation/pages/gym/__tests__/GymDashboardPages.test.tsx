@@ -21,6 +21,7 @@ const activity: GymMemberActivity[] = [
   { userId: 'm2', joinedAt: daysAgo(60), lastWorkoutAt: null, workouts7d: 0, workouts30d: 0 },
 ]
 const log: GymAction[] = [
+  { id: 7, action: 'remove', detail: 'reptor', createdAt: daysAgo(0), actorName: null, targetName: 'Max' },
   { id: 6, action: 'rename', detail: 'Iron Gym Centro', createdAt: daysAgo(0), actorName: 'Olga', targetName: null },
   { id: 5, action: 'remove', detail: null, createdAt: daysAgo(1), actorName: 'Olga', targetName: 'Leo' },
   { id: 4, action: 'create_invite', detail: 'member', createdAt: daysAgo(2), actorName: 'Olga', targetName: null },
@@ -154,6 +155,7 @@ describe('the gym settings (P36.7a)', () => {
     renderGym('/gyms/o1/settings')
     const entries = within(screen.getByRole('region', { name: 'Activity log' })).getAllByRole('listitem').map((li) => li.firstChild?.textContent)
     expect(entries).toEqual([
+      'Reptor removed Max', // from the admin org chart (P39.3)
       'Olga renamed the gym to "Iron Gym Centro"',
       'Olga removed Leo',
       'Olga made a new member link',

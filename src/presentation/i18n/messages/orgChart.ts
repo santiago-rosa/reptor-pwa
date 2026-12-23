@@ -35,6 +35,31 @@ const en = {
       alsoClientOf: (coach: string) => `client of ${coach}`,
     },
     openCoach: (name: string) => `Open ${name}'s coach page`,
+    actions: {
+      unlink: 'Unlink',
+      remove: 'Remove',
+      cancelInvite: 'Cancel invite',
+      changeOwner: 'Change owner',
+      unlinkLabel: (name: string) => `Unlink ${name}`,
+      removeLabel: (name: string, gym: string) => `Remove ${name} from ${gym}`,
+      cancelLabel: (invite: string) => `Cancel invite: ${invite}`,
+    },
+    confirm: {
+      coachClientTitle: (client: string, coach: string) => `Unlink ${client} from coach ${coach}?`,
+      coachClientBody: (client: string, coach: string) =>
+        `${coach} loses access to ${client}'s new workouts and keeps read-only access to the ones before today. Re-linking later restores everything.`,
+      gymCoachTitle: (coach: string, gym: string) => `Remove ${coach} from ${gym}?`,
+      gymCoachBody: (coach: string) => `${coach} stops seeing the gym's members and plans. Their personal clients and Trainer Mode stay.`,
+      gymMemberTitle: (member: string, gym: string) => `Remove ${member} from ${gym}?`,
+      gymMemberBody: (member: string) => `The gym's coaches keep read-only access to ${member}'s gym workouts before today.`,
+      inviteTitle: (coach: string, email: string) => `Cancel ${coach}'s invite to ${email}?`,
+      inviteLinkTitle: (coach: string) => `Cancel ${coach}'s invite link?`,
+      inviteBody: 'The link stops working.',
+    },
+  },
+  confirmDialog: {
+    back: 'Go back',
+    working: 'Working…',
   },
 }
 
@@ -74,6 +99,31 @@ const es: typeof en = {
       alsoClientOf: (coach: string) => `cliente de ${coach}`,
     },
     openCoach: (name: string) => `Abrir la página de entrenador de ${name}`,
+    actions: {
+      unlink: 'Desvincular',
+      remove: 'Quitar',
+      cancelInvite: 'Cancelar invitación',
+      changeOwner: 'Cambiar dueño',
+      unlinkLabel: (name: string) => `Desvincular a ${name}`,
+      removeLabel: (name: string, gym: string) => `Quitar a ${name} de ${gym}`,
+      cancelLabel: (invite: string) => `Cancelar invitación: ${invite}`,
+    },
+    confirm: {
+      coachClientTitle: (client: string, coach: string) => `¿Desvincular a ${client} de su entrenador ${coach}?`,
+      coachClientBody: (client: string, coach: string) =>
+        `${coach} deja de ver los entrenamientos nuevos de ${client} y conserva acceso de solo lectura a los anteriores a hoy. Si se vuelven a vincular, se recupera todo.`,
+      gymCoachTitle: (coach: string, gym: string) => `¿Quitar a ${coach} de ${gym}?`,
+      gymCoachBody: (coach: string) => `${coach} deja de ver los miembros y planes del gimnasio. Sus clientes personales y el modo entrenador se mantienen.`,
+      gymMemberTitle: (member: string, gym: string) => `¿Quitar a ${member} de ${gym}?`,
+      gymMemberBody: (member: string) => `Los entrenadores del gimnasio conservan acceso de solo lectura a los entrenamientos de ${member} en el gimnasio anteriores a hoy.`,
+      inviteTitle: (coach: string, email: string) => `¿Cancelar la invitación de ${coach} a ${email}?`,
+      inviteLinkTitle: (coach: string) => `¿Cancelar el enlace de invitación de ${coach}?`,
+      inviteBody: 'El enlace deja de funcionar.',
+    },
+  },
+  confirmDialog: {
+    back: 'Volver',
+    working: 'Procesando…',
   },
 }
 

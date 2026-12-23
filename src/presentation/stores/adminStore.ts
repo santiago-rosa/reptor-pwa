@@ -13,7 +13,8 @@ import { ListCoachSubscriptions } from '@/domain/usecases/ListCoachSubscriptions
 import { SetCoachSubscription } from '@/domain/usecases/SetCoachSubscription'
 import { ListCoachRequests } from '@/domain/usecases/ListCoachRequests'
 import { ListLinkTree } from '@/domain/usecases/ListLinkTree'
-import type { LinkTreeRow } from '@/domain/entities/LinkTree'
+import { UnlinkFromOrgChart } from '@/domain/usecases/UnlinkFromOrgChart'
+import type { LinkTreeRow, UnlinkTarget } from '@/domain/entities/LinkTree'
 import { CreateCoachInvite } from '@/domain/usecases/CreateCoachInvite'
 import { ListCoachInvites } from '@/domain/usecases/ListCoachInvites'
 import { RevokeCoachInvite } from '@/domain/usecases/RevokeCoachInvite'
@@ -77,6 +78,8 @@ export interface AdminState {
   /** Blocks or unblocks an account (P33.5); throws so the panel can show the error */
   setAccountBlocked: (userId: string, blocked: boolean) => Promise<void>
   fetchLinkTree: () => Promise<void>
+  /** Cuts a link (P39.3); the row leaves the chart at once, then the chart reloads. Throws for the dialog. */
+  unlink: (target: UnlinkTarget) => Promise<void>
   fetchCoachInvites: () => Promise<void>
   /** Creates a link and puts it first in the list; throws so the form can show the error */
   createCoachInvite: (label: string) => Promise<CoachInvite>
@@ -101,6 +104,7 @@ export interface AdminUseCases {
   decideCoachRequest: DecideCoachRequest
   createCoachInvite: CreateCoachInvite
   listLinkTree: ListLinkTree
+  unlinkFromOrgChart: UnlinkFromOrgChart
   listCoachInvites: ListCoachInvites
   revokeCoachInvite: RevokeCoachInvite
   setTrainerMode: SetTrainerMode
@@ -257,6 +261,17 @@ export const createAdminStore = (usecases: AdminUseCases) => {
         }
       },
 
+      unlink: async (target) => {
+        await usecases.unlinkFromOrgChart.execute(target)
+        const gone = (r: LinkTreeRow) =>
+          target.kind === 'gym'
+            ? r.org?.id === target.orgId && r.person?.id === target.userId && r.kind !== 'gym'
+            : r.linkId === target.linkId
+        set((s) => ({ linkTree: s.linkTree ? s.linkTree.filter((r) => !gone(r)) : s.linkTree }))
+        // Someone may now have no coach: the server knows where they belong
+        void get().fetchLinkTree()
+      },
+
       fetchCoachInvites: async () => {
         set({ coachInvitesError: null })
         try {
@@ -317,6 +332,7 @@ export const useAdminStore = createAdminStore({
   decideCoachRequest: new DecideCoachRequest(repo),
   createCoachInvite: new CreateCoachInvite(repo),
   listLinkTree: new ListLinkTree(repo),
+  unlinkFromOrgChart: new UnlinkFromOrgChart(repo),
   listCoachInvites: new ListCoachInvites(repo),
   revokeCoachInvite: new RevokeCoachInvite(repo),
   setTrainerMode: new SetTrainerMode(repo),
