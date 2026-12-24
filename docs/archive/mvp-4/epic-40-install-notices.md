@@ -1,6 +1,6 @@
 # Epic 40 — Install Hint & In-App Notices
 
-MVP 4 (Reptor 2.0) · Status: **Done** (3/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (3/3) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Everyone who signs in learns, on their home screen, how to install Reptor on the device and browser they're using, in steps simple enough for someone who has never installed a web app. The app's own banners share one place on screen, so they never stack.

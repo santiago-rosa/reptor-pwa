@@ -1,6 +1,6 @@
 # Epic 21 — Quick Fixes & Polish
 
-MVP 3 · Status: **Done (7/7, 2026-12-07)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md)
+MVP 3 · Status: **Done (7/7, 2026-12-07)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md)
 
 ## Epic Goal
 Remove the small frictions felt during every workout: a broken move, fiddly inputs, unreadable names, a weak search and missing context. These come from the user's own notes (2026-12-05).

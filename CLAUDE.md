@@ -6,7 +6,7 @@ Mobile-first, **offline-capable PWA for gym workout tracking** (routines, live s
 - [docs/roadmap.md](docs/roadmap.md): MVP/epic status and the current focus.
 - [docs/epics/](docs/epics/): active epics, with stories, acceptance criteria and checkboxes.
 - [docs/architecture.md](docs/architecture.md): layers, routes, data model, RLS, auth, offline sync, ADRs.
-- [docs/archive/](docs/archive/): shipped MVPs and finished epics, with implementation notes.
+- [docs/archive/](docs/archive/): shipped MVPs and finished epics, grouped by MVP (`mvp-0` … `mvp-4`, `cross-cutting`), with implementation notes.
 
 ## Tech stack
 Vite + React 19 + TypeScript (strict, `@/*` alias) + Tailwind v3 (dark theme, `#030712` base) + React Router v7 + Zustand v5 + Supabase (Postgres, Auth, Edge Functions) + `vite-plugin-pwa` (Workbox) + `idb-keyval` (IndexedDB) + Recharts + `@dnd-kit` (sortable lists) + Vitest/RTL + oxlint.
@@ -54,5 +54,5 @@ npx tsc -b       # type-check only
 ## Workflow & Tracking
 1. **Before starting work:** read [docs/roadmap.md](docs/roadmap.md) and the active `docs/epics/epic-XX-*.md` to confirm the current story and its acceptance criteria.
 2. **During implementation:** keep changes scoped to the active story. Follow [docs/architecture.md](docs/architecture.md) for system patterns, and record new key decisions in its ADR table.
-3. **After completing a story:** run the tests and linters, mark the story and its criteria `[x]` in its epic file (with short implementation notes), and update [docs/roadmap.md](docs/roadmap.md) (status, story count, current focus, test count) if anything changed. When an epic is fully shipped, move its file to `docs/archive/` and fix the links.
+3. **After completing a story:** run the tests and linters, mark the story and its criteria `[x]` in its epic file (with short implementation notes), and update [docs/roadmap.md](docs/roadmap.md) (status, story count, current focus, test count) if anything changed. When an epic is fully shipped, move its file to `docs/archive/<mvp>/` (e.g. `docs/archive/mvp-4/`) and fix the links; an epic with any story left, even parked, stays in `docs/epics/`.
 4. **Memory hygiene:** keep `MEMORY.md` under 150 lines as an index. Detailed notes go in topic files (`memory/<topic>.md`). Don't duplicate what these docs already record.

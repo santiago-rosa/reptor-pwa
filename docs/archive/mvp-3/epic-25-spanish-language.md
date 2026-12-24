@@ -1,6 +1,6 @@
 # Epic 25 — Spanish Language
 
-MVP 3 · Status: **Done** (2/2) · [Roadmap](../roadmap.md)
+MVP 3 · Status: **Done** (2/2) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 The whole app is available in Spanish, with a language switch.

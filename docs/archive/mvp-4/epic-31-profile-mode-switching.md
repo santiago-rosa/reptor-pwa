@@ -1,6 +1,6 @@
 # Epic 31 — Profile & Mode Switching
 
-MVP 4 (Reptor 2.0) · Status: **Done** (2/2) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (2/2) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Profile becomes a proper place in the app, and moving between athlete and coach mode is quick and obvious. Both live in the same spot today, the profile pop-up.

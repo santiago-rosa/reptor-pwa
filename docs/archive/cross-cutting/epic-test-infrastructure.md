@@ -1,6 +1,6 @@
 # Epic TEST — Test Infrastructure & Safe Deploys
 
-Cross-cutting (before Epic 19) · Status: **Done (4/4)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#database-change-process)
+Cross-cutting (before Epic 19) · Status: **Done (4/4)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#database-change-process)
 
 ## Epic Goal
 A local Supabase and a test suite you can run during development: integration tests against a real database plus repeatable RLS tests. Pushing to `main` runs every suite and only then applies new migrations to live, so a merge is a safe deploy.

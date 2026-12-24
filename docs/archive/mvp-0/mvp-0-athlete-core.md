@@ -1,10 +1,10 @@
 # Reptor PWA — MVP Progress
 
-> **Archived** — shipped. Status lives in [../roadmap.md](../roadmap.md); system design in [../architecture.md](../architecture.md).
+> **Archived** — shipped. Status lives in [../roadmap.md](../../roadmap.md); system design in [../architecture.md](../../architecture.md).
 
 MVP Status: **35 / 35 stories completed** (100%)
 
-> Remaining post-MVP / next-phase stories (Epics 9, 11, and 12) were moved to [MVP 1](mvp-1-progress-offline-import.md) (9 shipped; 11 and 12 cancelled).
+> Remaining post-MVP / next-phase stories (Epics 9, 11, and 12) were moved to [MVP 1](../mvp-1/mvp-1-progress-offline-import.md) (9 shipped; 11 and 12 cancelled).
 
 ---
 

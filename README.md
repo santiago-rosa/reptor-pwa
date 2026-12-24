@@ -280,5 +280,5 @@ Things it won't do on its own:
 - [docs/roadmap.md](docs/roadmap.md): MVP/epic status and the current focus.
 - [docs/epics/](docs/epics/): active epics with stories, acceptance criteria and implementation notes.
 - [docs/architecture.md](docs/architecture.md): layers, routes, data model, RLS, auth, offline sync, database change process, ADRs.
-- [docs/archive/](docs/archive/): shipped MVPs and finished epics.
+- [docs/archive/](docs/archive/): shipped MVPs and finished epics, grouped by MVP.
 - [CLAUDE.md](CLAUDE.md): the project rules (conventions, delivery workflow, database rules).

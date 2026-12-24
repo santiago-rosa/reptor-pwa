@@ -1,6 +1,6 @@
 # Epic 38 — Coach Outreach Readiness
 
-MVP 4 (Reptor 2.0) · Status: **Done** (2/2), 2026-12-22 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (2/2), 2026-12-22 · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Make the first minute work for a coach who finds Reptor on Instagram or gets a link by DM, before the owner starts messaging coaches (decided 2026-12-18, after the Instagram carousel). Coach invite links (P35.2) follow this epic.

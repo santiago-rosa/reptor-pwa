@@ -1,6 +1,6 @@
 # Epic 22 — Native App Feel
 
-MVP 3 · Status: **Done (2/2)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **Done (2/2)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#offline--sync)
 
 ## Epic Goal
 Reptor should feel like an installed app: users are guided to install it, and switching screens is instant.

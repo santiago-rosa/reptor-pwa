@@ -1,6 +1,6 @@
 # Epic 28 — Security & Launch Readiness
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (1/3) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Parked** (1/3): P28.3 waits for a phone check, P28.2 for the public launch · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Tidy up the key that reached GitHub and let anyone with a Google account sign in. This comes before any new feature.

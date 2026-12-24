@@ -1,6 +1,6 @@
 # Epic 18 — Client Plan & Routine Management
 
-MVP 2, Phase 3 · Status: **Done (4/4, 2026-12-04)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 3 · Status: **Done (4/4, 2026-12-04)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers build, template and import plans and routines directly into a client's account, and the client sees who assigned each one through a trainer badge on `/routines`.

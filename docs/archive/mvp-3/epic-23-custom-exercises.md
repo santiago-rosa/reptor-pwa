@@ -1,8 +1,8 @@
 # Epic 23 — Custom Exercises
 
-MVP 3 · Status: **Done** (2/2, 2026-12-08) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#security--rls-model)
+MVP 3 · Status: **Done** (2/2, 2026-12-08) · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#security--rls-model)
 
-Reopens the parked [Epic 11](../archive/mvp-1-progress-offline-import.md#epic-11--custom-exercises-cancelled), now focused on trainers who can't find an exercise in the 826-exercise catalog.
+Reopens the parked [Epic 11](../mvp-1/mvp-1-progress-offline-import.md#epic-11--custom-exercises-cancelled), now focused on trainers who can't find an exercise in the 826-exercise catalog.
 
 ## Epic Goal
 A coach (or an athlete) can create an exercise that isn't in the catalog and use it in routines, sessions, history and progress like any other.
@@ -27,7 +27,7 @@ A coach (or an athlete) can create an exercise that isn't in the catalog and use
 #### Acceptance Criteria
 - [x] pgTAP proves: catalog read-only; owner CRUD; coach → active clients can read; ex-clients and strangers can't; history keeps working for exercises that were used.
 
-**Implementation notes (2026-12-08):** migration `20261208212946_p23_1_custom_exercises.sql`, rollback `supabase/rollbacks/p23_1_rollback.sql`, pgTAP `09_custom_exercises_test.sql` (35 checks), integration flow `customExercises.int.test.ts`. Decisions in [ADR 29](../architecture.md#key-decisions-adrs):
+**Implementation notes (2026-12-08):** migration `20261208212946_p23_1_custom_exercises.sql`, rollback `supabase/rollbacks/p23_1_rollback.sql`, pgTAP `09_custom_exercises_test.sql` (35 checks), integration flow `customExercises.int.test.ts`. Decisions in [ADR 29](../../architecture.md#key-decisions-adrs):
 - `exercises` gains `created_by` (null = catalog, forced to `auth.uid()` by `exercises_enforce_owner`), `created_at` and `archived_at`. Custom rows need a trimmed name of 1–100 characters, and a live name is unique per owner (case-insensitive) so AI import's exact match is never ambiguous.
 - **Read:** catalog, own, active coaches', active clients', plus any exercise used by a routine or workout the caller can read. That last rule keeps history (and an ex-coach's ADR 15 view) naming the exercise after an unlink.
 - **No hard delete** (privilege revoked, even for the owner): owners archive. Deleting would break history, and offline workouts that arrive days later would fail on the foreign key. Archived exercises keep working everywhere; P23.2's picker must hide them.
@@ -39,7 +39,7 @@ A coach (or an athlete) can create an exercise that isn't in the catalog and use
 #### Acceptance Criteria
 - [x] A coach creates an exercise, adds it to a client's routine, and the client logs it and sees it in history and progress.
 
-**Implementation notes (2026-12-08):** proven end to end by `customExercises.int.test.ts` (create, the coach's picker for the client, client routine, logged workout, history, progress data, archive, unlink). Decisions in [ADR 30](../architecture.md#key-decisions-adrs):
+**Implementation notes (2026-12-08):** proven end to end by `customExercises.int.test.ts` (create, the coach's picker for the client, client routine, logged workout, history, progress data, archive, unlink). Decisions in [ADR 30](../../architecture.md#key-decisions-adrs):
 - Domain: `Exercise.createdBy` / `archivedAt` replace Epic 11's unused `userId`. `CreateExercise` tidies the name (1–100 characters) and validates the muscle group and equipment against `MUSCLE_GROUP_OPTIONS` / `EQUIPMENT_OPTIONS`. It stores the slug plus the catalog's bilingual label, so a custom exercise groups under the same picker heading. The category is derived (cardio for full body, else strength). The repository never sends `created_by` and turns a duplicate (23505) into "You already have an exercise called …".
 - Picker (`/exercises/pick`, shared by the athlete, client and template builders and the workout screen): a dashed **Create "<search>"** button in the empty state and under search results opens `CreateExerciseModal` (name prefilled from the search, muscle group, equipment). The new exercise is added to the cache and selected. Custom exercises carry a violet **Custom** badge. Creating needs a connection, and offline gets a clear message.
 - **What the picker offers** (`pickableExercises`): the catalog and your own live exercises, plus, in a client's builder, that client's. Archived exercises, and exercises you can only read (a coach's, a co-coach's, one from an old routine), are not offered. So nothing offered can be refused by the database, and a coach doesn't see every client's exercises in their own picker. A coach's exercises reach clients through the routines the coach assigns.

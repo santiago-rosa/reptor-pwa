@@ -1,6 +1,6 @@
 # Epic 35 — Coach Access
 
-MVP 4 (Reptor 2.0) · Status: **Done** (2/2), 2026-12-22 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (2/2), 2026-12-22 · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Decide who coaches on Reptor, with as little friction as possible for the coaches you want. Until now any signed-in account could switch on its own Trainer Mode with one tap, and even straight through the API, because `profiles.is_trainer` was writable by its owner. Data was never at risk, since RLS only shows a coach clients who accepted their invite. The risk was to the business: free use of the coach product, spam invites, and a coach list that isn't the owner's to decide.

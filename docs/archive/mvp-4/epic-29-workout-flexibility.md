@@ -1,6 +1,6 @@
 # Epic 29 — Workout Flexibility
 
-MVP 4 (Reptor 2.0) · Status: **Done** (4/4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (4/4) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 The live workout adapts to the gym floor: athletes can change what they're doing mid-session, see what they told themselves last time, tell supersets apart at a glance, and clean up their history.
