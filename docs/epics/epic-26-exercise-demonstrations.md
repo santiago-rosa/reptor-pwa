@@ -12,7 +12,7 @@ Users can see how an exercise is performed: a short looping demonstration in the
 ## Stories
 - [x] **P26.1 — Research and decide: sourcing, generation and storage**
 - [x] **P26.2 — Show demonstrations in the picker and the session**
-- [ ] **P26.3 — Demos for the rest of the catalog** (80 of 826 catalog exercises have one)
+- [ ] **P26.3 — Demos for the rest of the catalog** (97 of 826 catalog exercises have one, after batch 3)
 
 ---
 
@@ -37,9 +37,19 @@ Users can see how an exercise is performed: a short looping demonstration in the
 **Scope:** render and publish demos for the catalog exercises that still have none, in batches with the existing pipeline (recipe → `npm run sheet` review → `npm run webp` → `npm run map` → `node upload.mjs --go` → commit the regenerated `exerciseDemoMap.ts`). New demos go into the current version folder as new files. Only a restyle of existing demos needs a new version. Variants share a demo only when they look the same to a learner (ADR 56).
 **Order:** what people actually log first (re-check live usage, which was too thin to rank on 2026-12-19), then by movement family. New equipment goes into `props.js` as each batch needs it.
 #### Acceptance Criteria
-- [ ] Every catalog exercise that real users have logged has a demo, or a recorded reason it can't have one yet.
-- [ ] Each batch is reviewed by the user before it's uploaded, and uploaded before the app change that maps it.
-- [ ] Coverage is tracked here after each batch (exercises with a demo / catalog size).
+- [ ] Every catalog exercise that real users have logged has a demo, or a recorded reason it can't have one yet. *(After batch 3: all but the pendulum squat, V-squat and chain-resisted bench press, left out until their machines' motion is pinned down.)*
+- [ ] Each batch is reviewed by the user before it's uploaded, and uploaded before the app change that maps it. *(Batch 3: done.)*
+- [ ] Coverage is tracked here after each batch (exercises with a demo / catalog size). *(Batch 3: 97 / 826.)*
+
+**Batch 3 (2026-12-23/24), published as `v2`:**
+- **Live usage re-checked (aggregates only):** 51 catalog exercises have been logged and ~35 more are in routines. 13 logged ones had no demo.
+- **A first 25-demo batch was thrown away** after the user's review: too many odd-looking demos. Most of it came from a renderer bug, not the poses: a field set in one key only (head tilt, lean) stayed frozen for half the loop and then snapped in one frame. `doll.js` now fills every left-out field with its default before blending, and refuses a limb posed with IK in one key and FK in the other.
+- **Physics checks before review** (`node render.mjs check`, every demo must print ✓): joint jumps; through the floor (naming the part); joints inside benches; planted feet and fixed grips (`fixedHands`) reaching their target; rigid levers (`rigid: true`) keeping their length within 2 cm; cables and bands not through the body; elbows, hands, knees and feet not inside the torso; balance over the feet (`support`). `node render.mjs strip` shows 8 frames across the loop for the review, and `node fit.mjs` fits a lever's pivot to the path of its moving end. `pivot: [y, z]` moves the pelvis on an arc (around planted knees or a shoulder contact). See the tool's README.
+- **Ten new demos**, the most-logged exercises with none: machine hip thrust, barbell Bulgarian split squat, pistol squat, single-leg seated leg curl, seated hip adduction, standing calf machine, flat-bench cable fly, cable lateral raise behind the back (seen from behind), archer pull-up and band-assisted pull-up.
+- **The checks found 17 faults in v1's demos, all fixed in v2:** levers stretching (leg curl, leg extension, single-leg extension 15–19 cm on a pivot off the knee; chest press 30 cm; T-bar row 34 cm with its pivot on the wrong side, now on the floor behind the lifter); the ab wheel's knees 9 cm into the mat (now planted, with `pivot`); the push-up's toes and the glute bridge's shoulders through the floor; hands floating under the bar (pull-up, hanging leg raise); both pushdowns ending with the rope or bar inside the body; the goblet squat's and lat pulldown's snapping heads; out-of-reach targets (deadlift, RDL, Smith incline press).
+- **Mapping only:** the six original catalog rows with generic names ("Bench Press", "Incline Bench Press", "Pull-Up", "Lat Pulldown", "Seated Cable Row", "Barbell Curl") use the existing demos. `map.mjs` now gives a demo to **every** row with a name: "Ab Wheel Rollout" exists twice, and the logged one had none.
+- **v2:** demos are cached for a year under their URL, so the fixes can't overwrite v1. All 59 demos were uploaded to `reptor-media/demos/v2/` and the app's map points there; v1 stays for older installs. 59 demos cover **97 / 826** catalog exercises, 35–115 KB each.
+- **Not possible yet (two key poses only):** devil press, box jump, broad jump, treadmill running, stationary bike. **Next batches:** the pendulum squat, V-squat and chain bench once their motion is pinned down, then the exercises in routines (face pull, Pallof press, trap bar deadlift, walking and side lunges, Nordic curl, tibialis raise, side and Copenhagen planks, dead bug, bird-dog, mountain climbers), ten at a time.
 
 ---
 

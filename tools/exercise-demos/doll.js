@@ -80,6 +80,7 @@
   }
 
   function applyPose(doll, P) {
+    doll.reach = {};
     const r = P.root || {};
     doll.root.position.copy(v(r.p || [0, 0.985, 0]));
     doll.root.rotation.set(...(r.r || [0, 0, 0]).map((a) => a * D), 'YXZ');
@@ -101,6 +102,7 @@
       const frame = spec.space === 'chest' ? doll.spine : spec.space === 'root' ? doll.root : null;
       if (frame) { t = frame.localToWorld(t); pole.applyQuaternion(frame.getWorldQuaternion(new T.Quaternion())); }
       solveIK(doll, L, t, pole);
+      doll.root.updateMatrixWorld(true); (doll.reach || (doll.reach = {}))[k] = L.end.getWorldPosition(new T.Vector3()).distanceTo(t);
       if (L.foot) { // planted foot: flat on the floor, facing the doll's heading (+ optional toe-out and pitch)
         doll.root.updateMatrixWorld(true);
         const want = new T.Quaternion().setFromEuler(new T.Euler((spec.footPitch || 0) * D, doll.root.rotation.y + (spec.toeOut || 0) * L.s * D, 0, 'YXZ'));
@@ -111,6 +113,32 @@
     doll.root.updateMatrixWorld(true);
   }
 
+  // Every field a pose can leave out, with the value applyPose uses for it. Both keys are filled in
+  // before blending: a field set in one key only used to stay frozen for half the loop and then
+  // snap in one frame (found in P26.3: the goblet squat's head, batch 3's leans).
+  const LIMB_DEFAULT = { arm: { fk: [0, 7, 0, 8] }, leg: { fk: [0, 0, 0, 0] } };
+  function fullPose(P, id) {
+    const pad = (a, n) => [...(a || []), 0, 0, 0].slice(0, n);
+    const out = { root: { p: (P.root && P.root.p) || [0, 0.985, 0], r: pad(P.root && P.root.r, 3) }, spine: pad(P.spine, 3), neck: pad(P.neck, 2) };
+    for (const k of ['armL', 'armR', 'legL', 'legR']) {
+      const s = P[k] || LIMB_DEFAULT[k.slice(0, 3)];
+      out[k] = s.ik ? { ...s, ik: s.ik, pole: s.pole || (k.startsWith('arm') ? [k.endsWith('L') ? 1 : -1, -1, -0.3] : [k.endsWith('L') ? 0.2 : -0.2, 0, 1]),
+        footPitch: s.footPitch || 0, toeOut: s.toeOut || 0, ankle: s.ankle || 0 }
+        : { ...s, fk: pad(s.fk, 4), ankle: s.ankle || 0 };
+    }
+    return out;
+  }
+  const FULL = new WeakMap();
+  function keysOf(ex) {
+    if (!FULL.has(ex)) {
+      const [A, B] = ex.keys.map((k) => fullPose(k));
+      for (const k of ['armL', 'armR', 'legL', 'legR']) if (!!A[k].ik !== !!B[k].ik || A[k].space !== B[k].space)
+        throw new Error(`${ex.id}: ${k} must be posed the same way (ik or fk, same space) in both keys`);
+      FULL.set(ex, [A, B]);
+    }
+    return FULL.get(ex);
+  }
+
   // Interpolate two poses with the same shape.
   function lerpPose(a, b, t) {
     if (typeof a === 'number') return a + (b - a) * t;
@@ -119,14 +147,26 @@
     return a;
   }
   const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+  // `pivot: [y, z]` (optional): the pelvis travels on an arc around this point instead of a straight
+  // line, as a body does when it rotates around planted knees or feet (an ab-wheel rollout pivots on
+  // the knees). Angle and distance are blended, so a key-to-key distance that matches stays constant.
+  function blend(ex, A, B, u) {
+    const P = lerpPose(A, B, u);
+    if (ex.pivot) {
+      const [py, pz] = ex.pivot, polar = (p) => [Math.atan2(p[1] - py, p[2] - pz), Math.hypot(p[1] - py, p[2] - pz)];
+      const [a0, r0] = polar(A.root.p), [a1, r1] = polar(B.root.p), a = a0 + (a1 - a0) * u, r = r0 + (r1 - r0) * u;
+      P.root = { ...P.root, p: [P.root.p[0], py + r * Math.sin(a), pz + r * Math.cos(a)] };
+    }
+    return P;
+  }
   // Loop: A -> B (down), hold, B -> A (up), hold. Returns the pose at time `sec`.
   function poseAt(ex, sec) {
     const [dn, hb, up, ha] = ex.tempo || [1.0, 0.25, 0.9, 0.4];
     const tot = dn + hb + up + ha; let t = ((sec % tot) + tot) % tot;
-    const [A, B] = ex.keys;
-    if (t < dn) return lerpPose(A, B, ease(t / dn)); t -= dn;
+    const [A, B] = keysOf(ex);
+    if (t < dn) return blend(ex, A, B, ease(t / dn)); t -= dn;
     if (t < hb) return B; t -= hb;
-    if (t < up) return lerpPose(B, A, ease(t / up));
+    if (t < up) return blend(ex, B, A, ease(t / up));
     return A;
   }
   const loopLength = (ex) => (ex.tempo || [1.0, 0.25, 0.9, 0.4]).reduce((a, b) => a + b, 0);
@@ -167,6 +207,10 @@
       case 'shinFrontL': return W(L.legL.b, 0, -0.35, 0.09);
       case 'root': return W(doll.root);
       case 'shinBack': return mid(W(L.legL.b, 0, -0.37, -0.085), W(L.legR.b, 0, -0.37, -0.085));
+      case 'shinBackL': return W(L.legL.b, 0, -0.37, -0.085);
+      case 'kneeL': return W(L.legL.b);
+      case 'kneeR': return W(L.legR.b);
+      case 'knees': return mid(W(L.legL.b), W(L.legR.b));
       case 'back': return W(doll.spine, 0, 0.47, -0.12);
       case 'hips': return W(doll.root, 0, -0.03, 0.17);
       default: throw new Error('unknown anchor ' + name);
@@ -184,7 +228,8 @@
     }
     if (pr.type === 'link') { // a cable or lever between two points (fixed or anchors)
       const o = mesh(new T.CylinderGeometry(pr.r || 0.007, pr.r || 0.007, 1, 8), pm(pr.c || 'cable'), scene);
-      return () => { const a = at(doll, pr.from, pr.fromOffset), b = at(doll, pr.to, pr.toOffset), d = b.clone().sub(a);
+      const rec = { rigid: !!pr.rigid, a: null, b: null }; (doll.links || (doll.links = [])).push(rec);
+      return () => { const a = at(doll, pr.from, pr.fromOffset), b = at(doll, pr.to, pr.toOffset), d = b.clone().sub(a); rec.a = a.toArray(); rec.b = b.toArray();
         o.position.copy(a).addScaledVector(d, 0.5); o.scale.set(1, d.length(), 1); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); };
     }
     if (pr.type === 'barbell' || pr.type === 'latbar') {
@@ -231,7 +276,33 @@
     const fit = (d) => { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(true);
       return Math.max(...corners.map((p) => { const q = p.clone().project(cam); return Math.max(Math.abs(q.x), Math.abs(q.y)); })); };
     let lo = 0.5, hi = 20; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fit(m) > 0.86) lo = m; else hi = m; } fit(hi);
-    return { scene, cam, setTime };
+    // For the checker (render.mjs check): every joint's world position, the lowest point of the doll,
+    // and the static unrotated boxes (benches, steps, seats) a joint must never be inside.
+    const J = doll.limbs, wp = (o) => o.getWorldPosition(new T.Vector3()).toArray();
+    const probe = (sec) => { setTime(sec); doll.root.updateMatrixWorld(true);
+      const b = new T.Box3(); doll.root.traverse((o) => { if (o.isMesh) b.expandByObject(o); });
+      const top = doll.spine.localToWorld(new T.Vector3(0, 0.46, 0)).toArray();
+      // Centre of mass from segment midpoints and rough adult mass fractions (pelvis, torso, head, limbs).
+      const midOf = (a, b) => a.map((v, i) => (v + b[i]) / 2), parts = [[wp(doll.root), 0.14], [midOf(wp(doll.spine), top), 0.3], [wp(doll.neck), 0.08]];
+      for (const k of ['armL', 'armR', 'legL', 'legR']) { const L = J[k], arm = k.startsWith('arm'), a = wp(L.a), b = wp(L.b), e = wp(L.end);
+        parts.push([midOf(a, b), arm ? 0.028 : 0.1], [midOf(b, e), arm ? 0.022 : 0.06]); }
+      const tot = parts.reduce((s, [, m]) => s + m, 0), com = [0, 1, 2].map((i) => parts.reduce((s, [p, m]) => s + p[i] * m, 0) / tot);
+      return { reach: { ...doll.reach }, links: (doll.links || []).map((l) => ({ ...l })), torso: [wp(doll.root), top], com,
+        joints: { pelvis: wp(doll.root), chest: wp(doll.spine), head: wp(doll.neck),
+        ...Object.fromEntries(['armL', 'armR', 'legL', 'legR'].flatMap((k) => [[k + '1', wp(J[k].a)], [k + '2', wp(J[k].b)], [k + '3', wp(J[k].end)]])) },
+        low: b.min.y, lowPart: lowestPart() }; };
+    // Which part is lowest: a limb's upper/lower segment, its hand or foot, or the torso and head.
+    function lowestPart() {
+      let best = { y: Infinity }; const seen = new Set();
+      const test = (name, o, deep) => { const b = new T.Box3(); (deep ? o.traverse.bind(o) : (f) => o.children.forEach(f))((m) => { if (m.isMesh && !seen.has(m)) { seen.add(m); b.expandByObject(m); } });
+        if (b.min.y < best.y) best = { y: b.min.y, name }; };
+      for (const k of ['armL', 'armR', 'legL', 'legR']) { const L = J[k]; test(k + (k.startsWith('leg') ? ' foot' : ' hand'), k.startsWith('leg') ? L.end : L.end.parent, true); test(k + ' lower', L.b, true); test(k + ' upper', L.a, true); }
+      test('torso/head', doll.root, true);
+      return `${best.name} ${(best.y * 100).toFixed(1)} cm`;
+    }
+    const statics = (ex.props || []).flat().filter((p) => p.type === 'box' && !p.follow && !p.rot)
+      .map((p) => ({ min: p.pos.map((c, i) => c - p.size[i] / 2), max: p.pos.map((c, i) => c + p.size[i] / 2) }));
+    return { scene, cam, setTime, probe, statics, support: ex.support || null, fixedHands: !!ex.fixedHands };
   }
 
   window.Doll = { makeStage, loopLength, COL };

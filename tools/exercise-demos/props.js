@@ -79,13 +79,14 @@ window.PROPS = {
     frame([0.08, 1.69, 0.08], [0.36, 0.845, 1.28]), frame([0.08, 1.69, 0.08], [-0.36, 0.845, 1.28]),
     { type: 'box', size: [0.7, 0.05, 0.55], follow: 'ankles', offset: [0, 0.11, 0.03], rot: [45, 0, 0], c: 'pad' },
   ],
-  // Seated leg curl / extension: seat, back pad, a roller on the shins and its lever to the knee pivot.
+  // Seated leg curl / extension: seat, back pad, a roller on the shins and its lever, pivoting on the
+  // knee's axis (LEG_SEAT puts the knee at y 0.701, z 0.421), so the lever turns with the shin.
   legMachine: ({ roller = 'shinFront', thighPad = false, rollerX = 0, rollerLen = 0.44 } = {}) => [
     pad([0.42, 0.08, 0.48], [0, 0.46, 0.08]), pad([0.42, 0.75, 0.08], [0, 0.92, -0.18], [-10, 0, 0]),
     frame([0.5, 0.42, 0.5], [0, 0.21, 0.0]),
     { type: 'cyl', r: 0.055, len: rollerLen, follow: roller, rot: X90, c: 'pad' },
-    { type: 'link', from: [0.3, 0.56, 0.44], to: roller, toOffset: [0.3 - rollerX, 0, 0], r: 0.022, c: 'frame' },
-    { type: 'cyl', r: 0.05, len: 0.1, pos: [0.3, 0.56, 0.44], rot: X90, c: 'frame' },
+    { type: 'link', from: [0.3, 0.701, 0.421], to: roller, toOffset: [0.3 - rollerX, 0, 0], r: 0.022, c: 'frame', rigid: true },
+    { type: 'cyl', r: 0.05, len: 0.1, pos: [0.3, 0.701, 0.421], rot: X90, c: 'frame' },
     ...(thighPad ? [{ type: 'cyl', r: 0.055, len: 0.44, pos: [0, 0.675, 0.33], rot: X90, c: 'pad' }, frame([0.06, 0.06, 0.3], [0.27, 0.675, 0.25])] : []),
   ],
   // Hack squat: the back pad and shoulder pads ride on rails with the doll (torso 35 degrees back).
@@ -97,22 +98,24 @@ window.PROPS = {
     frame([0.62, 0.05, 0.5], [0, 0.075, 0.28]), frame([0.8, 0.05, 1.6], [0, 0.025, -0.3]),
     frame([0.08, 1.7, 0.08], [0.33, 0.85, -0.95]), frame([0.08, 1.7, 0.08], [-0.33, 0.85, -0.95]),
   ],
-  // Seated chest press: seat, reclined back pad, a lever and handle for each hand.
+  // Seated chest press: seat, reclined back pad, a lever and handle for each hand. Each lever hangs from
+  // a pivot high above the middle of the handles' path (z 0.3), so the handle swings on its arc.
   chestPress: () => [
     pad([0.4, 0.08, 0.42], [0, 0.46, 0.05]), pad([0.42, 0.8, 0.08], [0, 0.95, -0.2], [-12, 0, 0]), frame([0.45, 0.42, 0.5], [0, 0.21, -0.02]),
-    frame([0.08, 1.7, 0.1], [0.5, 0.85, -0.3]), frame([0.08, 1.7, 0.1], [-0.5, 0.85, -0.3]),
-    { type: 'link', from: [0.5, 1.55, -0.3], to: 'gripL', toOffset: [0.06, 0, 0], r: 0.025, c: 'frame' },
-    { type: 'link', from: [-0.5, 1.55, -0.3], to: 'gripR', toOffset: [-0.06, 0, 0], r: 0.025, c: 'frame' },
+    frame([0.08, 2.3, 0.1], [0.5, 1.15, 0.3]), frame([0.08, 2.3, 0.1], [-0.5, 1.15, 0.3]), frame([1.08, 0.08, 0.1], [0, 2.3, 0.3]),
+    { type: 'link', from: [0.45, 2.25, 0.3], to: 'gripL', toOffset: [0.06, 0, 0], r: 0.025, c: 'frame', rigid: true },
+    { type: 'link', from: [-0.45, 2.25, 0.3], to: 'gripR', toOffset: [-0.06, 0, 0], r: 0.025, c: 'frame', rigid: true },
     { type: 'cyl', r: 0.02, len: 0.16, follow: 'gripL' }, { type: 'cyl', r: 0.02, len: 0.16, follow: 'gripR' },
   ],
   dipBars: ({ y = 1.25 } = {}) => [
     { type: 'cyl', r: 0.02, len: 0.9, pos: [0.27, y, 0.1], rot: [90, 0, 0] }, { type: 'cyl', r: 0.02, len: 0.9, pos: [-0.27, y, 0.1], rot: [90, 0, 0] },
     ...[0.27, -0.27].flatMap((x) => [post(x, -0.3, y), post(x, 0.5, y)]), frame([0.7, 0.05, 0.07], [0, 0.025, -0.3]), frame([0.7, 0.05, 0.07], [0, 0.025, 0.5]),
   ],
-  // Chest-supported T-bar row: an angled chest pad, a lever from a floor pivot, plates at the handle.
+  // Chest-supported T-bar row: an angled chest pad, a lever from a floor pivot behind the lifter running
+  // forward between the feet, plates at the handle. The pivot is equidistant from both grips, so it stays rigid.
   tbarRow: () => [
     pad([0.36, 0.08, 0.6], [0, 1.075, 0.127], [-40, 0, 0]), frame([0.07, 0.95, 0.07], [0.2, 0.475, 0.2]), frame([0.07, 0.95, 0.07], [-0.2, 0.475, 0.2]), frame([0.6, 0.05, 0.6], [0, 0.025, 0.1]),
-    { type: 'link', from: [0, 0.12, 1.15], to: 'grips', r: 0.025, c: 'metal' }, frame([0.1, 0.1, 0.1], [0, 0.06, 1.15]),
+    { type: 'link', from: [0, 0.12, -0.656], to: 'grips', r: 0.025, c: 'metal', rigid: true }, frame([0.1, 0.1, 0.1], [0, 0.06, -0.656]),
     { type: 'cyl', r: 0.02, len: 0.34, follow: 'grips', rot: X90 },
     { type: 'cyl', r: 0.2, len: 0.05, follow: 'grips', offset: [0, -0.03, 0.18], rot: [90, 0, 0], c: 'plate' },
   ],
@@ -120,8 +123,44 @@ window.PROPS = {
   lyingLegCurl: () => [
     pad([0.36, 0.08, 1.3], [0, 0.4, 0.23]), frame([0.4, 0.36, 0.9], [0, 0.18, 0.3]),
     { type: 'cyl', r: 0.055, len: 0.44, follow: 'shinBack', rot: X90, c: 'pad' },
-    { type: 'link', from: [0.3, 0.54, -0.49], to: 'shinBack', toOffset: [0.3, 0, 0], r: 0.022, c: 'frame' },
+    { type: 'link', from: [0.3, 0.54, -0.49], to: 'shinBack', toOffset: [0.3, 0, 0], r: 0.022, c: 'frame', rigid: true },
     { type: 'cyl', r: 0.05, len: 0.1, pos: [0.3, 0.54, -0.49], rot: X90, c: 'frame' },
+  ],
+  // ---- Batch 3 (P26.3) ----
+  // A cable handle (D-handle) in one hand.
+  handle: (at) => ({ type: 'box', size: [0.1, 0.03, 0.03], follow: at, c: 'metal' }),
+  // Standing calf machine: shoulder pads on a lever from the tower behind. The pivot sits level with
+  // the middle of the pads' travel (`y`), so a 9 cm rise barely changes the lever's length.
+  standingCalf: ({ y = 1.663 } = {}) => [
+    frame([0.14, 2.2, 0.14], [0, 1.1, -0.8]), frame([0.5, 0.05, 0.8], [0, 0.025, -0.35]),
+    { type: 'box', size: [0.5, 0.08, 0.14], pos: [0, 0.04, 0.14], c: 'metal' },
+    { type: 'cyl', r: 0.05, len: 0.12, pos: [0, y, -0.75], rot: X90, c: 'frame' },
+    { type: 'link', from: [0, y, -0.75], to: 'back', toOffset: [0, 0.07, 0], r: 0.03, c: 'frame', rigid: true },
+    { type: 'box', size: [0.46, 0.05, 0.05], follow: 'back', offset: [0, 0.07, 0], c: 'frame' },
+    { type: 'box', size: [0.12, 0.08, 0.22], follow: 'back', offset: [0.16, 0.07, 0.1], c: 'pad' },
+    { type: 'box', size: [0.12, 0.08, 0.22], follow: 'back', offset: [-0.16, 0.07, 0.1], c: 'pad' },
+  ],
+  // Seated hip adduction on an upright seat: a pad inside each knee, on an arm that turns about a
+  // vertical axis under the hip joint (x ±0.1, z 0), the same axis the thigh swings about.
+  adduction: () => [
+    pad([0.42, 0.08, 0.48], [0, 0.46, 0.1]), pad([0.42, 0.75, 0.08], [0, 0.93, -0.16], [-4, 0, 0]),
+    frame([0.5, 0.42, 0.5], [0, 0.21, 0.02]),
+    ...[['kneeL', 1], ['kneeR', -1]].flatMap(([k, s]) => [
+      { type: 'cyl', r: 0.05, len: 0.22, follow: k, offset: [-s * 0.07, 0, 0], c: 'pad' },
+      { type: 'cyl', r: 0.03, len: 0.16, pos: [s * 0.1, 0.42, 0], c: 'frame' },
+      { type: 'link', from: [s * 0.1, 0.5, 0], to: k, toOffset: [0, -0.06, 0], r: 0.022, c: 'frame', rigid: true },
+    ]),
+  ],
+  // Machine hip thrust: a back pad, and a hip pad on two levers pivoting where the hips' path is centred
+  // (y 0.592, z -0.495: fitted with fit.mjs), so the levers stay rigid.
+  hipThrustMachine: () => [
+    pad([1.0, 0.07, 0.3], [0, 0.395, -0.62]), frame([0.9, 0.36, 0.2], [0, 0.18, -0.64]), frame([1.0, 0.05, 1.7], [0, 0.025, 0.1]),
+    { type: 'box', size: [0.5, 0.08, 0.2], follow: 'hips', offset: [0, 0.07, 0], c: 'pad' },
+    ...[1, -1].flatMap((s) => [
+      frame([0.07, 0.592, 0.07], [s * 0.42, 0.296, -0.495]),
+      { type: 'cyl', r: 0.045, len: 0.08, pos: [s * 0.42, 0.592, -0.495], rot: [0, 0, 90], c: 'frame' },
+      { type: 'link', from: [s * 0.38, 0.592, -0.495], to: 'hips', toOffset: [s * 0.3, 0.07, 0], r: 0.025, c: 'frame', rigid: true },
+    ]),
   ],
   mat: (z = 0.1, len = 1.6) => [{ type: 'box', size: [0.65, 0.02, len], pos: [0, 0.01, z], c: 'pad' }],
 };
