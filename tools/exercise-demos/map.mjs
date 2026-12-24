@@ -4,10 +4,15 @@
 import fs from 'node:fs'; import map from './catalog-map.js'; import { VERSION } from './version.js';
 
 const seed = fs.readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8');
-const ids = new Map([...seed.matchAll(/\('([0-9a-f-]{36})', '((?:[^']|'')*)'/g)].map((m) => [m[2].replace(/''/g, "'"), m[1]]));
+// name -> every catalog id with that name: a few names exist twice (an old row and its newer twin), and
+// both must get the demo, or whichever one people log shows none (found in P26.3: Ab Wheel Rollout).
+const ids = new Map();
+for (const m of seed.matchAll(/\('([0-9a-f-]{36})', '((?:[^']|'')*)'/g)) {
+  const name = m[2].replace(/''/g, "'"); ids.set(name, [...(ids.get(name) ?? []), m[1]]);
+}
 const out = {}, missing = [];
 for (const [demo, names] of Object.entries(map)) for (const n of names) {
-  if (ids.has(n)) out[ids.get(n)] = demo; else missing.push(`${demo}: ${n}`);
+  if (ids.has(n)) for (const id of ids.get(n)) out[id] = demo; else missing.push(`${demo}: ${n}`);
 }
 if (missing.length) { console.error('Not in the catalog:\n  ' + missing.join('\n  ')); process.exit(1); }
 fs.mkdirSync('out', { recursive: true }); fs.writeFileSync('out/demo-map.json', JSON.stringify(out, null, 1) + '\n');

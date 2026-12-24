@@ -44,8 +44,8 @@ window.EXERCISES.push(
   { id: 'glute-bridge', name: 'Barbell Glute Bridge (Floor)', es: 'Puente de glúteos con barra en el suelo', view: [50, 18], tempo: [1.0, 0.4, 1.1, 0.3],
     props: [P.mat(-0.1, 1.7), { type: 'barbell', attach: 'hips' }],
     keys: [
-      { root: { p: [0, 0.12, 0], r: [-90, 0, 0] }, neck: [0], ...sym('leg', [0.15, 0.075, 0.42], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
-      { root: { p: [0, 0.37, -0.067], r: [-120, 0, 0] }, neck: [30], ...sym('leg', [0.15, 0.075, 0.42], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
+      { root: { p: [0, 0.145, 0], r: [-90, 0, 0] }, neck: [0], ...sym('leg', [0.15, 0.075, 0.42], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
+      { root: { p: [0, 0.4, -0.067], r: [-120, 0, 0] }, neck: [30], ...sym('leg', [0.15, 0.075, 0.42], [0.2, 1, 0.6]), ...sym('arm', [0.4, -0.03, 0.17], [1, 0.3, 0.6], { space: 'root' }) },
     ] },
 
   // ---------- Push ----------
@@ -73,7 +73,7 @@ window.EXERCISES.push(
       { ...FLAT, ...fkPair('arm', [90, 0, 0, 15]) },
       { ...FLAT, ...fkPair('arm', [10, 80, 0, 25]) },
     ] },
-  { id: 'dips', name: 'Parallel Bar Tricep Dips', es: 'Fondos en paralelas', view: [70, 10], tempo: [1.1, 0.2, 0.9, 0.4],
+  { id: 'dips', name: 'Parallel Bar Tricep Dips', es: 'Fondos en paralelas', view: [70, 10], fixedHands: true, tempo: [1.1, 0.2, 0.9, 0.4],
     props: [P.dipBars()],
     keys: [
       { root: { p: [0, 1.35, -0.03], r: [5, 0, 0] }, ...sym('arm', [0.27, 1.27, 0.05], [0.2, 0, -1]), ...fkPair('leg', [10, 3, 0, 70], { ankle: -20 }) },
@@ -88,10 +88,10 @@ window.EXERCISES.push(
         legL: { ik: [0.13, 0.075, 0.32], pole: [0.2, 0, 1] }, legR: { ik: [-0.13, 0.075, -0.3], pole: [-0.2, 0, 1] } },
     ] },
   { id: 'straight-bar-pushdown', name: 'Cable Tricep Pushdown (Straight Bar)', es: 'Extensión de tríceps en polea con barra recta', view: [70, 10], tempo: [0.8, 0.3, 1.1, 0.3],
-    props: [P.cable({ z: 0.45, y: 2.0 }), { type: 'latbar', len: 0.6, ends: false }],
+    props: [P.cable({ z: 0.6, y: 2.0 }), { type: 'latbar', len: 0.6, ends: false }],
     keys: [
       { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [-4, 6, 0, 105]), ...STAND(0.14, 8) },
-      { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [-4, 6, 0, 8]), ...STAND(0.14, 8) },
+      { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [10, 4, 0, 8]), ...STAND(0.14, 8) },
     ] },
   { id: 'skullcrusher', name: 'Lying EZ-Bar Tricep Extension (Skullcrusher)', es: 'Press francés tumbado con barra Z', view: [70, 26], tempo: [1.1, 0.25, 0.9, 0.35],
     props: [P.flatBench(), { type: 'barbell', attach: 'hands', len: 1.3, plateR: 0.13 }],
@@ -110,8 +110,8 @@ window.EXERCISES.push(
   { id: 'tbar-row', name: 'Chest-Supported T-Bar Row', es: 'Remo en T con apoyo en el pecho', view: [80, 12], tempo: [0.8, 0.3, 1.1, 0.3],
     props: [P.tbarRow()],
     keys: [
-      { root: { p: [0, 0.98, -0.25], r: [50, 0, 0] }, neck: [-10], ...sym('leg', [0.15, 0.075, -0.15], [0.2, 0, 1]), ...sym('arm', [0.12, 0.72, 0.22], [0.3, 1, -1]) },
-      { root: { p: [0, 0.98, -0.25], r: [50, 0, 0] }, neck: [-10], ...sym('leg', [0.15, 0.075, -0.15], [0.2, 0, 1]), ...sym('arm', [0.14, 0.97, -0.02], [0.3, 1, -1]) },
+      { root: { p: [0, 0.965, -0.25], r: [50, 0, 0] }, neck: [-10], ...sym('leg', [0.15, 0.075, -0.15], [0.2, 0, 1]), ...sym('arm', [0.12, 0.72, 0.22], [0.3, 1, -1]) },
+      { root: { p: [0, 0.965, -0.25], r: [50, 0, 0] }, neck: [-10], ...sym('leg', [0.15, 0.075, -0.15], [0.2, 0, 1]), ...sym('arm', [0.14, 0.97, -0.02], [0.3, 1, -1]) },
     ] },
   { id: 'single-arm-db-row', name: 'Single-Arm Dumbbell Row', es: 'Remo a una mano con mancuerna', view: [-60, 15], tempo: [0.8, 0.3, 1.1, 0.3],
     props: [{ type: 'box', size: [0.32, 0.07, 1.3], pos: [0.12, 0.395, 0.15], c: 'pad' },
@@ -167,17 +167,17 @@ window.EXERCISES.push(
     ] },
 
   // ---------- Core ----------
-  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', es: 'Elevación de piernas colgado', view: [70, 8], tempo: [1.0, 0.3, 1.2, 0.4],
+  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', es: 'Elevación de piernas colgado', view: [70, 8], fixedHands: true, tempo: [1.0, 0.3, 1.2, 0.4],
     props: [P.pullupBar({ y: 2.3 })],
     keys: [
-      { root: { p: [0, 1.17, -0.02], r: [0, 0, 0] }, ...sym('arm', [0.3, 2.3, 0], [1, -1, 0]), ...fkPair('leg', [0, 3, 0, 3]) },
+      { root: { p: [0, 1.195, -0.02], r: [0, 0, 0] }, ...sym('arm', [0.3, 2.3, 0], [1, -1, 0]), ...fkPair('leg', [0, 3, 0, 3]) },
       { root: { p: [0, 1.2, -0.05], r: [-10, 0, 0] }, ...sym('arm', [0.3, 2.3, 0], [1, -1, 0]), ...fkPair('leg', [95, 3, 0, 5]) },
     ] },
-  { id: 'ab-wheel', name: 'Ab Wheel Rollout', es: 'Rueda abdominal', view: [80, 12], tempo: [1.3, 0.3, 1.1, 0.4],
+  { id: 'ab-wheel', name: 'Ab Wheel Rollout', es: 'Rueda abdominal', view: [80, 12], pivot: [0.075, -0.47], tempo: [1.3, 0.3, 1.1, 0.4],
     props: [P.mat(0.1, 2.2), { type: 'cyl', r: 0.09, len: 0.07, follow: 'grips', rot: [0, 0, 90], c: 'plate' }, { type: 'cyl', r: 0.015, len: 0.32, follow: 'grips', rot: [0, 0, 90] }],
     keys: [
-      { root: { p: [0, 0.516, -0.353], r: [71, 0, 0] }, neck: [-10], ...sym('arm', [0.12, 0.09, 0.12], [0.3, 1, -0.3]), ...sym('leg', [0.1, 0.07, -0.83], [0, -1, 0.2], { footPitch: 170 }) },
-      { root: { p: [0, 0.227, 0.061], r: [70, 0, 0] }, neck: [-10], ...sym('arm', [0.12, 0.09, 1.04], [0.3, 1, -0.3]), ...sym('leg', [0.1, 0.07, -0.83], [0, -1, 0.2], { footPitch: 170 }) },
+      { root: { p: [0, 0.516, -0.31], r: [71, 0, 0] }, neck: [-10], ...sym('arm', [0.12, 0.09, 0.12], [0.3, 1, -0.3]), ...sym('leg', [0.1, 0.08, -0.9], [0, -1, 0.2], { footPitch: 170 }) },
+      { root: { p: [0, 0.227, -0.004], r: [72, 0, 0] }, neck: [-10], ...sym('arm', [0.12, 0.09, 1.0], [0.3, 1, -0.3]), ...sym('leg', [0.1, 0.08, -0.9], [0, -1, 0.2], { footPitch: 170 }) },
     ] },
 );
 }

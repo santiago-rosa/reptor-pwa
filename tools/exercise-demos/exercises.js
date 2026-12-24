@@ -79,12 +79,12 @@ window.EXERCISES = [
     props: [{ type: 'barbell', attach: 'hands' }],
     keys: [
       { root: { p: [0, 0.6, -0.28], r: [62, 0, 0] }, spine: [5, 0, 0], neck: [-30], ...sym('arm', [0.24, 0.225, 0.09], [0, 0, -1]), ...sym('leg', [0.13, 0.075, 0], [0.4, 0, 1], { toeOut: 8 }) },
-      { root: { p: [0, UP, 0], r: [0, 0, 0] }, spine: [0, 0, 0], neck: [0], ...sym('arm', [0.24, 0.86, 0.08], [0, 0, -1]), ...sym('leg', [0.13, 0.075, 0], [0.4, 0, 1], { toeOut: 8 }) },
+      { root: { p: [0, UP, 0], r: [0, 0, 0] }, spine: [0, 0, 0], neck: [0], ...sym('arm', [0.24, 0.9, 0.08], [0, 0, -1]), ...sym('leg', [0.13, 0.075, 0], [0.4, 0, 1], { toeOut: 8 }) },
     ] },
   { id: 'rdl', name: 'Romanian Deadlift (Barbell)', es: 'Peso muerto rumano con barra', view: [58, 10], tempo: [1.3, 0.2, 1.0, 0.4],
     props: [{ type: 'barbell', attach: 'hands' }],
     keys: [
-      { root: { p: [0, UP, 0], r: [0, 0, 0] }, spine: [0, 0, 0], neck: [0], ...sym('arm', [0.24, 0.86, 0.08], [0, 0, -1]), ...STAND(0.13, 6) },
+      { root: { p: [0, UP, 0], r: [0, 0, 0] }, spine: [0, 0, 0], neck: [0], ...sym('arm', [0.24, 0.9, 0.08], [0, 0, -1]), ...STAND(0.13, 6) },
       { root: { p: [0, 0.93, -0.18], r: [72, 0, 0] }, spine: [5, 0, 0], neck: [-18], ...sym('arm', [0.24, 0.47, 0.07], [0, 0, -1]), ...STAND(0.13, 6) },
     ] },
 
@@ -116,7 +116,7 @@ window.EXERCISES = [
   { id: 'smith-incline-press', name: 'Smith Machine Incline Bench Press', es: 'Press inclinado en máquina Smith', view: [70, 22], tempo: [1.1, 0.25, 0.9, 0.35],
     props: [P.inclineBench(30), P.smith({ z: -0.29 }), { type: 'barbell', attach: 'hands' }],
     keys: [
-      { ...INCLINE, ...sym('arm', [0.38, 1.35, -0.29], INCLINE_POLE) },
+      { ...INCLINE, ...sym('arm', [0.38, 1.33, -0.29], INCLINE_POLE) },
       { ...INCLINE, ...sym('arm', [0.38, 0.89, -0.29], INCLINE_POLE) },
     ] },
   { id: 'overhead-press', name: 'Standing Barbell Overhead Press', es: 'Press militar de pie con barra', view: [35, 8], tempo: [1.0, 0.3, 1.1, 0.4],
@@ -133,14 +133,14 @@ window.EXERCISES = [
     ] },
   { id: 'push-up', name: 'Push-Up', es: 'Flexión de brazos', view: [90, 14], tempo: [1.0, 0.2, 0.9, 0.4],
     keys: [
-      { root: { p: [0, 0.471, 0.866], r: [70.2, 0, 0] }, spine: [0, 0, 0], neck: [-8], ...sym('arm', [0.27, 0.04, 1.37], [0.7, 0.6, -1]), ...fkPair('leg', [0, 2, 0, 0], { ankle: 0 }) },
-      { root: { p: [0, 0.251, 0.915], r: [84.3, 0, 0] }, spine: [0, 0, 0], neck: [-8], ...sym('arm', [0.27, 0.04, 1.37], [0.7, 0.6, -1]), ...fkPair('leg', [0, 2, 0, 0], { ankle: 0 }) },
+      { root: { p: [0, 0.471, 0.866], r: [70.2, 0, 0] }, spine: [0, 0, 0], neck: [-8], ...sym('arm', [0.27, 0.04, 1.37], [0.7, 0.6, -1]), ...fkPair('leg', [0, 2, 0, 0], { ankle: -55 }) },
+      { root: { p: [0, 0.251, 0.915], r: [84.3, 0, 0] }, spine: [0, 0, 0], neck: [-8], ...sym('arm', [0.27, 0.04, 1.37], [0.7, 0.6, -1]), ...fkPair('leg', [0, 2, 0, 0], { ankle: -55 }) },
     ] },
   { id: 'triceps-pushdown', name: 'Cable Tricep Pushdown (Rope)', es: 'Extensión de tríceps en polea con cuerda', view: [70, 10], tempo: [0.8, 0.3, 1.1, 0.3],
-    props: [P.cable({ z: 0.45, y: 2.0, toOffset: [0, 0.12, 0] }), P.rope(0.12)],
+    props: [P.cable({ z: 0.6, y: 2.0, toOffset: [0, 0.12, 0] }), P.rope(0.12)],
     keys: [
       { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [-4, 8, 0, 105]), ...STAND(0.14, 8) },
-      { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [-4, 14, 0, 8]), ...STAND(0.14, 8) },
+      { root: { p: [0, UP - 0.01, 0], r: [8, 0, 0] }, spine: [4, 0, 0], ...fkPair('arm', [10, 6, 0, 8]), ...STAND(0.14, 8) },
     ] },
   { id: 'lateral-raise', name: 'Standing Dumbbell Lateral Raise', es: 'Elevaciones laterales con mancuernas', view: [25, 10], tempo: [0.9, 0.3, 1.2, 0.3],
     props: [{ type: 'dumbbells', axis: [0, 0, 1] }],
@@ -150,16 +150,16 @@ window.EXERCISES = [
     ] },
 
   // ---------- Pull ----------
-  { id: 'pull-up', name: 'Pull-Up', es: 'Dominadas', view: [60, 8], tempo: [1.0, 0.3, 1.2, 0.3],
+  { id: 'pull-up', name: 'Pull-Up', es: 'Dominadas', view: [60, 8], fixedHands: true, tempo: [1.0, 0.3, 1.2, 0.3],
     props: [P.pullupBar({ y: 2.3 })],
     keys: [
-      { root: { p: [0, 1.16, -0.06], r: [-5, 0, 0] }, ...sym('arm', [0.38, 2.3, 0], [1, -1, 0.2]), ...fkPair('leg', [12, 3, 0, 60], { ankle: -25 }) },
+      { root: { p: [0, 1.22, -0.06], r: [-5, 0, 0] }, ...sym('arm', [0.38, 2.3, 0], [1, -1, 0.2]), ...fkPair('leg', [12, 3, 0, 60], { ankle: -25 }) },
       { root: { p: [0, 1.62, -0.08], r: [-8, 0, 0] }, ...sym('arm', [0.38, 2.3, 0], [1, -1, 0.2]), ...fkPair('leg', [12, 3, 0, 60], { ankle: -25 }) },
     ] },
   { id: 'lat-pulldown', name: 'Lat Pulldown (Wide Overhand Grip)', es: 'Jalón al pecho agarre ancho', view: [60, 10], tempo: [0.9, 0.3, 1.2, 0.3],
     props: [P.pulldown()],
     keys: [
-      { root: { p: [0, 0.6, 0.05], r: [-8, 0, 0] }, ...sym('arm', [0.42, 1.68, 0.12], [1, -1, -0.3]), ...sym('leg', [0.2, 0.075, 0.52], [0.2, 0.3, 1]) },
+      { root: { p: [0, 0.6, 0.05], r: [-8, 0, 0] }, ...sym('arm', [0.42, 1.655, 0.12], [1, -1, -0.3]), ...sym('leg', [0.2, 0.075, 0.52], [0.2, 0.3, 1]) },
       { root: { p: [0, 0.6, 0.05], r: [-18, 0, 0] }, neck: [-8], ...sym('arm', [0.42, 1.15, 0.12], [1, -1, -0.3]), ...sym('leg', [0.2, 0.075, 0.52], [0.2, 0.3, 1]) },
     ] },
   { id: 'seated-cable-row', name: 'Seated Cable Row (Neutral Close Grip)', es: 'Remo sentado en polea agarre neutro', view: [85, 12], tempo: [0.9, 0.3, 1.2, 0.3],
