@@ -25,6 +25,7 @@ import { TrainerTemplatesPage } from './presentation/pages/trainer/TrainerTempla
 import { TemplateRoutineBuilderPage } from './presentation/pages/trainer/TemplateRoutineBuilderPage'
 import { TrainerRoutineBuilderPage } from './presentation/pages/trainer/TrainerRoutineBuilderPage'
 import { TrainerSessionDetailPage } from './presentation/pages/trainer/TrainerSessionDetailPage'
+import { TrainerPaymentsPage } from './presentation/pages/trainer/TrainerPaymentsPage'
 import { RequireAdmin } from './presentation/components/RequireAdmin'
 import { AdminLayout } from './presentation/layouts/AdminLayout'
 import { AdminOverviewPage } from './presentation/pages/admin/AdminOverviewPage'
@@ -121,6 +122,7 @@ export function AppRoutes() {
               <Route path="/trainer/clients/:clientId/routines/:routineId/edit" element={<TrainerRoutineBuilderPage />} />
               <Route path="/trainer/clients/:clientId/history/:sessionId" element={<TrainerSessionDetailPage />} />
               <Route path="/trainer/templates" element={<TrainerTemplatesPage />} />
+              <Route path="/trainer/payments" element={<TrainerPaymentsPage />} />
               <Route path="/trainer/templates/routines/new" element={<TemplateRoutineBuilderPage />} />
               <Route path="/trainer/templates/routines/:routineId/edit" element={<TemplateRoutineBuilderPage />} />
               <Route path="/trainer/*" element={<Navigate to="/trainer/clients" replace />} />

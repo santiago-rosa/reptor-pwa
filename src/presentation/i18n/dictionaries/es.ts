@@ -16,6 +16,7 @@ import { supportMessages } from '../messages/support'
 import { coachAccessMessages } from '../messages/coachAccess'
 import { organizationMessages } from '../messages/organizations'
 import { orgChartMessages } from '../messages/orgChart'
+import { paymentMessages } from '../messages/payments'
 
 /** Spanish (P25.1). Neutral Latin American Spanish, addressing the user as "tú". */
 export const es: Dictionary = {
@@ -25,6 +26,7 @@ export const es: Dictionary = {
   ...coachAccessMessages.es,
   ...organizationMessages.es,
   ...orgChartMessages.es,
+  ...paymentMessages.es,
   ...importMessages.es,
   ...trainerMessages.es,
   ...coachingMessages.es,
@@ -65,6 +67,7 @@ export const es: Dictionary = {
     profile: 'Perfil',
     clients: 'Clientes',
     templates: 'Plantillas',
+    payments: 'Pagos',
     athlete: 'Atleta',
     trainerBadge: 'Entrenador',
     modeSwitch: 'Modo',

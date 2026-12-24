@@ -17,6 +17,9 @@ import { SupabaseTrainerClientRepository } from '@/infrastructure/supabase/repos
 import { SupabaseWorkoutSessionRepository } from '@/infrastructure/supabase/repositories/SupabaseWorkoutSessionRepository'
 import { SupabaseAdminRepository } from '@/infrastructure/supabase/repositories/SupabaseAdminRepository'
 import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/repositories/SupabaseOrganizationRepository'
+import { SupabasePaymentRepository } from '@/infrastructure/supabase/repositories/SupabasePaymentRepository'
+import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/ManagePaymentSettings'
+import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
 import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
 import { CloneGymPlanToMembers, CloneGymRoutineToMembers } from '@/domain/usecases/CloneGymTemplateToMembers'
 import { GetGymInvites } from '@/domain/usecases/GetGymInvites'
@@ -121,6 +124,7 @@ const buildRepos = (client: SupabaseClient) => ({
   sessions: new SupabaseWorkoutSessionRepository(client),
   admin: new SupabaseAdminRepository(client),
   organizations: new SupabaseOrganizationRepository(client),
+  payments: new SupabasePaymentRepository(client),
 })
 
 type Repos = ReturnType<typeof buildRepos>
@@ -195,6 +199,11 @@ const buildUseCases = (r: Repos) => ({
   getGymMemberActivity: new GetGymMemberActivity(r.organizations),
   getGymActionLog: new GetGymActionLog(r.organizations),
   renameGym: new RenameGym(r.organizations),
+  getPaymentSettings: new GetPaymentSettings(r.payments),
+  savePaymentSettings: new SavePaymentSettings(r.payments),
+  getClientFees: new GetClientFees(r.payments),
+  setClientFee: new SetClientFee(r.payments),
+  removeClientFee: new RemoveClientFee(r.payments),
 })
 
 export interface TestUser {

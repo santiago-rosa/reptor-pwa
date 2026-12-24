@@ -4,10 +4,10 @@ import type { Language } from '../i18n/languages'
 import type { Routine } from '@/domain/entities/Routine'
 import { workingVolume, type WorkoutSession } from '@/domain/entities/WorkoutSession'
 
-export type ClientDetailTab = 'overview' | 'plans' | 'history' | 'progress'
+export type ClientDetailTab = 'overview' | 'plans' | 'history' | 'progress' | 'payments'
 
 export const clientDetailTabs = (language: Language = 'en'): { id: ClientDetailTab; label: string }[] =>
-  (['overview', 'plans', 'history', 'progress'] as const).map((id) => ({ id, label: DICTIONARIES[language].clientDetailTabs[id] }))
+  (['overview', 'plans', 'history', 'progress', 'payments'] as const).map((id) => ({ id, label: DICTIONARIES[language].clientDetailTabs[id] }))
 
 export const CLIENT_DETAIL_TABS = clientDetailTabs('en')
 
@@ -85,6 +85,7 @@ export function volumeSince(sessions: WorkoutSession[], days: number, now = new 
 /** Trainer routes for one client's plans & routines. */
 export const clientPlansPath = (clientId: string) => `/trainer/clients/${clientId}?tab=plans`
 export const clientHistoryPath = (clientId: string) => `/trainer/clients/${clientId}?tab=history`
+export const clientPaymentsPath = (clientId: string) => `/trainer/clients/${clientId}?tab=payments`
 export const clientSessionPath = (clientId: string, sessionId: string) =>
   `/trainer/clients/${clientId}/history/${sessionId}`
 export const clientNewRoutinePath = (clientId: string, planId?: string | null) =>

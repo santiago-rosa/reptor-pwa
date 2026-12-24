@@ -1,0 +1,186 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { TrainerPaymentsPage } from '../trainer/TrainerPaymentsPage'
+import { TrainerClientDetailPage } from '../trainer/TrainerClientDetailPage'
+import { usePaymentStore } from '../../stores/paymentStore'
+import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
+import { useClientDetailStore } from '../../stores/clientDetailStore'
+import { useAuthStore } from '../../stores/authStore'
+import { AppError } from '@/domain/errors'
+import { DEFAULT_PAYMENT_SETTINGS, monthStart, type ClientFee, type PaymentSettings } from '@/domain/entities/ClientPayments'
+import type { TrainerClient } from '@/domain/entities/TrainerClient'
+
+const link = (over: Partial<TrainerClient> = {}): TrainerClient => ({
+  id: 'l-1', trainerId: 't', trainerName: null, trainerEmail: null, clientId: 'c-1',
+  clientName: 'Maria Lopez', clientEmail: 'maria@x.co', inviteEmail: null, inviteCode: 'AAA111BBB222', status: 'active', ...over,
+})
+
+const settings = (over: Partial<PaymentSettings> = {}): PaymentSettings => ({
+  ...DEFAULT_PAYMENT_SETTINGS, paymentAlias: 'juan.mp', defaultFee: 40000, ...over,
+})
+
+const paymentActions = () => ({
+  fetch: vi.fn().mockResolvedValue(undefined),
+  saveSettings: vi.fn().mockResolvedValue(undefined),
+  setFee: vi.fn().mockResolvedValue(undefined),
+  removeFee: vi.fn().mockResolvedValue(undefined),
+})
+
+const setPayments = (state: { settings?: PaymentSettings | null; fees?: Record<string, ClientFee>; loaded?: boolean; error?: string | null }) =>
+  usePaymentStore.setState({ settings: null, fees: {}, loaded: true, loading: false, error: null, ...paymentActions(), ...state })
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/trainer/payments" element={<TrainerPaymentsPage />} />
+        <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
+      </Routes>
+    </MemoryRouter>
+  )
+
+beforeEach(() => {
+  useAuthStore.setState({ user: { id: 't' } as never })
+  useTrainerClientsStore.setState({
+    clients: [
+      link(),
+      link({ id: 'l-2', clientId: 'c-2', clientName: 'Ana Diaz' }),
+      link({ id: 'l-3', clientId: 'c-3', clientName: 'Old Client', status: 'archived' }),
+      link({ id: 'l-4', clientId: null, clientName: null, status: 'pending' }),
+    ],
+    stats: {}, loading: false, error: null, hasFetched: true,
+    fetchClients: vi.fn().mockResolvedValue(undefined),
+  })
+})
+
+describe('Payments page (P42.1)', () => {
+  it('loads payments and lists current clients with their fee', () => {
+    setPayments({
+      settings: settings(),
+      fees: { 'c-1': { clientId: 'c-1', amount: null, dueDay: null, startMonth: '2026-12-01', paused: false } },
+    })
+    renderAt('/trainer/payments')
+    expect(usePaymentStore.getState().fetch).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Payments' })).toBeInTheDocument()
+
+    const list = screen.getByRole('list')
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^Ana DiazNo feeSet fee$/),
+      expect.stringMatching(/^Maria LopezARS\s40,000 a month, due on the 10thChange$/),
+    ])
+    expect(within(rows[0]!).getByRole('link', { name: 'Set fee' })).toHaveAttribute('href', '/trainer/clients/c-2?tab=payments')
+  })
+
+  it('starts from the defaults and saves the settings', async () => {
+    setPayments({})
+    renderAt('/trainer/payments')
+    expect(screen.getByLabelText('Due day')).toHaveValue('10')
+    expect(screen.getByLabelText('Grace days')).toHaveValue(5)
+    expect(screen.getByLabelText('Currency')).toHaveValue('ARS')
+
+    fireEvent.change(screen.getByLabelText('Alias, CBU or CVU'), { target: { value: 'juan.mp' } })
+    fireEvent.change(screen.getByLabelText('Account holder'), { target: { value: 'Juan' } })
+    fireEvent.change(screen.getByLabelText('Default monthly fee'), { target: { value: '40000' } })
+    fireEvent.change(screen.getByLabelText('Due day'), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'USD' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'))
+    expect(usePaymentStore.getState().saveSettings).toHaveBeenCalledWith({
+      currency: 'USD', paymentAlias: 'juan.mp', paymentHolder: 'Juan', paymentInstructions: '',
+      defaultFee: 40000, dueDay: 5, graceDays: 5,
+    })
+  })
+
+  it('shows a refusal in the user\'s words, and an empty default fee is none', async () => {
+    setPayments({ settings: settings() })
+    usePaymentStore.setState({ saveSettings: vi.fn().mockRejectedValue(new AppError('graceDaysInvalid', 'x', { max: 28 })) })
+    renderAt('/trainer/payments')
+    fireEvent.change(screen.getByLabelText('Default monthly fee'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Grace days go from 0 to 28')
+    expect(usePaymentStore.getState().saveSettings).toHaveBeenCalledWith(expect.objectContaining({ defaultFee: null }))
+  })
+
+  it('offers a retry when loading fails', () => {
+    setPayments({ loaded: false, error: 'Failed to load payments' })
+    renderAt('/trainer/payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(usePaymentStore.getState().fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('client Payments tab (P42.1)', () => {
+  beforeEach(() => {
+    useClientDetailStore.setState({
+      clientId: 'c-1', plans: [], routines: [], sessions: [], loading: false, error: null,
+      loadClient: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('loads payments when needed, then sets a fee with the defaults', async () => {
+    setPayments({ settings: settings(), loaded: false })
+    const view = renderAt('/trainer/clients/c-1?tab=payments')
+    expect(usePaymentStore.getState().fetch).toHaveBeenCalled()
+    usePaymentStore.setState({ loaded: true })
+    view.rerender(
+      <MemoryRouter initialEntries={['/trainer/clients/c-1?tab=payments']}>
+        <Routes>
+          <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByTestId('fee-status')).toHaveTextContent('No fee')
+    expect(screen.getByLabelText('Amount')).toHaveAttribute('placeholder', expect.stringMatching(/^Your default: ARS\s40,000$/))
+    expect(screen.getByLabelText('Due day')).toHaveDisplayValue('Your default (the 10th)')
+    fireEvent.click(screen.getByRole('button', { name: 'Save fee' }))
+    await waitFor(() => expect(usePaymentStore.getState().setFee).toHaveBeenCalled())
+    expect(usePaymentStore.getState().setFee).toHaveBeenCalledWith({
+      clientId: 'c-1', amount: null, dueDay: null, startMonth: monthStart(new Date()), paused: false,
+    })
+  })
+
+  it('edits an existing fee and removes it', async () => {
+    setPayments({
+      settings: settings(),
+      fees: { 'c-1': { clientId: 'c-1', amount: 38000, dueDay: 15, startMonth: '2026-11-01', paused: false } },
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.getByTestId('fee-status')).toHaveTextContent(/ARS\s38,000 a month, due on the 15th/)
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '39000.5' } })
+    fireEvent.click(screen.getByLabelText('Pause this fee'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save fee' }))
+    await waitFor(() =>
+      expect(usePaymentStore.getState().setFee).toHaveBeenCalledWith({
+        clientId: 'c-1', amount: 39000.5, dueDay: 15, startMonth: '2026-11-01', paused: true,
+      })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove fee' }))
+    await waitFor(() => expect(usePaymentStore.getState().removeFee).toHaveBeenCalledWith('c-1'))
+  })
+
+  it('without a default fee, an amount is needed', () => {
+    setPayments({ settings: null })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.getByText(/You have no default fee yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save fee' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } })
+    expect(screen.getByRole('button', { name: 'Save fee' })).toBeEnabled()
+  })
+
+  it('a client who left: the fee is read-only but can be removed', () => {
+    useTrainerClientsStore.setState({ clients: [link({ status: 'archived', endedAt: '2026-12-20T00:00:00Z' })] })
+    setPayments({
+      settings: settings(),
+      fees: { 'c-1': { clientId: 'c-1', amount: null, dueDay: null, startMonth: '2026-11-01', paused: false } },
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.getByText(/has left, so their fee can't be changed/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Amount')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save fee' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove fee' })).toBeEnabled()
+  })
+})

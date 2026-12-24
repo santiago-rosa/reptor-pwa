@@ -11,6 +11,8 @@ import { usePickableExercises } from '../../hooks/usePickableExercises'
 import type { PickScope } from '../../utils/pickableExercises'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
+import { ClientFeePanel } from '../../components/ClientPayments'
+import { usePaymentStore } from '../../stores/paymentStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
@@ -53,6 +55,35 @@ function Spinner({ label }: { label: string }) {
       <div className="h-6 w-6 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
     </div>
   )
+}
+
+/** The client's fee (P42.1). Loads the coach's payments once; the form starts from them. */
+function ClientPaymentsTab({ clientId, archived }: { clientId: string; archived: boolean }) {
+  const t = useT()
+  const errorOf = useErrorText()
+  const loaded = usePaymentStore((s) => s.loaded)
+  const error = usePaymentStore((s) => s.error)
+
+  useEffect(() => {
+    if (!usePaymentStore.getState().loaded) void usePaymentStore.getState().fetch()
+  }, [])
+
+  if (error && !loaded) {
+    return (
+      <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <span>{errorOf(error)}</span>
+        <button
+          type="button"
+          onClick={() => void usePaymentStore.getState().fetch()}
+          className="shrink-0 rounded-lg bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/30"
+        >
+          {t.common.retry}
+        </button>
+      </div>
+    )
+  }
+  if (!loaded) return <Spinner label={t.payments.loading} />
+  return <ClientFeePanel key={clientId} clientId={clientId} archived={archived} />
 }
 
 function StatTile({ label, value }: { label: string; value: string }) {
@@ -474,6 +505,8 @@ export function TrainerClientDetailPage() {
                 ))}
               </div>
             ))}
+
+          {tab === 'payments' && <ClientPaymentsTab clientId={clientId} archived={isArchived} />}
 
           {tab === 'progress' && (
             <ExerciseProgressView

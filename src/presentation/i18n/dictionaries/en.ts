@@ -20,6 +20,7 @@ import { supportMessages } from '../messages/support'
 import { coachAccessMessages } from '../messages/coachAccess'
 import { organizationMessages } from '../messages/organizations'
 import { orgChartMessages } from '../messages/orgChart'
+import { paymentMessages } from '../messages/payments'
 
 export const en = {
   ...adminMessages.en,
@@ -28,6 +29,7 @@ export const en = {
   ...coachAccessMessages.en,
   ...organizationMessages.en,
   ...orgChartMessages.en,
+  ...paymentMessages.en,
   ...importMessages.en,
   ...trainerMessages.en,
   ...coachingMessages.en,
@@ -68,6 +70,7 @@ export const en = {
     profile: 'Profile',
     clients: 'Clients',
     templates: 'Templates',
+    payments: 'Payments',
     athlete: 'Athlete',
     trainerBadge: 'Trainer',
     modeSwitch: 'Mode',
