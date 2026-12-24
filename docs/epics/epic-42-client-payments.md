@@ -1,0 +1,88 @@
+# Epic 42 — Client Payments (coaches)
+
+MVP 4 (Reptor 2.0) · Status: **Not Started** (0/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
+
+## Epic Goal
+A coach knows, at a glance, which clients have paid, which are due and which are overdue, and how much they earn each month. The client sees what they owe and how to pay, and tells the coach "I paid". Personal coaches only: gym payments get their own epic later.
+
+## Decisions (2026-12-24)
+- **Reptor never moves money.** The client pays by transfer to the coach's alias / CBU / CVU (free for both, any bank), cash or anything else, and the coach records or confirms it. Mercado Pago payment links and checkout were ruled out for now: no official link pre-fills a transfer, and links or checkout charge the coach a fee on every payment (1.49%–6.29% + VAT by payout delay in Mercado Pago's table). An optional "your own Mercado Pago link" field, or a real integration, can come later.
+- **Monthly fees only in v1.** The coach sets defaults once (fee, due day, grace days) and can change the fee or due day per client. Other frequencies come later if a coach asks.
+- **Partial payments, kept simple:** a payment always belongs to one charge (a month or an extra charge), and a charge is paid when its payments add up to its amount. There is no credit balance and no payment spread across charges.
+- **Extra charges:** the coach can add a one-off charge to a client (pro-rated first month, an extra session, anything) with a description, amount and due date.
+- **Free during the beta**, with nothing locked behind a plan.
+
+## Rules
+- **Privacy:** a coach sees only their own fees, charges and payments. The client sees their own charges and their coach's payment details, never the coach's notes. Other coaches of the same client see nothing, and neither does the admin (no amounts in admin mode). RLS enforces it, with pgTAP proving each side; the privacy policy gains a line saying coaches can record what their clients pay them.
+- **Several coaches per client:** each coach bills separately; the client sees one card per coach.
+- **Status is computed, never stored** (as in ADR 45), from plain data and the viewer's local date:
+  - per charge: **Paid**, **Partly paid**, **Waiting for confirmation** (the client said "I paid"), **Due** (from 7 days before the due date until the grace days end), **Overdue** (after the grace days), **Upcoming**;
+  - per client: their most urgent open charge, or **No fee** / **Paused**.
+- **A fee change applies to charges not created yet.** Existing charges keep their amount; payments keep the amount actually paid.
+- **When a client leaves** (unlinked or archived), no new charges are created; their history stays, so past income stays right.
+- **One currency per coach** (ARS by default), formatted with `Intl.NumberFormat` in the app's language.
+- Coach and client actions here need a connection (clear error offline); they are not part of the workout offline queue.
+- Every string in English and Spanish; errors users can cause are `AppError`s.
+
+## Suggested data model (finalised in P42.1 / P42.2, with an ADR)
+- `coach_payment_settings` (one row per coach): currency, payment details (alias / CBU / CVU, holder name, free-text instructions), default monthly fee, due day (1–28, so every month has it), grace days.
+- `client_fees` (one row per coach–client link): fee override (null = the coach's default), due-day override, start month, paused.
+- `client_charges`: coach, client, kind (`monthly` with its month, unique per coach–client–month; or `extra` with a description), amount, due date.
+- `client_payments`: charge, amount, paid on, method (transfer / cash / Mercado Pago / other), coach note, and `confirmed_at` (null while it's a client's "I paid" claim).
+- **Monthly charges are stored**, so each keeps the fee of its month. They're created by an idempotent function up to the current month (plus next month once it's within 7 days), called when the coach or the client opens payments; a daily `pg_cron` run is the backup. P42.2 confirms the approach.
+
+## Stories
+- [ ] **P42.1 — Payment settings and client fees**
+  - Coach: a **Payments** page in Trainer Mode with a Settings section (currency, payment details, default fee, due day, grace days). Client page: a **Payments** tab to set the client's fee (default or custom amount, due day, start month) or pause it.
+  - **Acceptance criteria:**
+    - [ ] A coach saves their settings and a fee for any active client; the values survive a reload.
+    - [ ] Only the coach reads or writes their settings and fees (pgTAP: the client, another coach, a stranger get nothing).
+    - [ ] A client with no fee shows **No fee** wherever status appears.
+- [ ] **P42.2 — Monthly charges, recording payments and status**
+  - Monthly charges appear for every client with a fee. The coach records a payment from the client's Payments tab: amount (defaults to what's left on the charge, can be less), date, method, note. Edit and delete a payment. The roster shows each client's status badge.
+  - **Acceptance criteria:**
+    - [ ] Each active, unpaused fee gets exactly one charge per month from its start month, at that month's fee and due day, however often the function runs (pgTAP + integration).
+    - [ ] A payment smaller than the charge leaves it **Partly paid** with the amount left; further payments complete it. A payment can't exceed what's left.
+    - [ ] Status follows the rules above, unit-tested around the due date and grace days, month ends and time zones.
+    - [ ] The client's Payments tab lists charges newest first with their payments; the roster shows the status badge.
+- [ ] **P42.3 — The Payments page: who's overdue, due and paid**
+  - `/trainer/payments`: clients grouped as Overdue, Waiting for confirmation, Due, Paid, No fee, sorted by urgency (most overdue first), with the amount owed and actions on each row (record payment, open client).
+  - **Acceptance criteria:**
+    - [ ] Every active client with a fee appears in exactly one group; the totals per group match the rows.
+    - [ ] Recording a payment from the page moves the client to the right group without a reload.
+    - [ ] Works on the desktop sidebar and on a phone.
+- [ ] **P42.4 — Extra charges**
+  - From the client's Payments tab: add a one-off charge (description, amount, due date). It's paid, partly paid or overdue like a month. An unpaid extra charge can be deleted.
+  - **Acceptance criteria:**
+    - [ ] An extra charge shows in the client's list, the Payments page and the totals like a monthly one.
+    - [ ] A charge with payments can't be deleted (delete the payments first).
+- [ ] **P42.5 — The client's "Pay now" and "I paid"**
+  - The client's home shows a card per coach with an open or upcoming charge: amount, due date, status. **Pay now** opens a sheet with the coach's payment details and the amount, each with a copy button. **I paid** records a claim (amount, date, optional note): the coach sees **Waiting for confirmation** and confirms it (it becomes a payment) or rejects it.
+  - **Acceptance criteria:**
+    - [ ] The client sees only their own charges and their coaches' payment details (pgTAP).
+    - [ ] A client can create a claim on their own open charge only, and can't confirm it or change a confirmed payment (pgTAP).
+    - [ ] Confirming moves the charge to Paid or Partly paid; rejecting puts it back as it was, and the client sees it.
+    - [ ] A client with no fees sees no card.
+- [ ] **P42.6 — Income and statistics**
+  - On the Payments page:
+    - collected this month (by payment date) vs expected (charges due this month);
+    - total owed by overdue clients;
+    - expected monthly income from active fees;
+    - paying clients and average fee;
+    - income per month for the last 6–12 months (chart);
+    - new and lost paying clients per month;
+    - on-time rate.
+  - **Acceptance criteria:**
+    - [ ] Each figure comes from a pure function over plain charges and payments (unit-tested), so a gym version can reuse it later.
+    - [ ] Figures match a hand-checked fixture (partial payments, extras, a client who left, a paused fee).
+    - [ ] Readable in dark and light mode.
+- [ ] **P42.7 — WhatsApp reminder**
+  - A "Remind" action on overdue and due clients opens WhatsApp with a ready message in the client's language: amount, due date and the coach's payment details.
+  - **Acceptance criteria:**
+    - [ ] The message is built by a pure function (unit-tested in English and Spanish) and opened with a `wa.me` link; with no phone number, WhatsApp opens to choose the contact.
+
+## Later (not in this epic)
+- CSV export of payments (accountant, taxes).
+- An optional Mercado Pago link field, or a real Mercado Pago integration (coach connects their account; webhooks mark payments paid).
+- Weekly, two-weekly or quarterly fees.
+- Gym payments: a separate epic for training centers (Epic 36), opened when needed.
