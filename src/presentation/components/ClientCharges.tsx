@@ -1,0 +1,310 @@
+import { useState, type FormEvent } from 'react'
+import {
+  DEFAULT_CURRENCY,
+  DEFAULT_GRACE_DAYS,
+  PAYMENT_METHODS,
+  PAYMENT_NOTE_MAX,
+  chargeStanding,
+  newestChargesFirst,
+  type ChargeState,
+  type ClientCharge,
+  type ClientPayment,
+  type ClientStanding,
+  type PaymentMethod,
+} from '@/domain/entities/ClientPayments'
+import { usePaymentStore } from '../stores/paymentStore'
+import { useToday } from '../hooks/useToday'
+import { parseDay } from '../utils/clientPayments'
+import { useErrorText, useLanguage, useT } from '../i18n/useT'
+import { formatDate, formatMoney } from '../i18n/format'
+
+const inputClass =
+  'w-full rounded-xl border border-line-strong bg-canvas px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none'
+const smallButton = 'rounded-lg px-2.5 py-1 text-xs font-semibold'
+
+const STANDING_TONE: Record<ClientStanding['kind'], string> = {
+  overdue: 'bg-red-500/15 text-red-300',
+  due: 'bg-amber-500/15 text-warning',
+  paid: 'bg-emerald-500/15 text-emerald-300',
+  paused: 'bg-raised text-tertiary',
+  none: 'bg-raised text-tertiary',
+}
+
+const CHARGE_TONE: Record<ChargeState, string> = {
+  overdue: 'bg-red-500/15 text-red-300',
+  due: 'bg-amber-500/15 text-warning',
+  paid: 'bg-emerald-500/15 text-emerald-300',
+  upcoming: 'bg-raised text-tertiary',
+}
+
+/** A client's payment standing (P42.2): "Overdue · $40.000", "Due · …", "Paid up", "No fee"… */
+export function ClientStandingBadge({ standing, currency }: { standing: ClientStanding; currency: string }) {
+  const t = useT()
+  const language = useLanguage()
+  const owed = formatMoney(standing.owed, currency, language)
+  const label =
+    standing.kind === 'overdue'
+      ? t.clientStanding.overdue(owed)
+      : standing.kind === 'due'
+        ? t.clientStanding.due(owed)
+        : t.clientStanding[standing.kind]
+  return (
+    <span data-testid="client-standing" data-kind={standing.kind} className={`rounded-md px-2 py-0.5 text-xs font-medium ${STANDING_TONE[standing.kind]}`}>
+      {label}
+    </span>
+  )
+}
+
+const dayLabel = (date: string, language: 'en' | 'es') => formatDate(parseDay(date), language, { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** A charge's title: its month ("December 2026") or, for an extra charge, its description */
+const chargeTitle = (charge: ClientCharge, language: 'en' | 'es') =>
+  charge.month ? formatDate(parseDay(charge.month), language, { month: 'long', year: 'numeric' }) : (charge.description ?? '')
+
+/** Records a new payment or edits one. `left`: the most this payment can be. */
+function PaymentForm({
+  charge,
+  payment,
+  left,
+  currency,
+  onDone,
+}: {
+  charge: ClientCharge
+  payment?: ClientPayment
+  left: number
+  currency: string
+  onDone: () => void
+}) {
+  const t = useT()
+  const errorOf = useErrorText()
+  const today = useToday()
+  const [amount, setAmount] = useState(String(payment?.amount ?? left))
+  const [paidOn, setPaidOn] = useState(payment?.paidOn ?? today)
+  const [method, setMethod] = useState<PaymentMethod>(payment?.method ?? 'transfer')
+  const [note, setNote] = useState(payment?.note ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const id = payment?.id ?? charge.id
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    const input = { amount: amount.trim() === '' ? Number.NaN : Number(amount), paidOn, method, note }
+    try {
+      if (payment) await usePaymentStore.getState().updatePayment(payment.id, input, left)
+      else await usePaymentStore.getState().recordPayment({ chargeId: charge.id, ...input }, left)
+      onDone()
+    } catch (err) {
+      setError(err)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="grid gap-2 rounded-xl border border-line bg-canvas/60 p-3 sm:grid-cols-4" aria-label={t.charges.record}>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`pay-amount-${id}`}>
+        <span className="block">{t.charges.amount} ({currency})</span>
+        <input
+          id={`pay-amount-${id}`}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className={inputClass}
+        />
+      </label>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`pay-date-${id}`}>
+        <span className="block">{t.charges.paidOn}</span>
+        <input id={`pay-date-${id}`} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={inputClass} />
+      </label>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`pay-method-${id}`}>
+        <span className="block">{t.charges.method}</span>
+        <select id={`pay-method-${id}`} value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
+          {PAYMENT_METHODS.map((m) => (
+            <option key={m} value={m}>
+              {t.charges.methods[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`pay-note-${id}`}>
+        <span className="block">{t.charges.note}</span>
+        <input id={`pay-note-${id}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={PAYMENT_NOTE_MAX} className={inputClass} />
+      </label>
+      {error !== null && (
+        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200 sm:col-span-4">
+          {errorOf(error)}
+        </div>
+      )}
+      <div className="flex gap-2 sm:col-span-4">
+        <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
+          {saving ? t.common.saving : t.charges.savePayment}
+        </button>
+        <button type="button" onClick={onDone} className="rounded-xl border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised">
+          {t.common.cancel}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Asks once more before removing; shows the refusal if the store throws */
+function ConfirmRemove({ label, question, onConfirm }: { label: string; question: string; onConfirm: () => Promise<void> }) {
+  const t = useT()
+  const errorOf = useErrorText()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className={`${smallButton} text-red-300 hover:bg-red-500/10`}>
+        {label}
+      </button>
+    )
+  }
+  const confirm = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await onConfirm()
+    } catch (err) {
+      setError(err)
+      setBusy(false)
+    }
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+      <span>{question}</span>
+      <button type="button" disabled={busy} onClick={() => void confirm()} className={`${smallButton} bg-red-500/20 text-red-200 hover:bg-red-500/30`}>
+        {t.charges.confirmRemove}
+      </button>
+      <button type="button" disabled={busy} onClick={() => setAsking(false)} className={`${smallButton} text-secondary hover:bg-raised`}>
+        {t.common.cancel}
+      </button>
+      {error !== null && (
+        <span role="alert" className="w-full text-red-300">
+          {errorOf(error)}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** One charge with its payments and actions */
+function ChargeRow({ charge, payments, currency, graceDays }: { charge: ClientCharge; payments: ClientPayment[]; currency: string; graceDays: number }) {
+  const t = useT()
+  const language = useLanguage()
+  const today = useToday()
+  const [form, setForm] = useState<'new' | string | null>(null)
+  const own = payments.filter((p) => p.chargeId === charge.id).sort((a, b) => a.paidOn.localeCompare(b.paidOn))
+  const standing = chargeStanding(charge, own, today, graceDays)
+  const money = (amount: number) => formatMoney(amount, currency, language)
+
+  return (
+    <li data-testid="charge" className="space-y-2 px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-fg first-letter:uppercase">{chargeTitle(charge, language)}</p>
+          <p className="text-xs text-muted">
+            {money(charge.amount)} · {t.charges.due(dayLabel(charge.dueDate, language))}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${CHARGE_TONE[standing.state]}`}>{t.charges.states[standing.state]}</span>
+          {standing.partly && (
+            <span className="text-xs text-muted">
+              {t.charges.partly} · {t.charges.left(money(standing.left))}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {own.length > 0 && (
+        <ul className="space-y-1">
+          {own.map((p) =>
+            form === p.id ? (
+              <li key={p.id}>
+                <PaymentForm
+                  charge={charge}
+                  payment={p}
+                  left={standing.left + p.amount}
+                  currency={currency}
+                  onDone={() => setForm(null)}
+                />
+              </li>
+            ) : (
+              <li key={p.id} data-testid="payment" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas/60 px-3 py-2 text-xs">
+                <span className="text-secondary">
+                  <span className="font-semibold text-fg">{money(p.amount)}</span> ·{' '}
+                  {t.charges.paymentLine(dayLabel(p.paidOn, language), t.charges.methods[p.method])}
+                  {p.note && <span className="block text-muted">{p.note}</span>}
+                </span>
+                <span className="flex items-center gap-1">
+                  <button type="button" onClick={() => setForm(p.id)} className={`${smallButton} text-blue-400 hover:bg-blue-500/10`}>
+                    {t.charges.editPayment}
+                  </button>
+                  <ConfirmRemove
+                    label={t.charges.removePayment}
+                    question={t.charges.confirmRemovePayment}
+                    onConfirm={() => usePaymentStore.getState().deletePayment(p.id)}
+                  />
+                </span>
+              </li>
+            )
+          )}
+        </ul>
+      )}
+
+      {form === 'new' ? (
+        <PaymentForm charge={charge} left={standing.left} currency={currency} onDone={() => setForm(null)} />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {standing.left > 0 && (
+            <button type="button" onClick={() => setForm('new')} className={`${smallButton} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
+              {t.charges.record}
+            </button>
+          )}
+          {own.length === 0 && (
+            <ConfirmRemove
+              label={t.charges.removeCharge}
+              question={t.charges.confirmRemoveCharge}
+              onConfirm={() => usePaymentStore.getState().deleteCharge(charge.id)}
+            />
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** The client's charges, newest first, each with its payments (P42.2) */
+export function ClientChargesList({ clientId }: { clientId: string }) {
+  const t = useT()
+  const settings = usePaymentStore((s) => s.settings)
+  const allCharges = usePaymentStore((s) => s.charges)
+  const payments = usePaymentStore((s) => s.payments)
+  const charges = newestChargesFirst(allCharges.filter((c) => c.clientId === clientId))
+  const currency = settings?.currency ?? DEFAULT_CURRENCY
+  const graceDays = settings?.graceDays ?? DEFAULT_GRACE_DAYS
+
+  return (
+    <section className="space-y-3" aria-labelledby="client-charges-title">
+      <h2 id="client-charges-title" className="text-sm font-semibold uppercase tracking-wider text-muted">
+        {t.charges.title}
+      </h2>
+      {charges.length === 0 ? (
+        <p className="text-sm text-muted">{t.charges.empty}</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+          {charges.map((c) => (
+            <ChargeRow key={c.id} charge={c} payments={payments} currency={currency} graceDays={graceDays} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

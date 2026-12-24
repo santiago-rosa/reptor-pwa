@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom'
 import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { FeeStatusText, PaymentSettingsForm } from '../../components/ClientPayments'
+import { ClientStandingBadge } from '../../components/ClientCharges'
+import { standingFor } from '../../utils/clientPayments'
+import { useToday } from '../../hooks/useToday'
+import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { clientPaymentsPath } from '../../utils/clientDetail'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
@@ -78,6 +82,7 @@ export function TrainerPaymentsPage() {
                       <div className="truncate text-sm font-medium text-fg">{clientDisplayName(c, language)}</div>
                       <FeeStatusText fee={fees[c.clientId!]} settings={settings} />
                     </div>
+                    <RowStanding clientId={c.clientId!} />
                     <Link
                       to={clientPaymentsPath(c.clientId!)}
                       className="shrink-0 text-xs font-semibold text-blue-400 hover:text-blue-300"
@@ -93,4 +98,16 @@ export function TrainerPaymentsPage() {
       )}
     </div>
   )
+}
+
+/** The client's standing next to their fee; "No fee" and "Paused" are already in the fee line */
+function RowStanding({ clientId }: { clientId: string }) {
+  const settings = usePaymentStore((s) => s.settings)
+  const fees = usePaymentStore((s) => s.fees)
+  const charges = usePaymentStore((s) => s.charges)
+  const payments = usePaymentStore((s) => s.payments)
+  const today = useToday()
+  const standing = standingFor(clientId, { settings, fees, charges, payments }, today)
+  if (standing.kind === 'none' || standing.kind === 'paused') return null
+  return <ClientStandingBadge standing={standing} currency={settings?.currency ?? DEFAULT_CURRENCY} />
 }

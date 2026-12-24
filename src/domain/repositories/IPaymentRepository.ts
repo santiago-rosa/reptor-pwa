@@ -1,4 +1,13 @@
-import type { ClientFee, ClientFeeInput, PaymentSettings, PaymentSettingsInput } from '../entities/ClientPayments'
+import type {
+  ClientCharge,
+  ClientFee,
+  ClientFeeInput,
+  ClientPayment,
+  PaymentInput,
+  PaymentSettings,
+  PaymentSettingsInput,
+  RecordPaymentInput,
+} from '../entities/ClientPayments'
 
 /**
  * Client payments for coaches (Epic 42), always the signed-in coach's own. The database keeps
@@ -12,4 +21,15 @@ export interface IPaymentRepository {
   listFees(): Promise<ClientFee[]>
   setFee(input: ClientFeeInput): Promise<ClientFee>
   removeFee(clientId: string): Promise<void>
+  /** Creates the coach's missing monthly charges up to `today` (P42.2); returns how many */
+  ensureCharges(today: string): Promise<number>
+  /** Every charge of the coach's clients, including clients who left */
+  listCharges(): Promise<ClientCharge[]>
+  listPayments(): Promise<ClientPayment[]>
+  /** Refused with `paymentTooLarge` when it's more than what's left on the charge */
+  recordPayment(input: RecordPaymentInput): Promise<ClientPayment>
+  updatePayment(paymentId: string, input: PaymentInput): Promise<ClientPayment>
+  deletePayment(paymentId: string): Promise<void>
+  /** Refused with `chargeHasPayments` while it has payments */
+  deleteCharge(chargeId: string): Promise<void>
 }

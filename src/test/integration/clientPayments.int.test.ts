@@ -73,3 +73,89 @@ describe('payment settings and client fees (P42.1)', () => {
     ))?.message).toMatch(/row-level security/)
   })
 })
+
+/** P42.2: monthly charges are created once per month; payments add up to at most the charge. */
+describe('monthly charges and payments (P42.2)', () => {
+  const months = () => {
+    const now = new Date()
+    const at = (back: number) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - back, 1)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+    }
+    return { m0: at(0), m1: at(1), m2: at(2) }
+  }
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  it('charges each month once from the start month, and records partial payments up to the charge', async () => {
+    const coach = await createUser('ChargeCoach', { trainer: true })
+    const client = await createUser('ChargeClient')
+    await linkByCode(coach, client)
+    const { m0, m1, m2 } = months()
+    await coach.uc.savePaymentSettings.execute({
+      currency: 'ARS', paymentAlias: null, paymentHolder: null, paymentInstructions: null, defaultFee: 40000, dueDay: 28, graceDays: 5,
+    })
+    await coach.uc.setClientFee.execute({ clientId: client.id, amount: null, dueDay: null, startMonth: m2, paused: false })
+
+    const first = await coach.uc.loadClientCharges.execute(today())
+    expect(first.charges.map((c) => [c.month, c.amount, c.dueDate]).sort()).toEqual([
+      [m2, 40000, m2.replace(/01$/, '28')],
+      [m1, 40000, m1.replace(/01$/, '28')],
+      [m0, 40000, m0.replace(/01$/, '28')],
+    ])
+    // However often it runs
+    expect((await coach.uc.loadClientCharges.execute(today())).charges).toHaveLength(3)
+
+    const oldest = first.charges.find((c) => c.month === m2)!
+    const part = await coach.uc.recordClientPayment.execute(
+      { chargeId: oldest.id, amount: 15000, paidOn: today(), method: 'transfer', note: '  first half ' }, 40000
+    )
+    expect(part).toMatchObject({ chargeId: oldest.id, clientId: client.id, amount: 15000, method: 'transfer', note: 'first half' })
+    await coach.uc.recordClientPayment.execute({ chargeId: oldest.id, amount: 25000, paidOn: today(), method: 'cash', note: null })
+    // The database refuses an overpayment even when the app doesn't know what's left
+    const over = await attempt(() =>
+      coach.uc.recordClientPayment.execute({ chargeId: oldest.id, amount: 1, paidOn: today(), method: 'cash', note: null })
+    )
+    expect(over).toMatchObject({ code: 'paymentTooLarge' })
+
+    const edited = await coach.uc.updateClientPayment.execute(part.id, { amount: 10000, paidOn: today(), method: 'mercado_pago', note: null })
+    expect(edited).toMatchObject({ amount: 10000, method: 'mercado_pago', note: null })
+    expect((await coach.uc.loadClientCharges.execute(today())).payments).toHaveLength(2)
+
+    expect(await attempt(() => coach.uc.deleteClientCharge.execute(oldest.id))).toMatchObject({ code: 'chargeHasPayments' })
+    await coach.uc.deleteClientPayment.execute(part.id)
+
+    // An unpaid charge can be removed, and isn't created again
+    const middle = first.charges.find((c) => c.month === m1)!
+    await coach.uc.deleteClientCharge.execute(middle.id)
+    expect((await coach.uc.loadClientCharges.execute(today())).charges.map((c) => c.month).sort()).toEqual([m2, m0].sort())
+  })
+
+  it('nobody else sees or pays into a coach\'s charges, and a client who left gets no new ones', async () => {
+    const coach = await createUser('ChargePrivCoach', { trainer: true })
+    const other = await createUser('ChargePrivOther', { trainer: true })
+    const client = await createUser('ChargePrivClient')
+    const link = await linkByCode(coach, client)
+    await linkByCode(other, client)
+    const { m0 } = months()
+    await coach.uc.setClientFee.execute({ clientId: client.id, amount: 100, dueDay: 28, startMonth: m0, paused: false })
+    const [charge] = (await coach.uc.loadClientCharges.execute(today())).charges
+    expect(charge).toBeTruthy()
+
+    for (const someone of [other, client]) {
+      expect(await someone.uc.loadClientCharges.execute(today())).toEqual({ charges: [], payments: [] })
+    }
+    expect((await attempt(() =>
+      other.uc.recordClientPayment.execute({ chargeId: charge!.id, amount: 1, paidOn: today(), method: 'cash', note: null })
+    ))?.message).toMatch(/row-level security/)
+    await other.uc.deleteClientCharge.execute(charge!.id)
+    expect((await coach.uc.loadClientCharges.execute(today())).charges).toHaveLength(1)
+
+    // After the client leaves, the coach can still mark the charge paid
+    await coach.uc.archiveLink.execute(link.id)
+    await coach.uc.recordClientPayment.execute({ chargeId: charge!.id, amount: 100, paidOn: today(), method: 'transfer', note: null })
+    expect((await coach.uc.loadClientCharges.execute(today())).payments).toHaveLength(1)
+  })
+})

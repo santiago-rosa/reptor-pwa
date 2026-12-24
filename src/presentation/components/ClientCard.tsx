@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 import type { ClientActivityStats } from '@/domain/entities/ClientActivityStats'
@@ -11,6 +11,8 @@ interface ClientCardProps {
   client: TrainerClient
   stats?: ClientActivityStats
   onCancelInvite?: (linkId: string) => Promise<void>
+  /** The client's payment standing (P42.2), shown next to the name */
+  paymentBadge?: ReactNode
 }
 
 const Avatar = ({ label }: { label: string }) => (
@@ -19,7 +21,7 @@ const Avatar = ({ label }: { label: string }) => (
   </div>
 )
 
-export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
+export function ClientCard({ client, stats, onCancelInvite, paymentBadge }: ClientCardProps) {
   const t = useT()
   const errorOf = useErrorText()
   const language = useLanguage()
@@ -38,12 +40,13 @@ export function ClientCard({ client, stats, onCancelInvite }: ClientCardProps) {
       >
         <div className="flex items-center gap-3">
           <Avatar label={name} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-fg">{name}</p>
             {client.clientName && client.clientEmail && (
               <p className="truncate text-xs text-muted">{client.clientEmail}</p>
             )}
           </div>
+          {paymentBadge && <div className="shrink-0">{paymentBadge}</div>}
         </div>
         {/* Same labels and rules as the client page's Overview (P19.3) */}
         <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
