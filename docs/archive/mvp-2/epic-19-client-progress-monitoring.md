@@ -1,6 +1,6 @@
 # Epic 19 — Client Progress & Workout Monitoring
 
-MVP 2, Phase 4 · Status: **In Progress** (P19.1 mostly done early in P17.3) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md)
+MVP 2, Phase 4 · Status: **Done (3/3, 2026-12-24)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md)
 
 ## Epic Goal
 Trainers inspect a client's progress charts, full workout history with set-level detail, and adherence at a glance.
@@ -11,14 +11,14 @@ Trainers inspect a client's progress charts, full workout history with set-level
 - Data-shaping stays store-decoupled (`sessions: WorkoutSession[]` in), so athlete and trainer views share one code path.
 
 ## Stories
-- [ ] **P19.1 — Shared Progress View in the Client Hub** (mostly done: verify & polish)
+- [x] **P19.1 — Shared Progress View in the Client Hub**
 - [x] **P19.2 — Client Workout History & Session Detail Inspection**
 - [x] **P19.3 — Client Adherence & Activity Summary**
 
 ---
 
 ### P19.1 — Shared Progress View in the Client Hub
-**Status**: 🟡 MOSTLY DONE. The main work shipped in P17.3, so only verifying and polishing remain.
+**Status**: ✅ Done (2026-12-24). The main work shipped in P17.3; Santiago confirmed it manually on the live app.
 **Goal**: Reuse the athlete Progress UI (MVP 1 Epic 9) in the trainer's client hub → Progress tab.
 
 #### Already in place (don't recreate)
@@ -31,7 +31,7 @@ Trainers inspect a client's progress charts, full workout history with set-level
 
 #### Acceptance Criteria
 - [x] Clients can track exercise Max Weight & Total Volume over time at `/progress` (done in MVP 1 Epic 9).
-- [ ] Trainers can inspect the same interactive charts for each client inside `/trainer/clients/:clientId` (wired in P17.3, not yet confirmed manually).
+- [x] Trainers can inspect the same interactive charts for each client inside `/trainer/clients/:clientId` (wired in P17.3, confirmed manually 2026-12-24).
 
 ---
 
