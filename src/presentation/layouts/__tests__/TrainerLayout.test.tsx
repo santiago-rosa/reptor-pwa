@@ -75,12 +75,12 @@ describe('TrainerLayout', () => {
     expect(sidebar).toHaveTextContent('Coach Alex')
   })
 
-  it('has a mobile bottom nav with Clients and Templates; the mode switch is in the header (P31.2)', () => {
+  it('has a mobile bottom nav with Clients, Templates and Payments; the mode switch is in the header (P31.2)', () => {
     renderLayout()
     const mobileNav = screen.getByRole('navigation', { name: /trainer mobile navigation/i })
     expect(mobileNav.className).toContain('md:hidden')
     const links = within(mobileNav).getAllByRole('link').map((l) => l.getAttribute('href'))
-    expect(links).toEqual(['/trainer/clients', '/trainer/templates'])
+    expect(links).toEqual(['/trainer/clients', '/trainer/templates', '/trainer/payments'])
     expect(screen.getAllByRole('navigation', { name: 'Mode' })).toHaveLength(2)
   })
 

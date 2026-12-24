@@ -36,6 +36,11 @@ const en = {
     workoutSyncing: () => 'This workout is syncing right now. Try again in a moment.',
     gymNameRequired: () => 'Give the gym a name',
     gymNameTooLong: (p) => `Keep the gym name under ${p.max} characters`,
+    feeAmountInvalid: () => 'Enter a fee greater than zero',
+    dueDayInvalid: (p) => `Pick a due day between 1 and ${p.max}`,
+    graceDaysInvalid: (p) => `Grace days go from 0 to ${p.max}`,
+    paymentAliasTooLong: (p) => `The alias, CBU or CVU can be at most ${p.max} characters`,
+    paymentHolderTooLong: (p) => `The account holder can be at most ${p.max} characters`,
   } as Codes,
   server: {
     alreadyClient: 'This athlete is already your client',
@@ -97,6 +102,11 @@ const es: typeof en = {
     workoutSyncing: () => 'Este entrenamiento se está sincronizando. Inténtalo de nuevo en un momento.',
     gymNameRequired: () => 'Ponle un nombre al gimnasio',
     gymNameTooLong: (p) => `El nombre del gimnasio debe tener menos de ${p.max} caracteres`,
+    feeAmountInvalid: () => 'Ingresa una cuota mayor que cero',
+    dueDayInvalid: (p) => `Elige un día de vencimiento entre 1 y ${p.max}`,
+    graceDaysInvalid: (p) => `Los días de gracia van de 0 a ${p.max}`,
+    paymentAliasTooLong: (p) => `El alias, CBU o CVU puede tener como máximo ${p.max} caracteres`,
+    paymentHolderTooLong: (p) => `El titular puede tener como máximo ${p.max} caracteres`,
   },
   server: {
     alreadyClient: 'Este atleta ya es tu cliente',

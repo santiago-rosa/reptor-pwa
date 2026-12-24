@@ -34,6 +34,11 @@ export type AppErrorCode =
   | 'workoutSyncing'
   | 'gymNameRequired'
   | 'gymNameTooLong'
+  | 'feeAmountInvalid'
+  | 'dueDayInvalid'
+  | 'graceDaysInvalid'
+  | 'paymentAliasTooLong'
+  | 'paymentHolderTooLong'
 
 export type AppErrorParams = Record<string, string | number>
 

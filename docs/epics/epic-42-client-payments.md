@@ -1,6 +1,6 @@
 # Epic 42 — Client Payments (coaches)
 
-MVP 4 (Reptor 2.0) · Status: **Not Started** (0/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (1/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 A coach knows, at a glance, which clients have paid, which are due and which are overdue, and how much they earn each month. The client sees what they owe and how to pay, and tells the coach "I paid". Personal coaches only: gym payments get their own epic later.
@@ -32,12 +32,13 @@ A coach knows, at a glance, which clients have paid, which are due and which are
 - **Monthly charges are stored**, so each keeps the fee of its month. They're created by an idempotent function up to the current month (plus next month once it's within 7 days), called when the coach or the client opens payments; a daily `pg_cron` run is the backup. P42.2 confirms the approach.
 
 ## Stories
-- [ ] **P42.1 — Payment settings and client fees**
+- [x] **P42.1 — Payment settings and client fees** (2026-12-24)
   - Coach: a **Payments** page in Trainer Mode with a Settings section (currency, payment details, default fee, due day, grace days). Client page: a **Payments** tab to set the client's fee (default or custom amount, due day, start month) or pause it.
   - **Acceptance criteria:**
-    - [ ] A coach saves their settings and a fee for any active client; the values survive a reload.
-    - [ ] Only the coach reads or writes their settings and fees (pgTAP: the client, another coach, a stranger get nothing).
-    - [ ] A client with no fee shows **No fee** wherever status appears.
+    - [x] A coach saves their settings and a fee for any active client; the values survive a reload.
+    - [x] Only the coach reads or writes their settings and fees (pgTAP: the client, another coach, a stranger get nothing).
+    - [x] A client with no fee shows **No fee** wherever status appears.
+  - **Notes:** migration `20261224214057_p42_1_client_payment_settings` adds `coach_payment_settings` (one row per coach) and `client_fees` (PK coach + client), with `trainer_id` defaulting to `auth.uid()` so the app never sends it, and RLS on both: own rows only, fees written only for a current client (`private.is_active_trainer_of`, which also needs Trainer Mode), still readable and removable after the client leaves (ADR 58). App: `ClientPayments` entity (`feeState` resolves the coach's defaults: no fee / paused / active), `IPaymentRepository` + `SupabasePaymentRepository` (upserts), `GetPaymentSettings` / `SavePaymentSettings` / `GetClientFees` / `SetClientFee` / `RemoveClientFee` (codes `feeAmountInvalid`, `dueDayInvalid`, `graceDaysInvalid`, `paymentAliasTooLong`, `paymentHolderTooLong`), `paymentStore` (cleared on sign-out). UI: **Payments** in the trainer sidebar and bottom nav (`/trainer/payments`: settings form + current clients with their fee and a link to change it) and a **Payments** tab on the client page (fee form; read-only with Remove for a client who left). Money is shown with `formatMoney` (no cents for whole amounts) and currency names with `Intl.DisplayNames`. "No fee" shows on the Payments page and the client tab; the roster badge comes with P42.2. Tests: pgTAP `34_client_payments` (42 checks), integration `clientPayments.int.test.ts`, unit tests for the entity, use cases, repository, store and both screens. Rollback `supabase/rollbacks/p42_1_rollback.sql`.
 - [ ] **P42.2 — Monthly charges, recording payments and status**
   - Monthly charges appear for every client with a fee. The coach records a payment from the client's Payments tab: amount (defaults to what's left on the charge, can be less), date, method, note. Edit and delete a payment. The roster shows each client's status badge.
   - **Acceptance criteria:**

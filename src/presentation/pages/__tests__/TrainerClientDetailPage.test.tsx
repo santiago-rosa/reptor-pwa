@@ -80,10 +80,10 @@ describe('TrainerClientDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Assign Template' })).toBeEnabled() // P18.2
   })
 
-  it('switches between the four tabs', () => {
+  it('switches between the tabs', () => {
     renderPage()
     const tabs = screen.getByRole('tablist', { name: 'Client sections' })
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Plans & Routines', 'History', 'Progress'])
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Plans & Routines', 'History', 'Progress', 'Payments'])
 
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Plans & Routines' }))
     expect(screen.getByRole('tab', { name: 'Plans & Routines' })).toHaveAttribute('aria-selected', 'true')

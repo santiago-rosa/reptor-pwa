@@ -36,7 +36,7 @@ const en = {
     yesterday: 'Yesterday',
     daysAgo: (n: number) => `${n} days ago`,
   },
-  clientDetailTabs: { overview: 'Overview', plans: 'Plans & Routines', history: 'History', progress: 'Progress' },
+  clientDetailTabs: { overview: 'Overview', plans: 'Plans & Routines', history: 'History', progress: 'Progress', payments: 'Payments' },
   author: {
     unknown: 'Unknown author',
     you: 'By you',
@@ -81,7 +81,7 @@ const es: typeof en = {
     yesterday: 'Ayer',
     daysAgo: (n) => `Hace ${n} días`,
   },
-  clientDetailTabs: { overview: 'Resumen', plans: 'Planes y rutinas', history: 'Historial', progress: 'Progreso' },
+  clientDetailTabs: { overview: 'Resumen', plans: 'Planes y rutinas', history: 'Historial', progress: 'Progreso', payments: 'Pagos' },
   author: {
     unknown: 'Autor desconocido',
     you: 'Creado por ti',
