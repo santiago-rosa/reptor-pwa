@@ -1,6 +1,6 @@
 # Epic 28 — Security & Launch Readiness
 
-MVP 4 (Reptor 2.0) · Status: **Parked** (1/3): P28.3 waits for a phone check, P28.2 for the public launch · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Parked** (2/3): P28.2 waits for the public launch · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 Tidy up the key that reached GitHub and let anyone with a Google account sign in. This comes before any new feature.
@@ -12,7 +12,7 @@ Tidy up the key that reached GitHub and let anyone with a Google account sign in
 ## Stories
 - [x] **P28.1 — Retire the publishable key from git history and turn on push protection** (low risk, small; rotation decided against 2026-12-14)
 - [ ] **P28.2 — Google sign-in for every user** (parked until the public launch, 2026-12-11)
-- [ ] **P28.3 — Confirm the AI import's Save button is visible on phones** (bug check)
+- [x] **P28.3 — Confirm the AI import's Save button is visible on phones** (bug check, confirmed 2026-12-24)
 
 ---
 
@@ -56,4 +56,4 @@ No service-role key, database password or access token was found. `SUPABASE_DB_P
 ### P28.3 — Confirm the AI import's Save button is visible on phones
 **Scope:** probably already fixed on 2026-12-10. Santiago will check it first. The bottom nav dropped to z-40 under the modal sheets, and `layering.test.ts` guards that. Re-test on a real phone (iOS Safari and Android Chrome, installed PWA and browser). If the button is still hidden, the likely cause is the sheet's height and the safe-area inset, not the z-order.
 #### Acceptance Criteria
-- [ ] On both phones, the import sheet's Save routine button is visible and tappable without workarounds.
+- [x] On both phones, the import sheet's Save routine button is visible and tappable without workarounds. *(Confirmed by Santiago 2026-12-24: the 2026-12-10 z-order fix was enough.)*

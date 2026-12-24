@@ -7,15 +7,14 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 ## Now
 - **In progress:** [P26.3](epics/epic-26-exercise-demonstrations.md) more exercise demos. Batch 3 is live (2026-12-24): 10 new demos with physics checks and 17 live ones fixed, published as `v2` (97 / 826 catalog exercises).
 - **Next:** [P32.3](epics/epic-32-light-mode.md) light mode visual QA.
-- **Before inviting coaches:** the manual dry run on real phones (it covers P28.3 and P19.1) and the backups decision; see the [free beta launch checklist](beta-launch-checklist.md).
+- **Before inviting coaches:** the manual dry run on real phones and the backups decision (P19.1 and P28.3 were confirmed 2026-12-24); see the [free beta launch checklist](beta-launch-checklist.md).
 - **Last verified (2026-12-23):** `npm test` passes 164 files / 1348 tests; `npm run test:integration` passes 36 files / 92 tests and `npm run test:db` passes 33 files / 823 pgTAP checks against the local stack.
 
 ## Open epics
 | Epic | Title | MVP | Status | What's left |
 | :--- | :--- | :--- | :--- | :--- |
-| 19 | [Client Progress & Workout Monitoring](epics/epic-19-client-progress-monitoring.md) | MVP 2 | In Progress (2/3) | P19.1: manual check of the client Progress tab (closes MVP 2) |
 | 26 | [Exercise Demonstrations](epics/epic-26-exercise-demonstrations.md) | MVP 3 | In Progress (2/3) | P26.3: demos for the rest of the catalog, in batches (97 / 826) |
-| 28 | [Security & Launch Readiness](epics/epic-28-security-launch-readiness.md) | MVP 4 | Parked (1/3) | P28.3: Santiago checks the import Save button on phones; P28.2 Google publishing waits for the public launch |
+| 28 | [Security & Launch Readiness](epics/epic-28-security-launch-readiness.md) | MVP 4 | Parked (2/3) | P28.2: Google publishing, waits for the public launch |
 | 32 | [Light Mode](epics/epic-32-light-mode.md) | MVP 4 | In Progress (2/3) | P32.3: light mode visual QA |
 | 36 | [Training Centers](epics/epic-36-training-centers.md) | MVP 5 | In Progress (9/10) | P36.7b: gym logo (needs Supabase Storage), waits until a gym asks |
 | 41 | [Easier Plan Import](epics/epic-41-easier-plan-import.md) | MVP 4 | In Progress (1/2) | P41.2: "Open in ChatGPT / Claude", later |
@@ -26,10 +25,10 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP | Athlete core: library, sessions, history, auth | Done | 35 / 35 | [archive/mvp-0/mvp-0-athlete-core.md](archive/mvp-0/mvp-0-athlete-core.md) |
 | Security | RLS hardening before cross-user sharing | Done | 5 / 5 | [archive/cross-cutting/epic-sec-security-hardening.md](archive/cross-cutting/epic-sec-security-hardening.md) |
 | MVP 1 | Progress, offline sync, AI import, RPE | Done | 13 / 13 (Epics 11 and 12 cancelled) | [archive/mvp-1/mvp-1-progress-offline-import.md](archive/mvp-1/mvp-1-progress-offline-import.md) |
-| MVP 2 | Trainer side | In Progress | 14 / 15 | Epics 16–20 |
+| MVP 2 | Trainer side | Done | 15 / 15 | Epics 16–20 |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/cross-cutting/epic-test-infrastructure.md](archive/cross-cutting/epic-test-infrastructure.md) |
 | MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 26 / 27 (P26.3 left) | Epics 21–27 |
-| MVP 4 | Reptor 2.0: launch readiness, admin, coaching workflow, workout flexibility, profile, light mode, beta, coach access, Cloudflare, org chart, install hint, easier import | In Progress | 36 / 40 | Epics 28–35, 37–41 |
+| MVP 4 | Reptor 2.0: launch readiness, admin, coaching workflow, workout flexibility, profile, light mode, beta, coach access, Cloudflare, org chart, install hint, easier import | In Progress | 37 / 40 | Epics 28–35, 37–41 |
 | MVP 5 | Organisations: training centers (gyms) with shared members, plans and templates | In Progress | 9 / 10 | Epic 36 |
 
 ## Done epics
@@ -47,6 +46,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 16 | Profiles, Multi-Trainer Foundation & Responsive Shell | MVP 2 | Done (3/3) | [archive/mvp-2/epic-16-profiles-trainer-foundation.md](archive/mvp-2/epic-16-profiles-trainer-foundation.md) |
 | 17 | Client Roster & Onboarding | MVP 2 | Done (3/3) | [archive/mvp-2/epic-17-client-roster-onboarding.md](archive/mvp-2/epic-17-client-roster-onboarding.md) |
 | 18 | Client Plan & Routine Management | MVP 2 | Done (4/4) | [archive/mvp-2/epic-18-client-plan-routine-management.md](archive/mvp-2/epic-18-client-plan-routine-management.md) |
+| 19 | Client Progress & Workout Monitoring | MVP 2 | Done (3/3) | [archive/mvp-2/epic-19-client-progress-monitoring.md](archive/mvp-2/epic-19-client-progress-monitoring.md) |
 | 20 | Coaching Notes & Session Feedback | MVP 2 | Done (2/2) | [archive/mvp-2/epic-20-coaching-notes-feedback.md](archive/mvp-2/epic-20-coaching-notes-feedback.md) |
 | 21 | Quick Fixes & Polish | MVP 3 | Done (7/7) | [archive/mvp-3/epic-21-quick-fixes-polish.md](archive/mvp-3/epic-21-quick-fixes-polish.md) |
 | 22 | Native App Feel (install prompt, instant navigation) | MVP 3 | Done (2/2) | [archive/mvp-3/epic-22-native-app-feel.md](archive/mvp-3/epic-22-native-app-feel.md) |
@@ -88,4 +88,4 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 3. Trainer routes use a wide responsive `TrainerLayout`. Athlete routes stay mobile-first.
 4. Each phase leaves the app working, tested and deployable.
 
-**Agreed orders (history):** MVP 3 ran 21 → 22 → 20 → 23 → 24 → 27 → 25 and 26 (2026-12-05, updated 2026-12-09). The Reptor 2.0 notes raised on 2026-12-11 all became stories in Epics 28–33, prioritised as: P28.3 phone check and P28.2 Google publishing before going public; P28.1, P30.1 and Epic 33 admin mode (all done); then P30.2, Epic 29, Epic 31 (done), Epic 32 light mode (P32.3 left) and Epic 26 demos. Since then the order has been agreed story by story (Epics 34–41, 2026-12-16 to 2026-12-23).
+**Agreed orders (history):** MVP 3 ran 21 → 22 → 20 → 23 → 24 → 27 → 25 and 26 (2026-12-05, updated 2026-12-09). The Reptor 2.0 notes raised on 2026-12-11 all became stories in Epics 28–33, prioritised as: P28.3 phone check (done 2026-12-24) and P28.2 Google publishing before going public; P28.1, P30.1 and Epic 33 admin mode (all done); then P30.2, Epic 29, Epic 31 (done), Epic 32 light mode (P32.3 left) and Epic 26 demos. Since then the order has been agreed story by story (Epics 34–41, 2026-12-16 to 2026-12-23).
