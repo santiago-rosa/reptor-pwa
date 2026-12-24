@@ -1,6 +1,6 @@
 # Epic 37 — Custom Domain & Cloudflare Hosting
 
-MVP 4 (Reptor 2.0) · Status: **Done** (3/3 with P37.3 cancelled) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (3/3 with P37.3 cancelled) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Move Reptor from `reptor-pwa.vercel.app` to its own domain, **reptor.app**, hosted on Cloudflare, without losing anyone's data or breaking a link already handed out (coach invites, printed gym QR codes).

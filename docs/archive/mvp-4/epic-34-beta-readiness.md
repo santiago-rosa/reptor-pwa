@@ -1,6 +1,6 @@
 # Epic 34 — Beta Readiness
 
-MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../roadmap.md) · [Beta launch checklist](../beta-launch-checklist.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../../roadmap.md) · [Beta launch checklist](../../beta-launch-checklist.md)
 
 ## Epic Goal
 Make the live app safe to hand to coaches found on Instagram, free, on `reptor-pwa.vercel.app`: they can sign up without getting stuck, know what happens to their data, can reach the owner, and never meet a blank screen.

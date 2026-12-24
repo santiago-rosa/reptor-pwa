@@ -10,7 +10,7 @@ Users can choose a light theme, or follow their phone's setting, without the dar
 - Dark mode looks exactly as it does today.
 
 ## Stories
-- [ ] **P32.1 — Semantic color tokens** (groundwork, no visible change)
+- [x] **P32.1 — Semantic color tokens** (groundwork, no visible change)
 - [x] **P32.2 — Light palette and the theme choice**
 - [ ] **P32.3 — Light mode visual QA: charts, status colors, contrast**
 

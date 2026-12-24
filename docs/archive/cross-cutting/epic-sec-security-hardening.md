@@ -1,6 +1,6 @@
 # Reptor PWA — Security Hardening Epic
 
-> **Archived** — shipped. Status lives in [../roadmap.md](../roadmap.md); system design in [../architecture.md](../architecture.md).
+> **Archived** — shipped. Status lives in [../roadmap.md](../../roadmap.md); system design in [../architecture.md](../../architecture.md).
 
 Progress: **5 / 5 stories completed** (100%)
 

@@ -1,6 +1,6 @@
 # Epic 24 — Richer Workout Logging
 
-MVP 3 · Status: **Done** (7/7, 2026-12-10) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#offline--sync)
+MVP 3 · Status: **Done** (7/7, 2026-12-10) · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#offline--sync)
 
 ## Epic Goal
 Log workouts the way people actually train: set types, supersets, personal notes, how the session felt, and fixing mistakes after finishing.

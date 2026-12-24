@@ -1,6 +1,6 @@
 # Epic 17 — Client Roster & Onboarding
 
-> **Archived** — shipped 2026-12-02 (MVP 2, Phase 2). Status: [../roadmap.md](../roadmap.md). Design decisions: [../architecture.md](../architecture.md#key-decisions-adrs).
+> **Archived** — shipped 2026-12-02 (MVP 2, Phase 2). Status: [../roadmap.md](../../roadmap.md). Design decisions: [../architecture.md](../../architecture.md#key-decisions-adrs).
 
 ## Epic Goal
 Let a trainer invite clients, see their roster with activity at a glance, and open a per-client hub; let a client accept several trainers and disconnect from them.

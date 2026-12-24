@@ -1,6 +1,6 @@
 # Epic 33 — Admin Mode
 
-MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (5/5) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Before the app is offered publicly (Instagram and elsewhere), the owner has an admin area: which coaches use the app, which clients each one has, how active they are, and whether they've paid. The owner can also act on an account.
@@ -69,4 +69,4 @@ Before the app is offered publicly (Instagram and elsewhere), the owner has an a
 - Tests: pgTAP `22_account_actions_test.sql` (43 checks), `accountActions.int.test.ts` (2 flows, including a real banned sign-in), and unit tests for the panel, the store, the Profile state and the error text.
 
 ## Later additions
-- **Gyms page (Epic 36, P36.1, 2026-12-17):** admin mode gained `/admin/gyms`, linked from the admin header. Only the admin creates gyms there, links or changes their owners by email, and sees every gym with its owner, coaches and members. See [Epic 36](../epics/epic-36-training-centers.md).
+- **Gyms page (Epic 36, P36.1, 2026-12-17):** admin mode gained `/admin/gyms`, linked from the admin header. Only the admin creates gyms there, links or changes their owners by email, and sees every gym with its owner, coaches and members. See [Epic 36](../../epics/epic-36-training-centers.md).

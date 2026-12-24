@@ -1,6 +1,6 @@
 # Epic 16 — Profiles, Multi-Trainer Foundation & Responsive Shell
 
-> **Archived** — shipped 2026-12-01 (MVP 2, Phase 1). Status: [../roadmap.md](../roadmap.md). Trainer data model & RLS: [../architecture.md](../architecture.md#trainer-data-model-mvp-2).
+> **Archived** — shipped 2026-12-01 (MVP 2, Phase 1). Status: [../roadmap.md](../../roadmap.md). Trainer data model & RLS: [../architecture.md](../../architecture.md#trainer-data-model-mvp-2).
 
 ## Epic Goal
 Lay the trainer foundation without breaking the athlete app: `profiles` + N:M `trainer_clients` schema with trainer-aware RLS, the matching domain/repository layer, and a responsive Trainer Mode shell any user can switch into.

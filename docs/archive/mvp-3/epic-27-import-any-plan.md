@@ -1,6 +1,6 @@
 # Epic 27 — Import Any Coach's Plan
 
-MVP 3 · Status: **Done** (4/4) · [Roadmap](../roadmap.md) · [Architecture](../architecture.md) · Builds on [Epic 14](mvp-1-progress-offline-import.md) (AI import) and [Epic 23](epic-23-custom-exercises.md) (custom exercises)
+MVP 3 · Status: **Done** (4/4) · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md) · Builds on [Epic 14](../mvp-1/mvp-1-progress-offline-import.md) (AI import) and [Epic 23](epic-23-custom-exercises.md) (custom exercises)
 
 ## Epic Goal
 A coach pastes the plan they already send by WhatsApp into their own AI chat, together with our prompt (or skill), and gets JSON that imports cleanly into Reptor. It keeps their circuits, their own exercises, timed work and every load cue. Coaches with "weird" plans are the ones who otherwise won't adopt the app.

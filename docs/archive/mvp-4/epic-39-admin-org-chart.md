@@ -1,6 +1,6 @@
 # Epic 39 — Admin Org Chart
 
-MVP 4 (Reptor 2.0) · Status: **Done** (4/4), 2026-12-23 (reopened the same day for P39.4) · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (4/4), 2026-12-23 (reopened the same day for P39.4) · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 In admin mode, the owner sees every link in Reptor at once (gyms with their owner, coaches and members, personal coaches with their clients, and athletes with no coach) and can cut any of those links from the same screen, after a confirmation that names both sides. Today the admin pages show coaches, one coach's clients and the gyms separately, and the admin can't unlink anyone. Fixing a wrong link (a client who joined the wrong coach, a coach who left a gym) means asking the people involved.

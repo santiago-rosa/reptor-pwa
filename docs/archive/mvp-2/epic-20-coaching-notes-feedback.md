@@ -1,6 +1,6 @@
 # Epic 20 — Coaching Notes & Session Feedback
 
-MVP 2, Phase 5 · Status: **Done (2/2)** · [Roadmap](../roadmap.md) · [Architecture](../architecture.md#trainer-data-model-mvp-2)
+MVP 2, Phase 5 · Status: **Done (2/2)** · [Roadmap](../../roadmap.md) · [Architecture](../../architecture.md#trainer-data-model-mvp-2)
 
 ## Epic Goal
 Trainers attach coaching cues to routines and exercises that clients see while training, and leave feedback on completed sessions.
