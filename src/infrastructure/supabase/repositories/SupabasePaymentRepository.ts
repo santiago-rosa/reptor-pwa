@@ -1,11 +1,24 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ClientFee, ClientFeeInput, PaymentSettings, PaymentSettingsInput } from '@/domain/entities/ClientPayments'
+import type {
+  ClientCharge,
+  ClientFee,
+  ClientFeeInput,
+  ClientPayment,
+  PaymentInput,
+  PaymentMethod,
+  PaymentSettings,
+  PaymentSettingsInput,
+  RecordPaymentInput,
+} from '@/domain/entities/ClientPayments'
+import { AppError } from '@/domain/errors'
 import type { IPaymentRepository } from '@/domain/repositories/IPaymentRepository'
-import type { ClientFeeRow, CoachPaymentSettingsRow } from '../types/PaymentRow'
+import type { ClientChargeRow, ClientFeeRow, ClientPaymentRow, CoachPaymentSettingsRow } from '../types/PaymentRow'
 import { getCurrentUserId } from '../currentUser'
 
 const SETTINGS_COLUMNS = 'trainer_id, currency, payment_alias, payment_holder, payment_instructions, default_fee, due_day, grace_days'
 const FEE_COLUMNS = 'trainer_id, client_id, amount, due_day, start_month, paused'
+const CHARGE_COLUMNS = 'id, client_id, kind, month, description, amount, due_date'
+const PAYMENT_COLUMNS = 'id, charge_id, client_id, amount, paid_on, method, note'
 
 const money = (value: number | string | null): number | null => (value === null ? null : Number(value))
 
@@ -26,6 +39,32 @@ export const toClientFee = (row: ClientFeeRow): ClientFee => ({
   startMonth: row.start_month,
   paused: row.paused,
 })
+
+export const toClientCharge = (row: ClientChargeRow): ClientCharge => ({
+  id: row.id,
+  clientId: row.client_id,
+  kind: row.kind === 'extra' ? 'extra' : 'monthly',
+  month: row.month,
+  description: row.description,
+  amount: Number(row.amount),
+  dueDate: row.due_date,
+})
+
+export const toClientPayment = (row: ClientPaymentRow): ClientPayment => ({
+  id: row.id,
+  chargeId: row.charge_id,
+  clientId: row.client_id,
+  amount: Number(row.amount),
+  paidOn: row.paid_on,
+  method: row.method as PaymentMethod,
+  note: row.note,
+})
+
+/** The database's refusals a user can cause, in words they can read */
+const paymentError = (error: { message: string; code?: string }, fallback: string): Error => {
+  if (error.message.includes('exceeds what is left')) return new AppError('paymentTooLarge', error.message)
+  return new Error(`${fallback}: ${error.message}`)
+}
 
 /**
  * Client payments (Epic 42), the signed-in coach's own. `trainer_id` is never sent: the database
@@ -100,5 +139,59 @@ export class SupabasePaymentRepository implements IPaymentRepository {
     const userId = await getCurrentUserId(this.client)
     const { error } = await this.client.from('client_fees').delete().eq('trainer_id', userId).eq('client_id', clientId)
     if (error) throw new Error(`Failed to remove the fee: ${error.message}`)
+  }
+
+  async ensureCharges(today: string): Promise<number> {
+    const { data, error } = await this.client.rpc('ensure_client_charges', { p_today: today })
+    if (error) throw new Error(`Failed to create this month's charges: ${error.message}`)
+    return Number(data ?? 0)
+  }
+
+  async listCharges(): Promise<ClientCharge[]> {
+    const userId = await getCurrentUserId(this.client)
+    const { data, error } = await this.client.from('client_charges').select(CHARGE_COLUMNS).eq('trainer_id', userId)
+    if (error) throw new Error(`Failed to load charges: ${error.message}`)
+    return ((data ?? []) as ClientChargeRow[]).map(toClientCharge)
+  }
+
+  async listPayments(): Promise<ClientPayment[]> {
+    const userId = await getCurrentUserId(this.client)
+    const { data, error } = await this.client.from('client_payments').select(PAYMENT_COLUMNS).eq('trainer_id', userId)
+    if (error) throw new Error(`Failed to load payments: ${error.message}`)
+    return ((data ?? []) as ClientPaymentRow[]).map(toClientPayment)
+  }
+
+  async recordPayment(input: RecordPaymentInput): Promise<ClientPayment> {
+    const { data, error } = await this.client
+      .from('client_payments')
+      .insert({ charge_id: input.chargeId, amount: input.amount, paid_on: input.paidOn, method: input.method, note: input.note })
+      .select(PAYMENT_COLUMNS)
+      .single()
+    if (error) throw paymentError(error, 'Failed to record the payment')
+    return toClientPayment(data as ClientPaymentRow)
+  }
+
+  async updatePayment(paymentId: string, input: PaymentInput): Promise<ClientPayment> {
+    const { data, error } = await this.client
+      .from('client_payments')
+      .update({ amount: input.amount, paid_on: input.paidOn, method: input.method, note: input.note })
+      .eq('id', paymentId)
+      .select(PAYMENT_COLUMNS)
+      .single()
+    if (error) throw paymentError(error, 'Failed to save the payment')
+    return toClientPayment(data as ClientPaymentRow)
+  }
+
+  async deletePayment(paymentId: string): Promise<void> {
+    const { error } = await this.client.from('client_payments').delete().eq('id', paymentId)
+    if (error) throw new Error(`Failed to remove the payment: ${error.message}`)
+  }
+
+  async deleteCharge(chargeId: string): Promise<void> {
+    const { error } = await this.client.from('client_charges').delete().eq('id', chargeId)
+    if (error) {
+      if (error.code === '23503') throw new AppError('chargeHasPayments', error.message)
+      throw new Error(`Failed to remove the charge: ${error.message}`)
+    }
   }
 }

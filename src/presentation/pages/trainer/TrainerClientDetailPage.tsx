@@ -12,6 +12,7 @@ import type { PickScope } from '../../utils/pickableExercises'
 import { SessionSummaryCard } from '../../components/SessionSummaryCard'
 import { ExerciseProgressView } from '../../components/ExerciseProgressView'
 import { ClientFeePanel } from '../../components/ClientPayments'
+import { ClientChargesList } from '../../components/ClientCharges'
 import { usePaymentStore } from '../../stores/paymentStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
@@ -57,7 +58,7 @@ function Spinner({ label }: { label: string }) {
   )
 }
 
-/** The client's fee (P42.1). Loads the coach's payments once; the form starts from them. */
+/** The client's fee (P42.1) and charges (P42.2). Loads the coach's payments once; the form starts from them. */
 function ClientPaymentsTab({ clientId, archived }: { clientId: string; archived: boolean }) {
   const t = useT()
   const errorOf = useErrorText()
@@ -83,7 +84,12 @@ function ClientPaymentsTab({ clientId, archived }: { clientId: string; archived:
     )
   }
   if (!loaded) return <Spinner label={t.payments.loading} />
-  return <ClientFeePanel key={clientId} clientId={clientId} archived={archived} />
+  return (
+    <div className="space-y-6">
+      <ClientFeePanel key={clientId} clientId={clientId} archived={archived} />
+      <ClientChargesList clientId={clientId} />
+    </div>
+  )
 }
 
 function StatTile({ label, value }: { label: string; value: string }) {

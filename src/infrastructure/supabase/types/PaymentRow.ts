@@ -20,3 +20,25 @@ export interface ClientFeeRow {
   start_month: string
   paused: boolean
 }
+
+/** `client_charges` (P42.2) */
+export interface ClientChargeRow {
+  id: string
+  client_id: string
+  kind: string
+  month: string | null
+  description: string | null
+  amount: number | string
+  due_date: string
+}
+
+/** `client_payments` (P42.2) */
+export interface ClientPaymentRow {
+  id: string
+  charge_id: string
+  client_id: string
+  amount: number | string
+  paid_on: string
+  method: string
+  note: string | null
+}
