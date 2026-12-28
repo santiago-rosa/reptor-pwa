@@ -1,6 +1,6 @@
 /**
  * Client payments for coaches (Epic 42). P42.1: the coach's payment settings and each client's
- * monthly fee.
+ * monthly fee. P42.2: charges and payments. P42.3: the Payments page groups.
  */
 const enOrdinal = (n: number) => {
   const teen = n % 100 >= 11 && n % 100 <= 13
@@ -30,11 +30,16 @@ const en = {
     graceDaysHint: 'Days after the due day before a payment counts as late.',
     saveSettings: 'Save settings',
     saved: 'Saved',
-    feesTitle: 'Client fees',
-    feesHint: 'Open a client to set or change their fee.',
     feesEmpty: 'No current clients yet.',
     setFee: 'Set fee',
-    changeFee: 'Change',
+    open: 'Open',
+    groupsTitle: 'Who owes what',
+    groups: { overdue: 'Overdue', due: 'Due', paid: 'Paid up', none: 'No fee' },
+    groupCount: (n: number) => (n === 1 ? '1 client' : `${n} clients`),
+    groupOwed: (amount: string) => `${amount} owed`,
+    wasDue: (date: string) => `Was due ${date}`,
+    former: 'Left',
+    paysFor: (title: string, left: string) => `For ${title} · ${left} left`,
   },
   feeStatus: {
     none: 'No fee',
@@ -116,11 +121,16 @@ const es: PaymentMessages = {
     graceDaysHint: 'Días después del vencimiento antes de que el pago cuente como atrasado.',
     saveSettings: 'Guardar datos',
     saved: 'Guardado',
-    feesTitle: 'Cuotas de los clientes',
-    feesHint: 'Abre un cliente para fijar o cambiar su cuota.',
     feesEmpty: 'Todavía no tienes clientes actuales.',
     setFee: 'Fijar cuota',
-    changeFee: 'Cambiar',
+    open: 'Abrir',
+    groupsTitle: 'Quién debe qué',
+    groups: { overdue: 'Atrasados', due: 'Por vencer', paid: 'Al día', none: 'Sin cuota' },
+    groupCount: (n: number) => (n === 1 ? '1 cliente' : `${n} clientes`),
+    groupOwed: (amount: string) => `${amount} adeudado`,
+    wasDue: (date: string) => `Vencía el ${date}`,
+    former: 'Se fue',
+    paysFor: (title: string, left: string) => `Para ${title} · faltan ${left}`,
   },
   feeStatus: {
     none: 'Sin cuota',
