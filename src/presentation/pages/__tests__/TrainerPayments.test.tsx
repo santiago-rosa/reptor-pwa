@@ -89,13 +89,13 @@ describe('Payments page (P42.1)', () => {
     expect(usePaymentStore.getState().fetch).toHaveBeenCalled()
     expect(screen.getByRole('heading', { name: 'Payments' })).toBeInTheDocument()
 
-    const list = screen.getByRole('list')
-    const rows = within(list).getAllByRole('listitem')
-    expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^Ana DiazNo feeSet fee$/),
-      expect.stringMatching(/^Maria LopezARS\s40,000 a month, due on the 10thPaid upChange$/),
-    ])
-    expect(within(rows[0]!).getByRole('link', { name: 'Set fee' })).toHaveAttribute('href', '/trainer/clients/c-2?tab=payments')
+    const paid = screen.getByRole('region', { name: 'Paid up' })
+    expect(within(paid).getByRole('listitem')).toHaveTextContent(/^Maria LopezARS\s40,000 a month, due on the 10thOpen$/)
+    const none = screen.getByRole('region', { name: 'No fee' })
+    expect(within(none).getByRole('listitem')).toHaveTextContent(/^Ana DiazNo feeSet fee$/)
+    expect(within(none).getByRole('link', { name: 'Set fee' })).toHaveAttribute('href', '/trainer/clients/c-2?tab=payments')
+    // A client who left and owes nothing isn't listed
+    expect(screen.queryByText('Old Client')).not.toBeInTheDocument()
   })
 
   it('starts from the defaults and saves the settings', async () => {
@@ -314,3 +314,82 @@ describe('charges and payments (P42.2)', () => {
     expect(badges.map((b) => b.textContent)).toEqual([expect.stringMatching(/^Overdue · ARS\s1,600$/), 'No fee'])
   })
 })
+
+describe('the Payments page groups (P42.3)', () => {
+  const today = localDate(new Date())
+  const charge = (id: string, clientId: string, dueDate: string, amount = 1000): ClientCharge => ({
+    id, clientId, kind: 'monthly', month: `${dueDate.slice(0, 7)}-01`, description: null, amount, dueDate,
+  })
+  const fee = (clientId: string): ClientFee => ({ clientId, amount: null, dueDay: null, startMonth: '2026-01-01', paused: false })
+
+  beforeEach(() => {
+    useTrainerClientsStore.setState({
+      clients: [
+        link(),
+        link({ id: 'l-2', clientId: 'c-2', clientName: 'Ana Diaz' }),
+        link({ id: 'l-3', clientId: 'c-3', clientName: 'Old Client', status: 'archived' }),
+        link({ id: 'l-5', clientId: 'c-5', clientName: 'Bruno Paz' }),
+        link({ id: 'l-6', clientId: 'c-6', clientName: 'Carla Ruiz' }),
+      ],
+    })
+    setPayments({
+      settings: settings({ defaultFee: 1000, graceDays: 5 }),
+      fees: { 'c-1': fee('c-1'), 'c-2': fee('c-2'), 'c-3': fee('c-3'), 'c-5': fee('c-5') },
+      charges: [
+        charge('m-old', 'c-1', addDays(today, -40)),
+        charge('m-new', 'c-1', addDays(today, -10)),
+        charge('a-1', 'c-2', addDays(today, -20)),
+        charge('o-1', 'c-3', addDays(today, -60), 800),
+        charge('b-1', 'c-5', addDays(today, 2)),
+      ],
+      payments: [{ id: 'p1', chargeId: 'm-old', clientId: 'c-1', amount: 250, paidOn: today, method: 'cash', note: null }],
+    })
+  })
+
+  const group = (name: string) => screen.getByRole('region', { name })
+  const names = (name: string) => within(group(name)).getAllByTestId('payment-row').map((r) => r.textContent?.split(/Left|Was due|Due|ARS|No fee/)[0])
+
+  it('groups clients by urgency, with the totals of each group', () => {
+    renderAt('/trainer/payments')
+    expect(screen.getAllByTestId('payment-group').map((g) => g.dataset.kind)).toEqual(['overdue', 'due', 'none'])
+    // Most overdue first; a client who left is still listed while they owe
+    expect(names('Overdue')).toEqual(['Old Client', 'Maria Lopez', 'Ana Diaz'])
+    expect(within(group('Overdue')).getByText(/^3 clients · ARS\s3,550 owed$/)).toBeInTheDocument()
+    expect(within(group('Overdue')).getAllByTestId('row-owed').map((o) => o.textContent)).toEqual([
+      expect.stringMatching(/^ARS\s800$/), expect.stringMatching(/^ARS\s1,750$/), expect.stringMatching(/^ARS\s1,000$/),
+    ])
+    expect(within(group('Overdue')).getByText('Left')).toBeInTheDocument()
+    expect(names('Due')).toEqual(['Bruno Paz'])
+    expect(within(group('Due')).getByText(/^1 client · ARS\s1,000 owed$/)).toBeInTheDocument()
+    expect(names('No fee')).toEqual(['Carla Ruiz'])
+    expect(within(group('No fee')).getByText(/^1 client$/)).toBeInTheDocument()
+  })
+
+  it('records a payment on the oldest open charge, and the client moves without a reload', async () => {
+    usePaymentStore.setState({
+      recordPayment: vi.fn(async (input) => {
+        usePaymentStore.setState((s) => ({ payments: [...s.payments, { id: 'p2', clientId: 'c-5', note: null, ...input }] }))
+      }),
+    })
+    renderAt('/trainer/payments')
+    const bruno = within(group('Due')).getByTestId('payment-row')
+    fireEvent.click(within(bruno).getByRole('button', { name: 'Record payment' }))
+    expect(within(bruno).getByText(/^For .* · ARS\s1,000 left$/)).toBeInTheDocument()
+    expect(within(bruno).getByLabelText('Amount (ARS)')).toHaveValue(1000)
+    fireEvent.click(within(bruno).getByRole('button', { name: 'Save payment' }))
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Due' })).not.toBeInTheDocument())
+    expect(usePaymentStore.getState().recordPayment).toHaveBeenCalledWith(
+      { chargeId: 'b-1', amount: 1000, paidOn: today, method: 'transfer', note: '' }, 1000
+    )
+    expect(names('Paid up')).toEqual(['Bruno Paz'])
+  })
+
+  it('pays what is left on Maria\'s oldest month first', () => {
+    renderAt('/trainer/payments')
+    const maria = within(group('Overdue')).getAllByTestId('payment-row')[1]!
+    fireEvent.click(within(maria).getByRole('button', { name: 'Record payment' }))
+    expect(within(maria).getByLabelText('Amount (ARS)')).toHaveValue(750)
+  })
+})
+

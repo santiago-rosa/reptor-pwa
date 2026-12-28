@@ -139,7 +139,7 @@ export function addDays(date: string, days: number): string {
 }
 
 /** Sums money without floating-point dust (amounts have at most 2 decimals) */
-const sumMoney = (values: number[]) => Math.round(values.reduce((total, v) => total + v * 100, 0)) / 100
+export const sumMoney = (values: number[]) => Math.round(values.reduce((total, v) => total + v * 100, 0)) / 100
 
 /**
  * paid: fully paid. upcoming: more than 7 days before the due date. due: from 7 days before the

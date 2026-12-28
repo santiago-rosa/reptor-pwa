@@ -14,9 +14,9 @@ import {
 } from '@/domain/entities/ClientPayments'
 import { usePaymentStore } from '../stores/paymentStore'
 import { useToday } from '../hooks/useToday'
-import { parseDay } from '../utils/clientPayments'
+import { chargeTitle, dayLabel } from '../utils/clientPayments'
 import { useErrorText, useLanguage, useT } from '../i18n/useT'
-import { formatDate, formatMoney } from '../i18n/format'
+import { formatMoney } from '../i18n/format'
 
 const inputClass =
   'w-full rounded-xl border border-line-strong bg-canvas px-3 py-2 text-sm text-fg placeholder-subtle focus:border-blue-500 focus:outline-none'
@@ -55,14 +55,8 @@ export function ClientStandingBadge({ standing, currency }: { standing: ClientSt
   )
 }
 
-const dayLabel = (date: string, language: 'en' | 'es') => formatDate(parseDay(date), language, { day: 'numeric', month: 'short', year: 'numeric' })
-
-/** A charge's title: its month ("December 2026") or, for an extra charge, its description */
-const chargeTitle = (charge: ClientCharge, language: 'en' | 'es') =>
-  charge.month ? formatDate(parseDay(charge.month), language, { month: 'long', year: 'numeric' }) : (charge.description ?? '')
-
 /** Records a new payment or edits one. `left`: the most this payment can be. */
-function PaymentForm({
+export function PaymentForm({
   charge,
   payment,
   left,

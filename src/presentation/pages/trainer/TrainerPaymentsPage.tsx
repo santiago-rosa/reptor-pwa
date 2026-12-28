@@ -1,26 +1,37 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { FeeStatusText, PaymentSettingsForm } from '../../components/ClientPayments'
-import { ClientStandingBadge } from '../../components/ClientCharges'
-import { standingFor } from '../../utils/clientPayments'
+import { PaymentForm } from '../../components/ClientCharges'
+import { chargeTitle, dayLabel, oldestOpenCharge, paymentGroups, type PaymentGroup, type PaymentRow } from '../../utils/clientPayments'
 import { useToday } from '../../hooks/useToday'
 import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
 import { clientDisplayName } from '../../utils/clientRoster'
 import { clientPaymentsPath } from '../../utils/clientDetail'
+import { formatMoney } from '../../i18n/format'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 
+const GROUP_TONE: Record<PaymentGroup['kind'], string> = {
+  overdue: 'text-red-300',
+  due: 'text-warning',
+  paid: 'text-emerald-300',
+  none: 'text-muted',
+}
+
 /**
- * The coach's Payments page (P42.1): payment settings, and each current client's fee with a link
- * to change it. Who's paid, due and overdue arrives with P42.3.
+ * The coach's Payments page: who's overdue, due and paid (P42.3), each with what they owe and a
+ * way to record a payment, and the payment settings (P42.1).
  */
 export function TrainerPaymentsPage() {
   const t = useT()
   const errorOf = useErrorText()
   const language = useLanguage()
+  const today = useToday()
   const settings = usePaymentStore((s) => s.settings)
   const fees = usePaymentStore((s) => s.fees)
+  const charges = usePaymentStore((s) => s.charges)
+  const payments = usePaymentStore((s) => s.payments)
   const loaded = usePaymentStore((s) => s.loaded)
   const error = usePaymentStore((s) => s.error)
   const clients = useTrainerClientsStore((s) => s.clients)
@@ -30,9 +41,13 @@ export function TrainerPaymentsPage() {
     void useTrainerClientsStore.getState().fetchClients()
   }, [])
 
-  const current = clients
-    .filter((c) => c.status === 'active' && c.clientId)
-    .sort((a, b) => clientDisplayName(a, language).localeCompare(clientDisplayName(b, language), language))
+  // Current links first, so a client who left and came back counts as current
+  const roster = clients
+    .filter((c) => c.clientId && c.status !== 'pending')
+    .map((c) => ({ clientId: c.clientId!, name: clientDisplayName(c, language), former: c.status !== 'active' }))
+    .sort((a, b) => Number(a.former) - Number(b.former) || a.name.localeCompare(b.name, language))
+  const groups = paymentGroups(roster, { settings, fees, charges, payments }, today)
+  const hasCurrent = roster.some((c) => !c.former)
 
   return (
     <div className="space-y-6">
@@ -62,52 +77,104 @@ export function TrainerPaymentsPage() {
         )
       ) : (
         <div className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <PaymentSettingsForm settings={settings} />
-          </div>
-          <section className="space-y-3 lg:col-span-2" aria-labelledby="client-fees-title">
-            <div>
-              <h2 id="client-fees-title" className="text-sm font-semibold uppercase tracking-wider text-muted">
-                {t.payments.feesTitle}
-              </h2>
-              <p className="text-xs text-subtle">{t.payments.feesHint}</p>
-            </div>
-            {current.length === 0 ? (
+          <section className="space-y-5 lg:col-span-3" aria-labelledby="payment-groups-title">
+            <h2 id="payment-groups-title" className="sr-only">
+              {t.payments.groupsTitle}
+            </h2>
+            {!hasCurrent && groups.every((g) => g.rows.length === 0) ? (
               <p className="text-sm text-muted">{t.payments.feesEmpty}</p>
             ) : (
-              <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-                {current.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-fg">{clientDisplayName(c, language)}</div>
-                      <FeeStatusText fee={fees[c.clientId!]} settings={settings} />
-                    </div>
-                    <RowStanding clientId={c.clientId!} />
-                    <Link
-                      to={clientPaymentsPath(c.clientId!)}
-                      className="shrink-0 text-xs font-semibold text-blue-400 hover:text-blue-300"
-                    >
-                      {fees[c.clientId!] ? t.payments.changeFee : t.payments.setFee}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              groups.filter((g) => g.rows.length > 0).map((g) => <GroupSection key={g.kind} group={g} />)
             )}
           </section>
+          <div className="lg:col-span-2">
+            <PaymentSettingsForm settings={settings} />
+          </div>
         </div>
       )}
     </div>
   )
 }
 
-/** The client's standing next to their fee; "No fee" and "Paused" are already in the fee line */
-function RowStanding({ clientId }: { clientId: string }) {
+function GroupSection({ group }: { group: PaymentGroup }) {
+  const t = useT()
+  const language = useLanguage()
+  const currency = usePaymentStore((s) => s.settings?.currency ?? DEFAULT_CURRENCY)
+  const id = `payment-group-${group.kind}`
+  return (
+    <section aria-labelledby={id} data-testid="payment-group" data-kind={group.kind} className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 id={id} className={`text-sm font-semibold uppercase tracking-wider ${GROUP_TONE[group.kind]}`}>
+          {t.payments.groups[group.kind]}
+        </h3>
+        <p className="text-xs text-muted">
+          {t.payments.groupCount(group.rows.length)}
+          {group.total > 0 && <> · {t.payments.groupOwed(formatMoney(group.total, currency, language))}</>}
+        </p>
+      </div>
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+        {group.rows.map((row) => (
+          <GroupRow key={row.clientId} row={row} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function GroupRow({ row }: { row: PaymentRow }) {
+  const t = useT()
+  const language = useLanguage()
+  const today = useToday()
   const settings = usePaymentStore((s) => s.settings)
   const fees = usePaymentStore((s) => s.fees)
   const charges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
-  const today = useToday()
-  const standing = standingFor(clientId, { settings, fees, charges, payments }, today)
-  if (standing.kind === 'none' || standing.kind === 'paused') return null
-  return <ClientStandingBadge standing={standing} currency={settings?.currency ?? DEFAULT_CURRENCY} />
+  const [recording, setRecording] = useState(false)
+  const currency = settings?.currency ?? DEFAULT_CURRENCY
+  const { standing } = row
+  const owes = standing.owed > 0
+  const open = owes ? oldestOpenCharge(row.clientId, { settings, fees, charges, payments }, today) : null
+  const money = (amount: number) => formatMoney(amount, currency, language)
+  const action = 'shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold'
+
+  return (
+    <li data-testid="payment-row" className="space-y-2 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-sm font-medium text-fg">{row.name}</span>
+            {row.former && <span className="rounded-md bg-raised px-1.5 py-0.5 text-[10px] font-medium text-tertiary">{t.payments.former}</span>}
+          </div>
+          {owes && standing.oldestDue ? (
+            <p className="text-xs text-muted">
+              {standing.kind === 'overdue' ? t.payments.wasDue(dayLabel(standing.oldestDue, language)) : t.charges.due(dayLabel(standing.oldestDue, language))}
+            </p>
+          ) : (
+            <FeeStatusText fee={fees[row.clientId]} settings={settings} />
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {owes && (
+            <span data-testid="row-owed" className={`text-sm font-semibold ${standing.kind === 'overdue' ? 'text-red-300' : 'text-warning'}`}>
+              {money(standing.owed)}
+            </span>
+          )}
+          {open && !recording && (
+            <button type="button" onClick={() => setRecording(true)} className={`${action} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
+              {t.charges.record}
+            </button>
+          )}
+          <Link to={clientPaymentsPath(row.clientId)} className={`${action} text-blue-400 hover:bg-blue-500/10`}>
+            {standing.kind === 'none' && !row.former ? t.payments.setFee : t.payments.open}
+          </Link>
+        </div>
+      </div>
+      {open && recording && (
+        <div className="space-y-1">
+          <p className="text-xs text-muted first-letter:uppercase">{t.payments.paysFor(chargeTitle(open.charge, language), money(open.left))}</p>
+          <PaymentForm key={open.charge.id} charge={open.charge} left={open.left} currency={currency} onDone={() => setRecording(false)} />
+        </div>
+      )}
+    </li>
+  )
 }
