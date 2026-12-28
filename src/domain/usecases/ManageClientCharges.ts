@@ -1,9 +1,11 @@
 import {
+  CHARGE_DESCRIPTION_MAX,
   FEE_MAX,
   PAYMENT_METHODS,
   PAYMENT_NOTE_MAX,
   type ClientCharge,
   type ClientPayment,
+  type ExtraChargeInput,
   type PaymentInput,
   type RecordPaymentInput,
 } from '../entities/ClientPayments'
@@ -91,6 +93,34 @@ export class DeleteClientPayment {
   async execute(paymentId: string): Promise<void> {
     if (!paymentId) throw new Error('Payment ID is required')
     await this.repo.deletePayment(paymentId)
+  }
+}
+
+/** Checks an extra charge the way the database will (P42.4) */
+export function checkExtraCharge(input: ExtraChargeInput): ExtraChargeInput {
+  const description = input.description.trim()
+  if (!description) throw new AppError('chargeDescriptionRequired', 'Say what the charge is for')
+  if (description.length > CHARGE_DESCRIPTION_MAX) {
+    throw new AppError('chargeDescriptionTooLong', `At most ${CHARGE_DESCRIPTION_MAX} characters`, { max: CHARGE_DESCRIPTION_MAX })
+  }
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > FEE_MAX) {
+    throw new AppError('paymentAmountInvalid', 'The charge must be a positive amount')
+  }
+  if (!DATE.test(input.dueDate)) throw new AppError('chargeDueDateRequired', 'Pick the due date')
+  return { clientId: input.clientId, description, amount: Math.round(input.amount * 100) / 100, dueDate: input.dueDate }
+}
+
+/** The coach adds a one-off charge to a current client (P42.4) */
+export class AddExtraCharge {
+  private readonly repo: IPaymentRepository
+
+  constructor(repo: IPaymentRepository) {
+    this.repo = repo
+  }
+
+  async execute(input: ExtraChargeInput): Promise<ClientCharge> {
+    if (!input.clientId) throw new Error('Client ID is required')
+    return this.repo.addExtraCharge(checkExtraCharge(input))
   }
 }
 

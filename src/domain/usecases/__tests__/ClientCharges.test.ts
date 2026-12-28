@@ -9,6 +9,7 @@ import {
   type ClientPayment,
 } from '../../entities/ClientPayments'
 import {
+  AddExtraCharge,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -104,6 +105,7 @@ const repo = () => {
     updatePayment: vi.fn(async (id, input) => ({ id, chargeId: 'ch1', clientId: 'c', ...input })),
     deletePayment: vi.fn(async () => undefined),
     deleteCharge: vi.fn(async () => undefined),
+    addExtraCharge: vi.fn(async (input) => ({ id: 'x1', kind: 'extra', month: null, ...input })),
   }
   return r as typeof r & IPaymentRepository
 }
@@ -141,5 +143,25 @@ describe('charge and payment use cases (P42.2)', () => {
     await new DeleteClientCharge(r).execute('ch1')
     expect(r.deleteCharge).toHaveBeenCalledWith('ch1')
     await expect(new DeleteClientCharge(r).execute('')).rejects.toThrow('Charge ID is required')
+  })
+})
+
+describe('AddExtraCharge (P42.4)', () => {
+  const base = { clientId: 'c', description: 'Extra session', amount: 300, dueDate: '2026-12-31' }
+
+  it('trims the description and rounds to cents', async () => {
+    const r = repo()
+    await new AddExtraCharge(r).execute({ ...base, description: '  Extra session ', amount: 299.999 })
+    expect(r.addExtraCharge).toHaveBeenCalledWith({ clientId: 'c', description: 'Extra session', amount: 300, dueDate: '2026-12-31' })
+  })
+
+  it('refuses what the database would, with a readable reason', async () => {
+    const uc = new AddExtraCharge(repo())
+    await expect(uc.execute({ ...base, description: '   ' })).rejects.toMatchObject({ code: 'chargeDescriptionRequired' })
+    await expect(uc.execute({ ...base, description: 'x'.repeat(121) })).rejects.toMatchObject({ code: 'chargeDescriptionTooLong', params: { max: 120 } })
+    await expect(uc.execute({ ...base, amount: 0 })).rejects.toMatchObject({ code: 'paymentAmountInvalid' })
+    await expect(uc.execute({ ...base, amount: Number.NaN })).rejects.toMatchObject({ code: 'paymentAmountInvalid' })
+    await expect(uc.execute({ ...base, dueDate: '' })).rejects.toMatchObject({ code: 'chargeDueDateRequired' })
+    await expect(uc.execute({ ...base, clientId: '' })).rejects.toThrow('Client ID is required')
   })
 })

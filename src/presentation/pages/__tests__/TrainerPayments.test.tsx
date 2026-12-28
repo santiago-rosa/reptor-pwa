@@ -40,6 +40,7 @@ const paymentActions = () => ({
   updatePayment: vi.fn().mockResolvedValue(undefined),
   deletePayment: vi.fn().mockResolvedValue(undefined),
   deleteCharge: vi.fn().mockResolvedValue(undefined),
+  addExtraCharge: vi.fn().mockResolvedValue(undefined),
 })
 
 const setPayments = (state: {
@@ -390,6 +391,71 @@ describe('the Payments page groups (P42.3)', () => {
     const maria = within(group('Overdue')).getAllByTestId('payment-row')[1]!
     fireEvent.click(within(maria).getByRole('button', { name: 'Record payment' }))
     expect(within(maria).getByLabelText('Amount (ARS)')).toHaveValue(750)
+  })
+})
+
+describe('extra charges (P42.4)', () => {
+  const today = localDate(new Date())
+  const extra = (id: string, dueDate: string, over: Partial<ClientCharge> = {}): ClientCharge => ({
+    id, clientId: 'c-1', kind: 'extra', month: null, description: 'Extra session', amount: 300, dueDate, ...over,
+  })
+
+  beforeEach(() => {
+    useClientDetailStore.setState({
+      clientId: 'c-1', plans: [], routines: [], sessions: [], loading: false, error: null,
+      loadClient: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('adds an extra charge from the client\'s tab, and shows a refusal', async () => {
+    setPayments({ settings: settings() })
+    usePaymentStore.setState({
+      addExtraCharge: vi.fn().mockRejectedValueOnce(new AppError('chargeDescriptionRequired', 'x')).mockResolvedValue(undefined),
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Add extra charge' }))
+    const form = screen.getByRole('form', { name: 'Add extra charge' })
+    expect(within(form).getByLabelText('Due date')).toHaveValue(today)
+    fireEvent.change(within(form).getByLabelText('Amount (ARS)'), { target: { value: '300' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Add charge' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Say what the charge is for')
+
+    fireEvent.change(within(form).getByLabelText("What it's for"), { target: { value: 'Extra session' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Add charge' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Add extra charge' })).not.toBeInTheDocument())
+    expect(usePaymentStore.getState().addExtraCharge).toHaveBeenLastCalledWith({
+      clientId: 'c-1', description: 'Extra session', amount: 300, dueDate: today,
+    })
+  })
+
+  it('a client who left can\'t get a new charge', () => {
+    useTrainerClientsStore.setState({ clients: [link({ status: 'archived', endedAt: '2026-12-20T00:00:00Z' })] })
+    setPayments({ settings: settings() })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.queryByRole('button', { name: 'Add extra charge' })).not.toBeInTheDocument()
+  })
+
+  it('an extra charge is listed, paid and removed like a month', () => {
+    setPayments({ settings: settings({ graceDays: 5 }), charges: [extra('x1', addDays(today, -20))] })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    const row = screen.getByTestId('charge')
+    expect(row).toHaveTextContent(/^Extra sessionExtra/)
+    expect(within(row).getByText('Overdue')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Record payment' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Remove charge' })).toBeInTheDocument()
+  })
+
+  it('counts on the Payments page, even for a client with no fee', () => {
+    setPayments({
+      settings: settings({ graceDays: 5 }),
+      charges: [extra('x1', addDays(today, -20)), extra('x2', addDays(today, -20), { clientId: 'c-2', description: 'Shirt', amount: 50 })],
+      payments: [{ id: 'p1', chargeId: 'x1', clientId: 'c-1', amount: 100, paidOn: today, method: 'cash', note: null }],
+    })
+    renderAt('/trainer/payments')
+    const overdue = screen.getByRole('region', { name: 'Overdue' })
+    expect(within(overdue).getByText(/^2 clients · ARS\s250 owed$/)).toBeInTheDocument()
+    fireEvent.click(within(overdue).getAllByRole('button', { name: 'Record payment' })[0]!)
+    expect(within(overdue).getByText(/^For Extra session · ARS\s200 left$/)).toBeInTheDocument()
   })
 })
 

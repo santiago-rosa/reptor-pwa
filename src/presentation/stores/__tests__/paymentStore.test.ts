@@ -25,6 +25,7 @@ const setup = (over: Partial<Record<keyof PaymentUseCases, { execute: ReturnType
     updatePayment: { execute: vi.fn(async (id, input) => ({ ...pay(id), ...input })) },
     deletePayment: { execute: vi.fn().mockResolvedValue(undefined) },
     deleteCharge: { execute: vi.fn().mockResolvedValue(undefined) },
+    addExtraCharge: { execute: vi.fn(async (input) => ({ id: 'x1', kind: 'extra', month: null, ...input })) },
     ...over,
     today: () => '2026-12-24',
   }
@@ -59,6 +60,17 @@ describe('paymentStore (P42.1)', () => {
     expect(store.getState().payments.map((p) => p.id)).toEqual(['p1'])
     await store.getState().deleteCharge('ch1')
     expect(store.getState().charges).toEqual([])
+  })
+
+  it('adds an extra charge to the list (P42.4)', async () => {
+    const { store, usecases } = setup()
+    await store.getState().fetch()
+    const before = store.getState().charges.length
+    const input = { clientId: 'c1', description: 'Extra session', amount: 300, dueDate: '2026-12-31' }
+    await store.getState().addExtraCharge(input)
+    expect(usecases.addExtraCharge.execute).toHaveBeenCalledWith(input)
+    expect(store.getState().charges).toHaveLength(before + 1)
+    expect(store.getState().charges.at(-1)).toMatchObject({ id: 'x1', kind: 'extra', description: 'Extra session' })
   })
 
   it('reloads charges after a fee is saved, keeping the fee if that fails (P42.2)', async () => {

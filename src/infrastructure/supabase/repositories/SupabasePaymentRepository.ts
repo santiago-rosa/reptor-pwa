@@ -4,6 +4,7 @@ import type {
   ClientFee,
   ClientFeeInput,
   ClientPayment,
+  ExtraChargeInput,
   PaymentInput,
   PaymentMethod,
   PaymentSettings,
@@ -185,6 +186,16 @@ export class SupabasePaymentRepository implements IPaymentRepository {
   async deletePayment(paymentId: string): Promise<void> {
     const { error } = await this.client.from('client_payments').delete().eq('id', paymentId)
     if (error) throw new Error(`Failed to remove the payment: ${error.message}`)
+  }
+
+  async addExtraCharge(input: ExtraChargeInput): Promise<ClientCharge> {
+    const { data, error } = await this.client
+      .from('client_charges')
+      .insert({ client_id: input.clientId, kind: 'extra', description: input.description, amount: input.amount, due_date: input.dueDate })
+      .select(CHARGE_COLUMNS)
+      .single()
+    if (error) throw new Error(`Failed to add the charge: ${error.message}`)
+    return toClientCharge(data as ClientChargeRow)
   }
 
   async deleteCharge(chargeId: string): Promise<void> {

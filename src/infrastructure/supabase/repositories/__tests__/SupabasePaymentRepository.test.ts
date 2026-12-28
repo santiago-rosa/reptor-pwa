@@ -5,7 +5,7 @@ import { SupabasePaymentRepository, toClientFee, toPaymentSettings } from '../Su
 /** A chainable query builder that resolves to `result` wherever the chain ends */
 const builder = (result: { data: unknown; error: { message: string } | null }) => {
   const b: Record<string, ReturnType<typeof vi.fn>> & { then?: unknown } = {}
-  for (const m of ['select', 'eq', 'upsert', 'delete']) b[m] = vi.fn(() => b)
+  for (const m of ['select', 'eq', 'upsert', 'delete', 'insert']) b[m] = vi.fn(() => b)
   b.single = vi.fn(async () => result)
   b.maybeSingle = vi.fn(async () => result)
   b.then = (resolve: (r: unknown) => unknown) => Promise.resolve(result).then(resolve)
@@ -67,5 +67,25 @@ describe('SupabasePaymentRepository (P42.1)', () => {
     const { repo } = withTable({ data: null, error: { message: 'new row violates row-level security policy' } })
     await expect(repo.setFee(toClientFee(feeRow))).rejects.toThrow('row-level security')
     await expect(repo.listFees()).rejects.toThrow('row-level security')
+  })
+})
+
+describe('SupabasePaymentRepository extra charges (P42.4)', () => {
+  const row = { id: 'x1', client_id: 'c1', kind: 'extra', month: null, description: 'Extra session', amount: '300.00', due_date: '2026-12-31' }
+
+  it('inserts an extra charge without sending trainer_id', async () => {
+    const { b, from, repo } = withTable({ data: row, error: null })
+    await expect(repo.addExtraCharge({ clientId: 'c1', description: 'Extra session', amount: 300, dueDate: '2026-12-31' })).resolves.toEqual({
+      id: 'x1', clientId: 'c1', kind: 'extra', month: null, description: 'Extra session', amount: 300, dueDate: '2026-12-31',
+    })
+    expect(from).toHaveBeenCalledWith('client_charges')
+    expect(b.insert).toHaveBeenCalledWith({ client_id: 'c1', kind: 'extra', description: 'Extra session', amount: 300, due_date: '2026-12-31' })
+  })
+
+  it('surfaces a refusal', async () => {
+    const { repo } = withTable({ data: null, error: { message: 'new row violates row-level security policy' } })
+    await expect(repo.addExtraCharge({ clientId: 'c1', description: 'x', amount: 1, dueDate: '2026-12-31' })).rejects.toThrow(
+      'Failed to add the charge'
+    )
   })
 })

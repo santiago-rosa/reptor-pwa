@@ -1,5 +1,6 @@
 import type {
   ClientCharge,
+  ExtraChargeInput,
   ClientFee,
   ClientFeeInput,
   ClientPayment,
@@ -30,6 +31,8 @@ export interface IPaymentRepository {
   recordPayment(input: RecordPaymentInput): Promise<ClientPayment>
   updatePayment(paymentId: string, input: PaymentInput): Promise<ClientPayment>
   deletePayment(paymentId: string): Promise<void>
+  /** A one-off charge for a current client (P42.4) */
+  addExtraCharge(input: ExtraChargeInput): Promise<ClientCharge>
   /** Refused with `chargeHasPayments` while it has payments */
   deleteCharge(chargeId: string): Promise<void>
 }

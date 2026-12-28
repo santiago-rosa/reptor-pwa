@@ -21,6 +21,7 @@ import { SupabasePaymentRepository } from '@/infrastructure/supabase/repositorie
 import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/ManagePaymentSettings'
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
 import {
+  AddExtraCharge,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -216,6 +217,7 @@ const buildUseCases = (r: Repos) => ({
   updateClientPayment: new UpdateClientPayment(r.payments),
   deleteClientPayment: new DeleteClientPayment(r.payments),
   deleteClientCharge: new DeleteClientCharge(r.payments),
+  addExtraCharge: new AddExtraCharge(r.payments),
 })
 
 export interface TestUser {

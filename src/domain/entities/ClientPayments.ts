@@ -87,6 +87,8 @@ export const monthStart = (date: Date): string =>
 export const PAYMENT_METHODS = ['transfer', 'cash', 'mercado_pago', 'other'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 export const PAYMENT_NOTE_MAX = 500
+/** An extra charge's description (P42.4) */
+export const CHARGE_DESCRIPTION_MAX = 120
 /** A charge counts as due from this many days before its due date */
 export const DUE_SOON_DAYS = 7
 
@@ -121,6 +123,15 @@ export interface PaymentInput {
   paidOn: string
   method: PaymentMethod
   note: string | null
+}
+
+/** A one-off charge the coach adds to a current client (P42.4) */
+export interface ExtraChargeInput {
+  clientId: string
+  description: string
+  amount: number
+  /** `YYYY-MM-DD` */
+  dueDate: string
 }
 
 export interface RecordPaymentInput extends PaymentInput {

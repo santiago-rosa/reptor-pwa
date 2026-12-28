@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import {
   DEFAULT_CURRENCY,
   DEFAULT_GRACE_DAYS,
+  CHARGE_DESCRIPTION_MAX,
   PAYMENT_METHODS,
   PAYMENT_NOTE_MAX,
   chargeStanding,
@@ -202,7 +203,10 @@ function ChargeRow({ charge, payments, currency, graceDays }: { charge: ClientCh
     <li data-testid="charge" className="space-y-2 px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-fg first-letter:uppercase">{chargeTitle(charge, language)}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+            <span className="first-letter:uppercase">{chargeTitle(charge, language)}</span>
+            {charge.kind === 'extra' && <span className="rounded-md bg-raised px-1.5 py-0.5 text-[10px] font-medium text-tertiary">{t.charges.extraTag}</span>}
+          </p>
           <p className="text-xs text-muted">
             {money(charge.amount)} · {t.charges.due(dayLabel(charge.dueDate, language))}
           </p>
@@ -275,9 +279,89 @@ function ChargeRow({ charge, payments, currency, graceDays }: { charge: ClientCh
   )
 }
 
-/** The client's charges, newest first, each with its payments (P42.2) */
-export function ClientChargesList({ clientId }: { clientId: string }) {
+/** A one-off charge for a current client (P42.4) */
+function ExtraChargeForm({ clientId, currency, onDone }: { clientId: string; currency: string; onDone: () => void }) {
   const t = useT()
+  const errorOf = useErrorText()
+  const today = useToday()
+  const [description, setDescription] = useState('')
+  const [amount, setAmount] = useState('')
+  const [dueDate, setDueDate] = useState(today)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      await usePaymentStore.getState().addExtraCharge({
+        clientId,
+        description,
+        amount: amount.trim() === '' ? Number.NaN : Number(amount),
+        dueDate,
+      })
+      onDone()
+    } catch (err) {
+      setError(err)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-4" aria-label={t.charges.addExtra}>
+      <label className="space-y-1 text-xs text-muted sm:col-span-2" htmlFor={`extra-description-${clientId}`}>
+        <span className="block">{t.charges.extraDescription}</span>
+        <input
+          id={`extra-description-${clientId}`}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={CHARGE_DESCRIPTION_MAX}
+          placeholder={t.charges.extraDescriptionPlaceholder}
+          className={inputClass}
+        />
+      </label>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`extra-amount-${clientId}`}>
+        <span className="block">{t.charges.amount} ({currency})</span>
+        <input
+          id={`extra-amount-${clientId}`}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className={inputClass}
+        />
+      </label>
+      <label className="space-y-1 text-xs text-muted" htmlFor={`extra-due-${clientId}`}>
+        <span className="block">{t.charges.dueDate}</span>
+        <input id={`extra-due-${clientId}`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputClass} />
+      </label>
+      {error !== null && (
+        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200 sm:col-span-4">
+          {errorOf(error)}
+        </div>
+      )}
+      <div className="flex gap-2 sm:col-span-4">
+        <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
+          {saving ? t.common.saving : t.charges.saveExtra}
+        </button>
+        <button type="button" onClick={onDone} className="rounded-xl border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-raised">
+          {t.common.cancel}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/**
+ * The client's charges, newest first, each with its payments (P42.2), and adding an extra charge
+ * (P42.4) while they're a current client.
+ */
+export function ClientChargesList({ clientId, archived = false }: { clientId: string; archived?: boolean }) {
+  const t = useT()
+  const [adding, setAdding] = useState(false)
   const settings = usePaymentStore((s) => s.settings)
   const allCharges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
@@ -287,9 +371,17 @@ export function ClientChargesList({ clientId }: { clientId: string }) {
 
   return (
     <section className="space-y-3" aria-labelledby="client-charges-title">
-      <h2 id="client-charges-title" className="text-sm font-semibold uppercase tracking-wider text-muted">
-        {t.charges.title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="client-charges-title" className="text-sm font-semibold uppercase tracking-wider text-muted">
+          {t.charges.title}
+        </h2>
+        {!archived && !adding && (
+          <button type="button" onClick={() => setAdding(true)} className={`${smallButton} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
+            {t.charges.addExtra}
+          </button>
+        )}
+      </div>
+      {adding && <ExtraChargeForm clientId={clientId} currency={currency} onDone={() => setAdding(false)} />}
       {charges.length === 0 ? (
         <p className="text-sm text-muted">{t.charges.empty}</p>
       ) : (

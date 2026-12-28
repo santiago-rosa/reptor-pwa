@@ -159,3 +159,51 @@ describe('monthly charges and payments (P42.2)', () => {
     expect((await coach.uc.loadClientCharges.execute(today())).payments).toHaveLength(1)
   })
 })
+
+/** P42.4: a coach adds a one-off charge to a current client; it's paid and removed like a month. */
+describe('extra charges (P42.4)', () => {
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  it('adds an extra charge for a client with no fee, pays it in parts, and removes it only while unpaid', async () => {
+    const coach = await createUser('ExtraCoach', { trainer: true })
+    const client = await createUser('ExtraClient')
+    await linkByCode(coach, client)
+
+    const extra = await coach.uc.addExtraCharge.execute({ clientId: client.id, description: ' Extra session ', amount: 300, dueDate: today() })
+    expect(extra).toMatchObject({ clientId: client.id, kind: 'extra', month: null, description: 'Extra session', amount: 300, dueDate: today() })
+    const spare = await coach.uc.addExtraCharge.execute({ clientId: client.id, description: 'Shirt', amount: 50, dueDate: today() })
+
+    // Loading creates no monthly charges (no fee) and keeps both extras
+    expect((await coach.uc.loadClientCharges.execute(today())).charges.map((c) => c.id).sort()).toEqual([extra.id, spare.id].sort())
+
+    await coach.uc.recordClientPayment.execute({ chargeId: extra.id, amount: 100, paidOn: today(), method: 'cash', note: null })
+    expect(await attempt(() =>
+      coach.uc.recordClientPayment.execute({ chargeId: extra.id, amount: 201, paidOn: today(), method: 'cash', note: null })
+    )).toMatchObject({ code: 'paymentTooLarge' })
+    expect(await attempt(() => coach.uc.deleteClientCharge.execute(extra.id))).toMatchObject({ code: 'chargeHasPayments' })
+
+    await coach.uc.deleteClientCharge.execute(spare.id)
+    expect((await coach.uc.loadClientCharges.execute(today())).charges.map((c) => c.id)).toEqual([extra.id])
+  })
+
+  it('only for the coach\'s current clients, and nobody else sees it', async () => {
+    const coach = await createUser('ExtraPrivCoach', { trainer: true })
+    const other = await createUser('ExtraPrivOther', { trainer: true })
+    const client = await createUser('ExtraPrivClient')
+    const link = await linkByCode(coach, client)
+    const input = { clientId: client.id, description: 'Extra session', amount: 300, dueDate: today() }
+
+    expect((await attempt(() => other.uc.addExtraCharge.execute(input)))?.message).toMatch(/row-level security/)
+    await coach.uc.addExtraCharge.execute(input)
+    for (const someone of [other, client]) {
+      expect((await someone.uc.loadClientCharges.execute(today())).charges).toEqual([])
+    }
+
+    await coach.uc.archiveLink.execute(link.id)
+    expect((await attempt(() => coach.uc.addExtraCharge.execute(input)))?.message).toMatch(/row-level security/)
+  })
+})
+
