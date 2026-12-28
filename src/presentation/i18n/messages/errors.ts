@@ -45,6 +45,9 @@ const en = {
     paymentTooLarge: () => "That's more than what's left on this charge",
     paymentDateRequired: () => 'Pick the day it was paid',
     chargeHasPayments: () => 'Remove its payments before removing the charge',
+    chargeDescriptionRequired: () => 'Say what the charge is for',
+    chargeDescriptionTooLong: (p) => `The description can be at most ${p.max} characters`,
+    chargeDueDateRequired: () => 'Pick the due date',
   } as Codes,
   server: {
     alreadyClient: 'This athlete is already your client',
@@ -115,6 +118,9 @@ const es: typeof en = {
     paymentTooLarge: () => 'Es más de lo que falta pagar de este cargo',
     paymentDateRequired: () => 'Elige el día en que se pagó',
     chargeHasPayments: () => 'Quita sus pagos antes de quitar el cargo',
+    chargeDescriptionRequired: () => 'Indica de qué es el cargo',
+    chargeDescriptionTooLong: (p) => `La descripción puede tener como máximo ${p.max} caracteres`,
+    chargeDueDateRequired: () => 'Elige la fecha de vencimiento',
   },
   server: {
     alreadyClient: 'Este atleta ya es tu cliente',

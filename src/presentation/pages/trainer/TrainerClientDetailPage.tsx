@@ -87,7 +87,7 @@ function ClientPaymentsTab({ clientId, archived }: { clientId: string; archived:
   return (
     <div className="space-y-6">
       <ClientFeePanel key={clientId} clientId={clientId} archived={archived} />
-      <ClientChargesList clientId={clientId} />
+      <ClientChargesList clientId={clientId} archived={archived} />
     </div>
   )
 }

@@ -8,11 +8,13 @@ import {
   type PaymentInput,
   type PaymentSettings,
   type PaymentSettingsInput,
+  type ExtraChargeInput,
   type RecordPaymentInput,
 } from '@/domain/entities/ClientPayments'
 import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/ManagePaymentSettings'
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
 import {
+  AddExtraCharge,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -52,6 +54,8 @@ export interface PaymentState {
   updatePayment: (paymentId: string, input: PaymentInput, left?: number) => Promise<void>
   /** Throws for the caller */
   deletePayment: (paymentId: string) => Promise<void>
+  /** Throws so the form can show the error */
+  addExtraCharge: (input: ExtraChargeInput) => Promise<void>
   /** Throws for the caller (a charge with payments is refused) */
   deleteCharge: (chargeId: string) => Promise<void>
   reset: () => void
@@ -68,6 +72,7 @@ export interface PaymentUseCases {
   updatePayment: UpdateClientPayment
   deletePayment: DeleteClientPayment
   deleteCharge: DeleteClientCharge
+  addExtraCharge: AddExtraCharge
   /** The viewer's local date; injectable for tests */
   today?: () => string
 }
@@ -148,6 +153,12 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
       if (mine === generation) set((s) => ({ payments: s.payments.filter((p) => p.id !== paymentId) }))
     },
 
+    addExtraCharge: async (input) => {
+      const mine = generation
+      const charge = await usecases.addExtraCharge.execute(input)
+      if (mine === generation) set((s) => ({ charges: [...s.charges, charge] }))
+    },
+
     deleteCharge: async (chargeId) => {
       const mine = generation
       await usecases.deleteCharge.execute(chargeId)
@@ -173,4 +184,5 @@ export const usePaymentStore = createPaymentStore({
   updatePayment: new UpdateClientPayment(repo),
   deletePayment: new DeleteClientPayment(repo),
   deleteCharge: new DeleteClientCharge(repo),
+  addExtraCharge: new AddExtraCharge(repo),
 })

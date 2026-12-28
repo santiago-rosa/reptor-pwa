@@ -1,6 +1,6 @@
 # Epic 42 — Client Payments (coaches)
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (3/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (4/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 A coach knows, at a glance, which clients have paid, which are due and which are overdue, and how much they earn each month. The client sees what they owe and how to pay, and tells the coach "I paid". Personal coaches only: gym payments get their own epic later.
@@ -54,11 +54,12 @@ A coach knows, at a glance, which clients have paid, which are due and which are
     - [x] Recording a payment from the page moves the client to the right group without a reload.
     - [x] Works on the desktop sidebar and on a phone.
   - **Notes:** app only, no migration. `paymentGroups` (in `utils/clientPayments.ts`, from plain data) puts each client in one group: **Overdue**, **Due**, **Paid up**, **No fee** (a paused fee joins No fee). Overdue and Due are sorted by the oldest due date owed, then the amount; each group shows its client count and what it owes. A client who left is listed (tagged **Left**) only while they still owe, so an unpaid debt doesn't disappear; a client linked twice is listed once, as current. Each owing row shows the amount and when it was due, with **Record payment**: it pays the client's oldest open charge (`oldestOpenCharge`), prefilled with what's left, using the same form as the client tab. Other rows link to the client's Payments tab (**Set fee** when there's none). The groups sit beside the payment settings on desktop and above them on a phone; empty groups are hidden. **Waiting for confirmation** is left for P42.5, which adds the client's "I paid" claims it needs. Tests: unit tests for the grouping and the oldest open charge, and screen tests for the groups, totals and recording from the page.
-- [ ] **P42.4 — Extra charges**
+- [x] **P42.4 — Extra charges** (2026-12-28)
   - From the client's Payments tab: add a one-off charge (description, amount, due date). It's paid, partly paid or overdue like a month. An unpaid extra charge can be deleted.
   - **Acceptance criteria:**
-    - [ ] An extra charge shows in the client's list, the Payments page and the totals like a monthly one.
-    - [ ] A charge with payments can't be deleted (delete the payments first).
+    - [x] An extra charge shows in the client's list, the Payments page and the totals like a monthly one.
+    - [x] A charge with payments can't be deleted (delete the payments first).
+  - **Notes:** migration `20261228204940_p42_4_extra_charges`: `client_charges.trainer_id` now defaults to `auth.uid()`, the app may insert `client_id, kind, description, amount, due_date` (column grant), and the policy `client_charges_insert_extra` allows only `kind = 'extra'` for a current client (`private.is_active_trainer_of`, Trainer Mode required); monthly charges still come only from `ensure_client_charges`. Payments, the overpayment guard, and the foreign key that blocks removing a paid charge already covered extras. App: `ExtraChargeInput`, `AddExtraCharge` (codes `chargeDescriptionRequired`, `chargeDescriptionTooLong`, `chargeDueDateRequired`; the amount reuses `paymentAmountInvalid`), `addExtraCharge` in the repository and store. UI: **Add extra charge** on the client's Payments tab (description, amount, due date defaulting to today; hidden for a client who left); an extra charge is listed with an **Extra** tag and is paid, partly paid, overdue and removed like a month. A client with no fee who owes an extra charge shows as Overdue or Due on the Payments page and the roster. Tests: pgTAP `36_extra_charges` (20 checks), integration flows in `clientPayments.int.test.ts`, unit tests for the use case, repository, store and screens. Rollback `supabase/rollbacks/p42_4_rollback.sql`.
 - [ ] **P42.5 — The client's "Pay now" and "I paid"**
   - The client's home shows a card per coach with an open or upcoming charge: amount, due date, status. **Pay now** opens a sheet with the coach's payment details and the amount, each with a copy button. **I paid** records a claim (amount, date, optional note): the coach sees **Waiting for confirmation** and confirms it (it becomes a payment) or rejects it.
   - **Acceptance criteria:**

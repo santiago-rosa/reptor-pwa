@@ -43,6 +43,9 @@ export type AppErrorCode =
   | 'paymentTooLarge'
   | 'paymentDateRequired'
   | 'chargeHasPayments'
+  | 'chargeDescriptionRequired'
+  | 'chargeDescriptionTooLong'
+  | 'chargeDueDateRequired'
 
 export type AppErrorParams = Record<string, string | number>
 

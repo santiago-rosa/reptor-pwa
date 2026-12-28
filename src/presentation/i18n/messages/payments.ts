@@ -1,6 +1,6 @@
 /**
  * Client payments for coaches (Epic 42). P42.1: the coach's payment settings and each client's
- * monthly fee. P42.2: charges and payments. P42.3: the Payments page groups.
+ * monthly fee. P42.2: charges and payments. P42.3: the Payments page groups. P42.4: extra charges.
  */
 const enOrdinal = (n: number) => {
   const teen = n % 100 >= 11 && n % 100 <= 13
@@ -68,6 +68,12 @@ const en = {
     confirmRemovePayment: 'Remove this payment?',
     methods: { transfer: 'Transfer', cash: 'Cash', mercado_pago: 'Mercado Pago', other: 'Other' },
     paymentLine: (date: string, method: string) => `${date} · ${method}`,
+    addExtra: 'Add extra charge',
+    extraTag: 'Extra',
+    extraDescription: 'What it\'s for',
+    extraDescriptionPlaceholder: 'e.g. Extra session',
+    dueDate: 'Due date',
+    saveExtra: 'Add charge',
   },
   clientStanding: {
     overdue: (amount: string) => `Overdue · ${amount}`,
@@ -159,6 +165,12 @@ const es: PaymentMessages = {
     confirmRemovePayment: '¿Quitar este pago?',
     methods: { transfer: 'Transferencia', cash: 'Efectivo', mercado_pago: 'Mercado Pago', other: 'Otro' },
     paymentLine: (date: string, method: string) => `${date} · ${method}`,
+    addExtra: 'Agregar cargo extra',
+    extraTag: 'Extra',
+    extraDescription: 'Concepto',
+    extraDescriptionPlaceholder: 'p. ej. Sesión extra',
+    dueDate: 'Vencimiento',
+    saveExtra: 'Agregar cargo',
   },
   clientStanding: {
     overdue: (amount: string) => `Atrasado · ${amount}`,
