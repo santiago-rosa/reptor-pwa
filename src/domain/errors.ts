@@ -39,6 +39,10 @@ export type AppErrorCode =
   | 'graceDaysInvalid'
   | 'paymentAliasTooLong'
   | 'paymentHolderTooLong'
+  | 'paymentAmountInvalid'
+  | 'paymentTooLarge'
+  | 'paymentDateRequired'
+  | 'chargeHasPayments'
 
 export type AppErrorParams = Record<string, string | number>
 

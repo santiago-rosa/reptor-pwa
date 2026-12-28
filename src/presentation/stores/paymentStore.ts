@@ -1,12 +1,30 @@
 import { create } from 'zustand'
-import type { ClientFee, ClientFeeInput, PaymentSettings, PaymentSettingsInput } from '@/domain/entities/ClientPayments'
+import {
+  localDate,
+  type ClientCharge,
+  type ClientFee,
+  type ClientFeeInput,
+  type ClientPayment,
+  type PaymentInput,
+  type PaymentSettings,
+  type PaymentSettingsInput,
+  type RecordPaymentInput,
+} from '@/domain/entities/ClientPayments'
 import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/ManagePaymentSettings'
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
+import {
+  DeleteClientCharge,
+  DeleteClientPayment,
+  LoadClientCharges,
+  RecordClientPayment,
+  UpdateClientPayment,
+} from '@/domain/usecases/ManageClientCharges'
 import { SupabasePaymentRepository } from '@/infrastructure/supabase/repositories/SupabasePaymentRepository'
 import { supabase } from '@/infrastructure/supabase/client'
 
 /**
- * The coach's client payments (Epic 42): their payment settings and every client's fee.
+ * The coach's client payments (Epic 42): their payment settings, every client's fee (P42.1), and
+ * every charge and payment (P42.2; loading also creates the month's missing charges).
  * Online-only, never persisted, cleared on sign-out.
  */
 export interface PaymentState {
@@ -14,6 +32,8 @@ export interface PaymentState {
   settings: PaymentSettings | null
   /** By client id */
   fees: Record<string, ClientFee>
+  charges: ClientCharge[]
+  payments: ClientPayment[]
   loaded: boolean
   loading: boolean
   error: string | null
@@ -24,6 +44,16 @@ export interface PaymentState {
   setFee: (input: ClientFeeInput) => Promise<void>
   /** Throws so the form can show the error */
   removeFee: (clientId: string) => Promise<void>
+  /** Reloads charges and payments, creating missing charges first */
+  refreshCharges: () => Promise<void>
+  /** `left`: what the charge still owes. Throws so the form can show the error */
+  recordPayment: (input: RecordPaymentInput, left?: number) => Promise<void>
+  /** `left`: what the charge would owe without this payment. Throws for the form */
+  updatePayment: (paymentId: string, input: PaymentInput, left?: number) => Promise<void>
+  /** Throws for the caller */
+  deletePayment: (paymentId: string) => Promise<void>
+  /** Throws for the caller (a charge with payments is refused) */
+  deleteCharge: (chargeId: string) => Promise<void>
   reset: () => void
 }
 
@@ -33,23 +63,35 @@ export interface PaymentUseCases {
   getFees: GetClientFees
   setFee: SetClientFee
   removeFee: RemoveClientFee
+  loadCharges: LoadClientCharges
+  recordPayment: RecordClientPayment
+  updatePayment: UpdateClientPayment
+  deletePayment: DeleteClientPayment
+  deleteCharge: DeleteClientCharge
+  /** The viewer's local date; injectable for tests */
+  today?: () => string
 }
 
-const initialState = { settings: null, fees: {}, loaded: false, loading: false, error: null }
+const initialState = { settings: null, fees: {}, charges: [], payments: [], loaded: false, loading: false, error: null }
 
 export const createPaymentStore = (usecases: PaymentUseCases) => {
   // Answers that arrive after a sign-out are dropped
   let generation = 0
-  return create<PaymentState>()((set) => ({
+  const today = usecases.today ?? (() => localDate(new Date()))
+  return create<PaymentState>()((set, get) => ({
     ...initialState,
 
     fetch: async () => {
       const mine = generation
       set({ loading: true, error: null })
       try {
-        const [settings, fees] = await Promise.all([usecases.getSettings.execute(), usecases.getFees.execute()])
+        const [settings, fees, { charges, payments }] = await Promise.all([
+          usecases.getSettings.execute(),
+          usecases.getFees.execute(),
+          usecases.loadCharges.execute(today()),
+        ])
         if (mine !== generation) return
-        set({ settings, fees: Object.fromEntries(fees.map((f) => [f.clientId, f])), loaded: true, loading: false })
+        set({ settings, fees: Object.fromEntries(fees.map((f) => [f.clientId, f])), charges, payments, loaded: true, loading: false })
       } catch (err) {
         if (mine !== generation) return
         set({ loading: false, error: err instanceof Error ? err.message : 'Failed to load payments' })
@@ -65,7 +107,10 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
     setFee: async (input) => {
       const mine = generation
       const fee = await usecases.setFee.execute(input)
-      if (mine === generation) set((s) => ({ fees: { ...s.fees, [fee.clientId]: fee } }))
+      if (mine !== generation) return
+      set((s) => ({ fees: { ...s.fees, [fee.clientId]: fee } }))
+      // A new or moved fee can create (or remove) charges; the fee itself is saved either way
+      await get().refreshCharges().catch(() => undefined)
     },
 
     removeFee: async (clientId) => {
@@ -77,6 +122,36 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
         delete fees[clientId]
         return { fees }
       })
+    },
+
+    refreshCharges: async () => {
+      const mine = generation
+      const { charges, payments } = await usecases.loadCharges.execute(today())
+      if (mine === generation) set({ charges, payments })
+    },
+
+    recordPayment: async (input, left) => {
+      const mine = generation
+      const payment = await usecases.recordPayment.execute(input, left)
+      if (mine === generation) set((s) => ({ payments: [...s.payments, payment] }))
+    },
+
+    updatePayment: async (paymentId, input, left) => {
+      const mine = generation
+      const payment = await usecases.updatePayment.execute(paymentId, input, left)
+      if (mine === generation) set((s) => ({ payments: s.payments.map((p) => (p.id === paymentId ? payment : p)) }))
+    },
+
+    deletePayment: async (paymentId) => {
+      const mine = generation
+      await usecases.deletePayment.execute(paymentId)
+      if (mine === generation) set((s) => ({ payments: s.payments.filter((p) => p.id !== paymentId) }))
+    },
+
+    deleteCharge: async (chargeId) => {
+      const mine = generation
+      await usecases.deleteCharge.execute(chargeId)
+      if (mine === generation) set((s) => ({ charges: s.charges.filter((c) => c.id !== chargeId) }))
     },
 
     reset: () => {
@@ -93,4 +168,9 @@ export const usePaymentStore = createPaymentStore({
   getFees: new GetClientFees(repo),
   setFee: new SetClientFee(repo),
   removeFee: new RemoveClientFee(repo),
+  loadCharges: new LoadClientCharges(repo),
+  recordPayment: new RecordClientPayment(repo),
+  updatePayment: new UpdateClientPayment(repo),
+  deletePayment: new DeleteClientPayment(repo),
+  deleteCharge: new DeleteClientCharge(repo),
 })

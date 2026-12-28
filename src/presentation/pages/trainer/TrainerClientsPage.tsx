@@ -4,6 +4,11 @@ import { InviteClientModal } from '../../components/InviteClientModal'
 import { ClientCard } from '../../components/ClientCard'
 import { PendingFeedbackList } from '../../components/PendingFeedbackList'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
+import { usePaymentStore } from '../../stores/paymentStore'
+import { ClientStandingBadge } from '../../components/ClientCharges'
+import { standingFor } from '../../utils/clientPayments'
+import { useToday } from '../../hooks/useToday'
+import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
 import { countByStatus, filterRoster, rosterTabs, type RosterTab } from '../../utils/clientRoster'
 import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 
@@ -18,6 +23,12 @@ export function TrainerClientsPage() {
   const hasFetched = useTrainerClientsStore((s) => s.hasFetched)
   const archiveLink = useTrainerClientsStore((s) => s.archiveLink)
   const pendingReviews = useTrainerClientsStore((s) => s.pendingReviews)
+  const paymentSettings = usePaymentStore((s) => s.settings)
+  const fees = usePaymentStore((s) => s.fees)
+  const charges = usePaymentStore((s) => s.charges)
+  const payments = usePaymentStore((s) => s.payments)
+  const paymentsLoaded = usePaymentStore((s) => s.loaded)
+  const today = useToday()
 
   const [tab, setTab] = useState<RosterTab>('active')
   const [query, setQuery] = useState('')
@@ -26,6 +37,8 @@ export function TrainerClientsPage() {
   // Always refresh on visit so newly accepted invites show up
   useEffect(() => {
     void useTrainerClientsStore.getState().fetchClients(true)
+    // Each card's payment badge (P42.2); the roster never waits for it
+    void usePaymentStore.getState().fetch()
   }, [])
 
   const counts = useMemo(() => countByStatus(clients), [clients])
@@ -108,6 +121,14 @@ export function TrainerClientsPage() {
               client={client}
               stats={client.clientId ? stats[client.clientId] : undefined}
               onCancelInvite={client.status === 'pending' ? archiveLink : undefined}
+              paymentBadge={
+                paymentsLoaded && client.status === 'active' && client.clientId ? (
+                  <ClientStandingBadge
+                    standing={standingFor(client.clientId, { settings: paymentSettings, fees, charges, payments }, today)}
+                    currency={paymentSettings?.currency ?? DEFAULT_CURRENCY}
+                  />
+                ) : undefined
+              }
             />
           ))}
         </div>

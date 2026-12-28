@@ -3,12 +3,22 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TrainerPaymentsPage } from '../trainer/TrainerPaymentsPage'
 import { TrainerClientDetailPage } from '../trainer/TrainerClientDetailPage'
+import { TrainerClientsPage } from '../trainer/TrainerClientsPage'
 import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { useClientDetailStore } from '../../stores/clientDetailStore'
 import { useAuthStore } from '../../stores/authStore'
 import { AppError } from '@/domain/errors'
-import { DEFAULT_PAYMENT_SETTINGS, monthStart, type ClientFee, type PaymentSettings } from '@/domain/entities/ClientPayments'
+import {
+  DEFAULT_PAYMENT_SETTINGS,
+  addDays,
+  localDate,
+  monthStart,
+  type ClientCharge,
+  type ClientFee,
+  type ClientPayment,
+  type PaymentSettings,
+} from '@/domain/entities/ClientPayments'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
 
 const link = (over: Partial<TrainerClient> = {}): TrainerClient => ({
@@ -25,10 +35,24 @@ const paymentActions = () => ({
   saveSettings: vi.fn().mockResolvedValue(undefined),
   setFee: vi.fn().mockResolvedValue(undefined),
   removeFee: vi.fn().mockResolvedValue(undefined),
+  refreshCharges: vi.fn().mockResolvedValue(undefined),
+  recordPayment: vi.fn().mockResolvedValue(undefined),
+  updatePayment: vi.fn().mockResolvedValue(undefined),
+  deletePayment: vi.fn().mockResolvedValue(undefined),
+  deleteCharge: vi.fn().mockResolvedValue(undefined),
 })
 
-const setPayments = (state: { settings?: PaymentSettings | null; fees?: Record<string, ClientFee>; loaded?: boolean; error?: string | null }) =>
-  usePaymentStore.setState({ settings: null, fees: {}, loaded: true, loading: false, error: null, ...paymentActions(), ...state })
+const setPayments = (state: {
+  settings?: PaymentSettings | null
+  fees?: Record<string, ClientFee>
+  charges?: ClientCharge[]
+  payments?: ClientPayment[]
+  loaded?: boolean
+  error?: string | null
+}) =>
+  usePaymentStore.setState({
+    settings: null, fees: {}, charges: [], payments: [], loaded: true, loading: false, error: null, ...paymentActions(), ...state,
+  })
 
 const renderAt = (path: string) =>
   render(
@@ -36,6 +60,7 @@ const renderAt = (path: string) =>
       <Routes>
         <Route path="/trainer/payments" element={<TrainerPaymentsPage />} />
         <Route path="/trainer/clients/:clientId" element={<TrainerClientDetailPage />} />
+        <Route path="/trainer/clients" element={<TrainerClientsPage />} />
       </Routes>
     </MemoryRouter>
   )
@@ -68,7 +93,7 @@ describe('Payments page (P42.1)', () => {
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringMatching(/^Ana DiazNo feeSet fee$/),
-      expect.stringMatching(/^Maria LopezARS\s40,000 a month, due on the 10thChange$/),
+      expect.stringMatching(/^Maria LopezARS\s40,000 a month, due on the 10thPaid upChange$/),
     ])
     expect(within(rows[0]!).getByRole('link', { name: 'Set fee' })).toHaveAttribute('href', '/trainer/clients/c-2?tab=payments')
   })
@@ -182,5 +207,110 @@ describe('client Payments tab (P42.1)', () => {
     expect(screen.getByLabelText('Amount')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save fee' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove fee' })).toBeEnabled()
+  })
+})
+
+describe('charges and payments (P42.2)', () => {
+  const today = localDate(new Date())
+  const charge = (id: string, dueDate: string, over: Partial<ClientCharge> = {}): ClientCharge => ({
+    id, clientId: 'c-1', kind: 'monthly', month: `${dueDate.slice(0, 7)}-01`, description: null, amount: 1000, dueDate, ...over,
+  })
+  const pay = (id: string, chargeId: string, amount: number): ClientPayment => ({
+    id, chargeId, clientId: 'c-1', amount, paidOn: today, method: 'cash', note: 'At the gym',
+  })
+  const fee: ClientFee = { clientId: 'c-1', amount: null, dueDay: null, startMonth: '2026-01-01', paused: false }
+
+  beforeEach(() => {
+    useClientDetailStore.setState({
+      clientId: 'c-1', plans: [], routines: [], sessions: [], loading: false, error: null,
+      loadClient: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('lists the client\'s charges newest first, with their state and payments', () => {
+    setPayments({
+      settings: settings({ defaultFee: 1000, graceDays: 5 }),
+      fees: { 'c-1': fee },
+      charges: [
+        charge('late', addDays(today, -20)),
+        charge('soon', addDays(today, 3)),
+        charge('later', addDays(today, 30)),
+        charge('other', addDays(today, -20), { clientId: 'c-2' }),
+      ],
+      payments: [pay('p1', 'late', 400)],
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    const rows = screen.getAllByTestId('charge')
+    expect(rows).toHaveLength(3)
+    expect(within(rows[0]!).getByText('Upcoming')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('Due')).toBeInTheDocument()
+    expect(within(rows[2]!).getByText('Overdue')).toBeInTheDocument()
+    expect(within(rows[2]!).getByText(/Partly paid · ARS\s600 left/)).toBeInTheDocument()
+    expect(within(rows[2]!).getByTestId('payment')).toHaveTextContent(/ARS\s400.*Cash.*At the gym/)
+    // A charge with payments can't be removed; the others can
+    expect(within(rows[2]!).queryByRole('button', { name: 'Remove charge' })).not.toBeInTheDocument()
+    expect(within(rows[1]!).getByRole('button', { name: 'Remove charge' })).toBeInTheDocument()
+  })
+
+  it('records a payment for what is left, and shows a refusal', async () => {
+    setPayments({ settings: settings(), fees: { 'c-1': fee }, charges: [charge('late', addDays(today, -20))], payments: [pay('p1', 'late', 400)] })
+    usePaymentStore.setState({
+      recordPayment: vi.fn().mockRejectedValueOnce(new AppError('paymentTooLarge', 'x')).mockResolvedValue(undefined),
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }))
+    expect(screen.getByLabelText('Amount (ARS)')).toHaveValue(600)
+    expect(screen.getByLabelText('Paid on')).toHaveValue(today)
+    fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'mercado_pago' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("That's more than what's left on this charge")
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save payment' })).not.toBeInTheDocument())
+    expect(usePaymentStore.getState().recordPayment).toHaveBeenLastCalledWith(
+      { chargeId: 'late', amount: 600, paidOn: today, method: 'mercado_pago', note: '' }, 600
+    )
+  })
+
+  it('edits a payment (it may grow up to the charge) and removes one after asking', async () => {
+    setPayments({ settings: settings(), fees: { 'c-1': fee }, charges: [charge('late', addDays(today, -20))], payments: [pay('p1', 'late', 400)] })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Amount (ARS)'), { target: { value: '450' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }))
+    await waitFor(() =>
+      expect(usePaymentStore.getState().updatePayment).toHaveBeenCalledWith('p1', expect.objectContaining({ amount: 450 }), 1000)
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByText('Remove this payment?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(usePaymentStore.getState().deletePayment).toHaveBeenCalledWith('p1'))
+  })
+
+  it('removes an unpaid charge after asking', async () => {
+    setPayments({ settings: settings(), fees: { 'c-1': fee }, charges: [charge('soon', addDays(today, 3))] })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove charge' }))
+    expect(screen.getByText(/Remove this charge\? It won't be charged again/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(usePaymentStore.getState().deleteCharge).toHaveBeenCalledWith('soon'))
+  })
+
+  it('says when there are no charges yet', () => {
+    setPayments({ settings: settings() })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.getByText(/No charges yet/)).toBeInTheDocument()
+  })
+
+  it('the roster shows each current client\'s standing', () => {
+    setPayments({
+      settings: settings(),
+      fees: { 'c-1': fee },
+      charges: [charge('late', addDays(today, -20)), charge('soon', addDays(today, 3))],
+      payments: [pay('p1', 'late', 400)],
+    })
+    renderAt('/trainer/clients')
+    expect(usePaymentStore.getState().fetch).toHaveBeenCalled()
+    const badges = screen.getAllByTestId('client-standing')
+    expect(badges.map((b) => b.textContent)).toEqual([expect.stringMatching(/^Overdue · ARS\s1,600$/), 'No fee'])
   })
 })

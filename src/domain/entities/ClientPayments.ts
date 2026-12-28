@@ -79,3 +79,125 @@ export function feeState(fee: ClientFee | null | undefined, settings: PaymentSet
 /** `YYYY-MM-01` for the month of a local `Date` */
 export const monthStart = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`
+
+// ---------------------------------------------------------------------------
+// Charges and payments (P42.2)
+// ---------------------------------------------------------------------------
+
+export const PAYMENT_METHODS = ['transfer', 'cash', 'mercado_pago', 'other'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+export const PAYMENT_NOTE_MAX = 500
+/** A charge counts as due from this many days before its due date */
+export const DUE_SOON_DAYS = 7
+
+/** What a client owes: one month of their fee, or (P42.4) an extra charge */
+export interface ClientCharge {
+  id: string
+  clientId: string
+  kind: 'monthly' | 'extra'
+  /** Monthly: `YYYY-MM-01` */
+  month: string | null
+  /** Extra: what it's for */
+  description: string | null
+  amount: number
+  /** `YYYY-MM-DD` */
+  dueDate: string
+}
+
+/** Money paid against one charge */
+export interface ClientPayment {
+  id: string
+  chargeId: string
+  clientId: string
+  amount: number
+  /** `YYYY-MM-DD` */
+  paidOn: string
+  method: PaymentMethod
+  note: string | null
+}
+
+export interface PaymentInput {
+  amount: number
+  paidOn: string
+  method: PaymentMethod
+  note: string | null
+}
+
+export interface RecordPaymentInput extends PaymentInput {
+  chargeId: string
+}
+
+/** `YYYY-MM-DD` for a local `Date`: "today" is always the viewer's own date */
+export const localDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+/** A `YYYY-MM-DD` date moved by whole days (calendar arithmetic, no time zones) */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
+  const moved = new Date(Date.UTC(y, m - 1, d + days))
+  return moved.toISOString().slice(0, 10)
+}
+
+/** Sums money without floating-point dust (amounts have at most 2 decimals) */
+const sumMoney = (values: number[]) => Math.round(values.reduce((total, v) => total + v * 100, 0)) / 100
+
+/**
+ * paid: fully paid. upcoming: more than 7 days before the due date. due: from 7 days before the
+ * due date to the end of the grace days. overdue: after that. `paid` and `left` show partial payments.
+ */
+export type ChargeState = 'paid' | 'upcoming' | 'due' | 'overdue'
+
+export interface ChargeStanding {
+  state: ChargeState
+  paid: number
+  left: number
+  /** Something paid, not all of it */
+  partly: boolean
+}
+
+export function chargeStanding(charge: ClientCharge, payments: ClientPayment[], today: string, graceDays: number): ChargeStanding {
+  const paid = sumMoney(payments.filter((p) => p.chargeId === charge.id).map((p) => p.amount))
+  const left = Math.max(0, sumMoney([charge.amount, -paid]))
+  const partly = paid > 0 && left > 0
+  if (left === 0) return { state: 'paid', paid, left, partly }
+  if (today < addDays(charge.dueDate, -DUE_SOON_DAYS)) return { state: 'upcoming', paid, left, partly }
+  if (today <= addDays(charge.dueDate, graceDays)) return { state: 'due', paid, left, partly }
+  return { state: 'overdue', paid, left, partly }
+}
+
+/**
+ * One client, for the roster and the Payments page: their most urgent open charge decides.
+ * overdue / due: what's owed now (`owed`, over overdue and due charges). paid: nothing owed now.
+ * none / paused: no fee (or a paused one) and nothing owed.
+ */
+export type ClientStandingKind = 'overdue' | 'due' | 'paid' | 'paused' | 'none'
+
+export interface ClientStanding {
+  kind: ClientStandingKind
+  owed: number
+  /** The earliest due date among what's owed now; null when nothing is */
+  oldestDue: string | null
+}
+
+export function clientStanding(
+  fee: FeeState,
+  charges: ClientCharge[],
+  payments: ClientPayment[],
+  today: string,
+  graceDays: number
+): ClientStanding {
+  const open = charges
+    .map((c) => ({ charge: c, standing: chargeStanding(c, payments, today, graceDays) }))
+    .filter(({ standing }) => standing.state === 'overdue' || standing.state === 'due')
+  const owed = sumMoney(open.map(({ standing }) => standing.left))
+  const oldestDue = open.length ? open.map(({ charge }) => charge.dueDate).sort()[0]! : null
+  if (open.some(({ standing }) => standing.state === 'overdue')) return { kind: 'overdue', owed, oldestDue }
+  if (open.length) return { kind: 'due', owed, oldestDue }
+  if (fee.kind === 'none') return { kind: charges.length ? 'paid' : 'none', owed: 0, oldestDue: null }
+  if (fee.kind === 'paused') return { kind: 'paused', owed: 0, oldestDue: null }
+  return { kind: 'paid', owed: 0, oldestDue: null }
+}
+
+/** Charges newest first: by due date, then month */
+export const newestChargesFirst = (charges: ClientCharge[]): ClientCharge[] =>
+  [...charges].sort((a, b) => (a.dueDate === b.dueDate ? (b.month ?? '').localeCompare(a.month ?? '') : b.dueDate.localeCompare(a.dueDate)))

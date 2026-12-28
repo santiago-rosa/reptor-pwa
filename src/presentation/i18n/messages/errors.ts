@@ -41,6 +41,10 @@ const en = {
     graceDaysInvalid: (p) => `Grace days go from 0 to ${p.max}`,
     paymentAliasTooLong: (p) => `The alias, CBU or CVU can be at most ${p.max} characters`,
     paymentHolderTooLong: (p) => `The account holder can be at most ${p.max} characters`,
+    paymentAmountInvalid: () => 'Enter an amount greater than zero',
+    paymentTooLarge: () => "That's more than what's left on this charge",
+    paymentDateRequired: () => 'Pick the day it was paid',
+    chargeHasPayments: () => 'Remove its payments before removing the charge',
   } as Codes,
   server: {
     alreadyClient: 'This athlete is already your client',
@@ -107,6 +111,10 @@ const es: typeof en = {
     graceDaysInvalid: (p) => `Los días de gracia van de 0 a ${p.max}`,
     paymentAliasTooLong: (p) => `El alias, CBU o CVU puede tener como máximo ${p.max} caracteres`,
     paymentHolderTooLong: (p) => `El titular puede tener como máximo ${p.max} caracteres`,
+    paymentAmountInvalid: () => 'Ingresa un monto mayor que cero',
+    paymentTooLarge: () => 'Es más de lo que falta pagar de este cargo',
+    paymentDateRequired: () => 'Elige el día en que se pagó',
+    chargeHasPayments: () => 'Quita sus pagos antes de quitar el cargo',
   },
   server: {
     alreadyClient: 'Este atleta ya es tu cliente',

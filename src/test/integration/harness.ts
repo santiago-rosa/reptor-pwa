@@ -20,6 +20,13 @@ import { SupabaseOrganizationRepository } from '@/infrastructure/supabase/reposi
 import { SupabasePaymentRepository } from '@/infrastructure/supabase/repositories/SupabasePaymentRepository'
 import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/ManagePaymentSettings'
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
+import {
+  DeleteClientCharge,
+  DeleteClientPayment,
+  LoadClientCharges,
+  RecordClientPayment,
+  UpdateClientPayment,
+} from '@/domain/usecases/ManageClientCharges'
 import { GetMyOrganizations } from '@/domain/usecases/GetMyOrganizations'
 import { CloneGymPlanToMembers, CloneGymRoutineToMembers } from '@/domain/usecases/CloneGymTemplateToMembers'
 import { GetGymInvites } from '@/domain/usecases/GetGymInvites'
@@ -204,6 +211,11 @@ const buildUseCases = (r: Repos) => ({
   getClientFees: new GetClientFees(r.payments),
   setClientFee: new SetClientFee(r.payments),
   removeClientFee: new RemoveClientFee(r.payments),
+  loadClientCharges: new LoadClientCharges(r.payments),
+  recordClientPayment: new RecordClientPayment(r.payments),
+  updateClientPayment: new UpdateClientPayment(r.payments),
+  deleteClientPayment: new DeleteClientPayment(r.payments),
+  deleteClientCharge: new DeleteClientCharge(r.payments),
 })
 
 export interface TestUser {

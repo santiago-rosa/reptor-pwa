@@ -6,10 +6,10 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 
 ## Now
 - **In progress:** [P26.3](epics/epic-26-exercise-demonstrations.md) more exercise demos. Batch 3 is live (2026-12-24): 10 new demos with physics checks and 17 live ones fixed, published as `v2` (97 / 826 catalog exercises).
-- **In progress:** [Epic 42](epics/epic-42-client-payments.md) client payments for coaches (agreed 2026-12-24: transfers to the coach's alias, recorded or confirmed in the app; no money through Reptor). **P42.1** payment settings and client fees is done (2026-12-24, awaiting merge); next is P42.2, monthly charges and recording payments.
+- **In progress:** [Epic 42](epics/epic-42-client-payments.md) client payments for coaches (agreed 2026-12-24: transfers to the coach's alias, recorded or confirmed in the app; no money through Reptor). **P42.1** payment settings and client fees is live (2026-12-24); **P42.2** monthly charges, recording payments and status is done (2026-12-24, awaiting merge); next is P42.3, the Payments page grouped by who's overdue, due and paid.
 - **Next:** [P32.3](epics/epic-32-light-mode.md) light mode visual QA.
 - **Before inviting coaches:** the manual dry run on real phones and the backups decision (P19.1 and P28.3 were confirmed 2026-12-24); see the [free beta launch checklist](beta-launch-checklist.md).
-- **Last verified (2026-12-24):** `npm test` passes 168 files / 1378 tests; `npm run test:integration` passes 37 files / 94 tests and `npm run test:db` passes 34 files / 865 pgTAP checks against the local stack.
+- **Last verified (2026-12-24):** `npm test` passes 169 files / 1403 tests; `npm run test:integration` passes 37 files / 96 tests and `npm run test:db` passes 35 files / 920 pgTAP checks against the local stack.
 
 ## Open epics
 | Epic | Title | MVP | Status | What's left |
@@ -19,7 +19,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 32 | [Light Mode](epics/epic-32-light-mode.md) | MVP 4 | In Progress (2/3) | P32.3: light mode visual QA |
 | 36 | [Training Centers](epics/epic-36-training-centers.md) | MVP 5 | In Progress (9/10) | P36.7b: gym logo (needs Supabase Storage), waits until a gym asks |
 | 41 | [Easier Plan Import](epics/epic-41-easier-plan-import.md) | MVP 4 | In Progress (1/2) | P41.2: "Open in ChatGPT / Claude", later |
-| 42 | [Client Payments (coaches)](epics/epic-42-client-payments.md) | MVP 4 | In Progress (1/7) | Monthly charges, payments and status, Payments page, extra charges, client "Pay now" / "I paid", income stats, WhatsApp reminder |
+| 42 | [Client Payments (coaches)](epics/epic-42-client-payments.md) | MVP 4 | In Progress (2/7) | Payments page, extra charges, client "Pay now" / "I paid", income stats, WhatsApp reminder |
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -30,7 +30,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | MVP 2 | Trainer side | Done | 15 / 15 | Epics 16–20 |
 | Test infra | Local Supabase, integration + RLS tests, CI migration deploys | Done | 4 / 4 | [archive/cross-cutting/epic-test-infrastructure.md](archive/cross-cutting/epic-test-infrastructure.md) |
 | MVP 3 | Polish, native feel, custom exercises, richer logging, plan import, Spanish, exercise demos | In Progress | 26 / 27 (P26.3 left) | Epics 21–27 |
-| MVP 4 | Reptor 2.0: launch readiness, admin, coaching workflow, workout flexibility, profile, light mode, beta, coach access, Cloudflare, org chart, install hint, easier import, client payments | In Progress | 38 / 47 | Epics 28–35, 37–42 |
+| MVP 4 | Reptor 2.0: launch readiness, admin, coaching workflow, workout flexibility, profile, light mode, beta, coach access, Cloudflare, org chart, install hint, easier import, client payments | In Progress | 39 / 47 | Epics 28–35, 37–42 |
 | MVP 5 | Organisations: training centers (gyms) with shared members, plans and templates | In Progress | 9 / 10 | Epic 36 |
 
 ## Done epics
