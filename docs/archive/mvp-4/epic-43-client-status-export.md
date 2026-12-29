@@ -23,7 +23,7 @@ Anyone can take their training status out of Reptor as JSON: what they're traini
     - [x] No emails, ids or coaches' names in the file (unit tests).
     - [x] If the browser refuses to copy, the sheet says to download instead.
     - [x] English and Spanish text; the privacy page says that athletes and their coaches can export.
-    - [ ] Manual: Copy and Download in the installed app on Android and iPhone (live, not confirmed yet).
+    - [ ] Manual: Copy and Download in the installed app on Android and iPhone (Android confirmed 2026-12-29; iPhone not tested yet).
   - **Notes:** `buildStatusExport` (domain, pure) and `StatusExportSheet`, shared by both pages. Reptor has no "active plan", so each routine carries `lastDone` (whole history) and `timesDoneInPeriod`. The best workout is the heaviest, then most reps at that weight, then longest, which also ranks bodyweight and timed work. `workoutsPerWeek` counts from the first workout when that's later than the period's start. Days are local, not UTC. The `about` field tells the AI how to read it. `downloadTextFile` moved out of `ImportRoutineModal` into a shared util. No database change (ADR 61).
 
 ## Out of scope for now
