@@ -20,6 +20,7 @@ import { useGymMemberStore } from './gymMemberStore';
 import { useGymTemplateStore } from './gymTemplateStore';
 import { useGymDashboardStore } from './gymDashboardStore';
 import { usePaymentStore } from './paymentStore';
+import { useMyPaymentsStore } from './myPaymentsStore';
 import { idbStorage } from './idbStorage';
 import { authRedirectUrl } from '../utils/authOptions';
 
@@ -43,6 +44,7 @@ export const resetUserStores = () => {
   useGymTemplateStore.getState().reset();
   useGymDashboardStore.getState().reset();
   usePaymentStore.getState().reset();
+  useMyPaymentsStore.getState().reset();
   forgetAthletePath();
 };
 

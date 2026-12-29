@@ -26,6 +26,7 @@ const setup = (over: Partial<Record<keyof PaymentUseCases, { execute: ReturnType
     deletePayment: { execute: vi.fn().mockResolvedValue(undefined) },
     deleteCharge: { execute: vi.fn().mockResolvedValue(undefined) },
     addExtraCharge: { execute: vi.fn(async (input) => ({ id: 'x1', kind: 'extra', month: null, ...input })) },
+    decideClaim: { execute: vi.fn().mockResolvedValue(undefined) },
     ...over,
     today: () => '2026-12-24',
   }
@@ -71,6 +72,20 @@ describe('paymentStore (P42.1)', () => {
     expect(usecases.addExtraCharge.execute).toHaveBeenCalledWith(input)
     expect(store.getState().charges).toHaveLength(before + 1)
     expect(store.getState().charges.at(-1)).toMatchObject({ id: 'x1', kind: 'extra', description: 'Extra session' })
+  })
+
+  it('loads claims, and reloads after a claim is decided (P42.5)', async () => {
+    const claim = { id: 'k1', chargeId: 'ch1', clientId: 'c1', amount: 90, paidOn: '2026-12-20', note: null, status: 'pending' }
+    const { store, usecases } = setup()
+    usecases.loadCharges.execute
+      .mockResolvedValueOnce({ charges: [charge('ch1')], payments: [], claims: [claim] })
+      .mockResolvedValueOnce({ charges: [charge('ch1')], payments: [pay('p9')], claims: [] })
+    await store.getState().fetch()
+    expect(store.getState().claims).toEqual([claim])
+    await store.getState().decideClaim('k1', true)
+    expect(usecases.decideClaim.execute).toHaveBeenCalledWith('k1', true)
+    expect(store.getState().claims).toEqual([])
+    expect(store.getState().payments.map((p) => p.id)).toEqual(['p9'])
   })
 
   it('reloads charges after a fee is saved, keeping the fee if that fails (P42.2)', async () => {

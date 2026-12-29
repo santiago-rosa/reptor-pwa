@@ -11,7 +11,7 @@ const en = {
   legal: {
     linkLabel: 'Privacy & terms',
     pageTitle: 'Privacy and terms',
-    lastUpdated: 'Last updated: December 18, 2026',
+    lastUpdated: 'Last updated: December 29, 2026',
     intro:
       'Reptor is a workout tracking app for coaches and their clients, offered as a free beta. This page explains, in plain words, what we store, who can see it, and the rules for using the app.',
     privacyTitle: 'Privacy',
@@ -22,6 +22,7 @@ const en = {
           'Your account: your email and your name, from Google or from the email you signed up with.',
           'What you create in the app: plans, routines and exercises, the workouts you log (sets, weights, reps, effort, times, notes and how the session felt), and your coaching links.',
           'If you coach: your clients list, the plans you write for them, and your notes and feedback on their workouts.',
+          "Payments between a coach and their clients, if the coach uses them: each client's fee, what they owe, the payments the coach records and the client's \"I paid\" notices, plus the payment details the coach adds (alias, account holder, instructions). Reptor never moves or holds money.",
         ],
       },
       {
@@ -30,6 +31,7 @@ const en = {
           'You see everything in your account.',
           "A coach you accepted sees your plans, workouts, progress and notes while you're linked. You can disconnect a coach at any time from your Profile: they keep read-only access to the workouts you logged before that, like a training record, but see nothing new. To have that record removed too, message us.",
           "To run the beta, Reptor sees each coach's list of clients (name, email, number of workouts and the date of the last one), not the workouts themselves. The people who run Reptor can technically access the database, and only do so to give support or fix a problem.",
+          "Payments are private to the coach and that client: the client sees what they owe that coach and the coach's payment details, never the coach's notes on payments; other coaches and Reptor's admin screens don't show them.",
           "We don't sell your data, show ads, or share it with anyone else.",
         ],
       },
@@ -100,7 +102,7 @@ const es: typeof en = {
   legal: {
     linkLabel: 'Privacidad y términos',
     pageTitle: 'Privacidad y términos',
-    lastUpdated: 'Última actualización: 18 de diciembre de 2026',
+    lastUpdated: 'Última actualización: 29 de diciembre de 2026',
     intro:
       'Reptor es una app de registro de entrenamientos para entrenadores y sus clientes, ofrecida como beta gratuita. Esta página explica, en palabras simples, qué guardamos, quién puede verlo y las reglas para usar la app.',
     privacyTitle: 'Privacidad',
@@ -111,6 +113,7 @@ const es: typeof en = {
           'Tu cuenta: tu correo y tu nombre, de Google o del correo con el que te registraste.',
           'Lo que creas en la app: planes, rutinas y ejercicios, los entrenamientos que registras (series, pesos, repeticiones, esfuerzo, tiempos, notas y cómo te sentiste) y tus vínculos con entrenadores.',
           'Si entrenas a otros: tu lista de clientes, los planes que les escribes y tus notas y comentarios sobre sus entrenamientos.',
+          'Los pagos entre un entrenador y sus clientes, si el entrenador los usa: la cuota de cada cliente, lo que debe, los pagos que registra el entrenador y los avisos de "Ya pagué" del cliente, además de los datos de cobro que carga el entrenador (alias, titular, indicaciones). Reptor nunca mueve ni guarda dinero.',
         ],
       },
       {
@@ -119,6 +122,7 @@ const es: typeof en = {
           'Tú ves todo lo de tu cuenta.',
           'Un entrenador que aceptaste ve tus planes, entrenamientos, progreso y notas mientras estén vinculados. Puedes desconectar a un entrenador cuando quieras desde tu Perfil: conserva acceso de solo lectura a los entrenamientos que registraste antes, como un historial de entrenamiento, pero no ve nada nuevo. Si quieres que también se borre ese historial, escríbenos.',
           'Para operar la beta, Reptor ve la lista de clientes de cada entrenador (nombre, correo, cantidad de entrenamientos y la fecha del último), no los entrenamientos en sí. Quienes operan Reptor pueden acceder técnicamente a la base de datos, y solo lo hacen para dar soporte o resolver un problema.',
+          'Los pagos son privados entre el entrenador y ese cliente: el cliente ve lo que le debe a ese entrenador y sus datos de cobro, nunca las notas del entrenador sobre los pagos; otros entrenadores y las pantallas de administración de Reptor no los muestran.',
           'No vendemos tus datos, no mostramos publicidad y no los compartimos con nadie más.',
         ],
       },

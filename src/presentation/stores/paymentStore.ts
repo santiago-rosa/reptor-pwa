@@ -8,6 +8,7 @@ import {
   type PaymentInput,
   type PaymentSettings,
   type PaymentSettingsInput,
+  type ClientPaymentClaim,
   type ExtraChargeInput,
   type RecordPaymentInput,
 } from '@/domain/entities/ClientPayments'
@@ -15,6 +16,7 @@ import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/Manag
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
 import {
   AddExtraCharge,
+  DecidePaymentClaim,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -36,6 +38,8 @@ export interface PaymentState {
   fees: Record<string, ClientFee>
   charges: ClientCharge[]
   payments: ClientPayment[]
+  /** Clients' "I paid" claims (P42.5) */
+  claims: ClientPaymentClaim[]
   loaded: boolean
   loading: boolean
   error: string | null
@@ -54,6 +58,8 @@ export interface PaymentState {
   updatePayment: (paymentId: string, input: PaymentInput, left?: number) => Promise<void>
   /** Throws for the caller */
   deletePayment: (paymentId: string) => Promise<void>
+  /** Confirms or rejects a claim, then reloads charges and payments. Throws for the caller */
+  decideClaim: (claimId: string, confirm: boolean) => Promise<void>
   /** Throws so the form can show the error */
   addExtraCharge: (input: ExtraChargeInput) => Promise<void>
   /** Throws for the caller (a charge with payments is refused) */
@@ -73,11 +79,12 @@ export interface PaymentUseCases {
   deletePayment: DeleteClientPayment
   deleteCharge: DeleteClientCharge
   addExtraCharge: AddExtraCharge
+  decideClaim: DecidePaymentClaim
   /** The viewer's local date; injectable for tests */
   today?: () => string
 }
 
-const initialState = { settings: null, fees: {}, charges: [], payments: [], loaded: false, loading: false, error: null }
+const initialState = { settings: null, fees: {}, charges: [], payments: [], claims: [], loaded: false, loading: false, error: null }
 
 export const createPaymentStore = (usecases: PaymentUseCases) => {
   // Answers that arrive after a sign-out are dropped
@@ -90,13 +97,13 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
       const mine = generation
       set({ loading: true, error: null })
       try {
-        const [settings, fees, { charges, payments }] = await Promise.all([
+        const [settings, fees, { charges, payments, claims }] = await Promise.all([
           usecases.getSettings.execute(),
           usecases.getFees.execute(),
           usecases.loadCharges.execute(today()),
         ])
         if (mine !== generation) return
-        set({ settings, fees: Object.fromEntries(fees.map((f) => [f.clientId, f])), charges, payments, loaded: true, loading: false })
+        set({ settings, fees: Object.fromEntries(fees.map((f) => [f.clientId, f])), charges, payments, claims, loaded: true, loading: false })
       } catch (err) {
         if (mine !== generation) return
         set({ loading: false, error: err instanceof Error ? err.message : 'Failed to load payments' })
@@ -131,8 +138,8 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
 
     refreshCharges: async () => {
       const mine = generation
-      const { charges, payments } = await usecases.loadCharges.execute(today())
-      if (mine === generation) set({ charges, payments })
+      const { charges, payments, claims } = await usecases.loadCharges.execute(today())
+      if (mine === generation) set({ charges, payments, claims })
     },
 
     recordPayment: async (input, left) => {
@@ -151,6 +158,14 @@ export const createPaymentStore = (usecases: PaymentUseCases) => {
       const mine = generation
       await usecases.deletePayment.execute(paymentId)
       if (mine === generation) set((s) => ({ payments: s.payments.filter((p) => p.id !== paymentId) }))
+    },
+
+    decideClaim: async (claimId, confirm) => {
+      const mine = generation
+      await usecases.decideClaim.execute(claimId, confirm)
+      if (mine !== generation) return
+      // Confirming adds a payment and clears the claim: reload both from the database
+      await get().refreshCharges()
     },
 
     addExtraCharge: async (input) => {
@@ -185,4 +200,5 @@ export const usePaymentStore = createPaymentStore({
   deletePayment: new DeleteClientPayment(repo),
   deleteCharge: new DeleteClientCharge(repo),
   addExtraCharge: new AddExtraCharge(repo),
+  decideClaim: new DecidePaymentClaim(repo),
 })
