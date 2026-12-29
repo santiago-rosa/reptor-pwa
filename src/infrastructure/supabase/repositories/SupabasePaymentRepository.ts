@@ -1,6 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
+  ClaimInput,
   ClientCharge,
+  ClientPaymentClaim,
+  CoachPaymentDetails,
+  MyCharge,
+  MyCharges,
   ClientFee,
   ClientFeeInput,
   ClientPayment,
@@ -13,13 +18,21 @@ import type {
 } from '@/domain/entities/ClientPayments'
 import { AppError } from '@/domain/errors'
 import type { IPaymentRepository } from '@/domain/repositories/IPaymentRepository'
-import type { ClientChargeRow, ClientFeeRow, ClientPaymentRow, CoachPaymentSettingsRow } from '../types/PaymentRow'
+import type {
+  ClientChargeRow,
+  ClientFeeRow,
+  ClientPaymentClaimRow,
+  ClientPaymentRow,
+  CoachPaymentSettingsRow,
+  MyOpenChargeRow,
+} from '../types/PaymentRow'
 import { getCurrentUserId } from '../currentUser'
 
 const SETTINGS_COLUMNS = 'trainer_id, currency, payment_alias, payment_holder, payment_instructions, default_fee, due_day, grace_days'
 const FEE_COLUMNS = 'trainer_id, client_id, amount, due_day, start_month, paused'
 const CHARGE_COLUMNS = 'id, client_id, kind, month, description, amount, due_date'
 const PAYMENT_COLUMNS = 'id, charge_id, client_id, amount, paid_on, method, note'
+const CLAIM_COLUMNS = 'id, charge_id, client_id, amount, paid_on, note, status'
 
 const money = (value: number | string | null): number | null => (value === null ? null : Number(value))
 
@@ -62,14 +75,63 @@ export const toClientPayment = (row: ClientPaymentRow): ClientPayment => ({
 })
 
 /** The database's refusals a user can cause, in words they can read */
+export const toClientPaymentClaim = (row: ClientPaymentClaimRow): ClientPaymentClaim => ({
+  id: row.id,
+  chargeId: row.charge_id,
+  clientId: row.client_id,
+  amount: Number(row.amount),
+  paidOn: row.paid_on,
+  note: row.note,
+  status: row.status === 'rejected' ? 'rejected' : 'pending',
+})
+
+/** `my_open_charges` rows: one per charge, the coach's details repeated on each */
+export const toMyCharges = (rows: MyOpenChargeRow[]): MyCharges => {
+  const coaches = new Map<string, CoachPaymentDetails>()
+  const charges: MyCharge[] = rows.map((row) => {
+    if (!coaches.has(row.trainer_id)) {
+      coaches.set(row.trainer_id, {
+        coachId: row.trainer_id,
+        coachName: row.coach_name,
+        currency: row.currency,
+        paymentAlias: row.payment_alias,
+        paymentHolder: row.payment_holder,
+        paymentInstructions: row.payment_instructions,
+        graceDays: row.grace_days,
+      })
+    }
+    return {
+      id: row.charge_id,
+      coachId: row.trainer_id,
+      kind: row.kind === 'extra' ? 'extra' : 'monthly',
+      month: row.month,
+      description: row.description,
+      amount: Number(row.amount),
+      dueDate: row.due_date,
+      paid: Number(row.paid),
+      claim: row.claim_id
+        ? {
+            id: row.claim_id,
+            amount: Number(row.claim_amount),
+            paidOn: row.claim_paid_on ?? '',
+            note: row.claim_note,
+            status: row.claim_status === 'rejected' ? 'rejected' : 'pending',
+          }
+        : null,
+    }
+  })
+  return { charges, coaches: [...coaches.values()] }
+}
+
 const paymentError = (error: { message: string; code?: string }, fallback: string): Error => {
   if (error.message.includes('exceeds what is left')) return new AppError('paymentTooLarge', error.message)
   return new Error(`${fallback}: ${error.message}`)
 }
 
 /**
- * Client payments (Epic 42), the signed-in coach's own. `trainer_id` is never sent: the database
- * fills it with the caller and RLS refuses anything else.
+ * Client payments (Epic 42): the signed-in coach's own, and (P42.5) the signed-in client's charges
+ * and claims. `trainer_id` is never sent: the database fills it with the caller and RLS refuses
+ * anything else. Clients reach their charges only through `my_open_charges`.
  */
 export class SupabasePaymentRepository implements IPaymentRepository {
   private readonly client: SupabaseClient
@@ -186,6 +248,39 @@ export class SupabasePaymentRepository implements IPaymentRepository {
   async deletePayment(paymentId: string): Promise<void> {
     const { error } = await this.client.from('client_payments').delete().eq('id', paymentId)
     if (error) throw new Error(`Failed to remove the payment: ${error.message}`)
+  }
+
+  async listClaims(): Promise<ClientPaymentClaim[]> {
+    const userId = await getCurrentUserId(this.client)
+    const { data, error } = await this.client.from('client_payment_claims').select(CLAIM_COLUMNS).eq('trainer_id', userId)
+    if (error) throw new Error(`Failed to load claims: ${error.message}`)
+    return ((data ?? []) as ClientPaymentClaimRow[]).map(toClientPaymentClaim)
+  }
+
+  async decideClaim(claimId: string, confirm: boolean): Promise<void> {
+    const { error } = await this.client.rpc('decide_payment_claim', { p_claim: claimId, p_confirm: confirm })
+    if (error) throw paymentError(error, 'Failed to answer the claim')
+  }
+
+  async myOpenCharges(today: string): Promise<MyCharges> {
+    const { data, error } = await this.client.rpc('my_open_charges', { p_today: today })
+    if (error) throw new Error(`Failed to load what you owe: ${error.message}`)
+    return toMyCharges((data ?? []) as MyOpenChargeRow[])
+  }
+
+  async claimPayment(input: ClaimInput): Promise<void> {
+    const { error } = await this.client.rpc('claim_payment', {
+      p_charge: input.chargeId,
+      p_amount: input.amount,
+      p_paid_on: input.paidOn,
+      p_note: input.note,
+    })
+    if (error) throw paymentError(error, 'Failed to send your payment')
+  }
+
+  async withdrawClaim(claimId: string): Promise<void> {
+    const { error } = await this.client.from('client_payment_claims').delete().eq('id', claimId)
+    if (error) throw new Error(`Failed to withdraw the claim: ${error.message}`)
   }
 
   async addExtraCharge(input: ExtraChargeInput): Promise<ClientCharge> {

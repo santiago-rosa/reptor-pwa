@@ -1,10 +1,14 @@
 import {
   CHARGE_DESCRIPTION_MAX,
+  CLAIM_NOTE_MAX,
   FEE_MAX,
   PAYMENT_METHODS,
   PAYMENT_NOTE_MAX,
   type ClientCharge,
+  type ClaimInput,
   type ClientPayment,
+  type ClientPaymentClaim,
+  type MyCharges,
   type ExtraChargeInput,
   type PaymentInput,
   type RecordPaymentInput,
@@ -33,8 +37,8 @@ export function checkPayment(input: PaymentInput, left?: number): PaymentInput {
 }
 
 /**
- * The coach's charges and payments (P42.2). Creates any missing monthly charges first; if that
- * fails, what's already there still loads.
+ * The coach's charges, payments and (P42.5) clients' claims. Creates any missing monthly charges
+ * first; if that fails, what's already there still loads.
  */
 export class LoadClientCharges {
   private readonly repo: IPaymentRepository
@@ -43,15 +47,15 @@ export class LoadClientCharges {
     this.repo = repo
   }
 
-  async execute(today: string): Promise<{ charges: ClientCharge[]; payments: ClientPayment[] }> {
+  async execute(today: string): Promise<{ charges: ClientCharge[]; payments: ClientPayment[]; claims: ClientPaymentClaim[] }> {
     if (!DATE.test(today)) throw new Error(`Invalid date: ${today}`)
     try {
       await this.repo.ensureCharges(today)
     } catch {
       // The list below still shows what exists; the next load tries again
     }
-    const [charges, payments] = await Promise.all([this.repo.listCharges(), this.repo.listPayments()])
-    return { charges, payments }
+    const [charges, payments, claims] = await Promise.all([this.repo.listCharges(), this.repo.listPayments(), this.repo.listClaims()])
+    return { charges, payments, claims }
   }
 }
 
@@ -137,3 +141,80 @@ export class DeleteClientCharge {
     await this.repo.deleteCharge(chargeId)
   }
 }
+
+/** The coach confirms a client's "I paid" (it becomes a payment) or rejects it (P42.5) */
+export class DecidePaymentClaim {
+  private readonly repo: IPaymentRepository
+
+  constructor(repo: IPaymentRepository) {
+    this.repo = repo
+  }
+
+  async execute(claimId: string, confirm: boolean): Promise<void> {
+    if (!claimId) throw new Error('Claim ID is required')
+    await this.repo.decideClaim(claimId, confirm)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The client's side (P42.5)
+// ---------------------------------------------------------------------------
+
+/** What the client owes their coaches, creating this month's charges first */
+export class LoadMyCharges {
+  private readonly repo: IPaymentRepository
+
+  constructor(repo: IPaymentRepository) {
+    this.repo = repo
+  }
+
+  async execute(today: string): Promise<MyCharges> {
+    if (!DATE.test(today)) throw new Error(`Invalid date: ${today}`)
+    return this.repo.myOpenCharges(today)
+  }
+}
+
+/** Checks a claim the way the database will; `left` is what the charge still owes */
+export function checkClaim(input: ClaimInput, left?: number): ClaimInput {
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > FEE_MAX) {
+    throw new AppError('paymentAmountInvalid', 'The payment must be a positive amount')
+  }
+  const amount = Math.round(input.amount * 100) / 100
+  if (left !== undefined && amount > left) {
+    throw new AppError('paymentTooLarge', 'The payment is more than what is left on the charge')
+  }
+  if (!DATE.test(input.paidOn)) throw new AppError('paymentDateRequired', 'Pick the day it was paid')
+  const note = input.note?.trim() || null
+  if (note && note.length > CLAIM_NOTE_MAX) {
+    throw new AppError('notesTooLong', `Notes can be at most ${CLAIM_NOTE_MAX} characters`, { max: CLAIM_NOTE_MAX })
+  }
+  return { chargeId: input.chargeId, amount, paidOn: input.paidOn, note }
+}
+
+/** The client tells their coach "I paid" (P42.5) */
+export class ClaimPayment {
+  private readonly repo: IPaymentRepository
+
+  constructor(repo: IPaymentRepository) {
+    this.repo = repo
+  }
+
+  async execute(input: ClaimInput, left?: number): Promise<void> {
+    if (!input.chargeId) throw new Error('Charge ID is required')
+    await this.repo.claimPayment(checkClaim(input, left))
+  }
+}
+
+export class WithdrawPaymentClaim {
+  private readonly repo: IPaymentRepository
+
+  constructor(repo: IPaymentRepository) {
+    this.repo = repo
+  }
+
+  async execute(claimId: string): Promise<void> {
+    if (!claimId) throw new Error('Claim ID is required')
+    await this.repo.withdrawClaim(claimId)
+  }
+}
+

@@ -7,15 +7,15 @@ import {
   PAYMENT_NOTE_MAX,
   chargeStanding,
   newestChargesFirst,
-  type ChargeState,
   type ClientCharge,
   type ClientPayment,
+  type ClientPaymentClaim,
   type ClientStanding,
   type PaymentMethod,
 } from '@/domain/entities/ClientPayments'
 import { usePaymentStore } from '../stores/paymentStore'
 import { useToday } from '../hooks/useToday'
-import { chargeTitle, dayLabel } from '../utils/clientPayments'
+import { CHARGE_TONE, chargeTitle, dayLabel } from '../utils/clientPayments'
 import { useErrorText, useLanguage, useT } from '../i18n/useT'
 import { formatMoney } from '../i18n/format'
 
@@ -25,18 +25,13 @@ const smallButton = 'rounded-lg px-2.5 py-1 text-xs font-semibold'
 
 const STANDING_TONE: Record<ClientStanding['kind'], string> = {
   overdue: 'bg-red-500/15 text-red-300',
+  waiting: 'bg-blue-500/15 text-blue-300',
   due: 'bg-amber-500/15 text-warning',
   paid: 'bg-emerald-500/15 text-emerald-300',
   paused: 'bg-raised text-tertiary',
   none: 'bg-raised text-tertiary',
 }
 
-const CHARGE_TONE: Record<ChargeState, string> = {
-  overdue: 'bg-red-500/15 text-red-300',
-  due: 'bg-amber-500/15 text-warning',
-  paid: 'bg-emerald-500/15 text-emerald-300',
-  upcoming: 'bg-raised text-tertiary',
-}
 
 /** A client's payment standing (P42.2): "Overdue · $40.000", "Due · …", "Paid up", "No fee"… */
 export function ClientStandingBadge({ standing, currency }: { standing: ClientStanding; currency: string }) {
@@ -44,11 +39,9 @@ export function ClientStandingBadge({ standing, currency }: { standing: ClientSt
   const language = useLanguage()
   const owed = formatMoney(standing.owed, currency, language)
   const label =
-    standing.kind === 'overdue'
-      ? t.clientStanding.overdue(owed)
-      : standing.kind === 'due'
-        ? t.clientStanding.due(owed)
-        : t.clientStanding[standing.kind]
+    standing.kind === 'overdue' || standing.kind === 'waiting' || standing.kind === 'due'
+      ? t.clientStanding[standing.kind](owed)
+      : t.clientStanding[standing.kind]
   return (
     <span data-testid="client-standing" data-kind={standing.kind} className={`rounded-md px-2 py-0.5 text-xs font-medium ${STANDING_TONE[standing.kind]}`}>
       {label}
@@ -189,14 +182,57 @@ function ConfirmRemove({ label, question, onConfirm }: { label: string; question
   )
 }
 
+/** A client's "I paid", for the coach to confirm (it becomes a payment) or reject (P42.5) */
+export function ClaimReview({ claim, currency }: { claim: ClientPaymentClaim; currency: string }) {
+  const t = useT()
+  const errorOf = useErrorText()
+  const language = useLanguage()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  const decide = async (confirm: boolean) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await usePaymentStore.getState().decideClaim(claim.id, confirm)
+    } catch (err) {
+      setError(err)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div data-testid="claim" className="space-y-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs">
+      <p className="text-fg">
+        {t.claims.says(formatMoney(claim.amount, currency, language), dayLabel(claim.paidOn, language))}
+        {claim.note && <span className="block text-muted">{claim.note}</span>}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy} onClick={() => void decide(true)} className={`${smallButton} bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50`}>
+          {t.claims.confirm}
+        </button>
+        <button type="button" disabled={busy} onClick={() => void decide(false)} className={`${smallButton} text-secondary hover:bg-raised disabled:opacity-50`}>
+          {t.claims.reject}
+        </button>
+        {error !== null && (
+          <span role="alert" className="w-full text-red-300">
+            {errorOf(error)}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** One charge with its payments and actions */
 function ChargeRow({ charge, payments, currency, graceDays }: { charge: ClientCharge; payments: ClientPayment[]; currency: string; graceDays: number }) {
   const t = useT()
   const language = useLanguage()
   const today = useToday()
   const [form, setForm] = useState<'new' | string | null>(null)
+  const claim = usePaymentStore((s) => s.claims?.find((k) => k.chargeId === charge.id && k.status === 'pending'))
   const own = payments.filter((p) => p.chargeId === charge.id).sort((a, b) => a.paidOn.localeCompare(b.paidOn))
-  const standing = chargeStanding(charge, own, today, graceDays)
+  const standing = chargeStanding(charge, own, today, graceDays, claim ? [claim] : [])
   const money = (amount: number) => formatMoney(amount, currency, language)
 
   return (
@@ -220,6 +256,8 @@ function ChargeRow({ charge, payments, currency, graceDays }: { charge: ClientCh
           )}
         </div>
       </div>
+
+      {claim && standing.left > 0 && <ClaimReview claim={claim} currency={currency} />}
 
       {own.length > 0 && (
         <ul className="space-y-1">

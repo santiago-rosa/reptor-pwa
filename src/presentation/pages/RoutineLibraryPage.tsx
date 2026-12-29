@@ -17,6 +17,7 @@ import type { Routine } from '@/domain/entities/Routine'
 import type { Plan } from '@/domain/entities/Plan'
 import type { CreateRoutineInput } from '@/domain/repositories/IRoutineRepository'
 import { PendingTrainerInvites } from '../components/PendingTrainerInvites'
+import { MyPayments } from '../components/MyPayments'
 import { listView } from '../utils/listView'
 import { isAssignedByCoach } from '../utils/trainerFormat'
 import { useErrorText, useT } from '../i18n/useT'
@@ -130,6 +131,7 @@ export function RoutineLibraryPage() {
   return (
     <div className="space-y-6">
       <PendingTrainerInvites />
+      <MyPayments />
       {/* Header */}
       <header className="flex items-center justify-between">
         <div>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { FeeStatusText, PaymentSettingsForm } from '../../components/ClientPayments'
-import { PaymentForm } from '../../components/ClientCharges'
+import { ClaimReview, PaymentForm } from '../../components/ClientCharges'
 import { chargeTitle, dayLabel, oldestOpenCharge, paymentGroups, type PaymentGroup, type PaymentRow } from '../../utils/clientPayments'
 import { useToday } from '../../hooks/useToday'
 import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
@@ -14,13 +14,14 @@ import { useErrorText, useLanguage, useT } from '../../i18n/useT'
 
 const GROUP_TONE: Record<PaymentGroup['kind'], string> = {
   overdue: 'text-red-300',
+  waiting: 'text-blue-300',
   due: 'text-warning',
   paid: 'text-emerald-300',
   none: 'text-muted',
 }
 
 /**
- * The coach's Payments page: who's overdue, due and paid (P42.3), each with what they owe and a
+ * The coach's Payments page: who's overdue, waiting for confirmation (P42.5), due and paid (P42.3), each with what they owe and a
  * way to record a payment, and the payment settings (P42.1).
  */
 export function TrainerPaymentsPage() {
@@ -32,6 +33,7 @@ export function TrainerPaymentsPage() {
   const fees = usePaymentStore((s) => s.fees)
   const charges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
+  const claims = usePaymentStore((s) => s.claims)
   const loaded = usePaymentStore((s) => s.loaded)
   const error = usePaymentStore((s) => s.error)
   const clients = useTrainerClientsStore((s) => s.clients)
@@ -46,7 +48,7 @@ export function TrainerPaymentsPage() {
     .filter((c) => c.clientId && c.status !== 'pending')
     .map((c) => ({ clientId: c.clientId!, name: clientDisplayName(c, language), former: c.status !== 'active' }))
     .sort((a, b) => Number(a.former) - Number(b.former) || a.name.localeCompare(b.name, language))
-  const groups = paymentGroups(roster, { settings, fees, charges, payments }, today)
+  const groups = paymentGroups(roster, { settings, fees, charges, payments, claims }, today)
   const hasCurrent = roster.some((c) => !c.former)
 
   return (
@@ -129,11 +131,12 @@ function GroupRow({ row }: { row: PaymentRow }) {
   const fees = usePaymentStore((s) => s.fees)
   const charges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
+  const claims = usePaymentStore((s) => s.claims)
   const [recording, setRecording] = useState(false)
   const currency = settings?.currency ?? DEFAULT_CURRENCY
   const { standing } = row
   const owes = standing.owed > 0
-  const open = owes ? oldestOpenCharge(row.clientId, { settings, fees, charges, payments }, today) : null
+  const open = owes ? oldestOpenCharge(row.clientId, { settings, fees, charges, payments, claims }, today) : null
   const money = (amount: number) => formatMoney(amount, currency, language)
   const action = 'shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold'
 
@@ -169,6 +172,7 @@ function GroupRow({ row }: { row: PaymentRow }) {
           </Link>
         </div>
       </div>
+      {open?.claim && <ClaimReview claim={open.claim} currency={currency} />}
       {open && recording && (
         <div className="space-y-1">
           <p className="text-xs text-muted first-letter:uppercase">{t.payments.paysFor(chargeTitle(open.charge, language), money(open.left))}</p>

@@ -145,7 +145,7 @@ describe('monthly charges and payments (P42.2)', () => {
     expect(charge).toBeTruthy()
 
     for (const someone of [other, client]) {
-      expect(await someone.uc.loadClientCharges.execute(today())).toEqual({ charges: [], payments: [] })
+      expect(await someone.uc.loadClientCharges.execute(today())).toEqual({ charges: [], payments: [], claims: [] })
     }
     expect((await attempt(() =>
       other.uc.recordClientPayment.execute({ chargeId: charge!.id, amount: 1, paidOn: today(), method: 'cash', note: null })
@@ -204,6 +204,78 @@ describe('extra charges (P42.4)', () => {
 
     await coach.uc.archiveLink.execute(link.id)
     expect((await attempt(() => coach.uc.addExtraCharge.execute(input)))?.message).toMatch(/row-level security/)
+  })
+})
+
+/** P42.5: the client sees what they owe and how to pay, says "I paid", and the coach decides. */
+describe('the client\'s "Pay now" and "I paid" (P42.5)', () => {
+  const today = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const thisMonth = () => `${today().slice(0, 7)}-01`
+
+  it('the client\'s view creates their charge; a claim is rejected, claimed again and confirmed', async () => {
+    const coach = await createUser('ClaimCoach', { trainer: true })
+    const client = await createUser('ClaimClient')
+    await linkByCode(coach, client)
+    await coach.uc.savePaymentSettings.execute({
+      currency: 'ARS', paymentAlias: 'claim.coach.mp', paymentHolder: 'Claim Coach', paymentInstructions: '',
+      defaultFee: 1000, dueDay: 28, graceDays: 5,
+    })
+    await coach.uc.setClientFee.execute({ clientId: client.id, amount: null, dueDay: null, startMonth: thisMonth(), paused: false })
+
+    // The coach hasn't opened payments: the client's view creates the month
+    const mine = await client.uc.loadMyCharges.execute(today())
+    expect(mine.coaches).toEqual([expect.objectContaining({ coachId: coach.id, paymentAlias: 'claim.coach.mp', currency: 'ARS', graceDays: 5 })])
+    expect(mine.charges).toEqual([expect.objectContaining({ coachId: coach.id, amount: 1000, paid: 0, claim: null })])
+    const chargeId = mine.charges[0]!.id
+
+    expect(await attempt(() => client.uc.claimPayment.execute({ chargeId, amount: 1001, paidOn: today(), note: null })))
+      .toMatchObject({ code: 'paymentTooLarge' })
+    await client.uc.claimPayment.execute({ chargeId, amount: 1000, paidOn: today(), note: ' Sent ' })
+    const [claim] = (await coach.uc.loadClientCharges.execute(today())).claims
+    expect(claim).toMatchObject({ chargeId, clientId: client.id, amount: 1000, note: 'Sent', status: 'pending' })
+
+    await coach.uc.decidePaymentClaim.execute(claim!.id, false)
+    expect((await client.uc.loadMyCharges.execute(today())).charges[0]!.claim).toMatchObject({ status: 'rejected' })
+
+    await client.uc.claimPayment.execute({ chargeId, amount: 600, paidOn: today(), note: null })
+    const again = (await coach.uc.loadClientCharges.execute(today())).claims[0]!
+    await coach.uc.decidePaymentClaim.execute(again.id, true)
+    const after = await coach.uc.loadClientCharges.execute(today())
+    expect(after.claims).toEqual([])
+    expect(after.payments).toEqual([expect.objectContaining({ chargeId, amount: 600, method: 'transfer' })])
+    expect((await client.uc.loadMyCharges.execute(today())).charges[0]).toMatchObject({ paid: 600, claim: null })
+
+    // Withdrawing a claim, then the coach records the rest: the charge leaves the client's view
+    await client.uc.claimPayment.execute({ chargeId, amount: 400, paidOn: today(), note: null })
+    const pending = (await client.uc.loadMyCharges.execute(today())).charges[0]!.claim!
+    await client.uc.withdrawPaymentClaim.execute(pending.id)
+    expect((await client.uc.loadMyCharges.execute(today())).charges[0]!.claim).toBeNull()
+    await coach.uc.recordClientPayment.execute({ chargeId, amount: 400, paidOn: today(), method: 'cash', note: null })
+    expect((await client.uc.loadMyCharges.execute(today())).charges).toEqual([])
+  })
+
+  it('nobody else sees or decides a client\'s claim', async () => {
+    const coach = await createUser('ClaimPrivCoach', { trainer: true })
+    const other = await createUser('ClaimPrivOther', { trainer: true })
+    const client = await createUser('ClaimPrivClient')
+    const stranger = await createUser('ClaimPrivStranger')
+    await linkByCode(coach, client)
+    await linkByCode(other, client)
+    const charge = await coach.uc.addExtraCharge.execute({ clientId: client.id, description: 'Session', amount: 300, dueDate: today() })
+
+    // Another client can't claim on it
+    expect(await attempt(() => stranger.uc.claimPayment.execute({ chargeId: charge.id, amount: 1, paidOn: today(), note: null }))).toBeTruthy()
+    await client.uc.claimPayment.execute({ chargeId: charge.id, amount: 300, paidOn: today(), note: null })
+    const claimId = (await client.uc.loadMyCharges.execute(today())).charges[0]!.claim!.id
+
+    expect((await other.uc.loadClientCharges.execute(today())).claims).toEqual([])
+    expect((await stranger.uc.loadMyCharges.execute(today())).charges).toEqual([])
+    expect(await attempt(() => other.uc.decidePaymentClaim.execute(claimId, true))).toBeTruthy()
+    expect(await attempt(() => client.uc.decidePaymentClaim.execute(claimId, true))).toBeTruthy()
+    expect((await coach.uc.loadClientCharges.execute(today())).payments).toEqual([])
   })
 })
 

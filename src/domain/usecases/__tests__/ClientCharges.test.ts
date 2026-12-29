@@ -4,12 +4,19 @@ import {
   chargeStanding,
   clientStanding,
   localDate,
+  myChargeStanding,
   newestChargesFirst,
+  type ClientPaymentClaim,
+  type MyCharge,
   type ClientCharge,
   type ClientPayment,
 } from '../../entities/ClientPayments'
 import {
   AddExtraCharge,
+  ClaimPayment,
+  DecidePaymentClaim,
+  LoadMyCharges,
+  WithdrawPaymentClaim,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -101,11 +108,16 @@ const repo = () => {
     ensureCharges: vi.fn(async () => 1),
     listCharges: vi.fn(async () => [charge()]),
     listPayments: vi.fn(async () => [payment(1)]),
+    listClaims: vi.fn(async () => []),
     recordPayment: vi.fn(async (input) => ({ id: 'p', clientId: 'c', ...input })),
     updatePayment: vi.fn(async (id, input) => ({ id, chargeId: 'ch1', clientId: 'c', ...input })),
     deletePayment: vi.fn(async () => undefined),
     deleteCharge: vi.fn(async () => undefined),
     addExtraCharge: vi.fn(async (input) => ({ id: 'x1', kind: 'extra', month: null, ...input })),
+    decideClaim: vi.fn(async () => undefined),
+    myOpenCharges: vi.fn(async () => ({ charges: [], coaches: [] })),
+    claimPayment: vi.fn(async () => undefined),
+    withdrawClaim: vi.fn(async () => undefined),
   }
   return r as typeof r & IPaymentRepository
 }
@@ -113,7 +125,7 @@ const repo = () => {
 describe('charge and payment use cases (P42.2)', () => {
   it('LoadClientCharges creates missing charges first, and still loads if that fails', async () => {
     const r = repo()
-    await expect(new LoadClientCharges(r).execute('2026-12-24')).resolves.toEqual({ charges: [charge()], payments: [payment(1)] })
+    await expect(new LoadClientCharges(r).execute('2026-12-24')).resolves.toEqual({ charges: [charge()], payments: [payment(1)], claims: [] })
     expect(r.ensureCharges).toHaveBeenCalledWith('2026-12-24')
     r.ensureCharges.mockRejectedValueOnce(new Error('offline'))
     await expect(new LoadClientCharges(r).execute('2026-12-24')).resolves.toMatchObject({ charges: [charge()] })
@@ -165,3 +177,62 @@ describe('AddExtraCharge (P42.4)', () => {
     await expect(uc.execute({ ...base, clientId: '' })).rejects.toThrow('Client ID is required')
   })
 })
+
+describe('claims (P42.5)', () => {
+  const claim = (over: Partial<ClientPaymentClaim> = {}): ClientPaymentClaim => ({
+    id: 'k1', chargeId: 'ch1', clientId: 'c', amount: 1000, paidOn: '2026-12-20', note: null, status: 'pending', ...over,
+  })
+  const fee = { kind: 'active' as const, amount: 1000, dueDay: 10 }
+
+  it('a pending claim makes an open charge wait for confirmation; a rejected one doesn\'t', () => {
+    expect(chargeStanding(charge(), [], '2026-12-28', 5, [claim()]).state).toBe('waiting')
+    expect(chargeStanding(charge(), [], '2026-12-28', 5, [claim({ status: 'rejected' })]).state).toBe('overdue')
+    expect(chargeStanding(charge(), [], '2026-12-28', 5, [claim({ chargeId: 'other' })]).state).toBe('overdue')
+    // Paid wins: nothing left to confirm
+    expect(chargeStanding(charge(), [payment(1000)], '2026-12-28', 5, [claim()]).state).toBe('paid')
+  })
+
+  it('a client waits for confirmation unless something else is overdue', () => {
+    const late = charge({ id: 'late', dueDate: '2026-11-10' })
+    const now = charge({ id: 'now', dueDate: '2026-12-10' })
+    expect(clientStanding(fee, [now], [], '2026-12-28', 5, [claim({ chargeId: 'now' })])).toEqual({ kind: 'waiting', owed: 1000, oldestDue: '2026-12-10' })
+    expect(clientStanding(fee, [late, now], [], '2026-12-28', 5, [claim({ chargeId: 'now' })])).toMatchObject({ kind: 'overdue', owed: 2000 })
+    expect(clientStanding(fee, [now], [], '2026-12-05', 5, [claim({ chargeId: 'now' })]).kind).toBe('waiting')
+  })
+
+  it('the client sees the same state as the coach', () => {
+    const mine: MyCharge = {
+      id: 'ch1', coachId: 'k', kind: 'monthly', month: '2026-12-01', description: null, amount: 1000, dueDate: '2026-12-10', paid: 400, claim: null,
+    }
+    expect(myChargeStanding(mine, '2026-12-28', 5)).toEqual({ state: 'overdue', paid: 400, left: 600, partly: true })
+    expect(myChargeStanding({ ...mine, claim: { id: 'k1', amount: 600, paidOn: '2026-12-28', note: null, status: 'pending' } }, '2026-12-28', 5).state).toBe('waiting')
+    expect(myChargeStanding({ ...mine, paid: 0 }, '2026-12-01', 5)).toEqual({ state: 'upcoming', paid: 0, left: 1000, partly: false })
+  })
+
+  it('ClaimPayment trims the note, rounds to cents and checks what is left', async () => {
+    const r = repo()
+    const uc = new ClaimPayment(r)
+    await uc.execute({ chargeId: 'ch1', amount: 599.999, paidOn: '2026-12-28', note: '  sent  ' }, 600)
+    expect(r.claimPayment).toHaveBeenCalledWith({ chargeId: 'ch1', amount: 600, paidOn: '2026-12-28', note: 'sent' })
+    const base = { chargeId: 'ch1', amount: 10, paidOn: '2026-12-28', note: null }
+    await expect(uc.execute({ ...base, amount: 601 }, 600)).rejects.toMatchObject({ code: 'paymentTooLarge' })
+    await expect(uc.execute({ ...base, amount: -1 })).rejects.toMatchObject({ code: 'paymentAmountInvalid' })
+    await expect(uc.execute({ ...base, paidOn: '' })).rejects.toMatchObject({ code: 'paymentDateRequired' })
+    await expect(uc.execute({ ...base, note: 'n'.repeat(301) })).rejects.toMatchObject({ code: 'notesTooLong', params: { max: 300 } })
+    await expect(uc.execute({ ...base, chargeId: '' })).rejects.toThrow('Charge ID is required')
+  })
+
+  it('LoadMyCharges, WithdrawPaymentClaim and DecidePaymentClaim pass through', async () => {
+    const r = repo()
+    await expect(new LoadMyCharges(r).execute('2026-12-28')).resolves.toEqual({ charges: [], coaches: [] })
+    expect(r.myOpenCharges).toHaveBeenCalledWith('2026-12-28')
+    await expect(new LoadMyCharges(r).execute('28/12')).rejects.toThrow('Invalid date')
+    await new WithdrawPaymentClaim(r).execute('k1')
+    expect(r.withdrawClaim).toHaveBeenCalledWith('k1')
+    await new DecidePaymentClaim(r).execute('k1', true)
+    expect(r.decideClaim).toHaveBeenCalledWith('k1', true)
+    await expect(new DecidePaymentClaim(r).execute('', false)).rejects.toThrow('Claim ID is required')
+    await expect(new WithdrawPaymentClaim(r).execute('')).rejects.toThrow('Claim ID is required')
+  })
+})
+

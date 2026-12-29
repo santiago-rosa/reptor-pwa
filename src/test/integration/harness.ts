@@ -22,6 +22,10 @@ import { GetPaymentSettings, SavePaymentSettings } from '@/domain/usecases/Manag
 import { GetClientFees, RemoveClientFee, SetClientFee } from '@/domain/usecases/ManageClientFees'
 import {
   AddExtraCharge,
+  ClaimPayment,
+  DecidePaymentClaim,
+  LoadMyCharges,
+  WithdrawPaymentClaim,
   DeleteClientCharge,
   DeleteClientPayment,
   LoadClientCharges,
@@ -218,6 +222,10 @@ const buildUseCases = (r: Repos) => ({
   deleteClientPayment: new DeleteClientPayment(r.payments),
   deleteClientCharge: new DeleteClientCharge(r.payments),
   addExtraCharge: new AddExtraCharge(r.payments),
+  decidePaymentClaim: new DecidePaymentClaim(r.payments),
+  loadMyCharges: new LoadMyCharges(r.payments),
+  claimPayment: new ClaimPayment(r.payments),
+  withdrawPaymentClaim: new WithdrawPaymentClaim(r.payments),
 })
 
 export interface TestUser {

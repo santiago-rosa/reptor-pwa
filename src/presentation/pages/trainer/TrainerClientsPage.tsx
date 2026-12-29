@@ -27,6 +27,7 @@ export function TrainerClientsPage() {
   const fees = usePaymentStore((s) => s.fees)
   const charges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
+  const claims = usePaymentStore((s) => s.claims)
   const paymentsLoaded = usePaymentStore((s) => s.loaded)
   const today = useToday()
 
@@ -124,7 +125,7 @@ export function TrainerClientsPage() {
               paymentBadge={
                 paymentsLoaded && client.status === 'active' && client.clientId ? (
                   <ClientStandingBadge
-                    standing={standingFor(client.clientId, { settings: paymentSettings, fees, charges, payments }, today)}
+                    standing={standingFor(client.clientId, { settings: paymentSettings, fees, charges, payments, claims }, today)}
                     currency={paymentSettings?.currency ?? DEFAULT_CURRENCY}
                   />
                 ) : undefined

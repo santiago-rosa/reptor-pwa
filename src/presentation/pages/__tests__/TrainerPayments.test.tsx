@@ -17,6 +17,7 @@ import {
   type ClientCharge,
   type ClientFee,
   type ClientPayment,
+  type ClientPaymentClaim,
   type PaymentSettings,
 } from '@/domain/entities/ClientPayments'
 import type { TrainerClient } from '@/domain/entities/TrainerClient'
@@ -41,6 +42,7 @@ const paymentActions = () => ({
   deletePayment: vi.fn().mockResolvedValue(undefined),
   deleteCharge: vi.fn().mockResolvedValue(undefined),
   addExtraCharge: vi.fn().mockResolvedValue(undefined),
+  decideClaim: vi.fn().mockResolvedValue(undefined),
 })
 
 const setPayments = (state: {
@@ -48,11 +50,12 @@ const setPayments = (state: {
   fees?: Record<string, ClientFee>
   charges?: ClientCharge[]
   payments?: ClientPayment[]
+  claims?: ClientPaymentClaim[]
   loaded?: boolean
   error?: string | null
 }) =>
   usePaymentStore.setState({
-    settings: null, fees: {}, charges: [], payments: [], loaded: true, loading: false, error: null, ...paymentActions(), ...state,
+    settings: null, fees: {}, charges: [], payments: [], claims: [], loaded: true, loading: false, error: null, ...paymentActions(), ...state,
   })
 
 const renderAt = (path: string) =>
@@ -456,6 +459,74 @@ describe('extra charges (P42.4)', () => {
     expect(within(overdue).getByText(/^2 clients · ARS\s250 owed$/)).toBeInTheDocument()
     fireEvent.click(within(overdue).getAllByRole('button', { name: 'Record payment' })[0]!)
     expect(within(overdue).getByText(/^For Extra session · ARS\s200 left$/)).toBeInTheDocument()
+  })
+})
+
+describe('claims for the coach (P42.5)', () => {
+  const today = localDate(new Date())
+  const charge = (id: string, clientId: string, dueDate: string): ClientCharge => ({
+    id, clientId, kind: 'monthly', month: `${dueDate.slice(0, 7)}-01`, description: null, amount: 1000, dueDate,
+  })
+  const claim = (chargeId: string, clientId: string, over: Partial<ClientPaymentClaim> = {}): ClientPaymentClaim => ({
+    id: `k-${chargeId}`, chargeId, clientId, amount: 1000, paidOn: today, note: 'From my bank', status: 'pending', ...over,
+  })
+  const fee = (clientId: string): ClientFee => ({ clientId, amount: null, dueDay: null, startMonth: '2026-01-01', paused: false })
+
+  beforeEach(() => {
+    useClientDetailStore.setState({
+      clientId: 'c-1', plans: [], routines: [], sessions: [], loading: false, error: null,
+      loadClient: vi.fn().mockResolvedValue(undefined),
+    })
+  })
+
+  it('the Payments page groups a claimed client as waiting, and the coach confirms it', async () => {
+    setPayments({
+      settings: settings({ defaultFee: 1000, graceDays: 5 }),
+      fees: { 'c-1': fee('c-1'), 'c-2': fee('c-2') },
+      charges: [charge('m1', 'c-1', addDays(today, -20)), charge('a1', 'c-2', addDays(today, -20))],
+      claims: [claim('m1', 'c-1')],
+    })
+    renderAt('/trainer/payments')
+    expect(screen.getAllByTestId('payment-group').map((g) => g.dataset.kind)).toEqual(['overdue', 'waiting'])
+    const waiting = screen.getByRole('region', { name: 'Waiting for confirmation' })
+    expect(within(waiting).getByText(/^1 client · ARS\s1,000 owed$/)).toBeInTheDocument()
+    const review = within(waiting).getByTestId('claim')
+    expect(review).toHaveTextContent(/Says they paid ARS\s1,000 on .*From my bank/)
+    fireEvent.click(within(review).getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(usePaymentStore.getState().decideClaim).toHaveBeenCalledWith('k-m1', true))
+  })
+
+  it('the client tab shows the claim on its charge; rejecting asks the store', async () => {
+    setPayments({
+      settings: settings({ graceDays: 5 }), fees: { 'c-1': fee('c-1') },
+      charges: [charge('m1', 'c-1', addDays(today, -20))], claims: [claim('m1', 'c-1', { amount: 400 })],
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    const row = screen.getByTestId('charge')
+    expect(within(row).getByText('Waiting for confirmation')).toBeInTheDocument()
+    fireEvent.click(within(row).getByRole('button', { name: 'Not received' }))
+    await waitFor(() => expect(usePaymentStore.getState().decideClaim).toHaveBeenCalledWith('k-m1', false))
+  })
+
+  it('shows why a confirmation failed', async () => {
+    setPayments({
+      settings: settings({ graceDays: 5 }), fees: { 'c-1': fee('c-1') },
+      charges: [charge('m1', 'c-1', addDays(today, -20))], claims: [claim('m1', 'c-1')],
+    })
+    usePaymentStore.setState({ decideClaim: vi.fn().mockRejectedValue(new AppError('paymentTooLarge', 'x')) })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("That's more than what's left on this charge")
+  })
+
+  it('a rejected claim leaves the charge as it was', () => {
+    setPayments({
+      settings: settings({ graceDays: 5 }), fees: { 'c-1': fee('c-1') },
+      charges: [charge('m1', 'c-1', addDays(today, -20))], claims: [claim('m1', 'c-1', { status: 'rejected' })],
+    })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(within(screen.getByTestId('charge')).getByText('Overdue')).toBeInTheDocument()
+    expect(screen.queryByTestId('claim')).not.toBeInTheDocument()
   })
 })
 

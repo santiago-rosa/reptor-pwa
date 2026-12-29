@@ -1,5 +1,7 @@
 import type {
+  ClaimInput,
   ClientCharge,
+  ClientPaymentClaim,
   ExtraChargeInput,
   ClientFee,
   ClientFeeInput,
@@ -8,6 +10,7 @@ import type {
   PaymentSettings,
   PaymentSettingsInput,
   RecordPaymentInput,
+  MyCharges,
 } from '../entities/ClientPayments'
 
 /**
@@ -31,6 +34,16 @@ export interface IPaymentRepository {
   recordPayment(input: RecordPaymentInput): Promise<ClientPayment>
   updatePayment(paymentId: string, input: PaymentInput): Promise<ClientPayment>
   deletePayment(paymentId: string): Promise<void>
+  /** The coach's clients' "I paid" claims (P42.5) */
+  listClaims(): Promise<ClientPaymentClaim[]>
+  /** The coach confirms a pending claim (it becomes a payment; `paymentTooLarge` if it no longer fits) or rejects it */
+  decideClaim(claimId: string, confirm: boolean): Promise<void>
+  /** The client's open and upcoming charges, creating missing ones first, with their coaches' details (P42.5) */
+  myOpenCharges(today: string): Promise<MyCharges>
+  /** The client says they paid; replaces their last claim on the charge */
+  claimPayment(input: ClaimInput): Promise<void>
+  /** The client withdraws their claim */
+  withdrawClaim(claimId: string): Promise<void>
   /** A one-off charge for a current client (P42.4) */
   addExtraCharge(input: ExtraChargeInput): Promise<ClientCharge>
   /** Refused with `chargeHasPayments` while it has payments */

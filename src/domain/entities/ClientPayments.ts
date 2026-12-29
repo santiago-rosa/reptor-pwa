@@ -138,6 +138,31 @@ export interface RecordPaymentInput extends PaymentInput {
   chargeId: string
 }
 
+/** The client's note on an "I paid" claim (P42.5) */
+export const CLAIM_NOTE_MAX = 300
+
+/**
+ * A client's "I paid" on one charge (P42.5): pending until the coach confirms it (it becomes a
+ * payment and the claim goes away) or rejects it. One per charge; a new claim replaces it.
+ */
+export interface ClientPaymentClaim {
+  id: string
+  chargeId: string
+  clientId: string
+  amount: number
+  /** `YYYY-MM-DD` */
+  paidOn: string
+  note: string | null
+  status: 'pending' | 'rejected'
+}
+
+export interface ClaimInput {
+  chargeId: string
+  amount: number
+  paidOn: string
+  note: string | null
+}
+
 /** `YYYY-MM-DD` for a local `Date`: "today" is always the viewer's own date */
 export const localDate = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -153,10 +178,11 @@ export function addDays(date: string, days: number): string {
 export const sumMoney = (values: number[]) => Math.round(values.reduce((total, v) => total + v * 100, 0)) / 100
 
 /**
- * paid: fully paid. upcoming: more than 7 days before the due date. due: from 7 days before the
- * due date to the end of the grace days. overdue: after that. `paid` and `left` show partial payments.
+ * paid: fully paid. waiting: the client says they paid and the coach hasn't confirmed (P42.5).
+ * upcoming: more than 7 days before the due date. due: from 7 days before the due date to the end
+ * of the grace days. overdue: after that. `paid` and `left` show partial payments.
  */
-export type ChargeState = 'paid' | 'upcoming' | 'due' | 'overdue'
+export type ChargeState = 'paid' | 'waiting' | 'upcoming' | 'due' | 'overdue'
 
 export interface ChargeStanding {
   state: ChargeState
@@ -166,11 +192,18 @@ export interface ChargeStanding {
   partly: boolean
 }
 
-export function chargeStanding(charge: ClientCharge, payments: ClientPayment[], today: string, graceDays: number): ChargeStanding {
+export function chargeStanding(
+  charge: ClientCharge,
+  payments: ClientPayment[],
+  today: string,
+  graceDays: number,
+  claims: ClientPaymentClaim[] = []
+): ChargeStanding {
   const paid = sumMoney(payments.filter((p) => p.chargeId === charge.id).map((p) => p.amount))
   const left = Math.max(0, sumMoney([charge.amount, -paid]))
   const partly = paid > 0 && left > 0
   if (left === 0) return { state: 'paid', paid, left, partly }
+  if (claims.some((k) => k.chargeId === charge.id && k.status === 'pending')) return { state: 'waiting', paid, left, partly }
   if (today < addDays(charge.dueDate, -DUE_SOON_DAYS)) return { state: 'upcoming', paid, left, partly }
   if (today <= addDays(charge.dueDate, graceDays)) return { state: 'due', paid, left, partly }
   return { state: 'overdue', paid, left, partly }
@@ -178,10 +211,11 @@ export function chargeStanding(charge: ClientCharge, payments: ClientPayment[], 
 
 /**
  * One client, for the roster and the Payments page: their most urgent open charge decides.
- * overdue / due: what's owed now (`owed`, over overdue and due charges). paid: nothing owed now.
+ * overdue / waiting / due: what's owed now (`owed`, over overdue, waiting and due charges);
+ * waiting means the client says they paid and nothing else is overdue. paid: nothing owed now.
  * none / paused: no fee (or a paused one) and nothing owed.
  */
-export type ClientStandingKind = 'overdue' | 'due' | 'paid' | 'paused' | 'none'
+export type ClientStandingKind = 'overdue' | 'waiting' | 'due' | 'paid' | 'paused' | 'none'
 
 export interface ClientStanding {
   kind: ClientStandingKind
@@ -195,14 +229,16 @@ export function clientStanding(
   charges: ClientCharge[],
   payments: ClientPayment[],
   today: string,
-  graceDays: number
+  graceDays: number,
+  claims: ClientPaymentClaim[] = []
 ): ClientStanding {
   const open = charges
-    .map((c) => ({ charge: c, standing: chargeStanding(c, payments, today, graceDays) }))
-    .filter(({ standing }) => standing.state === 'overdue' || standing.state === 'due')
+    .map((c) => ({ charge: c, standing: chargeStanding(c, payments, today, graceDays, claims) }))
+    .filter(({ standing }) => standing.state === 'overdue' || standing.state === 'waiting' || standing.state === 'due')
   const owed = sumMoney(open.map(({ standing }) => standing.left))
   const oldestDue = open.length ? open.map(({ charge }) => charge.dueDate).sort()[0]! : null
   if (open.some(({ standing }) => standing.state === 'overdue')) return { kind: 'overdue', owed, oldestDue }
+  if (open.some(({ standing }) => standing.state === 'waiting')) return { kind: 'waiting', owed, oldestDue }
   if (open.length) return { kind: 'due', owed, oldestDue }
   if (fee.kind === 'none') return { kind: charges.length ? 'paid' : 'none', owed: 0, oldestDue: null }
   if (fee.kind === 'paused') return { kind: 'paused', owed: 0, oldestDue: null }
@@ -212,3 +248,48 @@ export function clientStanding(
 /** Charges newest first: by due date, then month */
 export const newestChargesFirst = (charges: ClientCharge[]): ClientCharge[] =>
   [...charges].sort((a, b) => (a.dueDate === b.dueDate ? (b.month ?? '').localeCompare(a.month ?? '') : b.dueDate.localeCompare(a.dueDate)))
+
+// ---------------------------------------------------------------------------
+// The client's side (P42.5)
+// ---------------------------------------------------------------------------
+
+/** How a coach wants to be paid, as their client sees it */
+export interface CoachPaymentDetails {
+  coachId: string
+  coachName: string | null
+  currency: string
+  paymentAlias: string | null
+  paymentHolder: string | null
+  paymentInstructions: string | null
+  graceDays: number
+}
+
+/** One of the client's open or upcoming charges: what's paid, and their claim */
+export interface MyCharge {
+  id: string
+  coachId: string
+  kind: 'monthly' | 'extra'
+  month: string | null
+  description: string | null
+  amount: number
+  dueDate: string
+  /** Confirmed payments so far */
+  paid: number
+  claim: Omit<ClientPaymentClaim, 'chargeId' | 'clientId'> | null
+}
+
+export interface MyCharges {
+  charges: MyCharge[]
+  coaches: CoachPaymentDetails[]
+}
+
+/** A client's charge, with the same rules the coach sees */
+export function myChargeStanding(charge: MyCharge, today: string, graceDays: number): ChargeStanding {
+  const asCharge: ClientCharge = { ...charge, clientId: '' }
+  const paid: ClientPayment[] = charge.paid > 0
+    ? [{ id: '', chargeId: charge.id, clientId: '', amount: charge.paid, paidOn: today, method: 'transfer', note: null }]
+    : []
+  const claims: ClientPaymentClaim[] = charge.claim ? [{ ...charge.claim, chargeId: charge.id, clientId: '' }] : []
+  return chargeStanding(asCharge, paid, today, graceDays, claims)
+}
+
