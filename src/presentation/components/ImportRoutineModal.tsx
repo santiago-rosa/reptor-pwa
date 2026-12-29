@@ -23,6 +23,7 @@ import { formatTarget } from '@/presentation/utils/formatReps'
 import { SupersetBadge } from './Superset'
 import { ImportExerciseReview } from './ImportExerciseReview'
 import { useLanguage, useT } from '../i18n/useT'
+import { downloadTextFile } from '../utils/downloadTextFile'
 import { errorText, issueText } from '../i18n/errors'
 import type { Dictionary } from '../i18n/dictionaries'
 
@@ -59,17 +60,6 @@ function reviewedLabel(decision: ExerciseDecision | null | undefined, t: Diction
   if (decision?.action === 'skip') return { text: text.skip, className: 'bg-raised text-muted border-line-strong' }
   if (decision?.action === 'map') return { text: text.map, className: 'bg-blue-950 text-blue-300 border-blue-800/60' }
   return { text: text.open, className: 'bg-warning-deep text-warning border-amber-800/60' }
-}
-
-function downloadTextFile(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
 }
 
 export function ImportRoutineModal({
@@ -163,7 +153,7 @@ export function ImportRoutineModal({
   }
 
   const handleDownloadSkill = () => {
-    downloadTextFile(AI_IMPORT_SKILL_FILENAME, buildAiImportSkill(exercises, new Date(), t.importModal.skillHeader))
+    downloadTextFile(AI_IMPORT_SKILL_FILENAME, buildAiImportSkill(exercises, new Date(), t.importModal.skillHeader), 'text/markdown')
     setPromptStatus('downloaded')
   }
 

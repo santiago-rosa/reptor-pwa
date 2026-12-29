@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Plan } from '@/domain/entities/Plan'
 import type { Routine } from '@/domain/entities/Routine'
+import { StatusExportSheet } from '../../components/StatusExportSheet'
 import { EmptyState } from '../../components/EmptyState'
 import { CreatePlanModal } from '../../components/CreatePlanModal'
 import { AssignTemplateModal } from '../../components/AssignTemplateModal'
@@ -141,6 +142,7 @@ export function TrainerClientDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [assigningTemplate, setAssigningTemplate] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [importing, setImporting] = useState(false)
   // AI import only matches exercises this client's routines may use (P23.2)
   const pickScope = useMemo<PickScope>(() => ({ kind: 'client', clientId }), [clientId])
@@ -299,16 +301,39 @@ export function TrainerClientDetailPage() {
             </span>
           </div>
         </div>
-        {!isArchived && (
+        <div className="flex shrink-0 flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setConfirmingUnlink(true)}
-            className="self-start rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-tertiary hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 md:self-auto"
+            onClick={() => setExporting(true)}
+            className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-secondary hover:bg-tint/5"
           >
-            {t.clientDetail.unlinkClient}
+            {t.statusExport.button}
           </button>
-        )}
+          {!isArchived && (
+            <button
+              type="button"
+              onClick={() => setConfirmingUnlink(true)}
+              className="rounded-xl border border-line-strong px-4 py-2 text-sm font-semibold text-tertiary hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300"
+            >
+              {t.clientDetail.unlinkClient}
+            </button>
+          )}
+        </div>
       </header>
+
+      {exporting && (
+        <StatusExportSheet
+          clientLabel={name}
+          athleteName={link.clientName}
+          plans={clientPlans}
+          routines={clientRoutines}
+          sessions={done}
+          ready={isCurrent && !loading && !error}
+          error={error}
+          onRetry={() => void useClientDetailStore.getState().loadClient(clientId)}
+          onClose={() => setExporting(false)}
+        />
+      )}
 
       {isArchived && (
         <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-warning-strong">

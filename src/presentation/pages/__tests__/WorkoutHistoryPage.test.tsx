@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { WorkoutHistoryPage } from '../WorkoutHistoryPage'
 import { useWorkoutHistoryStore } from '../../stores/workoutHistoryStore'
 import { useOfflineQueueStore } from '../../stores/offlineQueueStore'
+import { usePlanStore } from '../../stores/planStore'
+import { useRoutineStore } from '../../stores/routineStore'
 import type { WorkoutSession } from '@/domain/entities/WorkoutSession'
 
 const mockNavigate = vi.fn()
@@ -222,5 +224,25 @@ describe('WorkoutHistoryPage', () => {
       expect(screen.queryByText('No workouts logged yet')).not.toBeInTheDocument()
       expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
     })
+  })
+
+  it('exports once plans and routines are loaded too (P43.1)', () => {
+    const revalidatePlans = vi.fn().mockResolvedValue(undefined)
+    const revalidateRoutines = vi.fn().mockResolvedValue(undefined)
+    usePlanStore.setState({ plans: [], error: null, lastFetchedAt: null, revalidate: revalidatePlans })
+    useRoutineStore.setState({ routines: [], error: null, lastFetchedAt: Date.now(), revalidate: revalidateRoutines })
+    render(
+      <MemoryRouter>
+        <WorkoutHistoryPage />
+      </MemoryRouter>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    expect(revalidatePlans).toHaveBeenCalled()
+    expect(revalidateRoutines).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Copy for an AI chat' })).toBeDisabled()
+    act(() => {
+      void usePlanStore.setState({ lastFetchedAt: Date.now() })
+    })
+    expect(screen.getByRole('button', { name: 'Copy for an AI chat' })).toBeEnabled()
   })
 })
