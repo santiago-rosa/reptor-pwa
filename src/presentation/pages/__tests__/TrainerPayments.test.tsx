@@ -530,3 +530,37 @@ describe('claims for the coach (P42.5)', () => {
   })
 })
 
+
+describe('income and statistics (P42.6)', () => {
+  const today = localDate(new Date())
+  const month = monthStart(new Date())
+  const data = {
+    settings: settings({ graceDays: 28 }),
+    fees: { 'c-1': { clientId: 'c-1', amount: null, dueDay: null, startMonth: month, paused: false } },
+    charges: [{ id: 'ch', clientId: 'c-1', kind: 'monthly' as const, month, description: null, amount: 40000, dueDate: today }],
+    payments: [{ id: 'p', chargeId: 'ch', clientId: 'c-1', amount: 15000, paidOn: today, method: 'cash' as const, note: null }],
+  }
+  const tile = (label: string) => screen.getByText(label).parentElement!
+
+  it('shows this month, the expected income and the months table', () => {
+    setPayments(data)
+    renderAt('/trainer/payments')
+    expect(tile('Collected this month')).toHaveTextContent(/15,000.*40,000 due this month/)
+    expect(tile('Expected per month')).toHaveTextContent(/40,000.*1 paying client · .*40,000 on average/)
+    expect(tile('Paid on time')).toHaveTextContent('No payments to compare yet')
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows).toHaveLength(7) // the header and 6 months
+    expect(rows[1]).toHaveTextContent(/15,00010$/) // income, 1 new, 0 lost
+  })
+
+  it('shows no figures before there is anything to count, or before the clients load', () => {
+    setPayments({ settings: settings() })
+    const { unmount } = renderAt('/trainer/payments')
+    expect(screen.queryByText('Collected this month')).not.toBeInTheDocument()
+    unmount()
+    setPayments(data)
+    useTrainerClientsStore.setState({ hasFetched: false })
+    renderAt('/trainer/payments')
+    expect(screen.queryByText('Collected this month')).not.toBeInTheDocument()
+  })
+})

@@ -5,7 +5,7 @@ import { SupabasePaymentRepository, toClientFee, toMyCharges, toPaymentSettings 
 /** A chainable query builder that resolves to `result` wherever the chain ends */
 const builder = (result: { data: unknown; error: { message: string } | null }) => {
   const b: Record<string, ReturnType<typeof vi.fn>> & { then?: unknown } = {}
-  for (const m of ['select', 'eq', 'upsert', 'delete', 'insert']) b[m] = vi.fn(() => b)
+  for (const m of ['select', 'eq', 'upsert', 'delete', 'insert', 'order', 'range']) b[m] = vi.fn(() => b)
   b.single = vi.fn(async () => result)
   b.maybeSingle = vi.fn(async () => result)
   b.then = (resolve: (r: unknown) => unknown) => Promise.resolve(result).then(resolve)
@@ -148,3 +148,16 @@ describe('SupabasePaymentRepository claims and the client\'s charges (P42.5)', (
   })
 })
 
+
+describe('SupabasePaymentRepository long histories (P42.6)', () => {
+  it('reads every page of payments, not only the first 1000 rows', async () => {
+    const row = (i: number) => ({ id: `p${i}`, charge_id: 'ch', client_id: 'c1', amount: '10.00', paid_on: '2026-12-01', method: 'cash', note: null })
+    const all = Array.from({ length: 1001 }, (_, i) => row(i))
+    const { b, repo } = withTable({ data: [], error: null })
+    const range = vi.fn((from: number, to: number) => Promise.resolve({ data: all.slice(from, to + 1), error: null }))
+    b.range = range
+    await expect(repo.listPayments()).resolves.toHaveLength(1001)
+    expect(range.mock.calls).toEqual([[0, 999], [1000, 1999]])
+    expect(b.order).toHaveBeenCalledWith('id')
+  })
+})

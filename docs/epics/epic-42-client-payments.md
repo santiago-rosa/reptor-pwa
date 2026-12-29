@@ -1,6 +1,6 @@
 # Epic 42 — Client Payments (coaches)
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (5/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **In Progress** (6/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
 
 ## Epic Goal
 A coach knows, at a glance, which clients have paid, which are due and which are overdue, and how much they earn each month. The client sees what they owe and how to pay, and tells the coach "I paid". Personal coaches only: gym payments get their own epic later.
@@ -68,7 +68,7 @@ A coach knows, at a glance, which clients have paid, which are due and which are
     - [x] Confirming moves the charge to Paid or Partly paid; rejecting puts it back as it was, and the client sees it.
     - [x] A client with no fees sees no card.
   - **Notes:** migration `20261229163947_p42_5_client_claims`. Charge creation moved into `private.ensure_charges(coach, today, client)` (`ensure_client_charges` keeps its signature and behaviour), so the client's view creates their own missing charges even if the coach hasn't opened payments. Claims live in their own table, `client_payment_claims` (one per charge, `pending` or `rejected`), not as unconfirmed rows in `client_payments`, so an app that doesn't know them (a cached PWA) never counts a claim as money received (ADR 60). Clients reach their charges only through `my_open_charges(p_today)` (SECURITY DEFINER): their open and upcoming charges, what's paid, their claim, and the coach's payment details, never the coach's payment notes; the tables stay private to the coach. `claim_payment` (own open charge, at most what's left, not in the future; a new claim replaces the last), `decide_payment_claim` (the coach: confirm → a `transfer` payment with the client's note, the overpayment guard applies; reject → `rejected`, the client sees it), the client may delete (withdraw) their claim, and a payment that settles a charge clears its claim. App: `ClientPaymentClaim`, a `waiting` charge state and client standing (an overdue charge without a claim still wins), `myChargeStanding` (the client's view uses the coach's rules), `LoadMyCharges` / `ClaimPayment` / `WithdrawPaymentClaim` / `DecidePaymentClaim`, `myPaymentsStore` (cleared on sign-out). UI: on the routines page (the athlete's home) a card per coach with what's owed or what's next, each charge's state, **I paid** (amount defaults to what's left, date, note), a pending claim with **Undo**, a rejected claim's notice; **Pay now** shows the alias, holder and amount with copy buttons, and the coach's instructions (or "ask them how to pay"). Coach: **Waiting for confirmation** on the Payments page (the P42.3 group) and the roster, with the claim and **Confirm** / **Not received** on the page and the client's charge. The privacy policy gained the payments lines (updated 2026-12-29). Tests: pgTAP `37_payment_claims` (37 checks), integration flows in `clientPayments.int.test.ts`, unit tests for the rules, use cases, repository, both stores and screens. Rollback `supabase/rollbacks/p42_5_rollback.sql`.
-- [ ] **P42.6 — Income and statistics**
+- [x] **P42.6 — Income and statistics** (2026-12-29)
   - On the Payments page:
     - collected this month (by payment date) vs expected (charges due this month);
     - total owed by overdue clients;
@@ -78,9 +78,10 @@ A coach knows, at a glance, which clients have paid, which are due and which are
     - new and lost paying clients per month;
     - on-time rate.
   - **Acceptance criteria:**
-    - [ ] Each figure comes from a pure function over plain charges and payments (unit-tested), so a gym version can reuse it later.
-    - [ ] Figures match a hand-checked fixture (partial payments, extras, a client who left, a paused fee).
-    - [ ] Readable in dark and light mode.
+    - [x] Each figure comes from a pure function over plain charges and payments (unit-tested), so a gym version can reuse it later.
+    - [x] Figures match a hand-checked fixture (partial payments, extras, a client who left, a paused fee).
+    - [x] Readable in dark and light mode.
+  - **Notes:** app only, no migration. `paymentStats` (`domain/entities/PaymentStats.ts`) is built from small pure functions over plain fees, charges and payments. What each figure means: **collected** is by payment date, whatever month it was for, next to what's **due this month** (monthly and extra charges); **owed by overdue clients** equals the Overdue group's total; **expected per month** and the average count only active fees of current clients that have started, because a fee row outlives the link; a client is **new** in the month of their first monthly charge and **lost** in the month after their last one (a paused fee isn't lost, someone who comes back isn't new again, extra charges don't count); **on time** is the share of settled charges fully paid within the coach's current grace days (a charge waiting for confirmation is left out). Months go back as far as there's data, 6 to 12. UI: four tiles on top of the Payments page, and under the client groups a bar chart of income with a table of the same months (income, new, lost); hidden until there's a fee or a charge, and until the client list has loaded. Chart colors come from the theme tokens; the bar blue was checked for contrast on both surfaces. Charges and payments are now read page by page: the API returns at most 1000 rows per request, which would have made a busy coach's figures wrong without any error. Tests: hand-checked fixture in `PaymentStats.test.ts`, repository paging, and screen tests.
 - [ ] **P42.7 — WhatsApp reminder**
   - A "Remind" action on overdue and due clients opens WhatsApp with a ready message in the client's language: amount, due date and the coach's payment details.
   - **Acceptance criteria:**

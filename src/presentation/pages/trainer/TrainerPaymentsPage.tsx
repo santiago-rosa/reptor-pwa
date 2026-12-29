@@ -4,6 +4,8 @@ import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { FeeStatusText, PaymentSettingsForm } from '../../components/ClientPayments'
 import { ClaimReview, PaymentForm } from '../../components/ClientCharges'
+import { PaymentHistory, PaymentStatTiles } from '../../components/PaymentStats'
+import { paymentStats } from '@/domain/entities/PaymentStats'
 import { chargeTitle, dayLabel, oldestOpenCharge, paymentGroups, type PaymentGroup, type PaymentRow } from '../../utils/clientPayments'
 import { useToday } from '../../hooks/useToday'
 import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
@@ -37,6 +39,7 @@ export function TrainerPaymentsPage() {
   const loaded = usePaymentStore((s) => s.loaded)
   const error = usePaymentStore((s) => s.error)
   const clients = useTrainerClientsStore((s) => s.clients)
+  const clientsLoaded = useTrainerClientsStore((s) => s.hasFetched)
 
   useEffect(() => {
     void usePaymentStore.getState().fetch()
@@ -49,6 +52,13 @@ export function TrainerPaymentsPage() {
     .map((c) => ({ clientId: c.clientId!, name: clientDisplayName(c, language), former: c.status !== 'active' }))
     .sort((a, b) => Number(a.former) - Number(b.former) || a.name.localeCompare(b.name, language))
   const groups = paymentGroups(roster, { settings, fees, charges, payments, claims }, today)
+  const stats = paymentStats(
+    { settings, fees, charges, payments, claims, currentClientIds: new Set(roster.filter((c) => !c.former).map((c) => c.clientId)) },
+    today
+  )
+  const currency = settings?.currency ?? DEFAULT_CURRENCY
+  // Nothing to count until there's a fee or a charge; without the client list the figures would be wrong
+  const hasStats = clientsLoaded && (stats.payingClients > 0 || charges.length > 0)
   const hasCurrent = roster.some((c) => !c.former)
 
   return (
@@ -78,19 +88,25 @@ export function TrainerPaymentsPage() {
           </div>
         )
       ) : (
-        <div className="grid gap-6 lg:grid-cols-5">
-          <section className="space-y-5 lg:col-span-3" aria-labelledby="payment-groups-title">
-            <h2 id="payment-groups-title" className="sr-only">
-              {t.payments.groupsTitle}
-            </h2>
-            {!hasCurrent && groups.every((g) => g.rows.length === 0) ? (
-              <p className="text-sm text-muted">{t.payments.feesEmpty}</p>
-            ) : (
-              groups.filter((g) => g.rows.length > 0).map((g) => <GroupSection key={g.kind} group={g} />)
-            )}
-          </section>
-          <div className="lg:col-span-2">
-            <PaymentSettingsForm settings={settings} />
+        <div className="space-y-6">
+          {hasStats && <PaymentStatTiles stats={stats} currency={currency} />}
+          <div className="grid gap-6 lg:grid-cols-5">
+            <div className="space-y-6 lg:col-span-3">
+              <section className="space-y-5" aria-labelledby="payment-groups-title">
+                <h2 id="payment-groups-title" className="sr-only">
+                  {t.payments.groupsTitle}
+                </h2>
+                {!hasCurrent && groups.every((g) => g.rows.length === 0) ? (
+                  <p className="text-sm text-muted">{t.payments.feesEmpty}</p>
+                ) : (
+                  groups.filter((g) => g.rows.length > 0).map((g) => <GroupSection key={g.kind} group={g} />)
+                )}
+              </section>
+              {hasStats && <PaymentHistory stats={stats} currency={currency} />}
+            </div>
+            <div className="lg:col-span-2">
+              <PaymentSettingsForm settings={settings} />
+            </div>
           </div>
         </div>
       )}
