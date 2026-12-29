@@ -1,9 +1,13 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkoutHistoryStore } from '../stores/workoutHistoryStore'
+import { usePlanStore } from '../stores/planStore'
+import { useRoutineStore } from '../stores/routineStore'
+import { useProfileStore } from '../stores/profileStore'
 import { useOfflineQueueStore } from '../stores/offlineQueueStore'
 import { mergeSessionsWithQueue } from '../utils/sessionMerge'
 import { SessionSummaryCard } from '../components/SessionSummaryCard'
+import { StatusExportSheet } from '../components/StatusExportSheet'
 import { EmptyState } from '../components/EmptyState'
 import { listView } from '../utils/listView'
 import { useErrorText, useT } from '../i18n/useT'
@@ -27,6 +31,21 @@ export function WorkoutHistoryPage() {
   )
   const pendingIds = useMemo(() => new Set(pendingSessions.map((s) => s.id)), [pendingSessions])
 
+  const [exporting, setExporting] = useState(false)
+  const athleteName = useProfileStore((s) => s.profile?.fullName)
+  const plans = usePlanStore((s) => s.plans)
+  const plansLoaded = usePlanStore((s) => s.lastFetchedAt !== null)
+  const plansError = usePlanStore((s) => s.error)
+  const routines = useRoutineStore((s) => s.routines)
+  const routinesLoaded = useRoutineStore((s) => s.lastFetchedAt !== null)
+  const routinesError = useRoutineStore((s) => s.error)
+  // The export also needs plans and routines, which this page doesn't show (P43.1). Cached ones do, offline too
+  const loadExportData = () => {
+    void usePlanStore.getState().revalidate()
+    void useRoutineStore.getState().revalidate()
+    void revalidate()
+  }
+
   const view = listView({ hydrated, loading, lastFetchedAt, error, count: mergedSessions.length })
 
   // Cached history shows at once; refetch quietly only when it's stale (P22.2)
@@ -37,16 +56,28 @@ export function WorkoutHistoryPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <header className="flex items-center justify-between">
-        <div>
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-fg">{t.history.title}</h1>
           <p className="text-sm text-muted">{t.history.subtitle}</p>
         </div>
-        {mergedSessions.length > 0 && (
-          <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
-            {t.history.count(mergedSessions.length)}
-          </span>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {mergedSessions.length > 0 && (
+            <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-400">
+              {t.history.count(mergedSessions.length)}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              loadExportData()
+              setExporting(true)
+            }}
+            className="rounded-xl border border-line-strong px-3 py-1.5 text-xs font-semibold text-secondary hover:bg-tint/5"
+          >
+            {t.statusExport.button}
+          </button>
+        </div>
       </header>
 
       {/* Error Banner */}
@@ -109,6 +140,19 @@ export function WorkoutHistoryPage() {
             />
           ))}
         </div>
+      )}
+
+      {exporting && (
+        <StatusExportSheet
+          athleteName={athleteName}
+          plans={plans}
+          routines={routines}
+          sessions={mergedSessions}
+          ready={plansLoaded && routinesLoaded && lastFetchedAt !== null}
+          error={plansError ?? routinesError ?? error}
+          onRetry={loadExportData}
+          onClose={() => setExporting(false)}
+        />
       )}
     </div>
   )

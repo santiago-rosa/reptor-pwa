@@ -30,6 +30,7 @@ const en = {
         body: [
           'You see everything in your account.',
           "A coach you accepted sees your plans, workouts, progress and notes while you're linked. You can disconnect a coach at any time from your Profile: they keep read-only access to the workouts you logged before that, like a training record, but see nothing new. To have that record removed too, message us.",
+          'You can export your training status (plans, progress and workouts, with their notes) as a file, and so can your coaches with what they see of yours. The file is made on the device. Once someone shares it outside Reptor, for example in an AI chat, that service\'s own rules apply.',
           "To run the beta, Reptor sees each coach's list of clients (name, email, number of workouts and the date of the last one), not the workouts themselves. The people who run Reptor can technically access the database, and only do so to give support or fix a problem.",
           "Payments are private to the coach and that client: the client sees what they owe that coach and the coach's payment details, never the coach's notes on payments; other coaches and Reptor's admin screens don't show them.",
           "We don't sell your data, show ads, or share it with anyone else.",
@@ -121,6 +122,7 @@ const es: typeof en = {
         body: [
           'Tú ves todo lo de tu cuenta.',
           'Un entrenador que aceptaste ve tus planes, entrenamientos, progreso y notas mientras estén vinculados. Puedes desconectar a un entrenador cuando quieras desde tu Perfil: conserva acceso de solo lectura a los entrenamientos que registraste antes, como un historial de entrenamiento, pero no ve nada nuevo. Si quieres que también se borre ese historial, escríbenos.',
+          'Puedes exportar el estado de tu entrenamiento (planes, progreso y entrenamientos, con sus notas) como archivo, y tus entrenadores también, con lo que ven de ti. El archivo se crea en el dispositivo. Cuando alguien lo comparte fuera de Reptor, por ejemplo en un chat de IA, se aplican las reglas de ese servicio.',
           'Para operar la beta, Reptor ve la lista de clientes de cada entrenador (nombre, correo, cantidad de entrenamientos y la fecha del último), no los entrenamientos en sí. Quienes operan Reptor pueden acceder técnicamente a la base de datos, y solo lo hacen para dar soporte o resolver un problema.',
           'Los pagos son privados entre el entrenador y ese cliente: el cliente ve lo que le debe a ese entrenador y sus datos de cobro, nunca las notas del entrenador sobre los pagos; otros entrenadores y las pantallas de administración de Reptor no los muestran.',
           'No vendemos tus datos, no mostramos publicidad y no los compartimos con nadie más.',

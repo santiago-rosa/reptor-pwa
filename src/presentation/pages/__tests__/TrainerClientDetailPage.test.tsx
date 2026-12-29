@@ -386,4 +386,21 @@ describe('TrainerClientDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Import JSON' })).not.toBeInTheDocument()
     })
   })
+
+  it("copies the client's status without their email, also once archived (P43.1)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    useTrainerClientsStore.setState({ clients: [{ ...link, clientName: null, status: 'archived' }] })
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy for an AI chat' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalled())
+    const text = writeText.mock.calls[0]![0] as string
+    expect(text).not.toContain('maria@x.co')
+    expect(JSON.parse(text)).toMatchObject({
+      athlete: {},
+      plans: [{ name: 'My Own Plan', writtenBy: 'athlete' }, { name: 'Strength Block', writtenBy: 'coach', routines: [{ name: 'Upper A' }] }],
+      workouts: [{ title: 'Push Day' }],
+    })
+  })
 })
