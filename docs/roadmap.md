@@ -6,8 +6,8 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 
 ## Now
 - **In progress:** [P26.3](epics/epic-26-exercise-demonstrations.md) more exercise demos. Batch 3 is live (2026-12-24): 10 new demos with physics checks and 17 live ones fixed, published as `v2` (97 / 826 catalog exercises).
-- **In progress:** [Epic 42](epics/epic-42-client-payments.md) client payments for coaches (agreed 2026-12-24: transfers to the coach's alias, recorded or confirmed in the app; no money through Reptor). **P42.1** payment settings and client fees, **P42.2** monthly charges, recording payments and status, **P42.3** the Payments page grouped by who's overdue, due and paid, and **P42.4** extra charges are live (2026-12-24 to 2026-12-28); **P42.5** the client's "Pay now" and "I paid" is done (2026-12-29, awaiting merge); next is P42.6, income and statistics.
-- **Done, awaiting merge:** [Epic 43](epics/epic-43-client-status-export.md) training status export (2026-12-29), a short detour before P42.6: athletes, and coaches for their clients, copy or download a JSON of what's being trained and how it's going, to paste into an AI chat.
+- **In progress:** [Epic 42](epics/epic-42-client-payments.md) client payments for coaches (agreed 2026-12-24: transfers to the coach's alias, recorded or confirmed in the app; no money through Reptor). **P42.1** payment settings and client fees, **P42.2** monthly charges, recording payments and status, **P42.3** the Payments page grouped by who's overdue, due and paid, and **P42.4** extra charges are live (2026-12-24 to 2026-12-28); **P42.5** the client's "Pay now" and "I paid" is live (2026-12-29); next is P42.6, income and statistics.
+- **Just shipped (2026-12-29):** [Epic 43](archive/mvp-4/epic-43-client-status-export.md) training status export (P43.1): athletes, and coaches for their clients, copy or download a JSON of what's being trained and how it's going, to paste into an AI chat. Left to confirm: Copy and Download in the installed app on iPhone and Android.
 - **Next:** [P32.3](epics/epic-32-light-mode.md) light mode visual QA.
 - **Before inviting coaches:** the manual dry run on real phones and the backups decision (P19.1 and P28.3 were confirmed 2026-12-24); see the [free beta launch checklist](beta-launch-checklist.md).
 - **Last verified (2026-12-29):** `npm test` passes 174 files / 1465 tests; `npm run test:integration` passes 37 files / 100 tests and `npm run test:db` passes 37 files / 977 pgTAP checks against the local stack.
@@ -21,7 +21,6 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 36 | [Training Centers](epics/epic-36-training-centers.md) | MVP 5 | In Progress (9/10) | P36.7b: gym logo (needs Supabase Storage), waits until a gym asks |
 | 41 | [Easier Plan Import](epics/epic-41-easier-plan-import.md) | MVP 4 | In Progress (1/2) | P41.2: "Open in ChatGPT / Claude", later |
 | 42 | [Client Payments (coaches)](epics/epic-42-client-payments.md) | MVP 4 | In Progress (5/7) | Income stats, WhatsApp reminder |
-| 43 | [Training Status Export](epics/epic-43-client-status-export.md) | MVP 4 | Done (1/1), awaiting merge | Merge, the phone check, then archive |
 
 ## MVPs
 | MVP | Scope | Status | Stories | Details |
@@ -68,6 +67,7 @@ High-level status of MVPs and epics. Story-level tracking lives in each epic fil
 | 38 | Coach Outreach Readiness (open in the real browser from Instagram, Spanish exercise names) | MVP 4 | Done (2/2) | [archive/mvp-4/epic-38-coach-outreach.md](archive/mvp-4/epic-38-coach-outreach.md) |
 | 39 | Admin Org Chart (every link in one tree; unlink any link; revoke and block from the chart) | MVP 4 | Done (4/4) | [archive/mvp-4/epic-39-admin-org-chart.md](archive/mvp-4/epic-39-admin-org-chart.md) |
 | 40 | Install Hint & In-App Notices (one place for banners, install hint on every home page, clear steps for every browser) | MVP 4 | Done (3/3) | [archive/mvp-4/epic-40-install-notices.md](archive/mvp-4/epic-40-install-notices.md) |
+| 43 | Training Status Export (athletes, and coaches for their clients, copy or download a JSON for an AI chat) | MVP 4 | Done (1/1) | [archive/mvp-4/epic-43-client-status-export.md](archive/mvp-4/epic-43-client-status-export.md) |
 
 ## Known follow-ups (not scheduled)
 - Leaked-password protection (needs Supabase Pro).
