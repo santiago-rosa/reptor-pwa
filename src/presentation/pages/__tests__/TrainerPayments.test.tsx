@@ -564,3 +564,40 @@ describe('income and statistics (P42.6)', () => {
     expect(screen.queryByText('Collected this month')).not.toBeInTheDocument()
   })
 })
+
+describe('WhatsApp reminder (P42.7)', () => {
+  const today = localDate(new Date())
+  const charge = (clientId: string): ClientCharge => ({
+    id: `ch-${clientId}`, clientId, kind: 'extra', month: null, description: 'Extra session', amount: 5000, dueDate: addDays(today, -40),
+  })
+
+  it('previews the message on the Payments page, switches its language and links to WhatsApp', () => {
+    setPayments({ settings: settings(), charges: [charge('c-1')] })
+    renderAt('/trainer/payments')
+    // Ana owes nothing: only Maria can be reminded
+    fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
+    expect(screen.getByTestId('reminder-text')).toHaveTextContent(/^Hi Maria! .*Extra session: ARS\s5,000 .*juan\.mp/)
+    fireEvent.click(screen.getByRole('radio', { name: 'Español' }))
+    expect(screen.getByTestId('reminder-text')).toHaveTextContent(/^¡Hola, Maria!/)
+    const link = screen.getByRole('link', { name: 'Open WhatsApp' })
+    expect(new URL(link.getAttribute('href')!).searchParams.get('text')).toMatch(/^¡Hola, Maria!/)
+
+    // One panel at a time
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }))
+    expect(screen.queryByTestId('reminder-text')).not.toBeInTheDocument()
+  })
+
+  it('is on the client\'s Payments tab too, only while they owe', () => {
+    useClientDetailStore.setState({
+      clientId: 'c-1', plans: [], routines: [], sessions: [], loading: false, error: null, loadClient: vi.fn().mockResolvedValue(undefined),
+    })
+    setPayments({ settings: settings({ paymentAlias: null }), charges: [charge('c-1')] })
+    const { unmount } = renderAt('/trainer/clients/c-1?tab=payments')
+    fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
+    expect(screen.getByText(/Add your payment details in Payment settings/)).toBeInTheDocument()
+    unmount()
+    setPayments({ settings: settings() })
+    renderAt('/trainer/clients/c-1?tab=payments')
+    expect(screen.queryByRole('button', { name: 'Remind' })).not.toBeInTheDocument()
+  })
+})

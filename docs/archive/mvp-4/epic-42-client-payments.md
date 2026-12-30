@@ -1,6 +1,6 @@
 # Epic 42 — Client Payments (coaches)
 
-MVP 4 (Reptor 2.0) · Status: **In Progress** (6/7), agreed 2026-12-24 · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (7/7), agreed 2026-12-24, finished 2026-12-30 · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 A coach knows, at a glance, which clients have paid, which are due and which are overdue, and how much they earn each month. The client sees what they owe and how to pay, and tells the coach "I paid". Personal coaches only: gym payments get their own epic later.
@@ -82,10 +82,11 @@ A coach knows, at a glance, which clients have paid, which are due and which are
     - [x] Figures match a hand-checked fixture (partial payments, extras, a client who left, a paused fee).
     - [x] Readable in dark and light mode.
   - **Notes:** app only, no migration. `paymentStats` (`domain/entities/PaymentStats.ts`) is built from small pure functions over plain fees, charges and payments. What each figure means: **collected** is by payment date, whatever month it was for, next to what's **due this month** (monthly and extra charges); **owed by overdue clients** equals the Overdue group's total; **expected per month** and the average count only active fees of current clients that have started, because a fee row outlives the link; a client is **new** in the month of their first monthly charge and **lost** in the month after their last one (a paused fee isn't lost, someone who comes back isn't new again, extra charges don't count); **on time** is the share of settled charges fully paid within the coach's current grace days (a charge waiting for confirmation is left out). Months go back as far as there's data, 6 to 12. UI: four tiles on top of the Payments page, and under the client groups a bar chart of income with a table of the same months (income, new, lost); hidden until there's a fee or a charge, and until the client list has loaded. Chart colors come from the theme tokens; the bar blue was checked for contrast on both surfaces. Charges and payments are now read page by page: the API returns at most 1000 rows per request, which would have made a busy coach's figures wrong without any error. Tests: hand-checked fixture in `PaymentStats.test.ts`, repository paging, and screen tests.
-- [ ] **P42.7 — WhatsApp reminder**
+- [x] **P42.7 — WhatsApp reminder** (2026-12-30)
   - A "Remind" action on overdue and due clients opens WhatsApp with a ready message in the client's language: amount, due date and the coach's payment details.
   - **Acceptance criteria:**
-    - [ ] The message is built by a pure function (unit-tested in English and Spanish) and opened with a `wa.me` link; with no phone number, WhatsApp opens to choose the contact.
+    - [x] The message is built by a pure function (unit-tested in English and Spanish) and opened with a `wa.me` link; with no phone number, WhatsApp opens to choose the contact.
+  - **Notes:** app only, no migration. **Remind** appears on the Payments page and the client's Payments tab while the client has an overdue or due charge. It opens a preview, and **Open WhatsApp** is a `wa.me/?text=` link, so WhatsApp asks for the contact: Reptor stores no phone numbers. It doesn't know the client's language either (that's a setting on their own device), so the message starts in the coach's app language with an English / Español switch. `paymentReminder` (`utils/paymentReminder.ts`, pure) greets by first name (never the email), lists each overdue or due charge with what's left and its due date, adds the total when there are several, and the alias, holder and instructions; without payment details the panel says where to add them. A charge the client says they paid is left out. Tests: the full message in both languages, several and partly paid charges, claims, the link, and both screens.
 
 ## Later (not in this epic)
 - CSV export of payments (accountant, taxes).
