@@ -1,6 +1,6 @@
 # Epic 43 — Training Status Export
 
-MVP 4 (Reptor 2.0) · Status: **Done** (1/1), 2026-12-29, awaiting merge · [Roadmap](../roadmap.md)
+MVP 4 (Reptor 2.0) · Status: **Done** (1/1), live 2026-12-29 · [Roadmap](../../roadmap.md)
 
 ## Epic Goal
 Anyone can take their training status out of Reptor as JSON: what they're training now (plans, routines, exercises) and how it's going (activity, progress per exercise, logged workouts). Coaches can do the same for a client. It's normally pasted into an AI chat, so the file explains itself. Agreed 2026-12-29.
@@ -23,7 +23,7 @@ Anyone can take their training status out of Reptor as JSON: what they're traini
     - [x] No emails, ids or coaches' names in the file (unit tests).
     - [x] If the browser refuses to copy, the sheet says to download instead.
     - [x] English and Spanish text; the privacy page says that athletes and their coaches can export.
-    - [ ] Manual: Copy and Download in the installed app on Android and iPhone.
+    - [ ] Manual: Copy and Download in the installed app on Android and iPhone (Android confirmed 2026-12-29; iPhone not tested yet).
   - **Notes:** `buildStatusExport` (domain, pure) and `StatusExportSheet`, shared by both pages. Reptor has no "active plan", so each routine carries `lastDone` (whole history) and `timesDoneInPeriod`. The best workout is the heaviest, then most reps at that weight, then longest, which also ranks bodyweight and timed work. `workoutsPerWeek` counts from the first workout when that's later than the period's start. Days are local, not UTC. The `about` field tells the AI how to read it. `downloadTextFile` moved out of `ImportRoutineModal` into a shared util. No database change (ADR 61).
 
 ## Out of scope for now

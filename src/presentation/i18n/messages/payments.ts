@@ -9,6 +9,23 @@ const enOrdinal = (n: number) => {
 }
 
 const en = {
+  paymentStats: {
+    collected: 'Collected this month',
+    dueThisMonth: (amount: string) => `${amount} due this month`,
+    overdue: 'Owed by overdue clients',
+    expectedMonthly: 'Expected per month',
+    paying: (n: number) => (n === 1 ? '1 paying client' : `${n} paying clients`),
+    average: (amount: string) => `${amount} on average`,
+    onTime: 'Paid on time',
+    onTimeNone: 'No payments to compare yet',
+    lastMonths: (n: number) => `Last ${n} months`,
+    incomeTitle: 'Income per month',
+    income: 'Income',
+    month: 'Month',
+    newClients: 'New clients',
+    lostClients: 'Clients lost',
+    hint: "Income counts in the month it was paid. A client is new in the first month you charge them, and lost in the month after the last one. A paused fee doesn't count as lost.",
+  },
   payments: {
     title: 'Payments',
     subtitle: 'How your clients pay you, and what each one pays.',
@@ -131,6 +148,23 @@ const en = {
 export type PaymentMessages = typeof en
 
 const es: PaymentMessages = {
+  paymentStats: {
+    collected: 'Cobrado este mes',
+    dueThisMonth: (amount) => `${amount} vence este mes`,
+    overdue: 'Deuda de clientes atrasados',
+    expectedMonthly: 'Esperado por mes',
+    paying: (n) => (n === 1 ? '1 cliente que paga' : `${n} clientes que pagan`),
+    average: (amount) => `${amount} en promedio`,
+    onTime: 'Pagado a tiempo',
+    onTimeNone: 'Todavía no hay pagos para comparar',
+    lastMonths: (n) => `Últimos ${n} meses`,
+    incomeTitle: 'Ingresos por mes',
+    income: 'Ingresos',
+    month: 'Mes',
+    newClients: 'Clientes nuevos',
+    lostClients: 'Clientes perdidos',
+    hint: 'Los ingresos cuentan en el mes en que se pagaron. Un cliente es nuevo en el primer mes que le cobras, y perdido en el mes siguiente al último. Una cuota pausada no cuenta como pérdida.',
+  },
   payments: {
     title: 'Pagos',
     subtitle: 'Cómo te pagan tus clientes y cuánto paga cada uno.',

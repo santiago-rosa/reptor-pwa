@@ -133,6 +133,24 @@ const paymentError = (error: { message: string; code?: string }, fallback: strin
  * and claims. `trainer_id` is never sent: the database fills it with the caller and RLS refuses
  * anything else. Clients reach their charges only through `my_open_charges`.
  */
+/** The API returns at most this many rows per request (`max_rows`), and says nothing about the rest */
+const PAGE_SIZE = 1000
+
+/** Every row, page by page: a missing payment would make the coach's figures wrong (P42.6) */
+async function allRows<Row>(
+  failure: string,
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>
+): Promise<Row[]> {
+  const rows: Row[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE_SIZE - 1)
+    if (error) throw new Error(`${failure}: ${error.message}`)
+    const got = (data ?? []) as Row[]
+    rows.push(...got)
+    if (got.length < PAGE_SIZE) return rows
+  }
+}
+
 export class SupabasePaymentRepository implements IPaymentRepository {
   private readonly client: SupabaseClient
 
@@ -212,16 +230,18 @@ export class SupabasePaymentRepository implements IPaymentRepository {
 
   async listCharges(): Promise<ClientCharge[]> {
     const userId = await getCurrentUserId(this.client)
-    const { data, error } = await this.client.from('client_charges').select(CHARGE_COLUMNS).eq('trainer_id', userId)
-    if (error) throw new Error(`Failed to load charges: ${error.message}`)
-    return ((data ?? []) as ClientChargeRow[]).map(toClientCharge)
+    const rows = await allRows<ClientChargeRow>('Failed to load charges', (from, to) =>
+      this.client.from('client_charges').select(CHARGE_COLUMNS).eq('trainer_id', userId).order('id').range(from, to)
+    )
+    return rows.map(toClientCharge)
   }
 
   async listPayments(): Promise<ClientPayment[]> {
     const userId = await getCurrentUserId(this.client)
-    const { data, error } = await this.client.from('client_payments').select(PAYMENT_COLUMNS).eq('trainer_id', userId)
-    if (error) throw new Error(`Failed to load payments: ${error.message}`)
-    return ((data ?? []) as ClientPaymentRow[]).map(toClientPayment)
+    const rows = await allRows<ClientPaymentRow>('Failed to load payments', (from, to) =>
+      this.client.from('client_payments').select(PAYMENT_COLUMNS).eq('trainer_id', userId).order('id').range(from, to)
+    )
+    return rows.map(toClientPayment)
   }
 
   async recordPayment(input: RecordPaymentInput): Promise<ClientPayment> {
