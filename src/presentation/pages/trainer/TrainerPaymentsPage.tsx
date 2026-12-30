@@ -4,9 +4,11 @@ import { usePaymentStore } from '../../stores/paymentStore'
 import { useTrainerClientsStore } from '../../stores/trainerClientsStore'
 import { FeeStatusText, PaymentSettingsForm } from '../../components/ClientPayments'
 import { ClaimReview, PaymentForm } from '../../components/ClientCharges'
+import { PaymentReminder } from '../../components/PaymentReminder'
 import { PaymentHistory, PaymentStatTiles } from '../../components/PaymentStats'
 import { paymentStats } from '@/domain/entities/PaymentStats'
 import { chargeTitle, dayLabel, oldestOpenCharge, paymentGroups, type PaymentGroup, type PaymentRow } from '../../utils/clientPayments'
+import { useCanRemind } from '../../hooks/useCanRemind'
 import { useToday } from '../../hooks/useToday'
 import { DEFAULT_CURRENCY } from '@/domain/entities/ClientPayments'
 import { clientDisplayName } from '../../utils/clientRoster'
@@ -148,7 +150,9 @@ function GroupRow({ row }: { row: PaymentRow }) {
   const charges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
   const claims = usePaymentStore((s) => s.claims)
-  const [recording, setRecording] = useState(false)
+  // One panel at a time
+  const [panel, setPanel] = useState<'record' | 'remind' | null>(null)
+  const canRemind = useCanRemind(row.clientId)
   const currency = settings?.currency ?? DEFAULT_CURRENCY
   const { standing } = row
   const owes = standing.owed > 0
@@ -172,14 +176,19 @@ function GroupRow({ row }: { row: PaymentRow }) {
             <FeeStatusText fee={fees[row.clientId]} settings={settings} />
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {owes && (
             <span data-testid="row-owed" className={`text-sm font-semibold ${standing.kind === 'overdue' ? 'text-red-300' : 'text-warning'}`}>
               {money(standing.owed)}
             </span>
           )}
-          {open && !recording && (
-            <button type="button" onClick={() => setRecording(true)} className={`${action} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
+          {canRemind && panel !== 'remind' && (
+            <button type="button" onClick={() => setPanel('remind')} className={`${action} text-blue-400 hover:bg-blue-500/10`}>
+              {t.remind.button}
+            </button>
+          )}
+          {open && panel !== 'record' && (
+            <button type="button" onClick={() => setPanel('record')} className={`${action} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
               {t.charges.record}
             </button>
           )}
@@ -189,10 +198,11 @@ function GroupRow({ row }: { row: PaymentRow }) {
         </div>
       </div>
       {open?.claim && <ClaimReview claim={open.claim} currency={currency} />}
-      {open && recording && (
+      {panel === 'remind' && <PaymentReminder clientId={row.clientId} onDone={() => setPanel(null)} />}
+      {open && panel === 'record' && (
         <div className="space-y-1">
           <p className="text-xs text-muted first-letter:uppercase">{t.payments.paysFor(chargeTitle(open.charge, language), money(open.left))}</p>
-          <PaymentForm key={open.charge.id} charge={open.charge} left={open.left} currency={currency} onDone={() => setRecording(false)} />
+          <PaymentForm key={open.charge.id} charge={open.charge} left={open.left} currency={currency} onDone={() => setPanel(null)} />
         </div>
       )}
     </li>

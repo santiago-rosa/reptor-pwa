@@ -14,6 +14,8 @@ import {
   type PaymentMethod,
 } from '@/domain/entities/ClientPayments'
 import { usePaymentStore } from '../stores/paymentStore'
+import { PaymentReminder } from './PaymentReminder'
+import { useCanRemind } from '../hooks/useCanRemind'
 import { useToday } from '../hooks/useToday'
 import { CHARGE_TONE, chargeTitle, dayLabel } from '../utils/clientPayments'
 import { useErrorText, useLanguage, useT } from '../i18n/useT'
@@ -400,6 +402,8 @@ function ExtraChargeForm({ clientId, currency, onDone }: { clientId: string; cur
 export function ClientChargesList({ clientId, archived = false }: { clientId: string; archived?: boolean }) {
   const t = useT()
   const [adding, setAdding] = useState(false)
+  const [reminding, setReminding] = useState(false)
+  const canRemind = useCanRemind(clientId)
   const settings = usePaymentStore((s) => s.settings)
   const allCharges = usePaymentStore((s) => s.charges)
   const payments = usePaymentStore((s) => s.payments)
@@ -413,12 +417,20 @@ export function ClientChargesList({ clientId, archived = false }: { clientId: st
         <h2 id="client-charges-title" className="text-sm font-semibold uppercase tracking-wider text-muted">
           {t.charges.title}
         </h2>
-        {!archived && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className={`${smallButton} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
-            {t.charges.addExtra}
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canRemind && !reminding && (
+            <button type="button" onClick={() => setReminding(true)} className={`${smallButton} text-blue-400 hover:bg-blue-500/10`}>
+              {t.remind.button}
+            </button>
+          )}
+          {!archived && !adding && (
+            <button type="button" onClick={() => setAdding(true)} className={`${smallButton} bg-blue-600/15 text-blue-300 hover:bg-blue-600/25`}>
+              {t.charges.addExtra}
+            </button>
+          )}
+        </div>
       </div>
+      {reminding && <PaymentReminder clientId={clientId} onDone={() => setReminding(false)} />}
       {adding && <ExtraChargeForm clientId={clientId} currency={currency} onDone={() => setAdding(false)} />}
       {charges.length === 0 ? (
         <p className="text-sm text-muted">{t.charges.empty}</p>
